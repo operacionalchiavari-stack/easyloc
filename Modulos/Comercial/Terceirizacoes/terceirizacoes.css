@@ -125,3 +125,6 @@ html:root #tzPage .sr-quadro .gr-planilha td.num,html:root #tzPage .sr-quadro .g
 html:root #tzCabecalho#tzCabecalho>.tz-abas{grid-column:1;grid-row:1;justify-self:start;margin:0!important;border:0!important}
 html:root #tzCabecalho#tzCabecalho>.tz-topo-acoes{align-items:center}
 #tzPage.tz-em-relatorios .tz-topo-acoes{visibility:hidden}
+
+/* (28/11) nome do item no fornecedor, ligado ao nosso */
+.tz-nome-forn{display:block;color:#6b6b6b}.tz-nome-forn b{font-weight:600;color:#4f4f4f}

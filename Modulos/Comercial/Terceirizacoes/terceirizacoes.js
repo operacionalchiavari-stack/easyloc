@@ -77,14 +77,14 @@
     $("tzEmpresaSub").innerHTML = emp ? (emp.razao && emp.razao !== emp.nome ? esc(emp.razao) + " · " : "") + (S.pode ? '<button type="button" class="tz-link" data-remover-empresa="' + esc(emp.id) + '">Tirar das sublocações</button>' : "") : "";
     $("tzNovoItem").disabled = !emp || !S.pode;
     const b = S.busca.trim().toLowerCase();
-    const lista = emp ? S.itens.filter((i) => i.fornecedor_id === emp.id && (!b || [i.produto, i.descricao, i.categoria, i.codigo, i.material, i.cor].join(" ").toLowerCase().includes(b))) : [];
+    const lista = emp ? S.itens.filter((i) => i.fornecedor_id === emp.id && (!b || [i.produto, i.nome_fornecedor, i.descricao, i.categoria, i.codigo, i.material, i.cor].join(" ").toLowerCase().includes(b))) : [];
     $("tzListaItens").innerHTML = !emp ? '<p class="tz-vazio">Escolha uma empresa ao lado.</p>'
       : !lista.length ? '<p class="tz-vazio">' + (b ? "Nenhum item com essa pesquisa." : 'Nenhum item cadastrado para esta empresa. Use "+ Item".') + "</p>"
       : '<table class="tz-tabela"><thead><tr><th>Foto</th><th>Item</th><th>Código</th><th class="num">Quantidade</th><th class="num">Custo</th><th class="num">Valor ao cliente</th><th class="num">Margem</th><th>Situação</th></tr></thead><tbody>' +
         lista.map((i) => {
           const margem = Number(i.valor_locacao) > 0 ? Math.round(((Number(i.valor_locacao) - Number(i.custo)) / Number(i.valor_locacao)) * 100) : null;
           return '<tr class="tz-linha' + (i.ativo ? "" : " is-inativo") + '" data-item="' + esc(i.id) + '" tabindex="0" title="Editar"><td><span class="tz-foto">' + (i.foto_url ? '<img src="' + esc(i.foto_url) + '" alt="" loading="lazy">' : "") + "</span></td>" +
-            "<td><strong>" + esc(i.produto) + "</strong>" + (i.descricao ? "<small>" + esc(i.descricao) + "</small>" : "") + "<small>" + esc([i.categoria, i.material, i.cor, medidas(i)].filter(Boolean).join(" · ")) + "</small></td>" +
+            "<td><strong>" + esc(i.produto) + "</strong>" + (i.nome_fornecedor ? '<small class="tz-nome-forn">No fornecedor: <b>' + esc(i.nome_fornecedor) + "</b></small>" : "") + (i.descricao ? "<small>" + esc(i.descricao) + "</small>" : "") + "<small>" + esc([i.categoria, i.material, i.cor, medidas(i)].filter(Boolean).join(" · ")) + "</small></td>" +
             "<td>" + esc(i.codigo || "—") + '</td><td class="num">' + (Number(i.quantidade) || 0) + '</td><td class="num">' + brl(i.custo) + '</td><td class="num">' + brl(i.valor_locacao) + '</td><td class="num">' + (margem == null ? "—" : margem + "%") + "</td><td>" + (i.ativo ? '<span class="tz-sit ok">Ativo</span>' : '<span class="tz-sit">Inativo</span>') + "</td></tr>";
         }).join("") + "</tbody></table>";
   }

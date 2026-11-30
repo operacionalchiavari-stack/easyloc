@@ -32,7 +32,7 @@ import { sinalizarDisponibilidade } from "./pedido-disponibilidade-comercial.mjs
 // mostra ou envia preço: o catálogo nunca teve valores.
 
 import { arquivosDoBucket } from "./catalogo-arquivos.mjs";
-import { dadosApresentacao, pedidoPreviewHtml, imprimirPedido, abrirVisualizacaoPedido, layoutPedido, layoutSeletorHtml, ligarSeletorLayout, geralHtml, apresentacaoHtml, imprimirApresentacao, reordenarItens, transferirItens, bindOrdenacao, moverAmbiente, bindOrdenacaoAmbientes, definirPersonalizacoes, opcoesPersonalizacaoDoItem, textoEscolhas, definirAvisosStatus } from './projeto-apresentacao.mjs?v=20261122-regras-formatadas';
+import { dadosApresentacao, pedidoPreviewHtml, imprimirPedido, abrirVisualizacaoPedido, layoutPedido, layoutSeletorHtml, ligarSeletorLayout, geralHtml, apresentacaoHtml, imprimirApresentacao, reordenarItens, transferirItens, bindOrdenacao, moverAmbiente, bindOrdenacaoAmbientes, definirPersonalizacoes, opcoesPersonalizacaoDoItem, textoEscolhas, definirAvisosStatus } from './projeto-apresentacao.mjs?v=20261130-implantacao-comercial';
 
 const temCena = render => Boolean(render?.cena?.url || render?.cena?.snapshot);
 const $ = (id) => document.getElementById(id);
@@ -564,10 +564,10 @@ function escolherDestino({ titulo = "Escolha o projeto", confirmar = "Confirmar"
     titulo, sub: sub || "Onde isto deve ficar salvo?", confirmar, largo: Boolean(imagem),
     extra: ctx.pedidoComercial ? "" : `<button type="button" class="cpj-btn cpj-btn-link" data-cpj-novo>＋ Novo projeto</button>`,
     // com a foto: duas colunas (foto e móveis à esquerda, projeto/ambiente à direita) para não precisar rolar
-    corpo: `${imagem ? `<div class="cpj-dest-2col"><div class="cpj-dest-col-foto"><figure class="cpj-dest-preview"><img src="${escapeAttr(imagem)}" alt="Composição do 3D"></figure>${moveis ? moveisDestinoHtml(moveis.lista) : ""}</div><div class="cpj-dest-col-campos">` : ""}<div class="cpj-dest-campos"><label class="cpj-field"><span>Projeto</span><select name="projeto">${projetos.map((p) => `<option value="${escapeAttr(p.id)}"${p.id === inicial ? " selected" : ""}>${escapeHtml(p.noivos)} · ${escapeHtml(dataLonga(p.data_evento))}</option>`).join("")}</select></label>
-      <label class="cpj-field"><span>Ambiente</span><select name="ambiente" disabled><option>Carregando…</option></select></label>
-      <label class="cpj-field hidden" data-novo-amb><span>Nome do novo ambiente</span><input name="novoAmbiente" maxlength="60" placeholder="Ex.: Bar" autocomplete="off"></label>
-      </div><div class="cpj-amb-rapidos" role="group" aria-label="Ambientes rápidos"><span>Ambiente rápido</span>${AMBIENTES_RAPIDOS.map((n) => `<button type="button" class="cpj-amb-rapido" data-amb-rapido="${escapeAttr(n)}" aria-pressed="false">${escapeHtml(n)}</button>`).join("")}</div>${imagem ? "</div></div>" : ""}${moveis && !imagem ? (`<label class="cpj-check"><input type="checkbox" name="levarMoveis" checked><span><strong>Levar também os móveis desta composição</strong><small>${escapeHtml(resumoMoveis(moveis.lista))}</small></span></label>`) : ""}`,
+    corpo: `${imagem ? `<div class="cpj-dest-2col"><div class="cpj-dest-col-foto"><figure class="cpj-dest-preview"><img src="${escapeAttr(imagem)}" alt="Composição do 3D"></figure>${moveis ? moveisDestinoHtml(moveis.lista) : ""}</div><div class="cpj-dest-col-campos">` : ""}<div class="cpj-dest-campos"><label class="cpj-field${S.current ? " hidden" : ""}"><span>Projeto</span><select name="projeto">${projetos.map((p) => `<option value="${escapeAttr(p.id)}"${p.id === inicial ? " selected" : ""}>${escapeHtml(p.noivos)} · ${escapeHtml(dataLonga(p.data_evento))}</option>`).join("")}</select></label>
+      <label class="cpj-field hidden"><span>Ambiente</span><select name="ambiente" disabled><option>Carregando…</option></select></label>
+      <label class="cpj-field cpj-dest-nome" data-novo-amb><span>Nome do ambiente</span><input name="novoAmbiente" maxlength="60" placeholder="Digite um ambiente novo ou escolha abaixo" autocomplete="off"></label>
+      </div><div class="cpj-amb-rapidos" role="group" aria-label="Ambientes já criados" data-amb-existentes hidden></div><div class="cpj-amb-rapidos" role="group" aria-label="Ambientes rápidos" data-amb-rapidos><span>Ambiente rápido</span>${AMBIENTES_RAPIDOS.map((n) => `<button type="button" class="cpj-amb-rapido" data-amb-rapido="${escapeAttr(n)}" aria-pressed="false">${escapeHtml(n)}</button>`).join("")}</div>${imagem ? "</div></div>" : ""}${moveis && !imagem ? (`<label class="cpj-check"><input type="checkbox" name="levarMoveis" checked><span><strong>Levar também os móveis desta composição</strong><small>${escapeHtml(resumoMoveis(moveis.lista))}</small></span></label>`) : ""}`,
     onMount({ dialog, form, fechar }){
       dialog.querySelector("[data-cpj-novo]")?.addEventListener("click", () => fechar("novo"));
       const selProjeto = form.elements.projeto, selAmb = form.elements.ambiente, novo = dialog.querySelector("[data-novo-amb]");
@@ -585,25 +585,46 @@ function escolherDestino({ titulo = "Escolha o projeto", confirmar = "Confirmar"
         const preferido = ativo.id === S.current?.id ? S.activeAmb : ambientesDe(ativo)[0]?.id;
         selAmb.innerHTML = ambientesDe(ativo).map((amb) => `<option value="${escapeAttr(amb.id)}"${amb.id === preferido ? " selected" : ""}>${escapeHtml(amb.nome)}</option>`).join("") + `<option value="__novo__"${ambientesDe(ativo).length ? "" : " selected"}>＋ Criar novo ambiente…</option>`;
         selAmb.disabled = false;
+        // Ambientes que já existem viram atalhos (nov/2026: o modal mostra só o nome do ambiente e os atalhos)
+        const exist = dialog.querySelector("[data-amb-existentes]");
+        exist.innerHTML = ambientesDe(ativo).length ? `<span>${ctx.pedidoComercial ? "Ambientes do pedido" : "Ambientes do projeto"}</span>` + ambientesDe(ativo).map((amb) => `<button type="button" class="cpj-amb-rapido" data-amb-id="${escapeAttr(amb.id)}" aria-pressed="false">${escapeHtml(amb.nome)}</button>`).join("") : "";
+        exist.hidden = !ambientesDe(ativo).length;
         selAmb.dispatchEvent(new Event("change"));
+        setTimeout(() => nomeNovo.focus(), 30);
       };
       const nomeNovo = form.elements.novoAmbiente;
       // Marca o atalho que corresponde ao que está escolhido (ambiente existente ou o nome digitado para um novo).
       const marcarRapido = () => {
         const atual = selAmb.value === "__novo__" ? nomeNovo.value : (selAmb.selectedOptions[0]?.textContent || "");
         dialog.querySelectorAll("[data-amb-rapido]").forEach((b) => b.setAttribute("aria-pressed", String(normalizarNome(b.dataset.ambRapido) === normalizarNome(atual))));
+        dialog.querySelectorAll("[data-amb-id]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ambId === selAmb.value)));
       };
-      selAmb.addEventListener("change", () => { novo.classList.toggle("hidden", selAmb.value !== "__novo__"); marcarRapido(); });
-      nomeNovo.addEventListener("input", marcarRapido);
-      dialog.querySelector(".cpj-amb-rapidos").addEventListener("click", (ev) => {
+      selAmb.addEventListener("change", marcarRapido);
+      // digitar um nome: se já existe um ambiente com ele, usa o existente; senão cria um novo ao confirmar
+      nomeNovo.addEventListener("input", () => {
+        const existe = [...selAmb.options].find((o) => o.value !== "__novo__" && normalizarNome(o.textContent) === normalizarNome(nomeNovo.value));
+        if(existe) selAmb.value = existe.value; else if(nomeNovo.value.trim()) selAmb.value = "__novo__";
+        marcarRapido();
+      });
+      dialog.querySelector("[data-amb-existentes]").addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-amb-id]"); if(!b || selAmb.disabled) return;
+        selAmb.value = b.dataset.ambId; nomeNovo.value = ""; marcarRapido();
+      });
+      dialog.querySelector("[data-amb-rapidos]").addEventListener("click", (ev) => {
         const b = ev.target.closest("[data-amb-rapido]"); if(!b || selAmb.disabled) return;
         const nome = b.dataset.ambRapido;
         // Já existe um ambiente com esse nome: usa ele; senão prepara a criação (o ambiente nasce ao confirmar).
         const existe = [...selAmb.options].find((o) => o.value !== "__novo__" && normalizarNome(o.textContent) === normalizarNome(nome));
-        if(existe) selAmb.value = existe.value; else { selAmb.value = "__novo__"; nomeNovo.value = nome; }
+        if(existe){ selAmb.value = existe.value; nomeNovo.value = ""; } else { selAmb.value = "__novo__"; nomeNovo.value = nome; }
         selAmb.dispatchEvent(new Event("change"));
       });
       selProjeto.addEventListener("change", carregar);
+      // Enter num atalho de ambiente escolhe e já confirma (nov/2026: "Enter pra avançar")
+      dialog.addEventListener("keydown", (ev) => {
+        const b = ev.target.closest?.("[data-amb-rapido],[data-amb-id]");
+        if(ev.key !== "Enter" || !b || ev.altKey || ev.ctrlKey || ev.shiftKey) return;
+        ev.preventDefault(); b.click(); form.requestSubmit();
+      });
       carregar();
       form.__alvo = () => ativo;
     },
@@ -640,8 +661,19 @@ async function fluxoTransferirItem(origem, itemId, terceiro=null){
   if(!destinos.length || !total) return;
   await abrirModal({
     titulo:'Transferir de ambiente', sub:`${nome} · ${total} un. em ${origem.nome}`, confirmar:'Transferir',
-    corpo:`<label>Ambiente de destino<select name="destino">${destinos.map(a => `<option value="${escapeAttr(a.id)}">${escapeHtml(a.nome)}</option>`).join('')}</select></label>
-      <label>Quantidade<input type="number" name="quantidade" min="1" max="${total}" step="1" value="${total}"></label>`,
+    corpo:`<div class="cpj-amb-rapidos" role="radiogroup" aria-label="Ambiente de destino"><span>Para qual ambiente?</span>${destinos.map((a,i) => `<button type="button" class="cpj-amb-rapido" role="radio" data-destino="${escapeAttr(a.id)}" aria-pressed="${i===0}" aria-checked="${i===0}">${escapeHtml(a.nome)}</button>`).join('')}</div>
+      <input type="hidden" name="destino" value="${escapeAttr(destinos[0].id)}">
+      <label class="cpj-field"><span>Quantidade (de ${total})</span><input type="number" name="quantidade" min="1" max="${total}" step="1" value="${total}"></label>`,
+    // setas escolhem o ambiente, Enter transfere (nov/2026)
+    onMount({dialog,form}){
+      const marcar = b => { form.elements.destino.value = b.dataset.destino; dialog.querySelectorAll('[data-destino]').forEach(x => { x.setAttribute('aria-pressed', String(x===b)); x.setAttribute('aria-checked', String(x===b)); }); };
+      dialog.querySelectorAll('[data-destino]').forEach(b => {
+        b.addEventListener('click', () => marcar(b));
+        b.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); marcar(b); form.requestSubmit(); } });
+        b.addEventListener('focus', () => marcar(b));
+      });
+      setTimeout(() => dialog.querySelector('[data-destino]')?.focus(), 30);
+    },
     onSubmit:({form}) => {
       if(S.current !== projeto || itensTravados()) throw Error('Não é possível alterar este pedido agora.');
       const destinoId = form.elements.destino.value, q = Number(form.elements.quantidade.value);
@@ -799,7 +831,7 @@ async function abrirQtdPop(ancora, itemId){
     else if(event.key === "Escape"){ event.preventDefault(); event.stopPropagation(); fecharQtdPop(); }
   });
   const fora = (event) => { if(!el.contains(event.target)) fecharQtdPop(); };
-  qtdPop = { el, ancora, fora };
+  qtdPop = { el, ancora: ancora.closest?.("[data-tab-so-eu]") || ancora, fora }; // ao fechar, o cursor volta para o card (teclado)
   document.addEventListener("pointerdown", fora, true);
   window.addEventListener("resize", fecharQtdPop);
   window.addEventListener("scroll", fora, true);
@@ -2060,6 +2092,24 @@ function vincularOrdemLista(host){
       const anuncio=host.querySelector('[data-pa-anuncio]'); if(anuncio) anuncio.textContent='Ordem atualizada. Salvando…';
       await salvarAgora();
       if(anuncio?.isConnected) anuncio.textContent=S.save==='error'?'Não foi possível salvar. Use Tentar salvar.':'Ordem salva.';
+    }, async (origemId,itemId,destinoId,tercId)=>{
+      // soltou o item em outro ambiente: leva todas as unidades dele
+      if(tercId){ // item sublocado
+        const t=terceirizadosDe().find(x=>x.id===tercId), destino=ambientesDe().find(a=>a.id===destinoId), origem=ambientesDe().find(a=>a.id===origemId);
+        if(!t||!destino) return;
+        t.ambiente_id=destinoId; marcarSujo(); pintarNavegacao(); pintarPainel(); pintarDock(); atualizarBotoes();
+        ctx.notify({title:'Item transferido',message:`${t.quantidade}× ${t.nome||'item sublocado'}: ${origem?.nome||''} → ${destino.nome}`,status:'done'});
+        return;
+      }
+      if(itensTravados()) return;
+      const origem=ambientesDe().find(a=>a.id===origemId), destino=ambientesDe().find(a=>a.id===destinoId);
+      const total=origem?.itens.filter(i=>String(i.item_id)===String(itemId)).reduce((s,i)=>s+Number(i.quantidade??1),0)||0;
+      const existente=destino?.itens.filter(i=>String(i.item_id)===String(itemId)).reduce((s,i)=>s+Number(i.quantidade??1),0)||0;
+      if(!origem||!destino||!total) return;
+      if(existente+total>999){ctx.notify({title:'Não foi possível transferir',message:'O ambiente de destino pode ter até 999 unidades deste item.',status:'error'});return;}
+      if(!transferirItens(ambientesDe(),origemId,destinoId,itemId,total)) return;
+      marcarSujo(); pintarNavegacao(); pintarPainel(); pintarDock(); atualizarBotoes();
+      ctx.notify({title:'Item transferido',message:`${total}× ${itemNome(itemId)}: ${origem.nome} → ${destino.nome}`,status:'done'});
     });
 }
 
@@ -2266,7 +2316,7 @@ async function fluxoSublocacao(){
   });
   if(!r) return;
   const i = r.item;
-  terceirizadosDe().push({ id: crypto.randomUUID(), terceirizado_id: i.id, nome: i.produto, foto: i.foto_url || "", medidas: medidasTerc(i), codigo: i.codigo || "",
+  terceirizadosDe().push({ id: crypto.randomUUID(), terceirizado_id: i.id, nome: i.produto, nome_fornecedor: i.nome_fornecedor || "", foto: i.foto_url || "", medidas: medidasTerc(i), codigo: i.codigo || "",
     fornecedor_id: i.fornecedor_id, fornecedor_nome: i.fornecedor_nome, ambiente_id: r.ambiente, quantidade: r.quantidade, valor: Number(i.valor_locacao) || 0, valor_reposicao: Number(i.valor_reposicao) || 0, custo: Number(i.custo) || 0 });
   marcarSujo(); pintarPainel();
   ctx.notify({ title: "Item sublocado adicionado", message: `${r.quantidade}× ${i.produto}`, status: "done" });
@@ -4235,6 +4285,15 @@ export function initCatalogProjetos(contexto){
   document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") salvarAgora(); else sinalPresenca(true); });
   setInterval(() => sinalPresenca(true), 60000);
   window.catalogAssistenteProjeto = assistenteProjeto;
+  // Tecla + no catálogo cria um ambiente (nov/2026): sem projeto aberto, primeiro escolhe/cria o projeto.
+  window.catalogNovoAmbiente = async () => {
+    if(!S.current){ await garantirDestino({ titulo: "Adicionar ao projeto", confirmar: "Continuar", sempre: true }); return; }
+    const nome = await fluxoAmbiente();
+    if(!nome) return;
+    await criarAmbiente(nome);
+    if(S.open && S.view === "work"){ pintarNavegacao(); pintarPainel(); }
+    ctx.notify?.({ title: "Ambiente criado", message: nome + " · os próximos itens entram nele", status: "done" });
+  };
 
   // Os "＋" são desenhados junto com o HTML dos cards; quando o conteúdo do catálogo troca, marca os já adicionados.
   const grade = $("catalogGrid");

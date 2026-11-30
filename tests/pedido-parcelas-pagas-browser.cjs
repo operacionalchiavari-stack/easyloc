@@ -28,16 +28,16 @@ const mockSupabase = `
     separacoes_pedidos: [{ id: "p1", empresa_id: "e1", numero_pedido: "1", cliente_nome: "Lis Baêtas", tipo_evento: "Casamento", local_nome: "Villa", status: "pendente", status_comercial: "aprovado", revisao: 1,
         data_evento: "2026-11-20", data_entrega: "2026-11-19", data_coleta: "2026-11-21", valor_total: 1000, operacao: {},
         observacoes: { horario_entrega: "10:00", horario_coleta: "08:00", valores: { locacao: 900, frete: 100, montagem: 0, total: 1000 }, pagamento_config: {}, parcelas_financeiras: [
-          { tipo: "Parcela 1", valor: 500, metodo: "PIX", numero: "1", status: "Programado", componente: "locacao", vencimento: "2026-10-26" },
-          { tipo: "Parcela 2", valor: 300, metodo: "PIX", numero: "2", status: "Programado", componente: "locacao", vencimento: "2026-11-26" },
-          { tipo: "Parcela 3", valor: 100, metodo: "PIX", numero: "3", status: "Programado", componente: "locacao", vencimento: "2026-12-26" },
-          { tipo: "Parcela 1", valor: 100, metodo: "PIX", numero: "4", status: "Programado", componente: "frete", vencimento: "2026-12-30" }] } }],
+          { tipo: "Parcela", valor: 500, metodo: "PIX", numero: "1", status: "Programado", componente: "locacao", fin_parcela: 1, vencimento: "2026-10-26" },
+          { tipo: "Parcela", valor: 300, metodo: "PIX", numero: "2", status: "Programado", componente: "locacao", fin_parcela: 2, vencimento: "2026-11-26" },
+          { tipo: "Parcela", valor: 100, metodo: "PIX", numero: "3", status: "Programado", vencimento: "2026-12-26" },
+          { tipo: "Parcela", valor: 100, metodo: "PIX", numero: "4", status: "Programado", vencimento: "2026-12-30" }] } }],
     separacoes_itens: [],
     fin_receber: [
       { pedido_id: "p1", origem: "pedido", componente: "locacao", parcela: 1, valor: 500, recebido: 500, aberto: 0, vencimento: "2026-10-26", forma: "PIX", status: "recebido" },
       { pedido_id: "p1", origem: "pedido", componente: "locacao", parcela: 2, valor: 300, recebido: 100, aberto: 200, vencimento: "2026-11-26", forma: "PIX", status: "parcial" },
-      { pedido_id: "p1", origem: "pedido", componente: "locacao", parcela: 3, valor: 100, recebido: 0, aberto: 100, vencimento: "2026-12-26", forma: "PIX", status: "aberto" },
-      { pedido_id: "p1", origem: "pedido", componente: "frete", parcela: 1, valor: 100, recebido: 0, aberto: 100, vencimento: "2026-12-30", forma: "PIX", status: "aberto" }]
+      { pedido_id: "p1", origem: "pedido", componente: "pedido", parcela: 1, valor: 100, recebido: 0, aberto: 100, vencimento: "2026-12-26", forma: "PIX", status: "aberto" },
+      { pedido_id: "p1", origem: "pedido", componente: "pedido", parcela: 2, valor: 100, recebido: 0, aberto: 100, vencimento: "2026-12-30", forma: "PIX", status: "aberto" }]
   };
   function consulta(tabela){
     let linhas = (banco[tabela] || []).slice(), unico = false;
@@ -98,30 +98,39 @@ const mockSupabase = `
   });
   await page.goto(BASE + "Modulos/Comercial/Pedidos/pedido.html?pedido=p1&modo=editar");
   await page.waitForFunction(() => document.querySelectorAll("#cronogramaParcelas tr.pg-linha.pg-travada").length === 2, null, { timeout: 20000 });
-  const linhas = (comp) => page.evaluate((c) => [...document.querySelectorAll('#cronogramaParcelas tr.pg-linha[data-componente="' + c + '"]')].map((r) => ({
+  // 28/11/2026: uma lista só de pagamentos; as pagas antigas guardam a divisão em data-componente
+  const linhas = () => page.evaluate(() => [...document.querySelectorAll('#cronogramaParcelas tr.pg-linha')].map((r) => ({ comp: r.dataset.componente, rotulo: r.querySelector(".pg-parcela-label").textContent,
     badge: r.querySelector(".pg-status-badge").textContent, travada: !!r.dataset.travada, venc: r.querySelector(".pg-vencimento").disabled, valor: r.querySelector(".pg-valor").isContentEditable,
-    metodo: r.querySelector(".pg-metodo").disabled, remover: !r.querySelector('[data-pg-action="remove"]').hidden, cobranca: !r.querySelector("[data-cobranca-parcela]").hidden })), comp);
-  let l = await linhas("locacao");
+    metodo: r.querySelector(".pg-metodo").disabled, remover: !r.querySelector('[data-pg-action="remove"]').hidden, cobranca: !r.querySelector("[data-cobranca-parcela]").hidden })));
+  let l = await linhas();
+  assert.deepEqual(l.map((x) => x.comp), ["locacao", "locacao", "pedido", "pedido"]);
+  assert.deepEqual(l.map((x) => x.rotulo), ["Pagamento 1 de 4", "Pagamento 2 de 4", "Pagamento 3 de 4", "Pagamento 4 de 4"]);
+  assert.equal(await page.locator("#cronogramaParcelas .pg-componente-card").count(), 1, "um bloco só, sem divisão");
   assert.equal(l[0].badge, "Pago"); assert.equal(l[1].badge, "Pago em parte"); assert.notEqual(l[2].badge, "Pago");
   assert.ok(l[0].venc && !l[0].valor && l[0].metodo && !l[0].remover && !l[0].cobranca, "paga travada: " + JSON.stringify(l[0]));
   assert.ok(l[1].venc && !l[1].valor && !l[1].remover, "paga em parte travada");
   assert.ok(!l[2].venc && l[2].valor && l[2].remover && l[2].cobranca, "aberta depois da paga continua livre: " + JSON.stringify(l[2]));
+  assert.ok(!l[3].venc && l[3].remover, "a última aberta também");
   console.log("ok 1 - paga e paga em parte sinalizadas e travadas; a aberta continua livre");
 
-  const antesAtualizar=await page.evaluate(()=>({total:window.__TOTAL_PEDIDO,valores:structuredClone(window.__PEDIDO_VALORES),parcelas:window.__pedidoFinanceiroResumo().parcelas.filter(p=>p.componente==='locacao').map(p=>p.valor)}));
+  const antesAtualizar=await page.evaluate(()=>({total:window.__TOTAL_PEDIDO,valores:structuredClone(window.__PEDIDO_VALORES)}));
   await page.evaluate(()=>{window.__PEDIDO_VALORES={locacao:950,frete:0,montagem:0};window.__TOTAL_PEDIDO=950;window.atualizarPagamento();});
-  assert.deepEqual(await page.evaluate(()=>window.__pedidoFinanceiroResumo().parcelas.filter(p=>p.componente==='locacao').map(p=>p.valor)),[500,300,150]);
+  { const v = await page.evaluate(()=>window.__pedidoFinanceiroResumo().parcelas.map(p=>p.valor));
+    assert.deepEqual(v.slice(0,2),[500,300],"as pagas não mudam"); assert.equal(Math.round((v[2]+v[3])*100)/100,150,"o que muda vai para as abertas: "+v); }
   await page.evaluate(antes=>{window.__TOTAL_PEDIDO=antes.total;window.__PEDIDO_VALORES=antes.valores;window.atualizarPagamento();},antesAtualizar);
   // plano automático e limpar não apagam a divisão com parcela paga; a divisão sem recebimento continua sendo refeita
+  await page.evaluate(() => { window.__TOTAL_PEDIDO = 1000; });
   await page.evaluate(() => { const e = document.getElementById("pagamentoParcelas"); if (e) { e.value = "6"; e.dispatchEvent(new Event("input", { bubbles: true })); } });
   await page.waitForTimeout(200);
-  l = await linhas("locacao");
-  assert.equal(l.length, 3, "plano não refaz a divisão com recebimento"); assert.equal(l[0].badge, "Pago"); assert.equal(l[1].badge, "Pago em parte");
-  const gravar = await page.evaluate(() => window.__pedidoFinanceiroResumo().parcelas.filter((p) => p.componente === "locacao").map((p) => [p.valor, p.vencimento]));
-  assert.deepEqual(gravar[0], [500, "2026-10-26"], "o que vai para o banco é o valor pago"); assert.deepEqual(gravar[1], [300, "2026-11-26"]);
+  l = await linhas();
+  assert.equal(l.length, 8, "plano mantém as 2 pagas e refaz o resto em 6"); assert.equal(l[0].badge, "Pago"); assert.equal(l[1].badge, "Pago em parte");
+  { const v = await page.evaluate(() => window.__pedidoFinanceiroResumo().parcelas.slice(2).reduce((t, p) => t + p.valor, 0)); assert.equal(Math.round(v * 100) / 100, 200, "o plano distribui só o que falta"); }
+  const gravar = await page.evaluate(() => window.__pedidoFinanceiroResumo().parcelas.filter((p) => p.componente === "locacao").map((p) => [p.valor, p.vencimento, p.fin_parcela]));
+  assert.deepEqual(gravar[0], [500, "2026-10-26", 1], "o que vai para o banco é o valor pago, ligado à conta antiga"); assert.deepEqual(gravar[1], [300, "2026-11-26", 2]);
+  assert.ok(await page.evaluate(() => window.__pedidoFinanceiroResumo().parcelas.slice(2).every((p) => p.componente === "pedido" && !("fin_parcela" in p))), "as novas são do pedido");
   assert.ok(await page.evaluate(() => window.__pedidoFinanceiroResumo().parcelas.every((p) => !p.recebido)), "não reenvia recebido (o Financeiro daria baixa em dobro)");
   await page.evaluate(() => document.getElementById("btnLimparProgramacao").click());
-  l = await linhas("locacao"); assert.equal(l.filter((x) => x.travada).length, 2, "limpar mantém as pagas");
+  l = await linhas(); assert.equal(l.filter((x) => x.travada).length, 2, "limpar mantém as pagas"); assert.equal(l.length, 2);
   console.log("ok 2 - plano automático e limpar respeitam as parcelas pagas");
   await page.evaluate(()=>{
     for(const [id,valor] of Object.entries({clienteInput:'Cliente teste',localInput:'Local teste',localIdHidden:'local-teste',dataEvento:'2026-11-20',dataEntrega:'2026-11-19',dataColeta:'2026-11-21',horaEntrega:'09:00',horaColeta:'10:00'}))document.getElementById(id).value=valor;

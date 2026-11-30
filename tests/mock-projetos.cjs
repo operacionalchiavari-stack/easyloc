@@ -30,6 +30,8 @@ function installMock(opts){
   const achar=(id)=>{const p=visiveis().find(x=>x.id===id);if(!p) throw new Error('Projeto não encontrado');return p;};
   const ok=(data)=>({data,error:null});
   const fail=(message)=>({data:null,error:{message}});
+  window.pedidoConsultarPrecosEvento=async()=>({tabela_id:'t2026',nome:'TABELA 2026',ano:2026,valores:true,
+    precos:{...Object.fromEntries(ITENS.filter(i=>i.valor_locacao!=null).map(i=>[i.id,i.valor_locacao])),...(opts.precosEvento||{})}});
   const handlers={
     catalogo_validar_sessao:()=>ok({valido:true,empresa_id:'company',cliente_id:'client'}),
     funcionario_contexto:()=>ok({ativo:true,administrador_legado:true}),

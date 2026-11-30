@@ -720,9 +720,14 @@ async function verificarDuplicidadeLocal({ cpf, cpfHash, nome, empresaId, localI
    SALVAR
 ===================================================== */
 
+let salvandoLocal = false;
 async function Locais_salvar() {
+  if (salvandoLocal) return;
   if (!validarLocalCompleto()) return;
   if (!validarTagsObrigatorias()) return;
+  salvandoLocal = true;
+  const botaoSalvar = document.querySelector('.btn-save');
+  if (botaoSalvar) botaoSalvar.disabled = true;
 
   try {
     const empresaId = await getEmpresaIdCache();
@@ -803,6 +808,9 @@ if (doc) {
 
   } catch (err) {
     mostrarAlerta(err.message || "Erro ao salvar local");
+  } finally {
+    salvandoLocal = false;
+    if (botaoSalvar) botaoSalvar.disabled = false;
   }
 }
 

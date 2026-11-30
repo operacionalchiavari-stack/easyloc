@@ -97,3 +97,6 @@
 /* Mesmo cartãozinho do valor total na Lista Completa (21/11/2026). */
 .pa-itens .pa-valor-total b{display:inline-block;padding:5px 10px;border-radius:8px;background:#f5f2ec;font-weight:700;color:#1f1d1a}
 .pa-itens td.pa-valor:has(+td.pa-valor+td.pa-valor-total){color:#9a968c;font-size:.92em}
+
+/* arrastar um item até outro ambiente (nov/2026) */
+.pa-geral tbody.pa-destino-amb{outline:2px dashed #123f86;outline-offset:-2px;background:#eef3fb}

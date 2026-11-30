@@ -101,8 +101,8 @@ export function iniciarEntradaComercial(vitrine){
     const i=passos.findIndex(e=>e.id===etapaAtual);
     const ferramenta=i<0;
     trilha.querySelectorAll('.ct-ferramentas button').forEach(b=>{b.classList.toggle('is-active',b.dataset.etapa===etapaAtual);b.setAttribute('aria-pressed',String(b.dataset.etapa===etapaAtual));});
-    trilha.querySelector('.ct-antes').innerHTML=(ferramenta ? passos : passos.slice(0,i)).map(e=>'<button type="button" class="ct-passo" data-etapa="'+e.id+'">'+e.nome+'</button>').join('');
-    trilha.querySelector('.ct-depois').innerHTML=(ferramenta ? [] : passos.slice(i+1)).map(e=>'<button type="button" class="ct-passo ct-futuro" data-etapa="'+e.id+'">'+e.nome+'</button>').join('');
+    trilha.querySelector('.ct-antes').innerHTML=(ferramenta ? passos : passos.slice(0,i)).map(e=>'<button type="button" tabindex="-1" class="ct-passo" data-etapa="'+e.id+'">'+e.nome+'</button>').join('');
+    trilha.querySelector('.ct-depois').innerHTML=(ferramenta ? [] : passos.slice(i+1)).map(e=>'<button type="button" tabindex="-1" class="ct-passo ct-futuro" data-etapa="'+e.id+'">'+e.nome+'</button>').join('');
     const atual=trilha.querySelector('.ct-atual');atual.textContent=ETAPAS.find(e=>e.id===etapaAtual).nome;atual.dataset.etapa=etapaAtual;
     trilha.querySelector('.ct-avancar').textContent='Salvar';
     if(!antes)return;
@@ -178,6 +178,12 @@ export function iniciarEntradaComercial(vitrine){
     definirModo(document.getElementById('dataEventoFim').value?'periodo':'dia');
   }
 
+  const tabelaPrecos=document.createElement('div');
+  tabelaPrecos.id='pedidoTabelaPrecos';tabelaPrecos.className='entrada-tabela-precos';
+  tabelaPrecos.setAttribute('role','status');tabelaPrecos.setAttribute('aria-live','polite');
+  tabelaPrecos.innerHTML='<span>Tabela de preços</span><strong data-tabela-nome>Informe a data do evento</strong><small data-tabela-detalhe>Definida pelo ano do evento.</small>';
+  cardEvento?.appendChild(tabelaPrecos);
+
   /* Regras de data (out/2026, pedido do usuário):
      - entrega e coleta só depois da data do evento (ficam travadas até ela);
      - entrega nunca depois do evento e coleta nunca antes do último dia (o calendário já limita e o salvar confere);
@@ -193,12 +199,16 @@ export function iniciarEntradaComercial(vitrine){
     const evento=elData('dataEvento')?.value||'',ultimo=ultimoDiaEvento();
     for(const id of ['dataEntrega','horaEntrega','dataColeta','horaColeta']){
       const el=elData(id);if(!el)continue;
-      el.disabled=!evento || (ehExtra() && (id==='dataColeta'||id==='horaColeta'));
-      el.title=evento?'':'Preencha primeiro a data do evento';
+      // Só regrava o que mudou: regravar max/min/title num campo de data enquanto a pessoa digita apaga o que
+      // ela já digitou (nov/2026, "não consigo digitar a data de entrega").
+      const off=!evento || (ehExtra() && (id==='dataColeta'||id==='horaColeta'));
+      if(el.disabled!==off)el.disabled=off;
+      const tit=evento?'':'Preencha primeiro a data do evento';if(el.title!==tit)el.title=tit;
     }
     document.querySelectorAll('.entrada-data-card').forEach(card=>card.classList.toggle('aguardando-evento',!evento && !card.contains(elData('dataEvento'))));
-    if(elData('dataEntrega'))elData('dataEntrega').max=(ehExtra()?elData('dataColeta')?.value:evento)||'';
-    if(elData('dataColeta'))elData('dataColeta').min=ultimo||'';
+    const fixar=(el,attr,v)=>{if(el && el.getAttribute(attr)!==(v||null)){if(v)el.setAttribute(attr,v);else el.removeAttribute(attr);}};
+    fixar(elData('dataEntrega'),'max',(ehExtra()?elData('dataColeta')?.value:evento)||'');
+    fixar(elData('dataColeta'),'min',ultimo||'');
   }
   window.__pedidoSincronizarDatas=sincronizarDatas;
   const coletaMesmoDia=document.createElement('button');coletaMesmoDia.type='button';coletaMesmoDia.className='coleta-mesmo-dia';coletaMesmoDia.textContent='Coletar no dia do evento';
@@ -213,6 +223,9 @@ export function iniciarEntradaComercial(vitrine){
     const v=el.value,evento=elData('dataEvento')?.value,ultimo=ultimoDiaEvento();
     const anterior=el.dataset.valorConferido||'';
     if(!v||!evento){el.dataset.valorConferido=v;return;}
+    // Digitando o ano, o navegador já entrega 0002, 0020, 0202… antes de 2026: só confere com o ano completo
+    // (antes isso apagava a data enquanto a pessoa digitava).
+    if(Number(v.slice(0,4))<1900)return;
     if(tipo==='entrega' && ehExtra()){
       const coleta=elData('dataColeta')?.value||'';
       if(coleta && v>coleta){el.value=anterior&&anterior<=coleta?anterior:'';window.alerta?.('A entrega do pedido extra precisa ser até a coleta ('+dataBr(coleta)+').','Data de entrega','aviso');el.dispatchEvent(new Event('input',{bubbles:true}));return;}
@@ -529,6 +542,33 @@ export function iniciarEntradaComercial(vitrine){
     if(!acao||document.querySelector('dialog[open]'))return;
     e.preventDefault();window.__pedidoAtalho(acao);
   });
+  // Atalhos de teclado da montagem do pedido (nov/2026): lista no botão flutuante do canto inferior esquerdo (js/ui/atalhos.js).
+  const ORDEM=['dados','catalogo','lista','plantas','financeiro','contrato','pedido'];
+  const passo=d=>{const i=ORDEM.indexOf(etapaAtual);const alvo=i<0?(d>0?'plantas':'lista'):ORDEM[i+d];if(alvo)irPara(alvo);};
+  const naLista=async seletor=>{
+    if(etapaAtual!=='lista')await irPara('lista');
+    if(etapaAtual!=='lista')return;
+    for(let i=0;i<30;i++){const b=frame()?.contentDocument?.querySelector(seletor);if(b){frame().focus();b.click();return;}await new Promise(r=>setTimeout(r,100));}
+  };
+  window.EasyLocAtalhos?.iniciar({titulo:'Atalhos da montagem do pedido',setas:true,grupos:[
+    {nome:'Etapas do pedido',itens:[
+      ...ORDEM.map((id,i)=>({tecla:'alt+'+(i+1),mostrar:'Alt '+(i+1),texto:ETAPAS.find(e=>e.id===id).nome,acao:()=>irPara(id)})),
+      {tecla:'alt+arrowright',mostrar:'Alt →',texto:'Próxima etapa',acao:()=>passo(1)},
+      {tecla:'alt+arrowleft',mostrar:'Alt ←',texto:'Etapa anterior',acao:()=>passo(-1)},
+      {tecla:'alt+m',mostrar:'Alt M',texto:'Abrir o 3D',acao:()=>irPara('modulo3d')},
+    ]},
+    {nome:'Montar o pedido',itens:[
+      {tecla:'f2',mostrar:'F2',texto:'Ir para o catálogo'},
+      {tecla:'f4',mostrar:'F4',texto:'Pesquisar um item no catálogo'},
+      {mostrar:'← → ↑ ↓',texto:'No catálogo: escolher o item'},
+      {mostrar:'Enter',texto:'No catálogo: digitar a quantidade do item (Enter de novo salva)'},
+      {tecla:'+',mostrar:'+',texto:'Novo ambiente (no catálogo, fora de um campo)',semCampo:true,acao:()=>{if(etapaAtual==='catalogo')return frame()?.contentWindow?.catalogNovoAmbiente?.();return naLista('[data-cpj="novo-ambiente"]');}},
+      {tecla:'alt+a',mostrar:'Alt A',texto:'Novo ambiente',acao:()=>naLista('[data-cpj="novo-ambiente"]')},
+      {tecla:'alt+o',mostrar:'Alt O',texto:'Adicionar componente',acao:()=>naLista('[data-cpj="add-componente"]')},
+      {tecla:'alt+v',mostrar:'Alt V',texto:'Adicionar serviço',acao:()=>naLista('[data-cpj="add-servico"]')},
+      {tecla:'ctrl+s',mostrar:'Ctrl S',texto:'Salvar o pedido',acao:()=>trilha.querySelector('.ct-avancar').click()},
+    ]},
+  ]});
   window.__pedidoSincronizarEtapa=etapa=>{
     if(ocupado || etapaAtual==='dados' || etapa===etapaAtual || !ETAPAS.some(e=>e.id===etapa))return;
     etapaAtual=etapa;pintarTrilha(true);

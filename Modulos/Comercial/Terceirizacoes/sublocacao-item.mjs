@@ -89,7 +89,7 @@ function setStatus(ativo) {
 function preencher(i, empresas) {
   campo("fornecedor_id").innerHTML = empresas.map((e) => '<option value="' + esc(e.id) + '">' + esc(e.nome) + "</option>").join("");
   campo("fornecedor_id").value = i.fornecedor_id || params.get("empresa") || empresas[0]?.id || "";
-  for (const n of ["produto_base", "produto", "codigo", "marca_modelo", "material", "cor", "descricao", "categoria", "subcategoria", "familia", "estilo", "observacoes"]) campo(n).value = i[n] || "";
+  for (const n of ["produto_base", "produto", "nome_fornecedor", "codigo", "marca_modelo", "material", "cor", "descricao", "categoria", "subcategoria", "familia", "estilo", "observacoes"]) campo(n).value = i[n] || "";
   for (const n of ["largura", "altura", "profundidade"]) campo(n).value = vg(i[n]);
   for (const n of ["custo", "valor_locacao", "valor_reposicao"]) campo(n).value = dinheiro(i[n]);
   campo("quantidade").value = Number(i.quantidade) || 0;
@@ -115,7 +115,7 @@ async function salvar() {
   if (S.salvando || !S.pode) return;
   const v = (n) => campo(n).value.trim();
   const dados = {
-    empresa_id: S.emp, fornecedor_id: v("fornecedor_id"), produto: v("produto"), produto_base: v("produto_base") || null,
+    empresa_id: S.emp, fornecedor_id: v("fornecedor_id"), produto: v("produto"), nome_fornecedor: v("nome_fornecedor") || null, produto_base: v("produto_base") || null,
     codigo: v("codigo") || null, marca_modelo: v("marca_modelo") || null, material: v("material") || null, cor: v("cor") || null, descricao: v("descricao") || null,
     categoria: v("categoria") || null, subcategoria: v("subcategoria") || null, familia: v("familia") || null, estilo: v("estilo") || null,
     largura: v("largura") ? num(v("largura")) : null, altura: v("altura") ? num(v("altura")) : null, profundidade: v("profundidade") ? num(v("profundidade")) : null,
@@ -123,7 +123,7 @@ async function salvar() {
     quantidade: Math.max(0, Math.round(num(v("quantidade")))), exibir_site: v("exibir_site") === "true", destaque_site: v("destaque_site") === "true",
     observacoes: v("observacoes") || null, ativo: S.ativo,
   };
-  if (!dados.produto) { avisar("Informe a especificação (nome do item)."); campo("produto").focus(); return; }
+  if (!dados.produto) { avisar("Informe o nome do item no nosso pedido."); campo("produto").focus(); return; }
   if (!dados.fornecedor_id) { avisar("Escolha a empresa."); return; }
   S.salvando = true; $("btnSalvarItemDetalhes").disabled = true;
   const apagar = [];

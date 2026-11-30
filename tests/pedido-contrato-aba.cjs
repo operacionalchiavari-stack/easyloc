@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const BASE='http://acervo.teste/',root=path.resolve(__dirname,'..');
-const original=fs.readFileSync(path.join(__dirname,'pedido-precos-browser.cjs'),'utf8');const ini=original.indexOf('const mockSupabase = ')+21,fim=original.indexOf('\n\n(async () =>',ini);const mock=Function('return '+original.slice(ini,fim).replace(/;\s*$/,''))();
+const original=fs.readFileSync(path.join(__dirname,'pedido-precos-browser.cjs'),'utf8');const ini=original.indexOf('const mockSupabase = ')+21,fim=original.indexOf('\n\n(async () =>',ini);const mock=Function('return '+original.slice(ini,fim).replace(/;\s*$/,''))().replace('evento: { tipo:', 'evento: { local_id: \"l1\", tipo:').replace('clientes_empresas: [', 'locais_empresas: [{id: \"l1\", empresa_id: \"e1\", nome_razao: \"Villa Teste\", endereco: \"Rua do Evento, 100\", distancia_galpao_km: 12}], clientes_empresas: [');
 const complemento=`
 const create=window.supabase.createClient;
 window.supabase.createClient=(...a)=>{const sb=create(...a),from=sb.from,rpc=sb.rpc;
@@ -19,6 +19,10 @@ assert.equal(await page.evaluate(()=>window.__ultimoContrato.pedido_id),'novo-se
 const contratoNoPedido=await page.evaluate(async()=>{const {pedidoPreviewHtml}=await import('/Modulos/Comercial/Catalogo/projeto-apresentacao.mjs');const contrato=window.__pedidoContratoAnexado();const host=document.createElement('div');host.innerHTML=pedidoPreviewHtml({ambientes:[],contrato},{layout:'final'});return {anexado:contrato.includes('<table'),texto:host.querySelector('.cpj-order-contrato')?.textContent,fotos:host.querySelectorAll('.cpj-order-contrato table img').length,negritos:host.querySelectorAll('.cpj-order-contrato strong').length};});
 assert.equal(contratoNoPedido.anexado,true);assert.match(contratoNoPedido.texto,/Lis/);assert.ok(contratoNoPedido.fotos>0);assert.ok(contratoNoPedido.negritos>0);
 
+await page.evaluate(()=>{window.__avisosContrato=[];window.alerta=m=>window.__avisosContrato.push(m);});
+await page.locator('#btnImprimirContratoPedido').click();
+await page.waitForFunction(()=>window.__avisosContrato.some(m=>m.includes('Complete')));
+assert.match((await page.evaluate(()=>window.__avisosContrato)).join(' '),/CNPJ/,'contrato sem empresa completa nao e emitido');
 await page.locator('#btnVisualizarContratoPedido').click();
 assert.ok(await page.locator('#pedidoContratoModalTexto table img').count()>0,'modal preserva fotos');
 await page.locator('#btnFecharContratoModalFooter').click();

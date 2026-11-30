@@ -105,7 +105,9 @@ const RENDERS = [
     const fin = await d.evaluate((el) => ({ resumo: el.querySelector('.cpj-order-financeiro-resumo')?.innerText || '', pag: el.querySelector('.cpj-order-financeiro-parcelas')?.innerText || '' }));
     assert.match(fin.resumo, /Valor de locação[\s\S]*700,00[\s\S]*Frete[\s\S]*Montagem[\s\S]*Total do pedido[\s\S]*1\.000,00/, 'resumo do pedido no fim: ' + fin.resumo);
     assert.ok(!/Desconto/.test(fin.resumo), 'linha zerada não aparece');
-    assert.match(fin.pag, /Locação · R\$\s?700,00[\s\S]*Parcela 1 de 2[\s\S]*01\/11\/2026[\s\S]*PIX[\s\S]*Parcela 2 de 2[\s\S]*Boleto[\s\S]*Frete · R\$\s?180,00/, 'programação de pagamento: ' + fin.pag);
+    // 28/11/2026: uma lista só, em ordem de vencimento, sem a divisão locação/frete/montagem
+    assert.ok(!/Locação ·|Frete ·/.test(fin.pag), 'sem divisão na programação: ' + fin.pag);
+    assert.match(fin.pag, /Pagamento 1 de 3[\s\S]*01\/11\/2026[\s\S]*PIX[\s\S]*350,00[\s\S]*Pagamento 2 de 3[\s\S]*10\/11\/2026[\s\S]*180,00[\s\S]*Pagamento 3 de 3[\s\S]*01\/12\/2026[\s\S]*Boleto/, 'programação de pagamento: ' + fin.pag);
     if (process.env.FOTO2) await d.locator('.cpj-order-event').screenshot({ path: process.env.FOTO2 });
     console.log('ok 2 - abre a prévia do pedido (solicitante com foto, período, ambiente) na aba Pedido, com Imprimir e Gerar PDF');
     await d.locator('[data-pedido-pdf]').click();

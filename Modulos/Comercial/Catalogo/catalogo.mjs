@@ -1,11 +1,12 @@
 import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
+import { aplicarPrecosEvento } from '../../../js/pedido/precos-evento.mjs?v=20261130-implantacao-comercial';
 import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261029-mesma-conta";
 import { iniciarVitrineLogin } from "./catalogo-login-vitrine.mjs?v=20260926-login-nomes";
 import { initCatalogStudio3D, cenaEditor } from "./catalogo-studio3d.mjs?v=20261121-formatos";
 import {prepararImagemPersonalizacao} from './catalogo-personalizacao-imagem.mjs?v=20261118-personalizacao';
 import { initCatalogAssistente } from "./catalogo-assistente.mjs?v=20261121-pedido-helena";
 import { initCatalogBiblioteca, openCatalogBiblioteca, backCatalogBiblioteca } from "./catalogo-biblioteca.mjs?v=20261021-subpastas";
-import { definirProjetoComercialPedido, sincronizarProjetoComercialPedido, initCatalogProjetos, escolherProjetoNaEntrada, openCatalogProjetos, closeCatalogProjetos, setProjetoDockVisible, projetoAddMarkup as projetoAddMarkupOriginal, atualizarBotoes as atualizarBotoesProjeto, backCatalogProjetos, beforeLeaveProjetos, personalizacoesDoItem, abrirPersonalizarItem, registrarPersonalizacaoGerada, adicionarPersonalizacaoAoProjeto, buscarPersonalizacoesGeradas } from "./catalogo-projetos.mjs?v=20261122-itens";
+import { definirProjetoComercialPedido, sincronizarProjetoComercialPedido, initCatalogProjetos, escolherProjetoNaEntrada, openCatalogProjetos, closeCatalogProjetos, setProjetoDockVisible, projetoAddMarkup as projetoAddMarkupOriginal, atualizarBotoes as atualizarBotoesProjeto, backCatalogProjetos, beforeLeaveProjetos, personalizacoesDoItem, abrirPersonalizarItem, registrarPersonalizacaoGerada, adicionarPersonalizacaoAoProjeto, buscarPersonalizacoesGeradas } from "./catalogo-projetos.mjs?v=20261130-implantacao-comercial";
 import { chaveEscolha } from './catalogo-personalizacao-modal.mjs?v=20261118-reuso';
 
 const supabase = window.supabaseClient;
@@ -415,7 +416,8 @@ async function buscarComponentes(texto = ""){
   if(t) q = q.or(["descricao_total","produto","codigo","referencia"].map((c) => c + ".ilike.%" + t + "%").join(","));
   const { data, error } = await q;
   if(error) throw error;
-  registrarItensExtras(data);
+  const rows = modoPedido ? aplicarPrecosEvento(data || [], await window.parent.pedidoConsultarPrecosEvento()) : data;
+  registrarItensExtras(rows);
   return (data || []).map((row) => itensExtras.get(String(row.id))).filter(Boolean);
 }
 // Garante que os componentes já salvos no pedido sejam conhecidos antes de desenhar a lista.
@@ -423,7 +425,7 @@ async function garantirItensExtras(ids){
   const faltam = [...new Set((ids || []).map(String))].filter((id) => !findItemById(id));
   if(!faltam.length) return;
   const { data } = await supabase.from("itens").select(COLUNAS_EXTRAS).eq("empresa_id", state.catalogSession?.empresa_id).in("id", faltam);
-  registrarItensExtras(data);
+  registrarItensExtras(modoPedido ? aplicarPrecosEvento(data || [], await window.parent.pedidoConsultarPrecosEvento()) : data);
 }
 
 // Visitante (pedido do usuário): entrou pela tela de login em "Explorar o catálogo", sem e-mail/senha. Vê o catálogo padrão
@@ -455,7 +457,8 @@ async function carregarItens(){
   state.decorator = externo ? data.decorador || null : null;
   // Botão de ocultar valores: só pro decorador e só se ele pode ver preço (Parâmetros > Catálogo).
   state.valoresToggle = externo && data.exibir?.preco !== false;
-  return agruparVariantes(data.itens.filter(catalogItemAllowed).map(mapRow));
+  const rows = modoPedido ? aplicarPrecosEvento(data.itens, await window.parent.pedidoConsultarPrecosEvento()) : data.itens;
+  return agruparVariantes(rows.filter(catalogItemAllowed).map(mapRow));
 }
 
 async function carregarEmpresa(){
@@ -1326,13 +1329,77 @@ function manterCursorNaPesquisa(){
 function bindAtalhosTeclado(){
   const busca = $("catalogSearch");
   if(busca){ busca.placeholder = "Pesquisar (F4)"; busca.title = "F4 vai para a pesquisa · Esc limpa"; busca.setAttribute("aria-keyshortcuts", "F4 Escape"); busca.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();busca.value='';busca.dispatchEvent(new Event('input',{bubbles:true}));}}); }
+  // + (fora de um campo, ou na pesquisa) cria um ambiente novo, nunca vai para a pesquisa (nov/2026)
+  document.addEventListener("keydown", (event) => {
+    if(event.key !== "+" || event.ctrlKey || event.metaKey || event.altKey || ehVisitante() || !window.catalogNovoAmbiente) return;
+    if(document.querySelector("dialog[open], .cpj-qty-pop")) return;
+    const ativo = document.activeElement;
+    if(campoDigitavel(ativo) && ativo !== $("catalogSearch")) return;
+    event.preventDefault(); event.stopPropagation();
+    window.catalogNovoAmbiente();
+  }, true);
   // digitando fora de um campo, a letra vai para a pesquisa
   document.addEventListener("keydown", (event) => {
     if(event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) return;
     if(campoDigitavel(document.activeElement) || !podeFocarPesquisa()) return;
+    busca.__porDigitacao = true;
     $("catalogSearch").focus({ preventScroll: true });
+    busca.__porDigitacao = false;
+    $("catalogSearch").select(); // a palavra anterior é trocada pela nova (nov/2026, pedido do usuário)
   });
+  // Toda vez que o cursor chega na pesquisa vindo de outro lugar, o texto fica marcado: digitar já substitui
+  // (sem precisar apagar a palavra anterior). Um clique dentro do texto continua posicionando o cursor normalmente.
+  if(busca){
+    let veioDoMouse = false;
+    busca.addEventListener("pointerdown", () => { veioDoMouse = document.activeElement === busca; });
+    busca.addEventListener("focus", () => { if(busca.__porDigitacao){ veioDoMouse = false; return; } if(!veioDoMouse) requestAnimationFrame(() => { if(document.activeElement === busca) busca.select(); }); veioDoMouse = false; });
+  }
   manterCursorNaPesquisa();
+  // Setas escolhem os cards (itens e categorias) e Enter num item abre a quantidade (nov/2026, pedido do usuário):
+  // ← → card anterior/seguinte, ↑ ↓ o card de cima/de baixo na mesma coluna. Da pesquisa, ↓ vai para o 1º card.
+  document.addEventListener("keydown", (event) => {
+    if(!/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter)$/.test(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if(document.querySelector("dialog[open], .cpj-qty-pop")) return;
+    const ativo = document.activeElement;
+    const cards = [...document.querySelectorAll("#catalogGrid .catalog-grid-card")].filter((c) => c.getClientRects().length && !c.closest("[hidden]"));
+    if(!cards.length) return;
+    const card = ativo?.classList?.contains("catalog-grid-card") ? ativo : null;
+    if(!card){
+      if(event.key === "Enter") return;
+      const naPesquisa = ativo === $("catalogSearch");
+      if(campoDigitavel(ativo) && !(naPesquisa && event.key === "ArrowDown")) return;
+      if(ativo && ativo !== document.body && !naPesquisa && !campoDigitavel(ativo) && ativo.closest("button,a,[role=button]")) return;
+      event.preventDefault();
+      cards[0].focus(); cards[0].scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if(event.key === "Enter"){
+      const qtd = card.querySelector("[data-projeto-qty]");
+      if(!qtd) return; // sem projeto (visitante) Enter abre o item, como antes
+      event.preventDefault(); event.stopPropagation();
+      qtd.click();
+      return;
+    }
+    event.preventDefault();
+    const i = cards.indexOf(card);
+    let alvo = null;
+    if(event.key === "ArrowRight") alvo = cards[i + 1];
+    else if(event.key === "ArrowLeft") alvo = cards[i - 1];
+    else{
+      const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, desce = event.key === "ArrowDown";
+      let melhor = Infinity;
+      for(const c of cards){
+        if(c === card) continue;
+        const q = c.getBoundingClientRect();
+        const dy = desce ? q.top - r.top : r.top - q.top;
+        if(dy < r.height / 2) continue; // só a linha de baixo (ou de cima)
+        const nota = dy * 4 + Math.abs(q.left + q.width / 2 - cx);
+        if(nota < melhor){ melhor = nota; alvo = c; }
+      }
+      if(!alvo && !desce){ $("catalogSearch")?.focus(); return; } // ↑ na 1ª linha volta para a pesquisa
+    }
+    if(alvo){ alvo.focus({ preventScroll: true }); alvo.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  }, true);
   document.addEventListener("keydown", (event) => {
     const acao = atalhoComercial(event);
     if(!acao || document.querySelector("dialog[open]")) return;
@@ -2068,7 +2135,7 @@ function selectGridVariant(card, variante){
 
 function gridCardMarkup(item, { reordenavel = false } = {}){
   return `
-      <button type="button" class="catalog-grid-card${reordenavel ? " is-reorderable" : ""}" data-grid-item="${escapeAttr(item.id)}"${reordenavel ? ` draggable="true" title="Arraste para mudar a posição"` : ""}>
+      <button type="button" class="catalog-grid-card${reordenavel ? " is-reorderable" : ""}" data-tab-so-eu data-grid-item="${escapeAttr(item.id)}"${reordenavel ? ` draggable="true" title="Arraste para mudar a posição"` : ""}>
         ${reordenavel ? `<span class="catalog-grid-drag" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>` : ""}
         <span class="catalog-grid-card-photo"><img src="${escapeAttr(otimizarFoto(item.photo, IMG_WIDTH.card))}" alt="${escapeAttr(item.name)}" loading="lazy" decoding="async">${modoPedido && (item.personalizable || item.variantGroup?.some(v=>v.personalizable)) ? `<span class="catalog-card-personalizar" role="button" tabindex="0" data-customize-item="${escapeAttr(item.id)}" aria-label="Personalizar ${escapeAttr(item.name)}" ${item.personalizable?'':'hidden'}>✦ Personalizar</span>` : ''}${projetoAddMarkup(item.id)}</span>
         <span class="catalog-grid-card-body">
@@ -2763,15 +2830,35 @@ function bindInteractions(){
       syncNavigation();
       return;
     }
-    const matches = state.items.filter((item) =>
-      normalizeSearch(`${item.name} ${item.catLabel || ""}`).includes(query)
-    );
+    const matches = buscarItens(query);
     // `null` explícito (não `undefined`) pra LIMPAR a barra de filtro de
     // subcategoria de uma categoria anterior — resultado de busca mistura
     // categorias diferentes, filtrar por subcategoria de uma só não faria
     // sentido aqui.
     renderProducts(matches, "Resultados da busca", null);
   });
+}
+
+// Busca por palavras em qualquer ordem (nov/2026: "mesa centro" acha "Mesa Auxiliar Centro Elô"): cada palavra
+// precisa aparecer em algum lugar do item (nome, categoria, subcategoria, material, cor, estilo, código ou nome das
+// cores), sem acento e sem diferenciar maiúscula; "de/da/do/e/com…" são ignoradas e o plural vale como o singular.
+// O que bate no nome vem primeiro, depois quem bate a frase inteira em ordem.
+const PALAVRAS_VAZIAS = new Set(["de", "da", "do", "das", "dos", "e", "com", "para", "pra", "a", "o", "em"]);
+function buscarItens(query){
+  const palavras = query.split(/\s+/).filter((p) => p && !PALAVRAS_VAZIAS.has(p));
+  if(!palavras.length) return [];
+  const raiz = (p) => p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p;
+  const textoDe = (item) => normalizeSearch([item.name, item.fullName, item.catLabel, item.subcatLabel, item.material, item.cor, item.estilo, ...(item.specs || []).map((x) => x.value),
+    ...(item.variantGroup || []).map((v) => `${v.name || ""} ${v.cor || ""}`)].filter(Boolean).join(" "));
+  const achados = [];
+  for(const item of state.items){
+    const texto = textoDe(item);
+    if(!palavras.every((p) => texto.includes(raiz(p)))) continue;
+    const nome = normalizeSearch(item.name);
+    const noNome = palavras.filter((p) => nome.includes(raiz(p))).length;
+    achados.push({ item, nota: noNome * 10 + (nome.includes(palavras.join(" ")) ? 5 : 0) });
+  }
+  return achados.sort((x, y) => y.nota - x.nota).map((x) => x.item);
 }
 
 function bindCatalogSession(){
@@ -4312,6 +4399,11 @@ async function init(){
       await garantirItensExtras((projetoDoPedido?.dados?.ambientes || []).flatMap((a) => (a.itens || []).map((i) => i.item_id))).catch(() => {});
       await definirProjetoComercialPedido(projetoDoPedido);
       window.sincronizarPedidoCatalogo = async () => {
+        await window.parent.__pedidoGarantirPrecosEvento?.();
+        const tabela = await window.parent.pedidoConsultarPrecosEvento();
+        const itens = [...state.items.flatMap(item => item.variantGroup || [item]), ...itensExtras.values()];
+        for(const item of itens) item.rentalPrice = tabela.precos[String(item.id)] ?? null;
+        if(!state.overlay) renderCurrentView();
         const project = await sincronizarProjetoComercialPedido(window.parent.pedidoMetadadosCatalogo());
         await window.parent.pedidoSincronizarProjetoCatalogo(project);
       };

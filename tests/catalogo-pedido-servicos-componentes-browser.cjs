@@ -30,7 +30,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await context.route('https://**/*', (r) => r.fulfill({ body: '', contentType: 'text/javascript' }));
     await context.route('https://fixture/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
     await context.addInitScript(() => { sessionStorage.setItem('login_ok', '1'); try { localStorage.clear(); } catch {} });
-    await context.addInitScript(installMock, { staff: true, cartela: true });
+    await context.addInitScript(installMock, { staff: true, cartela: true, precosEvento: { c1: 45 } });
     // Tabelas que o mock geral não tem: serviços adicionais e componentes.
     await context.addInitScript(() => {
       const SERVICOS = [{ id: 's1', nome: 'Limpeza', valor_fixo: 150, valor_mao_obra: 0 }, { id: 's2', nome: 'Montagem especial', valor_fixo: 300, valor_mao_obra: 100, etapa_operacao: 'montagem' }];
@@ -122,7 +122,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     // Componente
     // Sem abas no pedido comercial: só os botões, com Ambiente ao lado do Catálogo; tudo na Lista Completa
     const barra = await frame().evaluate(() => [...document.querySelector('.cpj-geral-botoes').querySelectorAll('button')].map((b) => b.textContent.trim()));
-    assert.deepEqual(barra, ['Sublocação', '＋ Componente', '＋ Serviço'], 'barra só com os botões (＋ Ambiente foi para o lado do solicitante)');
+    assert.deepEqual(barra, ['Sublocação', '＋ Componente', '＋ Serviço', 'Renderizar com IA (2 imagens)'], 'barra só com os botões (＋ Ambiente foi para o lado do solicitante)');
     const linha = await frame().evaluate(() => { const meio = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return (r.top + r.bottom) / 2; }; const a = meio('.cpj-geral-topo .cpj-solicitante'), b = meio('.cpj-geral-title h2'), c = meio('.cpj-geral-botoes'); return Math.abs(a - b) < 24 && Math.abs(b - c) < 24; });
     assert.equal(linha, true, 'solicitante, Lista Completa e botões na mesma linha');
     if (process.env.FOTO_TOPO) await cat.locator('.cpj-geral-topo').screenshot({ path: process.env.FOTO_TOPO });

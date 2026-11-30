@@ -75,7 +75,7 @@ const mock = `
   assert.match(await page.textContent("#tzListaItens"), /Sofá Veludo Rosa/);
   assert.match(await page.textContent("#tzListaItens"), /60%/, "margem (500 - 200) / 500");
   const cab = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const h = r("#tzCabecalho h2"), b = r("#tzBusca"), e = r("#tzNovaEmpresa"), i = r("#tzNovoItem"); return { h, b, e, i }; });
-  assert.ok(cab.b.right < cab.h.left && cab.e.left > cab.h.right && cab.i.left > cab.h.right, "pesquisa à esquerda e botões à direita do título");
+  assert.ok(cab.b.left > cab.h.right && cab.e.left > cab.b.right && cab.i.left > cab.e.right, "pesquisa e botoes a direita do titulo, sem sobreposicao");
   assert.ok(Math.abs((cab.b.top + cab.b.height / 2) - (cab.h.top + cab.h.height / 2)) < 12 && Math.abs((cab.i.top + cab.i.height / 2) - (cab.h.top + cab.h.height / 2)) < 12, "na mesma linha do título");
   assert.equal(await page.locator(".tz-empresa .tz-avatar").count(), 1, "avatar da empresa na lista");
   console.log("ok 1 - empresas de terceirização e os itens com custo, valor e margem");
@@ -101,8 +101,9 @@ const mock = `
   assert.equal(await page.locator("[name=exibir_site]").count(), 1, "campo exibir no catálogo/site");
   for (const interno of ["setor_estoque", "grupo_separacao", "referencia"]) assert.equal(await page.locator("[name=" + interno + "]").count(), 0, interno + " fica de fora");
   await page.click("#btnSalvarItemDetalhes");
-  await page.waitForFunction(() => /especificação/i.test(document.body.innerText));
+  await page.waitForFunction(() => /nome do item no nosso pedido/i.test(document.body.innerText));
   await page.fill("[name=produto]", "Tenda Cristal 10x10");
+  await page.fill("[name=nome_fornecedor]", "Tenda Cristal Modelo Parceiro");
   await page.fill("[name=quantidade]", "3");
   await page.fill("[name=custo]", "1.500,00");
   await page.fill("[name=valor_locacao]", "3000");
@@ -112,7 +113,7 @@ const mock = `
   await page.click("#btnSalvarItemDetalhes");
   await page.waitForFunction(() => window.__gravados.some((g) => g.tabela === "terceirizacao_itens" && g.acao === "insert"));
   const ins = await page.evaluate(() => window.__gravados.find((g) => g.tabela === "terceirizacao_itens" && g.acao === "insert").payload);
-  assert.equal(ins.fornecedor_id, "f2"); assert.equal(ins.quantidade, 3); assert.equal(ins.custo, 1500); assert.equal(ins.valor_locacao, 3000); assert.equal(ins.largura, 10); assert.equal(ins.exibir_site, true);
+  assert.equal(ins.fornecedor_id, "f2"); assert.equal(ins.produto, "Tenda Cristal 10x10"); assert.equal(ins.nome_fornecedor, "Tenda Cristal Modelo Parceiro"); assert.equal(ins.quantidade, 3); assert.equal(ins.custo, 1500); assert.equal(ins.valor_locacao, 3000); assert.equal(ins.largura, 10); assert.equal(ins.exibir_site, true);
   await page.waitForURL(/sublocacao-item\.html\?id=novo/);
   console.log("ok 3 - item novo na página do item: nome obrigatório, valores com vírgula, volume, margem, exibir no site");
 

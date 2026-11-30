@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),express=require('express'),assert=require
    window.EasyLocCofre={preparar(){},mudou(){return false;}};
    window.supabaseClient={auth:{getSession:async()=>({data:{session:null}})},from(t){let id=null,linha=null;const q={select(){return q;},eq(k,v){if(k==='id')id=v;return q;},order(){return q;},limit(){return q;},ilike(){return q;},or(){return q;},range(){return q;},neq(){return q;},insert(v){linha=v;return q;},update(v){linha=v;return q;},single(){return q;},maybeSingle(){return q;},then(resolve){
     const db=window.parent!==window?window.parent.__db:window.__db;
-    if(linha){db[t]||=[];db[t].push(linha);resolve({data:linha,error:null});}
+    if(linha){const host=window.parent!==window?window.parent:window;if(host.__falharGravacao){host.__falharGravacao=false;return resolve({data:null,error:{message:'Falha simulada de gravacao'}});}db[t]||=[];db[t].push(linha);resolve({data:linha,error:null});}
     else resolve({data:id?(db[t]||[]).find(x=>x.id===id):[],error:null});
    }};return q;},rpc:async()=>({data:[],error:null})};window.__db={};
   });
@@ -51,12 +51,16 @@ const {chromium}=require('playwright'),express=require('express'),assert=require
     await frame.locator('#telefone').fill('24999999999');
     await frame.locator('#email').fill('cadastro@example.invalid');
    }
+   await page.evaluate(()=>window.__falharGravacao=true);
    await frame.locator('body').evaluate((_,tipo)=>tipo==='local'?window.Locais_salvar():window.clientes_salvar(),tipo);
+   assert.ok(await frame.locator('.btn-save').isEnabled(),'permite tentar novamente apos falha');
+   await frame.locator('body').evaluate(async(_,tipo)=>{const salvar=()=>tipo==='local'?window.Locais_salvar():window.clientes_salvar();await Promise.all([salvar(),salvar(),salvar()]);},tipo);
 
    await page.locator('#pedidoCadastroTela').waitFor({state:'detached'});
    assert.match(await page.locator('#selecionado').textContent(),/:Cadastro salvo$/);
    const registro=await page.evaluate(tipo=>window.__db[tipo==='local'?'locais_empresas':'clientes_empresas'][0],tipo);
    assert.equal(registro.empresa_id,'e1');assert.ok(registro.id);
+   assert.equal(await page.evaluate(tipo=>window.__db[tipo==='local'?'locais_empresas':'clientes_empresas'].length,tipo),1,'salvamentos simultaneos nao duplicam '+tipo);
    assert.equal(await page.locator('#pedido').inputValue(),'Dados preservados');
   }
   assert.deepEqual(erros,[]);console.log('OK - telas completas de local e cliente; voltar e selecionar preservam o pedido');

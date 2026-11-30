@@ -939,7 +939,7 @@ function infoCadastro(rotulo, valor, icone){
   async function abrirPreviewPedido(pedidoId){
     if(!pedidoId || !state.supabase || !state.empresaId) return;
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261122-regras-formatadas"); await carregarAvisosDocumento();
+      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261130-implantacao-comercial"); await carregarAvisosDocumento();
       const { data: pedido, error } = await state.supabase.from("separacoes_pedidos").select("*")
         .eq("empresa_id", state.empresaId).eq("id", pedidoId).single();
       if(error || !pedido) throw error || new Error("Pedido não encontrado.");
@@ -1098,7 +1098,7 @@ function infoCadastro(rotulo, valor, icone){
 
   async function abrirPreviewProjetoCatalogo(pedido){
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261122-regras-formatadas"); await carregarAvisosDocumento();
+      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261130-implantacao-comercial"); await carregarAvisosDocumento();
       const { data: projeto, error } = await state.supabase.from("projetos").select("*")
         .eq("empresa_id", state.empresaId).eq("id", pedido.projetoId).single();
       if(error || !projeto) throw error || new Error("Projeto não encontrado.");
@@ -1684,6 +1684,14 @@ function infoCadastro(rotulo, valor, icone){
       event.preventDefault();
       abrirCatalogo(acao === "pesquisar");
     });
+    // Lista de atalhos no botão flutuante do canto inferior esquerdo (nov/2026, js/ui/atalhos.js).
+    window.EasyLocAtalhos?.iniciar({ titulo: "Atalhos da Central de Pedidos", grupos: [{ nome: "Central de Pedidos", itens: [
+      { tecla: "alt+n", mostrar: "Alt N", texto: "Novo pedido", acao: () => abrirPedido() },
+      { tecla: "alt+b", mostrar: "Alt B", texto: "Pesquisar pedido ou cliente", acao: () => { const c = document.getElementById("pesquisaGeralPedidos"); c?.focus(); c?.select(); } },
+      { tecla: "alt+f", mostrar: "Alt F", texto: "Abrir / fechar os filtros", acao: () => els.btnFiltrosPedidos?.click() },
+      { tecla: "f2", mostrar: "F2", texto: "Abrir o catálogo" },
+      { tecla: "f4", mostrar: "F4", texto: "Pesquisar no catálogo" },
+    ] }] });
     els.btnTabelasPreco?.addEventListener("click", () => {
       // Dentro do dashboard abre pelo shell (registra no histórico e confere permissão);
       // aberta sozinha, navega direto.
