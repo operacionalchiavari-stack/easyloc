@@ -48,3 +48,6 @@ input::placeholder,textarea::placeholder{color:#b8b1a6;font-weight:400}
 .bd-sug-lista li:hover,.bd-sug-lista li.ativo{background:#f7f1e6}
 .bd-sug-lista li.bd-sug-google{cursor:default;justify-content:flex-end;font-size:10.5px;color:#a39d93;padding:4px 10px}
 @media(max-width:420px){.en-cartao{padding:28px 20px 24px;border-radius:22px}.en-duas{grid-template-columns:1fr}}
+
+/* CPF inválido (09/12/2026) */
+.en-invalido{border-color:#c4302b!important;box-shadow:0 0 0 3px rgba(196,48,43,.12)!important}

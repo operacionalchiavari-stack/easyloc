@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="../../../logo%20nova%20-%20com%20fundo%20branco.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="endereco.css?v=20261208-brindes">
+  <link rel="stylesheet" href="endereco.css?v=20261209-cpf">
 </head>
 <body>
 <!-- Link público dos brindes de fim de ano (dez/2026): o decorador confirma o endereço de entrega. Sem login; grava pela
@@ -28,6 +28,7 @@
     <form id="enForm" novalidate hidden>
       <div class="en-grupo">
         <label>Seu nome completo<input type="text" name="nome" autocomplete="name" required placeholder="Como está no seu documento"></label>
+        <label>CPF<input type="text" name="cpf" autocomplete="off" inputmode="numeric" required placeholder="000.000.000-00" maxlength="14"></label>
         <label>Telefone com DDD<input type="tel" name="telefone" autocomplete="tel" inputmode="tel" required placeholder="(21) 99999-9999"></label>
       </div>
       <div class="en-grupo">
@@ -57,6 +58,6 @@
 <script src="../../../js/core/google.config.js"></script>
 <script src="../../../js/core/google.js"></script>
 <script src="brindes-endereco.js?v=20261208-endereco-google"></script>
-<script src="endereco.js?v=20261208-sem-titulo"></script>
+<script src="endereco.js?v=20261209-cpf"></script>
 </body>
 </html>

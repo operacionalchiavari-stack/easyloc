@@ -9,6 +9,12 @@
   let end = null;
   const digitos = (v) => String(v || "").replace(/\D/g, "");
   function mascaraFone(v) { const d = digitos(v).slice(0, 11); if (d.length <= 2) return d.length ? "(" + d : ""; if (d.length <= 6) return "(" + d.slice(0, 2) + ") " + d.slice(2); if (d.length <= 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6); return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7); }
+  function mascaraCpf(v) { const d = digitos(v).slice(0, 11); return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2"); }
+  function cpfValido(v) {
+    const d = digitos(v); if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    for (let t = 9; t < 11; t++) { let s = 0; for (let i = 0; i < t; i++) s += Number(d[i]) * (t + 1 - i); const dv = (s * 10) % 11 % 10; if (dv !== Number(d[t])) return false; }
+    return true;
+  }
   function fechado(msg) { $("enMsg").textContent = msg; form.hidden = true; }
 
   async function abrir() {
@@ -26,6 +32,8 @@
       aoDigitar: () => { end = null; $("enEndOk").hidden = true; },
     });
   }
+  form.cpf.addEventListener("input", () => { form.cpf.value = mascaraCpf(form.cpf.value); form.cpf.classList.remove("en-invalido"); });
+  form.cpf.addEventListener("blur", () => { if (digitos(form.cpf.value).length && !cpfValido(form.cpf.value)) { form.cpf.classList.add("en-invalido"); $("enErro").textContent = "CPF inválido. Confira os números."; } });
   form.telefone.addEventListener("input", () => { form.telefone.value = mascaraFone(form.telefone.value); });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -33,6 +41,7 @@
     $("enErro").textContent = "";
     const nome = form.nome.value.trim().replace(/\s+/g, " ");
     if (nome.split(" ").length < 2) return erro("Escreva o seu nome completo.", form.nome);
+    if (!cpfValido(form.cpf.value)) { form.cpf.classList.add("en-invalido"); return erro("CPF inválido. Confira os números.", form.cpf); }
     if (digitos(form.telefone.value).length < 10) return erro("Informe o telefone com DDD.", form.telefone);
     if (!end || !end.endereco) return erro("Comece a digitar o endereço e escolha uma opção da lista.", $("enBusca"));
     if (!end.numero) return erro("Esse endereço veio sem o número: digite a rua com o número e escolha de novo.", $("enBusca"));
@@ -40,7 +49,7 @@
     if (form.referencia.value.trim().length < 3) return erro("Conte um ponto de referência perto do endereço.", form.referencia);
     if (form.ausencia.value.trim().length < 2) return erro("Conte para quem podemos entregar se você não estiver.", form.ausencia);
     const btn = $("enEnviar"); btn.disabled = true; btn.textContent = "Enviando…";
-    const dados = { nome, telefone: digitos(form.telefone.value), endereco: end.endereco, numero: end.numero, complemento: form.complemento.value.trim(),
+    const dados = { nome, cpf: digitos(form.cpf.value), telefone: digitos(form.telefone.value), endereco: end.endereco, numero: end.numero, complemento: form.complemento.value.trim(),
       bairro: end.bairro, cidade: end.cidade, uf: end.uf, cep: end.cep, lat: end.lat, lng: end.lng, place_id: end.place_id, referencia: form.referencia.value.trim(), ausencia: form.ausencia.value.trim() };
     const { data, error } = await sb.rpc("brindes_link_enviar", { p_slug: slug, p_dados: dados });
     btn.disabled = false; btn.textContent = "Confirmar endereço";
