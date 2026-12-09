@@ -77,7 +77,8 @@
         ed.querySelector('.fin-erro').textContent = '';
         try {
           const ctx = await op.contexto();
-          const r = await ctx.sb.rpc('fin_titulo_comentar', {p_empresa:ctx.empresa, p_tipo:tipo, p_id:id, p_texto:texto, p_versao:versao});
+          // op.salvar: outro lugar para guardar (ex.: recebimentos previstos, que não são contas ainda)
+          const r = op.salvar ? await op.salvar(ctx, tipo, id, texto, versao) : await ctx.sb.rpc('fin_titulo_comentar', {p_empresa:ctx.empresa, p_tipo:tipo, p_id:id, p_texto:texto, p_versao:versao});
           if (r.error) throw r.error;
           atualizar(tipo, id, r.data); fechar();
           const msg = {empresa:ctx.empresa, tipo, id, dados:r.data};

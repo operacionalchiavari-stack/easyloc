@@ -10,8 +10,33 @@ import {
   jsonResponse,
   providerForGateway,
 } from "../_shared/payment-gateways.ts";
+import { cifrar, mascara } from "../_shared/cofre.ts";
 
 const VALIDADE_MIN = 30;
+
+// Quem paga (dez/2026): nome e CPF (ou CNPJ) pedidos antes de gerar o PIX. O CPF é guardado cifrado pelo cofre.
+const so = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+function cpfValido(d: string) {
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+  for (const n of [9, 10]) {
+    let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i);
+    if (((s * 10) % 11) % 10 !== Number(d[n])) return false;
+  }
+  return true;
+}
+function cnpjValido(d: string) {
+  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
+  const calc = (n: number) => { const p = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return calc(12) === Number(d[12]) && calc(13) === Number(d[13]);
+}
+function lerPagador(v: any) {
+  const nome = String(v?.nome || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const doc = so(v?.documento);
+  if (nome.length < 5 || !/\S+\s+\S+/.test(nome)) return { erro: "Informe o nome completo de quem está pagando." };
+  if (!(cpfValido(doc) || cnpjValido(doc))) return { erro: "Confira o CPF de quem está pagando." };
+  return { nome, doc };
+}
+
 const PENDENTES = ["pending", "in_process"];
 
 // data no formato que o Mercado Pago aceita, no fuso de Brasília
@@ -47,6 +72,19 @@ serve(async (req) => {
     if (prepError) throw prepError;
     if (prep?.erro) return jsonResponse({ erro: prep.erro, bloqueado: prep.bloqueado || false }, 403);
     if (prep.pago) return jsonResponse({ ok: true, pago: true });
+    let pagador: { nome: string; doc: string } | null = null;
+    // A página antiga (sem o formulário do pagador) não manda "pagador": aceita até o site novo estar publicado.
+    // Depois de publicar o pagar.js de dez/2026, tirar o "body.pagador !== undefined" para exigir sempre.
+    if (action === "gerar" && body.pagador !== undefined) {
+      const lido = lerPagador(body.pagador);
+      if ("erro" in lido) return jsonResponse({ erro: lido.erro, pagador: true }, 400);
+      pagador = lido as { nome: string; doc: string };
+    }
+    const dadosPagador = async () => pagador ? {
+      pagador_nome: pagador.nome,
+      pagador_documento: await cifrar(pagador.doc, "pagador:" + prep.empresa_id),
+      pagador_mascara: mascara("cpf_cnpj", pagador.doc),
+    } : {};
     if (!prep.connection_id) return jsonResponse({ erro: "Este pagamento ainda não está disponível pelo link. Fale com a nossa equipe." }, 400);
 
     const { data: connection } = await sc.from("payment_gateway_connections").select("*").eq("id", prep.connection_id).single();
@@ -59,9 +97,18 @@ serve(async (req) => {
     const { data: ultima } = await sc.from("payment_gateway_payments").select("*")
       .eq("receber_id", receberId).is("cancelled_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
 
+    // a cobrança é conferida no gateway em que foi gerada (com CNPJs, pode ser de outra conta que a escolhida agora)
+    async function ctxDa(pg: Record<string, any>) {
+      if (!pg.gateway_connection_id || pg.gateway_connection_id === connection.id) return { prov: provider, c: ctx };
+      const { data: con } = await sc.from("payment_gateway_connections").select("*").eq("id", pg.gateway_connection_id).single();
+      const cred = con ? await getDecryptedCredentials(sc, con.id) : null;
+      if (!con || !cred) return { prov: provider, c: ctx };
+      return { prov: providerForGateway(con.gateway), c: { empresaId: prep.empresa_id, connection: con, credentials: cred } };
+    }
     // confere no gateway (também serve quando o webhook não está configurado)
     async function conferir(pg: Record<string, any>) {
-      const r = await provider.consultarPagamento(pg.external_id, ctx);
+      const g = await ctxDa(pg);
+      const r = await g.prov.consultarPagamento(pg.external_id, g.c);
       const aprovado = r.status === "approved";
       const { data: atual } = await sc.from("payment_gateway_payments").update({
         status: r.status || pg.status,
@@ -82,6 +129,7 @@ serve(async (req) => {
     const aberto = Math.round(Number(prep.aberto) * 100) / 100;
     if (ultima && PENDENTES.includes(String(ultima.status)) && Number(ultima.amount) === aberto
         && (!ultima.expires_at || new Date(ultima.expires_at).getTime() > Date.now() + 60000)) {
+      await sc.from("payment_gateway_payments").update(await dadosPagador()).eq("id", ultima.id);
       const atual = await conferir(ultima);
       return jsonResponse({ ok: true, ...publico(atual) });
     }
@@ -93,6 +141,7 @@ serve(async (req) => {
       external_reference: "link:" + receberId + ":" + Date.now(),
       expires_at: expira,
       due_date: prep.vencimento,
+      payer_name: pagador?.nome,
     } as any, ctx);
 
     const { data: pg, error: insError } = await sc.from("payment_gateway_payments").insert({
@@ -114,6 +163,7 @@ serve(async (req) => {
       response: pix.provider_response,
       expires_at: new Date(Date.now() + VALIDADE_MIN * 60000).toISOString(),
       generated_by_name: "Link de pagamento",
+      ...(await dadosPagador()),
     }).select("*").single();
     if (insError) throw insError;
 

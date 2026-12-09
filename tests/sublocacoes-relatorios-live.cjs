@@ -1,5 +1,5 @@
 // Teste opt-in (RUN_SUBLOC_LIVE=1): aba Relatórios de Sublocações com empresa, usuário, parceiras e itens temporários.
-// Sem pedido com sublocação mostra o aviso; "Ver com exemplo" monta os 10 quadros (tabela + pizza) sem gravar nada.
+// Sem pedido com sublocação mostra o aviso (não há mais "Ver com exemplo").
 require('dotenv').config({ quiet: true });
 const { chromium } = require('playwright');
 const { createClient } = require('@supabase/supabase-js');
@@ -39,18 +39,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     await page.waitForFunction(() => !document.querySelector('#srAviso').hidden, null, { timeout: 30000 });
     assert.equal(await page.locator('.tz-layout').isHidden(), true, 'aba Relatórios esconde o cadastro');
     console.log('ok 1 - sem pedido com sublocação: aviso e quadros vazios');
-    await page.click('#srExemplo');
-    await page.waitForFunction(() => document.querySelectorAll('#srConteudo .sr-quadro').length === 10);
-    const info = await page.evaluate(() => ({
-      quadros: [...document.querySelectorAll('#srConteudo .sr-quadro h3')].map((h) => h.firstChild.textContent.trim()),
-      pizzas: document.querySelectorAll('#srConteudo .sr-graf svg').length,
-      itens: [...document.querySelectorAll('#srConteudo .sr-quadro:nth-child(2) tbody tr')].length,
-      exemploVisivel: !document.querySelector('#srAvisoExemplo').hidden,
-      larguraOk: document.documentElement.scrollWidth <= innerWidth + 1,
-    }));
-    assert.deepEqual(info.quadros, ['Resumo', 'Itens mais alugados', 'Quanto pagamos por mês', 'Empresas parceiras', 'Compensa comprar?', 'Margem', 'Clientes que mais pedem sublocação', 'Por categoria do item', 'Por tipo de evento', 'Pedidos com sublocação']);
-    assert.equal(info.pizzas, 10); assert.ok(info.itens >= 1); assert.ok(info.exemploVisivel); assert.ok(info.larguraOk, 'sem rolagem lateral');
-    await page.screenshot({ path: path.join(root, 'outputs', 'sublocacoes-relatorios.png'), fullPage: true });
+    assert.equal(await page.locator('#srExemplo').count(), 0, 'sem o botão de exemplo');
     await page.click('[data-tz-aba="cadastro"]');
     assert.equal(await page.locator('.tz-layout').isVisible(), true);
     const topo = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { abas: r('.tz-abas'), titulo: r('#tzCabecalho h2'), busca: r('#tzBusca') }; });
@@ -58,7 +47,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     assert.ok(topo.abas.right < topo.titulo.left && topo.busca.left > topo.titulo.right, 'abas à esquerda e pesquisa à direita do título');
     await page.screenshot({ path: path.join(root, 'outputs', 'sublocacoes-cadastro-topo.png'), clip: { x: 0, y: 0, width: 1440, height: 220 } });
     assert.deepEqual(erros, []);
-    console.log('ok 2 - "Ver com exemplo": 10 quadros com tabela e pizza, sem rolagem lateral; voltar ao cadastro');
+    console.log('ok 2 - sem exemplos; voltar ao cadastro');
   } finally {
     if (browser) await browser.close();
     srv.close();

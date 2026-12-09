@@ -67,6 +67,8 @@ export function initAutocompleteLocaisEKm({
     } : null;
     localEventoDefinido = Boolean(local);
     renderizarObservacoesLocal({ local, obsDiv });
+    // fotos/vídeo de acesso do cadastro do local (dez/2026), dentro dos cartões de observações de entrega e de coleta
+    document.querySelectorAll("[data-midia-local]").forEach((host) => window.EasyLocLocalMidia?.montar(host, local?.midia_acesso, { titulo: "Acesso ao local" }));
     renderizarMiniMapaPedido({ supabase, local });
     if(local) calcularKmAutomatico({ supabase, local });
   };
@@ -104,6 +106,7 @@ export function initAutocompleteLocaisEKm({
         numero_endereco,
         ponto_referencia,
         particularidades,
+        midia_acesso,
         latitude,
         longitude,
         distancia_galpao_km,

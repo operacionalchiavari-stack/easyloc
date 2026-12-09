@@ -2,6 +2,7 @@
 //  salvar_conta: cria/atualiza a conta com agência, conta, CNPJ/CPF do titular e chave PIX cifrados
 //                (grava como o próprio usuário: a regra fin_gravar do banco continua valendo).
 //  revelar:      devolve o valor inteiro, só com financeiro.dados_bancarios.ver, e registra quem viu.
+//  revelar_pagador: CPF de quem pagou pelo link (payment_gateway_payments), com financeiro.contas_receber.editar.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.93.3";
 import { segundaEtapaPendente, MENSAGEM_2FA } from "../_shared/dois-fatores.ts";
 import { CAMPOS_FIN_CONTA, contextoFin, decifrar, protegerCampos } from "../_shared/cofre.ts";
@@ -70,6 +71,22 @@ Deno.serve(async (req) => {
       await admin.from("seguranca_eventos").insert({ empresa_id: empresa, user_id: user.id, tipo: "dado_revelado",
         detalhes: { conta_id: contaId, nome: (c as any).nome, campos } });
       return resposta({ valores });
+    }
+
+    // CPF de quem pagou pelo link de pagamento (dez/2026): só com permissão de contas a receber, e registra quem viu.
+    if (body.action === "revelar_pagador") {
+      const pid = String(body.pagamento_id || "");
+      if (!UUID.test(pid)) return resposta({ error: "Pedido inválido" }, 400);
+      const { data: pode, error: erroPode } = await admin.rpc("funcionario_pode", { p_empresa: empresa, p_usuario: user.id, p_chave: "financeiro.contas_receber.editar" });
+      if (erroPode) throw new Error(erroPode.message);
+      if (pode !== true) return resposta({ error: "Você não tem permissão para ver este dado completo." }, 403);
+      const { data: pg, error } = await admin.from("payment_gateway_payments").select("id,empresa_id,receber_id,pagador_nome,pagador_documento").eq("id", pid).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!pg || (pg as any).empresa_id !== empresa || !(pg as any).pagador_documento) return resposta({ error: "Pagador não encontrado" }, 404);
+      const documento = await decifrar((pg as any).pagador_documento, "pagador:" + empresa);
+      await admin.from("seguranca_eventos").insert({ empresa_id: empresa, user_id: user.id, tipo: "dado_revelado",
+        detalhes: { pagamento_id: pid, receber_id: (pg as any).receber_id, pagador: (pg as any).pagador_nome, campos: ["pagador_documento"] } });
+      return resposta({ documento });
     }
 
     return resposta({ error: "Ação inválida" }, 400);

@@ -314,13 +314,23 @@ function limparFormulario() {
   pintarLinkPortal("");
 }
 
-/* Fechamento mensal ou semanal (nov/2026): mostra o dia do mês ou o dia da semana conforme a periodicidade. */
+/* Período de fechamento (nov/2026; 28/11 como o ciclo do cartão): mensal, quinzenal ou semanal, com o dia em que o período TERMINA.
+   Ex.: semanal terminando na segunda = de terça a segunda; um frete na terça já cai no período seguinte. */
+const DIAS_FECH = ["", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
 function pintarPeriodoFechamento() {
-  const semanal = document.getElementById("fFechPeriodo")?.value === "semanal";
+  const per = document.getElementById("fFechPeriodo")?.value || "mensal", semanal = per === "semanal";
   const mes = document.getElementById("fFechDiaMesCampo"), sem = document.getElementById("fFechDiaSemanaCampo");
-  if (mes) mes.hidden = semanal;
+  if (mes) mes.hidden = per !== "mensal";
   if (sem) sem.hidden = !semanal;
+  const r = document.getElementById("fFechResumo"); if (!r) return;
+  const ligado = !!document.getElementById("fFechamento")?.checked;
+  let t = "";
+  if (semanal) { const d = Number(document.getElementById("fFechDiaSemana")?.value) || 0; t = d ? "Período: de " + DIAS_FECH[d % 7 + 1] + " a " + DIAS_FECH[d] + ". O que for feito na " + DIAS_FECH[d % 7 + 1] + " já entra no período seguinte." : "Escolha o dia em que o período termina."; }
+  else if (per === "quinzenal") t = "Períodos: do dia 1 ao 15 e do dia 16 ao fim do mês.";
+  else { const d = Number(document.getElementById("fFechDia")?.value) || 0; t = d && d < 31 ? "Período: do dia " + (d + 1) + " de um mês ao dia " + d + " do mês seguinte." : "Período: o mês inteiro (do dia 1 ao último dia)."; }
+  r.textContent = ligado ? t + " Depois que o período fecha, o Financeiro programa o pagamento em Fechamentos." : "";
 }
+["fFechDiaSemana", "fFechDia", "fFechamento"].forEach((id) => { const el = document.getElementById(id); el?.addEventListener("change", pintarPeriodoFechamento); el?.addEventListener("input", pintarPeriodoFechamento); });
 document.getElementById("fFechPeriodo")?.addEventListener("change", pintarPeriodoFechamento);
 
 /* Foto (logo) do fornecedor (nov/2026): bucket itens, pasta <empresa>/fornecedores/. Obrigatória em Locação de móveis. */
@@ -496,6 +506,11 @@ if (existente && existente.id !== fornecedorSelecionado?.id) {
 
 
 
+  if (document.getElementById("fFechamento")?.checked && document.getElementById("fFechPeriodo")?.value === "semanal" && !document.getElementById("fFechDiaSemana")?.value) {
+    mostrarAlerta("Escolha em que dia da semana o período de fechamento termina.");
+    return;
+  }
+
   /* ================= PAYLOAD ================= */
 
   const payload = {
@@ -507,8 +522,8 @@ if (existente && existente.id !== fornecedorSelecionado?.id) {
     categoria,
     status: document.getElementById("fStatus").value,
     fechamento_mensal: !!document.getElementById("fFechamento")?.checked,
-    fechamento_periodo: document.getElementById("fFechPeriodo")?.value === "semanal" ? "semanal" : "mensal",
-    fechamento_dia: document.getElementById("fFechPeriodo")?.value === "semanal" ? null : (Number(document.getElementById("fFechDia")?.value) || null),
+    fechamento_periodo: ["semanal", "quinzenal"].includes(document.getElementById("fFechPeriodo")?.value) ? document.getElementById("fFechPeriodo").value : "mensal",
+    fechamento_dia: document.getElementById("fFechPeriodo")?.value === "mensal" ? (Number(document.getElementById("fFechDia")?.value) || null) : document.getElementById("fFechPeriodo")?.value === "quinzenal" ? 15 : null,
     fechamento_dia_semana: document.getElementById("fFechPeriodo")?.value === "semanal" ? (Number(document.getElementById("fFechDiaSemana")?.value) || null) : null,
     forma_pagamento_padrao: document.getElementById("fFormaPadrao")?.value || null,
     condicao_pagamento_padrao: (document.getElementById("fCondPadrao")?.value || "").trim() || null,
@@ -695,7 +710,7 @@ function preencherFormularioFornecedor(f) {
   document.getElementById("fStatus").value = f.status || "ativo";
   document.getElementById("fFechamento").checked = !!f.fechamento_mensal;
   document.getElementById("fFechDia").value = f.fechamento_dia || "";
-  document.getElementById("fFechPeriodo").value = f.fechamento_periodo === "semanal" ? "semanal" : "mensal";
+  document.getElementById("fFechPeriodo").value = ["semanal", "quinzenal"].includes(f.fechamento_periodo) ? f.fechamento_periodo : "mensal";
   document.getElementById("fFechDiaSemana").value = f.fechamento_dia_semana || "";
   pintarPeriodoFechamento();
   document.getElementById("fFormaPadrao").value = f.forma_pagamento_padrao || "";

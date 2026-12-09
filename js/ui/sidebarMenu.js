@@ -86,12 +86,13 @@
             },
           },
           { rotulo: "Pós-venda", href: "Modulos/Chiavari/Feedback/feedback.html" },
+          { rotulo: "Brindes de fim de ano", href: "Modulos/Comercial/Brindes/brindes.html" }, // ranking, lista, kits, link de endereços e entregas (dez/2026)
           {
             rotulo: "Disponibilidade de Itens",
             legado: {
-              html: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.html?v=20261118-filtros",
-              js: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.js?v=20261118-filtros",
-              css: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.css?v=20261118-filtros",
+              html: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.html?v=20261209-sem-simulacao",
+              js: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.js?v=20261209-sem-simulacao",
+              css: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.css?v=20261209-sem-simulacao",
             },
           },
         ],
@@ -181,9 +182,9 @@
               {
                 rotulo: "WhatsApp",
                 legado: {
-                  html: "Modulos/Configuracoes/Integracoes/WhatsApp/whatsapp.html",
-                  js: "Modulos/Configuracoes/Integracoes/WhatsApp/whatsapp.js",
-                  css: "Modulos/Configuracoes/Integracoes/WhatsApp/whatsapp.css",
+                  html: "Modulos/Configuracoes/Integracoes/WhatsApp/whatsapp.html?v=20261128-arquivo",
+                  js: "Modulos/Configuracoes/Integracoes/WhatsApp/whatsapp.js?v=20261128-arquivo",
+                  css: "Modulos/Configuracoes/Integracoes/WhatsApp/whatsapp.css?v=20261128-arquivo",
                 },
               },
             ],

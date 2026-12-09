@@ -7391,3 +7391,24 @@ html:root:is(#pcli#pcli#pcli#pcli,html) .cliente-busca-retrato{flex:0 0 54px!imp
 html:root:is(#pcli#pcli#pcli#pcli,html) .cliente-busca-retrato img{width:100%!important;height:100%!important;object-fit:cover}
 html:root:is(#pcli#pcli#pcli#pcli,html) .autocomplete-item{gap:14px!important;padding-top:8px!important;padding-bottom:8px!important}
 html:root:is(#pcli#pcli#pcli#pcli,html) .cliente-novo-icone{flex:0 0 54px!important;width:54px!important;height:54px!important;border:0!important;background:#2e9b5b!important;color:#fff!important;font-size:30px!important;font-weight:400!important;line-height:1!important;box-shadow:0 2px 6px rgba(46,155,91,.35)}
+.pedido-screen .entrada-tabela-precos{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;border-top:1px solid #e3e7ec;padding-top:10px;margin-top:2px;min-width:0;overflow-wrap:anywhere;letter-spacing:normal;text-transform:none}
+.pedido-screen .entrada-tabela-precos>span{font-size:11px;color:#8e8678}
+.pedido-screen .entrada-tabela-precos>strong{font-size:13px;font-weight:600;color:#144e63}
+.pedido-screen .entrada-tabela-precos>small{font-size:11px;line-height:1.4;color:#687585;letter-spacing:normal;text-transform:none}
+.pedido-screen .entrada-tabela-precos.is-erro>strong,.pedido-screen .entrada-tabela-precos.is-erro>small{color:#b45309}
+
+/* Valor mínimo por distância (dez/2026): aviso embaixo do Resumo do pedido */
+.pedido-minimo-km{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid #cfe6d6;background:#f2faf4;font-size:12.5px;line-height:1.4;color:#1f5f35}
+.pedido-minimo-km b{font-size:13px;font-weight:600}
+.pedido-minimo-km.abaixo{border-color:#f1c6c2;background:#fdf1f0;color:#9b2a20}
+
+/* Fotos e vídeos de acesso do local (dez/2026), embaixo das observações */
+.pedido-screen .pedido-midia-local{margin-top:12px;padding:14px;background:#fff;border:1px solid #e3e7ec;border-radius:14px}
+.pedido-screen .pedido-midia-local .lm-titulo{font-size:12px;font-weight:600;color:#746b5c}
+/* Fotos/vídeos de acesso do local dentro dos cartões de observações de entrega e de coleta (dez/2026) */
+.pedido-screen .pedido-observacao-card .pedido-obs-midia{padding-top:10px;border-top:1px solid #eef1f4}
+.pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-titulo{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#746b5c}
+.pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-grupos{gap:10px 14px}
+.pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-grupo-nome{font-size:10.5px}
+.pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-item{width:72px;height:54px}
+.pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-play{width:24px;height:24px;font-size:10px}

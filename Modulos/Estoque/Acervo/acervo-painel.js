@@ -12,7 +12,7 @@
   linhas.push(...(d.exemplos||[]));
   linhas.sort((a,b)=>String(a.prazo||'9999').localeCompare(String(b.prazo||'9999'))||String(a.numero||'').localeCompare(String(b.numero||''),'pt-BR',{numeric:true}));
   const concluidas=ordens.filter(o=>o.concluida).map(o=>({id:'concluida:'+o.id,item_id:o.item_id,codigo:o.codigo,nome:o.item,foto_url:o.foto_url,quantidade:o.quantidade,os_id:o.id,numero:o.numero,pedido:o.pedido,setor:o.setor,prazo:o.data_conclusao,detalhes:o.motivo,situacao:'Concluída'})).sort((a,b)=>String(b.prazo||'').localeCompare(String(a.prazo||'')));
-  const setores=[...new Set(['Aguardando encaminhamento','Todos','Marcenaria','Solda','Acabamento e Pintura','Costura','Forra\u00e7\u00e3o','Limpeza de Estofados',...linhas.map(r=>r.setor),'Concluídas'])];
+  const setores=[...new Set(['Aguardando encaminhamento','Todos',...linhas.map(r=>r.setor).filter(Boolean),'Concluídas'])];
   if(!setores.includes(s.setorAcervo))s.setorAcervo='Todos';
   host.innerHTML='<div class="ac-duas-colunas"><nav id="acSetores" style="max-width:100%;min-width:0;overflow:visible!important;flex-wrap:wrap!important;box-sizing:border-box" class="ac-setores" role="group" aria-label="Setores da manuten&#231;&#227;o"></nav><div class="ac-coluna-itens"><section class="ac-listagem"><div class="ac-lista-scroll"><table class="ac-danos-tabela"><thead><tr><th>O.S</th><th>Item</th><th>Qtd.</th><th>Setor / situação</th><th>Pedido</th><th>Prazo</th><th></th></tr></thead><tbody id="acLinhas"></tbody></table></div><div id="acMaisItens"></div></section></div><aside id="acProximoEvento" class="ac-proximo-evento" aria-live="polite"></aside></div>';
   host.querySelector('.ac-duas-colunas').classList.add('ac-tres-colunas');

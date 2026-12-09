@@ -1,0 +1,249 @@
+<!-- Gerado por Scripts/gerar-paginas-compras.cjs a partir de compras.html. -->
+<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cotação · Compras</title><script src="../../../js/core/limpezaDados.js?v=20261026"></script><script src="../../../js/core/systemZoom.js?v=20261108"></script>
+<script src="../../../js/core/themePrepaint.js"></script><link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30"><link rel="stylesheet" href="compras.css?v=20261130-sem-hover-linhas"><link rel="stylesheet" href="compras-tables.css?v=20261130-sem-hover-linhas"><link rel="stylesheet" href="compras-acervo.css?v=20261115-cartela"><script src="https://unpkg.com/lucide@1.66.0"></script><link rel="stylesheet" href="compras-registro.css?v=20261023-pagamento-chegada"><link rel="stylesheet" href="compras-predial.css?v=20261023-contratacao"><link rel="stylesheet" href="compras-sistema.css?v=20261130-sem-hover-linhas"><link rel="stylesheet" href="compras-cotacao.css?v=20261130-colunas-etapas"><link rel="stylesheet" href="../../../styles/financeiro-comentarios.css?v=20261121-foto-autor"><link rel="stylesheet" href="../../Financeiro/financeiro.css?v=20261128-pe-detalhe"><link rel="stylesheet" href="compras-contas-pagar.css?v=20261130-sem-hover-linhas"><link rel="stylesheet" href="compras-gerencial.css?v=20261122-filtros"><link rel="stylesheet" href="compras-interno.css?v=20261130-colunas-etapas"><link rel="stylesheet" href="compras-paginas.css?v=20261129-resumo-cabecalho"><link rel="stylesheet" href="compras-tipografia.css?v=20261129-fontes"></head><body class="compras-page el-page" data-compras-pagina="cotacao">
+<main hidden aria-hidden="true" class="compras-main" style="padding-top:10px!important">
+<header class="compras-header"><div class="pv-tabs-row compras-navigation-row">
+      <nav class="pv-tabs" aria-label="Seções de Compras">
+        <button class="pv-tab active" data-pv-tab="needs-op">Personalizações <b id="needsOpBadge" hidden>0</b></button>
+        <button class="pv-tab" data-pv-tab="needs-avulsa">Solicitações de compra <b id="needsAvulsaBadge" hidden>0</b></button>
+        <button class="pv-tab" data-pv-tab="needs-servicos">Serviços <b id="needsServicosBadge" hidden>0</b></button>
+        <button class="pv-tab" data-pv-tab="quotations">Cotações <b id="quotationsBadge" hidden>0</b></button>
+        <button class="pv-tab" data-pv-tab="orders">Pedidos <b id="ordersBadge" hidden>0</b></button>
+        <button class="pv-tab" data-pv-tab="rnc">Divergências no recebimento <b id="purchaseRncBadge" hidden>0</b></button>
+        <button class="pv-tab" data-pv-tab="creditos" title="Créditos com fornecedores (abater nas contas a pagar)">Créditos <b id="purchaseCreditsBadge" hidden>0</b></button>
+      <button class="pv-tab" data-pv-tab="contas-pagar">Contas a pagar <b id="purchasePayablesBadge" hidden>0</b></button><button class="pv-tab" data-pv-tab="gerencial">Gerencial</button></nav>
+    </div>
+    <div class="compras-toolbar">
+      <div class="pv-tabs-tools"><label class="pv-search-box"><i data-lucide="search"></i><input id="comprasSearch" type="search" placeholder="Buscar material, pedido, fornecedor ou número..."></label></div>
+      <select id="ordersStatusFilter" class="tw-field hidden" aria-label="Situação dos pedidos">
+            <option value="todos" selected>Todos os pedidos</option>
+            <option value="abertos">Pedidos em aberto</option>
+            <option value="recebidos">Recebidos</option>
+            <option value="cancelados">Cancelados</option>
+          </select>
+
+      <div class="compras-header-actions"><button id="registrarCompraBtn" class="btn btn-primary" type="button" hidden style="display:none"><i data-lucide="plus"></i> Registrar compra</button></div>
+    </div></header>
+
+    <section class="pv-panel hidden" data-pv-panel="rnc"><div id="purchaseRncList" aria-live="polite"></div></section>
+    <section class="pv-panel hidden" data-pv-panel="gerencial"><div id="purchaseManager" aria-live="polite"></div></section>
+    <section class="pv-panel hidden fin-page" data-pv-panel="contas-pagar"><div id="purchasePayablesList" aria-live="polite"><p class="subtext">Carregando contas a pagar...</p></div></section>
+    <section class="pv-panel hidden" data-pv-panel="creditos"><div id="purchaseCreditsList" aria-live="polite"><p class="subtext">Carregando créditos…</p></div></section>
+
+    <div class="compras-filters-card hidden" id="quoteSelectionBar">
+      <button id="quoteSelectedBtn" class="btn btn-primary" type="button"><i data-lucide="file-text"></i> Cotar selecionadas (<span id="selectedCount">0</span>)</button>
+    </div>
+
+    <!-- ===================== COMPRAS PARA PERSONALIZAÇÃO ===================== -->
+    <section class="pv-panel" data-pv-panel="needs-op">
+      <div class="tw-table-scroll">
+        <table class="pv-table pv-needs-table" id="needsOpTable">
+          <thead><tr>
+            <th>Pedido</th><th>Cliente</th><th>Local</th>
+            <th class="pv-request-qty" title="Quantidade solicitada">Qtd.<br>solicitada</th>
+            <th>Material</th><th>Item a personalizar</th><th>Destino</th><th>Necessário em</th><th>Situação</th>
+          <th>Plano de contas</th></tr></thead>
+          <tbody id="needsOpBody"></tbody>
+        </table>
+      </div>
+      <p id="needsOpEmpty" class="pv-empty hidden">Nenhuma compra para personalização em aberto.</p>
+    </section>
+
+    <!-- ===================== NECESSIDADES AVULSAS ===================== -->
+    <section class="pv-panel hidden" data-pv-panel="needs-avulsa">
+      <div class="tw-table-scroll">
+        <table class="pv-table pv-needs-table" id="needsAvulsaTable">
+          <thead><tr>
+            <th>Solicitante</th><th class="pv-request-qty" title="Quantidade solicitada">Qtd.</th>
+            <th>Item</th><th>Finalidade</th><th>Justificativa</th><th>Pedido / evento</th><th>Necessário em</th><th>Fotos</th><th>Situação</th>
+          <th>Plano de contas</th></tr></thead>
+          <tbody id="needsAvulsaBody"></tbody>
+        </table>
+      </div>
+      <p id="needsAvulsaEmpty" class="pv-empty hidden">Nenhuma solicitação de compra em aberto.</p>
+    </section>
+
+    <!-- ===================== SERVICOS (manutencao terceirizada) ===================== -->
+    <section class="pv-panel hidden" data-pv-panel="needs-servicos">
+      <div class="tw-table-scroll"><table class="pv-table"><thead><tr><th>Solicitante</th><th>Serviço</th><th>Local</th><th>Problema</th><th>Prioridade</th><th>Necessário até</th><th>Fotos</th><th>Situação</th><th>Plano de contas</th></tr></thead><tbody id="predialComprasBody" hidden></tbody><tbody id="needsServicosBody"></tbody></table></div>
+      <p id="needsServicosEmpty" class="pv-empty hidden">Nenhum serviço para orçar.</p>
+      <p id="predialComprasRetorno" class="pv-empty" role="status" hidden></p>
+    </section>
+
+    <!-- ===================== COTAÇÕES ===================== -->
+    <section class="pv-panel hidden" data-pv-panel="quotations">
+      <div class="tw-table-scroll" tabindex="0" role="region" aria-label="Tabela de cota&#231;&#245;es">
+        <table class="pv-table pv-quotations-table">
+          <thead><tr><th scope="col">Solicitante / setor</th><th scope="col">Cota&#231;&#227;o</th><th scope="col">Materiais / quantidades</th><th scope="col">Destino</th><th scope="col">Fornecedores / respostas</th><th scope="col">Valores das propostas</th><th scope="col">Prazo / situa&#231;&#227;o</th><th scope="col">Pr&#243;xima a&#231;&#227;o</th><th scope="col">Plano de contas</th></tr></thead>
+          <tbody id="quotationsBody"></tbody>
+        </table>
+      </div>
+      <p id="quotationsEmpty" class="pv-empty hidden">Nenhuma solicitação de cotação criada ainda.</p>
+    </section>
+
+    <!-- ===================== PEDIDOS ===================== -->
+    <section class="pv-panel hidden" data-pv-panel="orders">
+      <div class="tw-table-scroll" tabindex="0" role="region" aria-label="Tabela de pedidos de compra">
+        <table class="pv-table pv-orders-table">
+          <thead><tr><th scope="col">Fornecedor</th><th scope="col">Pedido</th><th scope="col">Materiais / quantidades</th><th scope="col">Destino</th><th scope="col" class="pv-order-total">Valor do pedido</th><th scope="col">Prazo de entrega</th><th scope="col">Recebimento</th><th scope="col">Situa&#231;&#227;o / NF</th><th scope="col">Plano de contas</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+      <p id="ordersEmpty" class="pv-empty hidden">Nenhum pedido de compra emitido ainda.</p>
+    </section>
+  </main><div class="compras-pagina-estado" data-pagina-estado role="status">Carregando cotação…</div>
+
+  <!-- ===================== MODAL: Cotar / consolidar ===================== -->
+  <dialog id="quoteBuilderDialog" class="pv-dialog pv-dialog-lg">
+    <form method="dialog" class="dialog-card">
+      <header><div><span class="eyebrow">NOVA COTAÇÃO</span><h2>Solicitação de cotação</h2></div><button value="cancel" formnovalidate class="icon-btn" aria-label="Fechar"><i data-lucide="x"></i></button></header>
+      <div class="pv-builder-body">
+        <div id="quoteBuilderItems"></div>
+        <div class="pv-builder-side">
+          <label>Prazo desejado<input id="quoteDesiredDate" type="date"></label>
+          <label>Observações<textarea id="quoteObservations" rows="3" placeholder="Instruções gerais para os fornecedores"></textarea></label>
+          <div class="pv-supplier-picker">
+            <span class="pv-builder-label">Fornecedores convidados</span>
+            <div class="pv-supplier-search">
+              <input id="quoteSupplierSearch" type="text" placeholder="Buscar fornecedor...">
+              <div id="quoteSupplierOptions" class="pv-supplier-options hidden"></div>
+            </div>
+            <div id="quoteSupplierChips" class="pv-supplier-chips"></div>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <span class="pv-footer-hint">As propostas recebidas serão utilizadas para gerar o Pedido de Compra.</span>
+        <button value="cancel" formnovalidate class="btn btn-secondary">Cancelar</button>
+        <button id="quoteBuilderSubmit" value="default" class="btn btn-primary" type="button"><i data-lucide="send"></i> Criar solicitação de cotação</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===================== MODAL: Consolidação sugerida (por item) ===================== -->
+  <dialog id="consolidationDialog" aria-labelledby="consolidationTitle" class="pv-dialog">
+    <form method="dialog" class="dialog-card">
+      <header><div><span class="eyebrow">CONSOLIDAÇÃO</span><h2 id="consolidationTitle">Outros pedidos precisam deste material</h2></div><button value="cancel" formnovalidate class="icon-btn" aria-label="Fechar"><i data-lucide="x"></i></button></header>
+      <div id="consolidationBody"></div>
+      <footer>
+        <button id="consolidationOnlyBtn" value="default" class="btn btn-secondary" type="button">Cotar somente a necessidade atual</button>
+        <button id="consolidationMergeBtn" value="default" class="btn btn-primary" type="button">Consolidar selecionadas</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===================== MODAL: Propostas recebidas (lançamento + comparativo, unificado) ===================== -->
+  <section hidden id="proposalsDialog" aria-labelledby="proposalsTitle" class="compras-pagina pv-dialog pv-dialog-xl pv-dialog-full pv-order-full pv-prop-full">
+    <form method="dialog" class="dialog-card">
+      <header class="pv-order-head">
+        <button value="cancel" formnovalidate class="btn btn-secondary pv-back-btn" title="Voltar para a lista de cotações"><i data-lucide="arrow-left"></i> Voltar</button>
+        <div><span class="eyebrow">Compra com fornecedores</span><h2 id="proposalsTitle">Solicitação de cotação</h2></div>
+        <div id="proposalsMetaBar" class="pv-proposals-meta pv-order-head-meta"></div>
+      </header>
+      <div class="pv-proposals-scroll">
+        <nav class="pv-mode-tabs" id="proposalsModeTabs">
+          <button type="button" class="pv-mode-tab active" data-mode="launch">Propostas dos fornecedores</button>
+          <button type="button" class="pv-mode-tab" data-mode="compare">Comparativo</button>
+        </nav>
+
+        <div id="proposalsLaunchMode">
+          <div class="pv-quotation-workspace">
+            <aside class="pv-quotation-suppliers pv-quotation-card" aria-label="Fornecedores convidados">
+              <header class="pv-quotation-section-head"><div><span class="pv-quotation-eyebrow">COTAÇÃO</span><h3>Fornecedores</h3></div><span id="proposalsSupplierCount" class="pv-quotation-count"></span></header>
+              <div id="proposalsSupplierTabs" class="pv-supplier-tabs"></div>
+              <div id="proposalsResponseCount" class="pv-quotation-responses"></div>
+            </aside>
+            <div class="pv-quotation-editor">
+              <section class="pv-quotation-card pv-quotation-conditions">
+                <header class="pv-quotation-section-head"><div><h3>Condições da proposta</h3><p id="proposalsActiveSupplier"></p></div>
+                  <div class="pv-proposal-ai-bar"><button type="button" id="importAiBtn" class="btn btn-secondary pv-btn-sm"><i data-lucide="sparkles"></i> Importar proposta com IA</button><input type="file" id="proposalFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp" class="hidden"></div>
+                </header>
+                <a id="proposalOriginalLink" href="#" target="_blank" rel="noopener" class="pv-proposal-original-link hidden"><i data-lucide="paperclip"></i> Proposta original do fornecedor</a>
+                <div id="proposalsAiStatus" class="pv-ai-status hidden"></div><div id="proposalsUnmatchedList" class="pv-ai-unmatched-list"></div>
+                <div id="proposalsGeneralFields" class="pv-proposal-general-row">
+                  <label>Condição de pagamento<input id="proposalCondicao" type="text" placeholder="Ex.: 30/60 dias"></label>
+                  <label>Frete<div class="note-money-input"><span>R$</span><input id="proposalFrete" type="number" min="0" step="0.01" value="0"></div></label>
+                  <label>Validade da proposta<input id="proposalValidade" type="date"></label>
+                  <label>Entrega prevista<input id="proposalEntrega" type="date"></label>
+                </div>
+              </section>
+              <section class="pv-quotation-card pv-quotation-items">
+                <header class="pv-quotation-section-head"><h3>Itens cotados</h3><span id="proposalsItemCount" class="pv-quotation-count"></span></header>
+                <div id="proposalsItemsList" class="pv-proposal-items-list"></div>
+              </section>
+              <section class="pv-quotation-card pv-quotation-notes"><label class="pv-proposal-observacoes">Observações<textarea id="proposalObservacao" rows="2" placeholder="Informações adicionais recebidas do fornecedor"></textarea></label></section>
+            </div>
+          </div>
+        </div>
+
+        <div id="proposalsCompareMode" class="hidden">
+          <div id="proposalsCompareBody"></div>
+        </div>
+      </div>
+      <footer>
+        <div class="pv-proposal-footer-status">
+          <span class="pv-proposal-footer-total pv-proposal-footer-secondary">Itens <strong id="proposalsFooterItemsTotal">R$ 0,00</strong></span>
+          <span class="pv-proposal-footer-total pv-proposal-footer-secondary">Frete <strong id="proposalsFooterFrete">R$ 0,00</strong></span>
+          <span class="pv-proposal-footer-total">Total da proposta <strong id="proposalsFooterTotal">R$ 0,00</strong></span>
+          <span id="proposalsFooterPcp" class="pv-status-pill"></span>
+        </div>
+        <button value="cancel" formnovalidate class="btn btn-secondary">Cancelar</button>
+        <button type="button" id="proposalsPdfBtn" class="btn btn-secondary"><i data-lucide="file-down"></i> Baixar PDF</button>
+        <button type="button" id="proposalsGenerateBtn" class="btn btn-primary hidden"><i data-lucide="check"></i> Gerar Pedido(s) de Compra</button>
+        <button type="button" id="proposalsSaveBtn" class="btn btn-primary"><i data-lucide="save"></i> Salvar proposta</button>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ===================== MODAL: Relacionar item não identificado pela IA ===================== -->
+  <dialog id="aiMatchDialog" class="pv-dialog">
+    <form method="dialog" class="dialog-card">
+      <header><div><span class="eyebrow">REVISAR CORRESPONDÊNCIA</span><h2>Relacionar item</h2></div><button value="cancel" formnovalidate class="icon-btn" aria-label="Fechar"><i data-lucide="x"></i></button></header>
+      <div>
+        <p class="pv-hint" id="aiMatchOriginalText"></p>
+        <div class="form-grid">
+          <label class="span-2">Item da solicitação de cotação<select id="aiMatchSelect"><option value="">Não relacionar</option></select></label>
+        </div>
+      </div>
+      <footer><button value="cancel" formnovalidate class="btn btn-secondary">Cancelar</button><button id="aiMatchConfirm" value="default" class="btn btn-primary" type="button">Relacionar</button></footer>
+    </form>
+  </dialog>
+
+  <!-- ===================== MODAL: Detalhe do Pedido de Compra ===================== -->
+  <dialog id="orderDetailDialog" aria-labelledby="orderDetailTitle" class="pv-dialog pv-dialog-lg pv-dialog-full pv-order-full">
+    <form method="dialog" class="dialog-card">
+      <header class="pv-order-head"><button value="cancel" formnovalidate class="btn btn-secondary pv-back-btn" title="Voltar para a lista de pedidos"><i data-lucide="arrow-left"></i> Voltar</button><h2 id="orderDetailTitle">Pedido</h2><div id="orderDetailMeta"></div></header>
+      <div class="pv-order-content"><div id="orderDetailBody"></div></div>
+      <footer>
+        <div class="pv-order-footer-status">
+          <span class="pv-order-footer-total">Total do pedido <strong id="orderDetailFooterTotal">R$ 0,00</strong></span>
+          <span id="orderDetailFooterStatus" class="pv-status-pill"></span>
+        </div>
+        <button id="orderDirectDeliveryBtn" class="btn btn-primary hidden" type="button" title="O material foi entregue direto no fornecedor da terceirização"><i data-lucide="truck"></i> Confirmar entrega no terceirizado</button>
+        <button id="orderDetailPdfBtn" class="btn btn-secondary" type="button"><i data-lucide="file-down"></i> Gerar PDF do pedido</button>
+        <button id="orderCancelBtn" class="btn btn-secondary" type="button">Cancelar pedido</button>
+        <button value="cancel" formnovalidate class="btn btn-secondary">Fechar</button>
+        <button id="orderDetailSaveBtn" class="btn btn-primary" type="button" title="Salva o pagamento e as parcelas no Contas a Pagar"><i data-lucide="save"></i> Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===================== MODAL: Anexar XML (faturamento) ===================== -->
+  <dialog id="invoiceDialog" class="pv-dialog">
+    <form method="dialog" class="dialog-card">
+      <header><div><span class="eyebrow">FATURAMENTO</span><h2>Anexar XML da NF-e</h2></div><button value="cancel" formnovalidate class="icon-btn" aria-label="Fechar"><i data-lucide="x"></i></button></header>
+      <div>
+        <p class="pv-hint">O XML pode chegar antes da mercadoria. Ele fica vinculado a este pedido e o Almoxarifado vai encontrá-lo pronto na hora do recebimento.</p>
+        <div class="form-grid">
+          <label class="span-2">Arquivo XML da NF-e<input id="invoiceXmlFile" type="file" accept=".xml" required></label>
+        </div>
+      </div>
+      <footer><button value="cancel" formnovalidate class="btn btn-secondary">Cancelar</button><button id="invoiceSubmit" value="default" class="btn btn-primary" type="button">Importar XML</button></footer>
+    </form>
+  </dialog>
+
+  <script src="compras-navegacao.js?v=20261129-html"></script><script src="compras-classificacao.js?v=20261129-revisao-mensal"></script>
+  <script type="module" src="compras-predial.mjs?v=20261129-html"></script>
+  <script src="https://unpkg.com/lucide@1.66.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="../../../js/core/supabase.js"></script><script src="../../../js/core/alerta.js"></script><script src="../../../js/core/context.js?v=20261026-limpeza"></script><script src="../../../js/core/permissions.js"></script><script src="../../../js/core/companyTheme.js"></script><script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js"></script><script src="compras-api.js?v=20261129-revisao-mensal"></script><script src="compras-fotos.js?v=20261209-sem-exemplos"></script><script src="purchase-document.js?v=20261023-sem-lotes-certificados"></script><script src="nfe-xml-parser.js?v=20261023-sem-lotes"></script><script src="report-print.js"></script><script src="compras-listas.js?v=20261116-listas-sem-rolagem"></script><script src="compras-detalhes.js?v=20261116"></script><script src="compras-pagamento.js?v=20261129-revisao-mensal"></script><script src="compras.js?v=20261130-colunas-etapas"></script><script src="compras-rnc.js?v=20261130-colunas-etapas"></script><script src="compras-creditos.js?v=20261130-colunas-etapas"></script><script type="module" src="compras-registro.mjs?v=20261023-pagamento-chegada"></script><script src="../../../js/ui/financeiro-comentarios.js?v=20261121-foto-autor"></script><script src="../../Financeiro/financeiro-pagar-lista.js?v=20261130-colunas-etapas"></script><script src="compras-contas-pagar.js?v=20261129-html"></script><script src="../../Comercial/comercial-relatorios.js?v=20261030"></script><script src="compras-gerencial-dados.js?v=20261122-diretoria"></script><script src="compras-gerencial.js?v=20261129-html"></script><script src="../../../js/ui/dica-card.js?v=20261128-just-ic2"></script>
+</body></html>

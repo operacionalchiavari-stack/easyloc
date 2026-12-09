@@ -13,7 +13,7 @@
   const tel = (t) => { const d = String(t || "").replace(/\D/g, ""); return d.length === 11 ? d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3") : d.length === 10 ? d.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3") : (t || ""); };
   const iniciais = (n) => String(n || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
   const STATUS = { orcamento: "Orçamento", pre_reserva: "Pré-reserva", aprovado: "Reservado", finalizado: "Reservado", enviado: "Reservado", cancelado: "Cancelado" };
-  const s = { lista: [], escolhido: null, busca: "" };
+  const s = { lista: [], escolhido: null, busca: "", erro: "" };
 
   function filtrados() {
     const q = norm(s.busca).trim(), qd = s.busca.replace(/\D/g, "");
@@ -22,6 +22,12 @@
       || (qd.length >= 3 && (String(c.documento).includes(qd) || String(c.telefone || "").replace(/\D/g, "").includes(qd))));
   }
   function pintarLista() {
+    if (s.erro) {
+      $("cfiConta").textContent = "Consulta indisponível";
+      $("cfiLista").innerHTML = '<p class="cfi-vazio" role="alert">Não foi possível carregar os clientes finais. ' + esc(s.erro) + '<br><button type="button" class="btn secondary" data-cfi-tentar>Tentar novamente</button></p>';
+      $("cfiDetalhe").replaceChildren();
+      return;
+    }
     const lista = filtrados();
     $("cfiConta").textContent = lista.length + (lista.length === 1 ? " cliente final" : " clientes finais");
     if (!s.escolhido || !lista.some((c) => c.id === s.escolhido)) s.escolhido = lista[0]?.id || null;
@@ -52,19 +58,22 @@
       + ped.map(linha).join("") + "</tbody></table></div>";
   }
   async function iniciar() {
+    $("cfiConta").textContent = "Carregando…";
+    $("cfiLista").querySelector('[data-cfi-tentar]')?.setAttribute('disabled', '');
     try {
       await window.aguardarContexto?.();
       const sb = window.supabaseClient, empresa = window.__CONTEXT?.empresa_id || sessionStorage.getItem("empresa_id");
       const { data, error } = await sb.rpc("clientes_finais_lista", { p_empresa: empresa });
       if (error) throw error;
       s.lista = Array.isArray(data) ? data : [];
+      s.erro = "";
     } catch (e) {
       console.error(e);
-      $("cfiConta").textContent = "Não foi possível carregar os clientes finais.";
+      s.erro = e.message || "Verifique a conexão e tente novamente.";
     }
     pintarLista();
   }
   $("cfiBusca").addEventListener("input", (e) => { s.busca = e.target.value; pintarLista(); });
-  $("cfiLista").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (!b) return; s.escolhido = b.dataset.id; pintarLista(); });
+  $("cfiLista").addEventListener("click", (e) => { if(e.target.closest("[data-cfi-tentar]")){iniciar();return;} const b = e.target.closest("[data-id]"); if (!b) return; s.escolhido = b.dataset.id; pintarLista(); });
   iniciar();
 })();

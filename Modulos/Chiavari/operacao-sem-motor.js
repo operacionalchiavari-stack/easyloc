@@ -605,7 +605,7 @@
     }
     var planejamento=Object.fromEntries(fila.map(function(p){return [p.id,p];}));
     var detalhesPainel = await emLote(fila.map(function(p){return p.id;}), function(b){return c.from('separacoes_pedidos').select('id,local_id,local_nome,data_entrega,data_coleta,data_evento,observacoes').eq('empresa_id',emp).in('id',b);});
-    var locaisPainel = await emLote(detalhesPainel.map(function(p){return p.local_id;}), function(b){return c.from('locais_empresas').select('id,endereco,numero_endereco,ponto_referencia,particularidades').eq('empresa_id',emp).in('id',b);});
+    var locaisPainel = await emLote(detalhesPainel.map(function(p){return p.local_id;}), function(b){return c.from('locais_empresas').select('id,endereco,numero_endereco,ponto_referencia,particularidades,midia_acesso').eq('empresa_id',emp).in('id',b);});
     var acessosPainel = await emLote(fila.map(function(p){return p.id;}), function(b){return c.from('operacao_pedidos_info').select('pedido_id,baldeacao,escada,caminhao_perto,horario_limite,lona').eq('empresa_id',emp).in('pedido_id',b);});
     var detalhesPorId = Object.fromEntries(detalhesPainel.map(function(p){return [p.id,p];}));
     var locaisPorId = Object.fromEntries(locaisPainel.map(function(l){return [l.id,l];}));
@@ -667,7 +667,7 @@
           etapa: e.nome, tipo: tipoRegra(e.tipo), servico: semCaminhao, montagem_extra: (semCaminhao && tipoRegra(e.tipo) === "montagem") || ((detalhesPorId[e.pedido_id] || {}).observacoes?.projeto_comercial?.dados?.servicos || []).some(function(s){return s.etapa === "montagem";}), data: e.data, hora: hhmm(e.hora), responsavel: resp, equipe: eq, caminhoes: cs, pedidoSistemaId: e.pedido_id || "",
           supervisor: (function(){
             var p=detalhesPorId[e.pedido_id]||e.pedido||{}, obs=p.observacoes||{}, l=locaisPorId[p.local_id]||{}, info=acessosPorId[e.pedido_id]||{};
-            return {local:p.local_nome||'',endereco:[l.endereco,l.numero_endereco].filter(Boolean).join(', '),referencia:l.ponto_referencia||'',particularidades:l.particularidades||'',data_evento:p.data_evento||'',data_entrega:p.data_entrega||'',data_coleta:p.data_coleta||'',horario_entrega:obs.horario_entrega||'',horario_coleta:obs.horario_coleta||'',observacoes_entrega:obs.observacoes_entrega||'',observacoes_coleta:obs.observacoes_coleta||'',observacao_etapa:e.observacao||'',acesso:info};
+            return {local:p.local_nome||'',endereco:[l.endereco,l.numero_endereco].filter(Boolean).join(', '),referencia:l.ponto_referencia||'',particularidades:l.particularidades||'',midia:l.midia_acesso||null,data_evento:p.data_evento||'',data_entrega:p.data_entrega||'',data_coleta:p.data_coleta||'',horario_entrega:obs.horario_entrega||'',horario_coleta:obs.horario_coleta||'',observacoes_entrega:obs.observacoes_entrega||'',observacoes_coleta:obs.observacoes_coleta||'',observacao_etapa:e.observacao||'',acesso:info};
           })(),
           confirmacao_comercial: confirmacaoDataComercial(e, detalhesPorId[e.pedido_id] || e.pedido || {}, confirmacoesPorPedido[e.pedido_id], confirmacaoIndisponivel),
           m3: m3, pecas: Number(v.pecas) || 0, volumeEstimado: estimado, sugerido: sug,
@@ -1065,7 +1065,7 @@
       var r = e.registros || {}, info = e.info || {}, ch = r.equipe && r.equipe.chegada, p = ch && ch.em ? partes(ch.em) : null;
       return { id: e.id, pedido: e.pedido, dataEvento: e.dataEvento || "", cliente: e.cliente, local: e.local, etapa: e.etapa, dataISO: e.dataISO, horario: e.horario || "",
         caminhao: e.caminhao || "", responsavel: e.responsavel, equipe: e.equipe || [], observacao: e.observacao || "", lat: e.lat == null ? "" : e.lat, lng: e.lng == null ? "" : e.lng,
-        clienteFoto: e.clienteFoto || "", localNome: e.localNome || "", endereco: e.endereco || "", particularidades: e.particularidades || "",
+        clienteFoto: e.clienteFoto || "", localNome: e.localNome || "", endereco: e.endereco || "", particularidades: e.particularidades || "", midiaLocal: e.midiaLocal || null,
         lona: info.lona || "", confirmadoDecorador: true, operacao: e.tipo === "montagem" || e.tipo === "desmontagem" ? e.tipo : "",
         registros: (r.equipe ? 1 : 0) + (r.sacolas ? 1 : 0) + (r.conferencia_entrega || r.posicionamento ? 1 : 0) + (r.lista_assinada ? 1 : 0),
         chegadaEquipe: r.equipe ? { empresa: r.equipe.empresa, quantidade: r.equipe.quantidade, foto: r.equipe.foto, data: p ? p.day + "/" + p.month + "/" + p.year : "", hora: p ? p.hour + ":" + p.minute : "",

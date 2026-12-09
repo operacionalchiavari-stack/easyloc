@@ -76,7 +76,10 @@
   function titulos() {
     const S = C.S, ano = String(G.ano);
     const ok = (t) => t.status !== "cancelado" && mesDe(t).slice(0, 4) === ano;
-    return S.receber.filter(ok).map((t) => ({ t, tipo: "entrada" })).concat(S.pagar.filter(ok).map((t) => ({ t, tipo: "saida" })));
+    // conta a receber do pedido (28/11/2026) tem uma parte de locação, frete e montagem (rateio): separa como a DRE
+    const partes = (t) => Array.isArray(t.rateio) && t.rateio.length ? t.rateio.map((r) => { const f = Number(r.fator) || 0;
+      return { ...t, categoria_id: r.categoria_id || t.categoria_id, valor: Number(t.valor || 0) * f, recebido: Number(t.recebido || 0) * f, pago: Number(t.pago || 0) * f, aberto: Number(t.aberto || 0) * f }; }) : [t];
+    return S.receber.filter(ok).flatMap(partes).map((t) => ({ t, tipo: "entrada" })).concat(S.pagar.filter(ok).flatMap(partes).map((t) => ({ t, tipo: "saida" })));
   }
   // soma por linha (lista de ids de categoria) e por mês (1..12); null = sem categoria
   function somar(lista, tipo, ids, mes) {
@@ -124,8 +127,14 @@
     return { E, lista, rec, imp, cus, des, recLiq, margem, desTot, resultado, pedidos, variaveis, fixos, nat };
   }
 
+  // (28/11) o gráfico do Painel gerencial (CFO) em cima da tabela do ponto de equilíbrio
+  function quadroPECfo() {
+    try { return window.FinanceiroCFO?.quadroPontoEquilibrio ? window.FinanceiroCFO.quadroPontoEquilibrio(C.S) : ""; }
+    catch (e) { console.error(e); return ""; }
+  }
   // ---------------------------------------------------------------- tela
   async function render(ctx, manterCache) {
+    window.FinanceiroEventoAnalises?.fechar();
     C = ctx;
     if (!manterCache) G.ev = null; // ao abrir a aba relê os eventos (custos podem ter sido lançados)
     const hj = hojeLocal();
@@ -133,20 +142,83 @@
     const anos = new Set([G.ano, Number(hj.slice(0, 4))]);
     C.S.receber.concat(C.S.pagar).forEach((t) => { const a = Number(mesDe(t).slice(0, 4)); if (a > 2000) anos.add(a); });
     const D = calcular();
-    D.ev = await carregarEventos();
+    // (28/11) modo: "painel" (dentro da DRE), "lucro" (aba Lucro por evento) ou "ponto" (aba Ponto de equilíbrio)
+    const modo = C.modo || "painel";
+    D.ev = modo === "ponto" ? null : await carregarEventos();
     const raiz = document.getElementById("finConteudo");
     raiz.innerHTML =
-      '<div class="gr">' +
+      '<div class="gr' + (modo === "ponto" ? " gr-modo-ponto" : "") + '">' +
       '<div class="fin-barra-ferr gr-barra">' +
       '<label>Ano <select id="grAno">' + [...anos].sort((a, b) => b - a).map((a) => '<option' + (a === G.ano ? " selected" : "") + ">" + a + "</option>").join("") + "</select></label>" +
       '<label>Mês de referência <select id="grMes">' + MESES_LONGOS.map((m, i) => '<option value="' + (i + 1) + '"' + (i + 1 === G.mes ? " selected" : "") + ">" + m.charAt(0).toUpperCase() + m.slice(1) + "</option>").join("") + "</select></label>" +
-      '<div class="gr-base" role="group" aria-label="Valores">' + [["lancado", "Lançado (competência)"], ["realizado", "Realizado (recebido e pago)"]].map(([k, t]) => '<button type="button" data-gr-base="' + k + '" class="' + (G.base === k ? "ativa" : "") + '" aria-pressed="' + (G.base === k) + '">' + t + "</button>").join("") + "</div>" +
-      '<span class="fin-esp"></span><a class="fin-btn" id="grPainelCfo" href="painel-cfo.html" target="_blank">Painel gerencial ↗</a><button type="button" class="fin-btn claro" id="grImprimir">Imprimir</button><button type="button" class="fin-btn" id="grExcel">Exportar para Excel</button></div>' +
-      '<p class="gr-nota">Valores em R$. ' + (G.base === "realizado" ? "Realizado: só o que já foi recebido e pago" : "Lançado: tudo o que foi lançado no mês de competência, recebido ou não") +
-      ". Despesas entre parênteses. Clique em qualquer número para ver os lançamentos.</p>" +
-      saude(D) + posicao() + pontoEquilibrio(D) + dreMensal(D) + lucroEventos(D) + maioresDespesas(D) + fornecedores(D) + centros(D) +
+      (modo === "lucro" ? "" : '<div class="gr-base" role="group" aria-label="Valores">' + [["lancado", "Lançado (competência)"], ["realizado", "Realizado (recebido e pago)"]].map(([k, t]) => '<button type="button" data-gr-base="' + k + '" class="' + (G.base === k ? "ativa" : "") + '" aria-pressed="' + (G.base === k) + '">' + t + "</button>").join("") + "</div>") +
+      '<span class="fin-esp"></span>' + (modo === "painel" ? '<a class="fin-btn" id="grPainelCfo" href="painel-cfo.html" target="_blank">Painel gerencial ↗</a>' : "") + '<button type="button" class="fin-btn claro" id="grImprimir">Imprimir</button><button type="button" class="fin-btn" id="grExcel">Exportar para Excel</button></div>' +
+      (modo === "lucro" ? lucroEventos(D) : modo === "ponto" ? quadroPECfo() + '<div id="grPeDet" class="gr-pe-det"></div>' : saude(D) + posicao() + dreMensal(D) + maioresDespesas(D) + fornecedores(D) + centros(D)) +
       "</div>";
     ligar(raiz, D);
+    if (modo === "lucro" && !D.ev?.erro) {
+      const inicio = G.ano + "-" + (G.evMes ? String(G.mes).padStart(2, "0") : "01") + "-01";
+      const fim = G.evMes ? G.ano + "-" + String(G.mes).padStart(2, "0") + "-" + new Date(G.ano, G.mes, 0).getDate() : G.ano + "-12-31";
+      window.FinanceiroEventoAnalises?.ligar({ host: raiz.querySelector(".gr"), lista: eventosCalc(D).lista, custos: D.ev.custos, nomeCategoria: nomeCategoriaEvento, ctx: C, inicio, fim });
+    }
+    if (modo === "ponto") ligarPontoDetalhe(raiz);
+  }
+
+  // (28/11) clicar num mês do gráfico mostra, embaixo, duas colunas: os custos fixos do mês e a margem de
+  // contribuição de cada pedido (receita do pedido menos os custos do evento, a mesma conta do Lucro por evento).
+  async function ligarPontoDetalhe(raiz) {
+    const E = window.FinanceiroCFO?.pontoMeses ? window.FinanceiroCFO.pontoMeses(C.S) : null;
+    const host = raiz.querySelector("#grPeDet"); if (!E || !host) return;
+    const grupos = [...raiz.querySelectorAll("#cfoPainel .cfo-mes")];
+    const R = (v) => C.brl(v), dtc = (d) => (d ? C.dataBr(String(d).slice(0, 10)) : "");
+    const nomeCat = (id) => (C.S.cats || []).find((c) => c.id === id)?.nome || "Sem categoria";
+    // eventos dos 7 meses do gráfico (uma consulta só)
+    const ini = E.meses[0].k + "-01", ult = E.meses[E.meses.length - 1].k, fim = ult + "-" + String(new Date(Number(ult.slice(0, 4)), Number(ult.slice(5, 7)), 0).getDate()).padStart(2, "0");
+    let custos = [], erroEv = "";
+    try {
+      void ini; void fim;
+      const ids = [...new Set(E.meses.flatMap((m) => (m.recL || []).map((t) => t.pedido_id)).filter(Boolean))];
+      for (let k = 0; k < ids.length; k += 100) {
+        const { data, error } = await C.S.sb.from("fin_custos_evento").select("pedido_id,categoria,valor,cancelado_em").eq("empresa_id", C.S.emp).in("pedido_id", ids.slice(k, k + 100));
+        if (error) throw error; custos.push(...(data || []).filter((c) => !c.cancelado_em));
+      }
+    } catch (e) { erroEv = e.message || String(e); }
+    const desenhar = (i) => {
+      G.peMes = i;
+      grupos.forEach((g) => g.classList.toggle("sel", Number(g.dataset.i) === i));
+      const m = E.meses[i];
+      // coluna 1: custos fixos do mês (lançados + cadastrados no Plano e ainda não lançados, só no mês atual)
+      const fix = (m.fixL || []).slice().sort((a, b) => Number(b.valor) - Number(a.valor));
+      const linF = fix.map((t) => '<tr><td><b>' + esc(t.fornecedor_nome || t.descricao || "—") + "</b><small>" + esc(nomeCat(t.categoria_id)) + (t.descricao && t.fornecedor_nome ? " · " + esc(t.descricao) : "") + '</small></td><td class="num gr-pd-neg">-' + R(Number(t.valor) || 0) + "</td></tr>").join("") +
+        (m.prevFalta || []).map((x) => '<tr class="gr-pd-prev"><td><b>' + esc(x.c.nome) + '</b><small>cadastrado no Plano de contas e ainda não lançado</small></td><td class="num gr-pd-neg">-' + R(x.falta) + "</td></tr>").join("");
+      // coluna 2: a mesma receita da barra do mês (contas a receber pela competência), agrupada por pedido; sem pedido, por
+      // cliente. Custos = os do evento do pedido (fin_custos_evento), a mesma conta do Lucro por evento.
+      const porPedido = new Map();
+      (m.recL || []).forEach((t) => {
+        const ch = t.pedido_id ? "p:" + t.pedido_id : "x:" + (t.cliente_nome || t.descricao || "Sem cliente");
+        if (!porPedido.has(ch)) { const ped = t.pedido_id ? (C.S.pedidos || {})[t.pedido_id] : null;
+          porPedido.set(ch, { e: { cliente_nome: t.cliente_nome || ped?.cliente_nome || t.descricao || "Sem cliente", cliente_id: t.cliente_id || ped?.cliente_id, numero_pedido: t.pedido_numero || ped?.numero_pedido || "", data_evento: ped?.data_evento || t.competencia }, pedidoId: t.pedido_id || null, rec: 0 }); }
+        porPedido.get(ch).rec += Number(t.valor) || 0;
+      });
+      const evs = [...porPedido.values()].map((g) => {
+        const cst = g.pedidoId ? custos.filter((c) => c.pedido_id === g.pedidoId).reduce((a, c) => a + (Number(c.valor) || 0), 0) : 0;
+        return { e: g.e, semPedido: !g.pedidoId, rec: g.rec, cst, sobra: g.rec - cst, mc: g.rec > 0.005 ? ((g.rec - cst) / g.rec) * 100 : null };
+      }).sort((a, b) => b.rec - a.rec);
+      const tR = evs.reduce((a, x) => a + x.rec, 0), tC = evs.reduce((a, x) => a + x.cst, 0);
+      const pctF = (p) => (p == null ? "–" : p.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%");
+      const linE = evs.map((x) => '<tr><td>' + (x.semPedido ? '<span class="gr-pd-sem" title="Conta a receber sem pedido ligado">Sem pedido</span>' : '<span class="gr-pd-ped">' + esc(x.e.numero_pedido) + "</span>") + '</td><td><span class="gr-ev-cli">' + (C.fotoCliente ? C.fotoCliente(x.e, null, "peq") : "") + "<span><b>" + esc(x.e.cliente_nome || "") + "</b><small>" + dtc(x.e.data_evento) + '</small></span></span></td><td class="num gr-pd-pos">' + R(x.rec) + '</td><td class="num gr-pd-neg">' + (x.cst > 0.005 ? "-" + R(x.cst) : "–") + '</td><td class="num gr-pd-sobra ' + (x.sobra < -0.005 ? "neg" : "pos") + '">' + R(x.sobra) + '</td><td class="num gr-pd-mc">' + pctF(x.mc) + "</td></tr>").join("");
+      host.innerHTML = '<div class="gr-pd-cab"><h3>' + esc(m.nome.charAt(0).toUpperCase() + m.nome.slice(1)) + (m.atual ? " · até hoje" : "") + '</h3><span class="fin-esp"></span><button type="button" class="fin-btn peq claro" data-gr-plano>Marcar custos fixos e variáveis</button></div>' +
+        '<div class="gr-pd-cols">' +
+        '<section class="fin-bloco gr-pd-col"><h4>Custos fixos <b class="gr-pd-neg">-' + R(m.fix || 0) + "</b></h4>" +
+        (linF ? '<table class="gr-pd-tab"><tbody>' + linF + "</tbody></table>" : '<div class="fin-vazio">Nenhum custo fixo neste mês.</div>') + "</section>" +
+        '<section class="fin-bloco gr-pd-col"><h4>Margem de contribuição dos pedidos <b class="gr-pd-mc">' + pctF(tR > 0.005 ? ((tR - tC) / tR) * 100 : null) + "</b></h4>" +
+        (erroEv ? '<div class="fin-vazio">Não foi possível carregar os pedidos: ' + esc(erroEv) + "</div>" : linE ? '<table class="gr-pd-tab gr-pd-ped-tab"><thead><tr><th>Pedido</th><th>Cliente</th><th class="num">Receita</th><th class="num">Custos</th><th class="num">Sobra</th><th class="num">Margem</th></tr></thead><tbody>' + linE +
+          '<tr class="gr-pd-tot"><td colspan="2">Total</td><td class="num gr-pd-pos">' + R(tR) + '</td><td class="num gr-pd-neg">' + (tC > 0.005 ? "-" + R(tC) : "–") + '</td><td class="num gr-pd-sobra ' + (tR - tC < -0.005 ? "neg" : "pos") + '">' + R(tR - tC) + '</td><td class="num gr-pd-mc">' + pctF(tR > 0.005 ? ((tR - tC) / tR) * 100 : null) + "</td></tr></tbody></table>" : '<div class="fin-vazio">Nenhuma receita neste mês.</div>') + "</section></div>";
+    };
+    grupos.forEach((g) => { g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+      g.addEventListener("click", () => desenhar(Number(g.dataset.i)));
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); desenhar(Number(g.dataset.i)); } }); });
+    desenhar(G.peMes != null && G.peMes < E.meses.length ? G.peMes : E.meses.length - 1);
   }
 
   // célula clicável que abre os lançamentos
@@ -282,7 +354,32 @@
   }
 
   // ---------------------------------------------------------------- lucro por evento
-  const CUSTO_EV = { equipe: "Equipe", frete: "Frete", uber: "Uber", terceiros: "Terceiros", personalizacao: "Personalização", reparo: "Reparo", impostos: "Impostos", outros: "Outros" };
+  const CUSTO_EV = { bv: "BV do decorador", equipe: "Equipe", frete: "Frete", uber: "Uber", terceiros: "Terceiros", personalizacao: "Personalização", reparo: "Reparo", impostos: "Impostos", outros: "Outros" };
+  function categoriaEvento(cat) {
+    const mapa = { fretes: "frete", equipe_free: "equipe", bv_decoradores: "bv", impostos: "impostos", uber: "uber", sublocacao: "terceiros" };
+    return mapa[cat?.chave] || "cat-" + (cat?.id || "outros");
+  }
+  function nomeCategoriaEvento(k) {
+    return CUSTO_EV[k] || (C.S.cats || []).find((c) => "cat-" + c.id === k)?.nome || k;
+  }
+  const RECEITA_EV = [
+    ["receitaBruta", "Receita bruta", 1],
+    ["descontoFrete", "Desconto automático de frete", -1],
+    ["descontoMontagem", "Desconto automático de montagem", -1],
+    ["descontoComercial", "Desconto comercial", -1],
+    ["credito", "Créditos concedidos", -1],
+    ["reposicao", "Cobranças de ocorrências", 1],
+    ["receita", "Receita após descontos e ajustes", 1]
+  ];
+  function descontosEvento(ob) {
+    const config = ob?.pagamento_config || {}, valores = ob?.valores || {};
+    const positivo = (v) => Math.max(0, Number(v) || 0);
+    const areas = config.descontosAreas;
+    const comercial = areas && typeof areas === "object" && !Array.isArray(areas)
+      ? ["locacao", "customizacao", "frete", "montagem"].reduce((a, k) => a + positivo(areas[k]), 0)
+      : positivo(config.descontoComercial);
+    return { descontoFrete: r2(positivo(valores.frete_desconto)), descontoMontagem: r2(positivo(valores.montagem_desconto)), descontoComercial: r2(comercial) };
+  }
   async function carregarEventos() {
     if (G.ev && G.ev.ano === G.ano) return G.ev;
     const ev = { ano: G.ano, eventos: [], custos: [], erro: "" };
@@ -291,11 +388,27 @@
       ev.eventos = (r && r.eventos) || [];
       const ids = ev.eventos.map((e) => e.id);
       for (let k = 0; k < ids.length; k += 100) {
-        const { data, error } = await C.S.sb.from("fin_custos_evento").select("pedido_id,categoria,descricao,valor,cancelado_em,criado_em").eq("empresa_id", C.S.emp).in("pedido_id", ids.slice(k, k + 100));
-        if (error) throw error;
-        ev.custos.push(...(data || []).filter((c) => !c.cancelado_em));
+        const { data: pedidos, error: erroPedidos } = await C.S.sb.from("separacoes_pedidos").select("id,observacoes").eq("empresa_id", C.S.emp).in("id", ids.slice(k, k + 100));
+        if (erroPedidos) throw erroPedidos;
+        const descontos = new Map((pedidos || []).map((p) => [p.id, descontosEvento(p.observacoes)]));
+        ev.eventos.forEach((e) => { if (descontos.has(e.id)) Object.assign(e, descontos.get(e.id)); });
+        for (let de = 0; ; de += 1000) {
+          const { data, error } = await C.S.sb.from("fin_custos_evento").select("pedido_id,categoria,descricao,valor,pagar_id,cancelado_em,criado_em").eq("empresa_id", C.S.emp).in("pedido_id", ids.slice(k, k + 100)).order("id").range(de, de + 999);
+          if (error) throw error;
+          ev.custos.push(...(data || []).filter((c) => !c.cancelado_em));
+          if (!data || data.length < 1000) break;
+        }
       }
     } catch (e) { console.error(e); ev.erro = e.message || String(e); }
+    // Custos do evento já vinculados a títulos prevalecem, inclusive rateios de fechamentos.
+    const vinculados = new Set(ev.custos.map((c) => c.pagar_id).filter(Boolean));
+    const porId = new Map((C.S.cats || []).map((c) => [c.id, c]));
+    const ids = new Set(ev.eventos.map((e) => e.id));
+    for (const t of C.S.pagar || []) {
+      const cat = porId.get(t.categoria_id);
+      if (!ids.has(t.pedido_id) || t.status === "cancelado" || vinculados.has(t.id) || naturezaDe(cat, C.S.cats) !== "variavel") continue;
+      ev.custos.push({ pedido_id: t.pedido_id, categoria: categoriaEvento(cat), descricao: t.descricao || cat?.nome || "Custo variável", valor: Number(t.valor) || 0, pagar_id: t.id, criado_em: t.competencia || t.vencimento });
+    }
     G.ev = ev;
     return ev;
   }
@@ -305,36 +418,53 @@
       const custos = {}; ev.custos.filter((c) => c.pedido_id === e.id).forEach((c) => { custos[c.categoria] = (custos[c.categoria] || 0) + (Number(c.valor) || 0); });
       const receita = (Number(e.valor_total) || 0) - (Number(e.credito) || 0) + (Number(e.reposicao) || 0);
       const total = Object.values(custos).reduce((a, b) => a + b, 0);
-      return { ...e, receita, custos, totalCustos: total, lucro: receita - total, margem: pct(receita - total, receita) };
+      // O pedido já vem líquido: os descontos recompõem o bruto, sem novo abatimento.
+      const descontoFrete = e.descontoFrete || 0, descontoMontagem = e.descontoMontagem || 0, descontoComercial = e.descontoComercial || 0;
+      const receitaBruta = r2(Number(e.valor_total || 0) + descontoFrete + descontoMontagem + descontoComercial);
+      return { ...e, descontoFrete, descontoMontagem, descontoComercial, receitaBruta, receita, custos, totalCustos: total, lucro: receita - total, margem: pct(receita - total, receitaBruta) };
     });
     const ordem = { data: (a, b) => String(b.data_evento).localeCompare(String(a.data_evento)), lucro: (a, b) => b.lucro - a.lucro, margem: (a, b) => (a.margem ?? 1e9) - (b.margem ?? 1e9) }[G.evOrdem || "data"];
     lista.sort(ordem);
-    const cats = Object.keys(CUSTO_EV).filter((k) => lista.some((e) => Math.abs(e.custos[k] || 0) > 0.005)).concat([...new Set(lista.flatMap((e) => Object.keys(e.custos)))].filter((k) => !CUSTO_EV[k]));
+    const cats = [...new Set(Object.keys(CUSTO_EV).concat((C.S.cats || []).filter((c) => c.tipo === "saida" && naturezaDe(c, C.S.cats) === "variavel" && !(C.S.cats || []).some((f) => f.pai_id === c.id)).map(categoriaEvento), lista.flatMap((e) => Object.keys(e.custos))))];
     return { lista, cats, erro: ev.erro };
   }
   function lucroEventos(D) {
     const { lista, cats, erro } = eventosCalc(D);
     const soma = (f) => lista.reduce((a, e) => a + f(e), 0);
-    const nomeCat = (k) => CUSTO_EV[k] || k;
+    const nomeCat = nomeCategoriaEvento;
     const prejuizo = lista.filter((e) => e.lucro < -0.005).length, semCusto = lista.filter((e) => e.totalCustos < 0.005).length;
     const ordemBt = (k, t) => '<button type="button" data-gr-evordem="' + k + '" class="' + ((G.evOrdem || "data") === k ? "ativa" : "") + '" aria-pressed="' + ((G.evOrdem || "data") === k) + '">' + t + "</button>";
-    const recTot = soma((e) => e.receita), lucroTot = soma((e) => e.lucro);
+    const brutoTot = soma((e) => e.receitaBruta), lucroTot = soma((e) => e.lucro);
+    // (28/11) em moeda: receita verde, custos vermelhos (com sinal), sobra verde ou vermelha, margem de contribuição azul
+    const R = (v) => C.brl(v);
+    const moeda = (v, cls, alvo) => { const vazio = Math.abs(v) < 0.005, txt = vazio ? "–" : R(v);
+      return '<td class="num gr-ev-' + cls + (vazio ? " vazio" : "") + '">' + (alvo && !vazio ? '<button type="button" class="gr-num" data-gr-ver="' + esc(alvo) + '">' + txt + "</button>" : txt) + "</td>"; };
+    const sobraCls = (v) => (v < -0.005 ? "neg" : "pos");
+    const foto = (e) => (C.fotoCliente ? C.fotoCliente(e, null, "peq") : "");
+    const media = (k) => pct(soma((e) => e.custos[k] || 0), brutoTot);
+    const percentual = (valor, receita, referencia, chave) => {
+      const p = pct(valor, receita), delta = p == null || referencia == null ? null : p - referencia;
+      return '<td class="num gr-ev-percentual' + (delta > 0.05 ? ' gr-ev-acima' : '') + '"' + (chave ? ' data-gr-ev-variacao="' + esc(chave) + '"' : '') + '>' + fmtPct(p) + '</td>';
+    };
+    const receitaCab = RECEITA_EV.map(([, nome]) => '<th class="num">' + nome + '</th><th class="num">% bruta</th>').join("");
+    const receitaCelulas = (e) => RECEITA_EV.map(([k,, sinal]) => moeda(sinal * Number(e[k] || 0), sinal < 0 ? "cus" : "rec") + percentual(Number(e[k] || 0), e.receitaBruta, null)).join("");
+    const receitaTotais = Object.fromEntries(RECEITA_EV.map(([k]) => [k, soma((e) => Number(e[k] || 0))]));
     return '<section class="fin-bloco gr-bloco"><h3>Lucro por evento <small>' + (G.evMes ? MESES_LONGOS[G.mes - 1] + " de " + G.ano : "eventos de " + G.ano) + "</small><span class=\"fin-esp\"></span>" +
       '<div class="gr-base" role="group" aria-label="Período">' + '<button type="button" data-gr-evmes="0" class="' + (G.evMes ? "" : "ativa") + '">Ano todo</button><button type="button" data-gr-evmes="1" class="' + (G.evMes ? "ativa" : "") + '">Só ' + MESES_LONGOS[G.mes - 1] + "</button></div>" +
-      '<div class="gr-base" role="group" aria-label="Ordenar">' + ordemBt("data", "Por data") + ordemBt("lucro", "Maior lucro") + ordemBt("margem", "Menor margem") + "</div>" +
-      '<button type="button" class="fin-btn peq claro" data-gr-ir="resultados">Lançar custos dos eventos</button></h3>' +
+      '<div class="gr-base" role="group" aria-label="Ordenar">' + ordemBt("data", "Por data") + ordemBt("lucro", "Maior sobra") + ordemBt("margem", "Menor margem") + "</div>" +
+      (C.modo === "lucro" ? "" : '<button type="button" class="fin-btn peq claro" data-gr-ir="resultados">Lançar custos dos eventos</button>') + '</h3>' +
       (erro ? '<div class="fin-vazio">Não foi possível carregar os eventos: ' + esc(erro) + "</div>" : !lista.length ? '<div class="fin-vazio">Nenhum evento reservado no período.</div>' :
-        '<p class="gr-frase">' + lista.length + " evento(s) · receita R$ " + fmt(recTot) + " · lucro R$ " + fmt(lucroTot) + " · margem média " + fmtPct(pct(lucroTot, recTot)) +
-        (prejuizo ? ' · <b class="gr-vermelho">' + prejuizo + " com prejuízo</b>" : "") + (semCusto ? " · " + semCusto + " ainda sem custo lançado (o lucro deles está alto porque falta custo)" : "") + ".</p>" +
-        '<div class="gr-rolar"><table class="gr-planilha gr-ev"><thead><tr><th>Pedido</th><th>Cliente</th><th>Evento</th><th class="num">Receita</th>' + cats.map((k) => '<th class="num">' + esc(nomeCat(k)) + "</th>").join("") +
-        '<th class="num">Total de custos</th><th class="num">Lucro</th><th class="num">Margem</th><th class="num">Recebido</th><th class="num">Em aberto</th><th>Custos</th></tr></thead><tbody>' +
-        lista.map((e) => '<tr class="' + (e.lucro < -0.005 ? "alerta" : "") + '"><th scope="row"><button type="button" class="gr-num" data-gr-ver="ev:' + e.id + '">Pedido ' + esc(e.numero_pedido) + "</button></th><td>" + esc(e.cliente_nome) + "</td><td>" + C.dataBr(e.data_evento) + '</td><td class="num">' + fmt(e.receita) + "</td>" +
-          cats.map((k) => cel(-(e.custos[k] || 0), "ev:" + e.id + ":" + k)).join("") + cel(-e.totalCustos, "ev:" + e.id) +
-          '<td class="num forte' + (e.lucro < -0.005 ? " neg" : "") + '">' + fmt(e.lucro) + '</td><td class="num' + (e.margem != null && e.margem < 0 ? " neg" : "") + '">' + fmtPct(e.margem) + '</td><td class="num">' + fmt(Number(e.recebido) || 0) + '</td><td class="num">' + fmt(Number(e.em_aberto) || 0) + "</td><td>" + (e.custos_revisados ? "Revisados" : '<span class="gr-pendente">Em preenchimento</span>') + "</td></tr>").join("") +
-        '<tr class="derivada"><th scope="row" colspan="3">Total</th><td class="num">' + fmt(recTot) + "</td>" + cats.map((k) => '<td class="num neg">' + fmt(-soma((e) => e.custos[k] || 0)) + "</td>").join("") +
-        '<td class="num neg">' + fmt(-soma((e) => e.totalCustos)) + '</td><td class="num' + (lucroTot < 0 ? " neg" : "") + '">' + fmt(lucroTot) + '</td><td class="num">' + fmtPct(pct(lucroTot, recTot)) + '</td><td class="num">' + fmt(soma((e) => Number(e.recebido) || 0)) + '</td><td class="num">' + fmt(soma((e) => Number(e.em_aberto) || 0)) + "</td><td></td></tr>" +
+        // (28/11) a frase de resumo saiu a pedido (o total está na última linha da tabela)
+
+        '<div class="gr-rolar"><table class="gr-planilha gr-ev"><thead><tr><th>Pedido</th><th>Cliente</th><th>Evento</th>' + receitaCab + cats.map((k) => '<th class="num">' + esc(nomeCat(k)) + '</th><th class="num">% bruta<small class="gr-ev-media">Média: ' + fmtPct(media(k)) + '</small></th>').join("") +
+        '<th class="num">Total de custos</th><th class="num">Sobra</th><th class="num">Margem de contribuição</th></tr></thead><tbody>' +
+        lista.map((e) => '<tr class="' + (e.lucro < -0.005 ? "alerta" : "") + '"><th scope="row"><button type="button" class="gr-num" data-gr-ver="ev:' + e.id + '">Pedido ' + esc(e.numero_pedido) + '</button></th><td><span class="gr-ev-cli">' + foto(e) + "<span>" + esc(e.cliente_nome) + "</span></span></td><td>" + C.dataBr(e.data_evento) + "</td>" +
+          receitaCelulas(e) + cats.map((k) => moeda(-(e.custos[k] || 0), "cus", "ev:" + e.id + ":" + k) + percentual(e.custos[k] || 0, e.receitaBruta, media(k), e.id + "|" + k)).join("") + moeda(-e.totalCustos, "cus", "ev:" + e.id) +
+          moeda(e.lucro, "sobra " + sobraCls(e.lucro)) + '<td class="num gr-ev-mc">' + fmtPct(e.margem) + "</td></tr>").join("") +
+        '<tr class="derivada"><th scope="row" colspan="3">Total</th>' + receitaCelulas(receitaTotais) + cats.map((k) => moeda(-soma((e) => e.custos[k] || 0), "cus") + percentual(soma((e) => e.custos[k] || 0), brutoTot, null)).join("") +
+        moeda(-soma((e) => e.totalCustos), "cus") + moeda(lucroTot, "sobra " + sobraCls(lucroTot)) + '<td class="num gr-ev-mc">' + fmtPct(pct(lucroTot, brutoTot)) + "</td></tr>" +
         "</tbody></table></div>" +
-        '<p class="gr-legenda">Receita = valor do pedido menos créditos dados mais cobranças de reposição (Posição final). Custos = os lançados para o evento em "Lançar custos dos eventos" (fretes e Uber entram sozinhos ao fechar).</p>') +
+        '<p class="gr-legenda">Percentuais e margem de contribuição sobre a receita bruta. Sobra = receita após descontos e ajustes menos custos variáveis. A média ponderada considera os eventos do período; diferenças em pontos percentuais (p.p.). Clique no pedido para ver a composição. Custos sem pedido vinculado ficam fora da análise. Período pela data do evento; na DRE, pela competência.</p>') +
       "</section>";
   }
 
@@ -496,17 +626,14 @@
     if (!e) return;
     const custos = D.ev.custos.filter((c) => c.pedido_id === id && (!catSel || c.categoria === catSel)).sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)));
     const receita = (Number(e.valor_total) || 0) - (Number(e.credito) || 0) + (Number(e.reposicao) || 0), totC = custos.reduce((a, c) => a + (Number(c.valor) || 0), 0);
-    const titulo = "Pedido " + e.numero_pedido + " · " + e.cliente_nome + (catSel ? " · " + (CUSTO_EV[catSel] || catSel) : "");
-    const corpo = '<div class="gr-rolar"><table class="gr-planilha"><tbody>' +
-      '<tr><th scope="row">Valor do pedido</th><td class="num">' + fmt(e.valor_total) + "</td></tr>" +
-      (Number(e.credito) ? '<tr><th scope="row">(−) Créditos dados</th><td class="num neg">' + fmt(-e.credito) + "</td></tr>" : "") +
-      (Number(e.reposicao) ? '<tr><th scope="row">(+) Cobranças de reposição</th><td class="num">' + fmt(e.reposicao) + "</td></tr>" : "") +
-      '<tr class="derivada"><th scope="row">Receita do evento</th><td class="num">' + fmt(receita) + "</td></tr></tbody></table></div>" +
-      '<h4 class="gr-sub">Custos lançados' + (catSel ? " de " + esc(CUSTO_EV[catSel] || catSel) : "") + "</h4>" +
-      (custos.length ? '<div class="gr-rolar gr-detalhe"><table class="gr-planilha"><thead><tr><th>Lançado em</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th></tr></thead><tbody>' +
-        custos.map((c) => "<tr><td>" + C.dataBr(c.criado_em) + "</td><td>" + esc(CUSTO_EV[c.categoria] || c.categoria) + "</td><td>" + esc(c.descricao) + '</td><td class="num neg">' + fmt(-c.valor) + "</td></tr>").join("") +
-        '<tr class="derivada"><th colspan="3">Total</th><td class="num neg">' + fmt(-totC) + "</td></tr></tbody></table></div>" : '<div class="fin-vazio">Nenhum custo lançado' + (catSel ? " deste tipo" : "") + ' para este evento.</div>') +
-      (catSel ? "" : '<p class="gr-frase">Lucro: <b>R$ ' + fmt(receita - totC) + "</b> · margem " + fmtPct(pct(receita - totC, receita)) + "</p>");
+    const titulo = "Pedido " + e.numero_pedido + " · " + e.cliente_nome + (catSel ? " · " + nomeCategoriaEvento(catSel) : "");
+    const corpo = '<div class="gr-rolar"><table class="gr-planilha"><thead><tr><th>Composição da receita</th><th class="num">Valor</th><th class="num">% bruta</th></tr></thead><tbody>' +
+      RECEITA_EV.map(([k, nome, sinal]) => '<tr' + (k === "receita" ? ' class="derivada"' : '') + '><th scope="row">' + (sinal < 0 ? '(−) ' : '') + nome + '</th><td class="num">' + fmt(sinal * Number(e[k] || 0)) + '</td><td class="num">' + fmtPct(pct(Number(e[k] || 0), e.receitaBruta)) + '</td></tr>').join("") + '</tbody></table></div>' +
+      '<h4 class="gr-sub">Custos lançados' + (catSel ? " de " + esc(nomeCategoriaEvento(catSel)) : "") + "</h4>" +
+      (custos.length ? '<div class="gr-rolar gr-detalhe"><table class="gr-planilha"><thead><tr><th>Lançado em</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th><th class="num">% bruta</th></tr></thead><tbody>' +
+        custos.map((c) => "<tr><td>" + C.dataBr(c.criado_em) + "</td><td>" + esc(nomeCategoriaEvento(c.categoria)) + "</td><td>" + esc(c.descricao) + '</td><td class="num neg">' + fmt(-c.valor) + '</td><td class="num">' + fmtPct(pct(c.valor, e.receitaBruta)) + "</td></tr>").join("") +
+        '<tr class="derivada"><th colspan="3">Total</th><td class="num neg">' + fmt(-totC) + '</td><td class="num">' + fmtPct(pct(totC, e.receitaBruta)) + "</td></tr></tbody></table></div>" : '<div class="fin-vazio">Nenhum custo lançado' + (catSel ? " deste tipo" : "") + ' para este evento.</div>') +
+      (catSel ? "" : '<p class="gr-frase">Lucro: <b>R$ ' + fmt(receita - totC) + "</b> · margem de contribuição sobre a receita bruta " + fmtPct(pct(receita - totC, e.receitaBruta)) + "</p>");
     const dlg = document.getElementById("finModal");
     dlg.classList.add("gr-modal-largo");
     dlg.addEventListener("close", () => dlg.classList.remove("gr-modal-largo"), { once: true });
@@ -587,12 +714,12 @@
       ["Ponto de equilíbrio (faturamento necessário)"].concat(P.mes.map((p) => (p == null ? "" : r2(p))), [peAno == null ? "" : r2(peAno)]),
       ["Faturamento acima (abaixo) do ponto"].concat(P.mes.map((p, k) => (p == null ? "" : r2(rv[k] - p))), [peAno == null ? "" : r2(tot(rv) - peAno)])];
     const EV = eventosCalc(D);
-    const ev = [["Lucro por evento " + G.ano], [], ["Pedido", "Cliente", "Data do evento", "Receita"].concat(EV.cats.map((k) => CUSTO_EV[k] || k), ["Total de custos", "Lucro", "Margem %", "Recebido", "Em aberto", "Custos revisados"])]
-      .concat(EV.lista.map((e) => [String(e.numero_pedido), e.cliente_nome, dataPlan(String(e.data_evento || "").slice(0, 10)), r2(e.receita)].concat(EV.cats.map((k) => r2(-(e.custos[k] || 0))), [r2(-e.totalCustos), r2(e.lucro), e.margem == null ? "" : r2(e.margem) + "%", r2(e.recebido), r2(e.em_aberto), e.custos_revisados ? "Sim" : "Não"])));
+    const ev = [["Mini DRE por evento " + G.ano], [], ["Pedido", "Cliente", "Data do evento"].concat(RECEITA_EV.flatMap(([, nome]) => [nome, nome + " % bruta"]), EV.cats.flatMap((k) => [nomeCategoriaEvento(k), nomeCategoriaEvento(k) + " % bruta"]), ["Total de custos", "Sobra", "Margem % bruta", "Recebido", "Em aberto", "Custos revisados"])]
+      .concat(EV.lista.map((e) => [String(e.numero_pedido), e.cliente_nome, dataPlan(String(e.data_evento || "").slice(0, 10))].concat(RECEITA_EV.flatMap(([k,, sinal]) => [r2(sinal * Number(e[k] || 0)), fmtPct(pct(Number(e[k] || 0), e.receitaBruta))]), EV.cats.flatMap((k) => [r2(-(e.custos[k] || 0)), fmtPct(pct(e.custos[k] || 0, e.receitaBruta))]), [r2(-e.totalCustos), r2(e.lucro), e.margem == null ? "" : r2(e.margem) + "%", r2(e.recebido), r2(e.em_aberto), e.custos_revisados ? "Sim" : "Não"])));
     exportar([
       { nome: "DRE mês a mês", linhas: dre, larguras: [40].concat(MESES.map(() => 13), [15, 10]), pct: colPct },
       { nome: "Ponto de equilíbrio", linhas: pe, larguras: [44].concat(MESES.map(() => 13), [15]) },
-      { nome: "Lucro por evento", linhas: ev, larguras: [10, 30, 13, 14].concat(EV.cats.map(() => 13), [15, 14, 10, 14, 14, 10]) },
+      { nome: "Lucro por evento", linhas: ev, larguras: [10, 30, 13].concat(RECEITA_EV.flatMap(() => [18, 12]), EV.cats.flatMap(() => [13, 13]), [15, 14, 10, 14, 14, 10]) },
       { nome: "Lançamentos " + G.ano, linhas: lanc }
     ], "Painel gerencial " + G.ano);
   }
@@ -624,5 +751,5 @@
     });
   }
 
-  window.FinanceiroGerencial = { render, naturezaDe };
+  window.FinanceiroGerencial = { render, naturezaDe, exportar };
 })();

@@ -27,11 +27,12 @@ function getEventType(payload: Record<string, unknown>) {
 }
 
 function getInstanceId(payload: Record<string, unknown>, url: URL) {
+  // o endereço do webhook da Omni leva ?instanceId=<canal> (nov/2026): ele vale primeiro
   return String(
+    url.searchParams.get("instanceId") ||
     payload.instanceId ||
     payload.instance_id ||
     payload.instance ||
-    url.searchParams.get("instanceId") ||
     "",
   );
 }
@@ -88,6 +89,12 @@ serve(async (req) => {
           ultimo_erro: null,
         })
         .eq("empresa_id", credentials.empresa_id);
+    }
+
+    // Mensagens automáticas: quem responde SAIR (ou PARAR) não recebe mais
+    const textoRecebido = String((payload.text as Record<string, unknown> | undefined)?.message || "").trim().toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    if (!payload.fromMe && payload.phone && ["SAIR", "PARAR", "PARE", "STOP", "CANCELAR"].includes(textoRecebido)) {
+      await supabase.rpc("wpp_optout_registrar", { p_empresa: credentials.empresa_id, p_telefone: String(payload.phone) });
     }
 
     const status = mapMessageStatus(String(payload.status || ""));

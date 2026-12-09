@@ -72,11 +72,10 @@ const mock = `(() => {
   assert.strictEqual(await page.locator('[data-sel="c2"]').count(), 0, "corrida em andamento não seleciona");
   await page.click('[data-usar="c1"]');
   await page.waitForFunction(() => window.__rpc.some((x) => x.n === "uber_conferir"));
-  await page.waitForSelector('[data-sel="c1"]');
-  await page.check('[data-sel="c1"]');
-  await page.click('[data-fechar="m1"]');
-  await page.waitForFunction(() => window.__rpc.some((x) => x.n === "uber_fechar"));
-  console.log("ok 3 - Controle de Uber: em andamento só acompanha; conferir e fechar o motorista");
+  // (28/11) sem "Fechar e enviar": a corrida conferida entra sozinha no fechamento do período
+  assert.strictEqual(await page.locator("[data-fechar]").count(), 0, "não existe mais o fechamento manual");
+  assert.match(await page.locator(".cf-rodape").first().innerText(), /Fechamentos/);
+  console.log("ok 3 - Controle de Uber: em andamento só acompanha; conferida vai para o fechamento do período");
 
   // ---------------- Painel Logístico: bloco Uber
   await page.goto(BASE + "teste-painel.html");

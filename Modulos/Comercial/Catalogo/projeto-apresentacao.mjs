@@ -107,8 +107,10 @@ function financeiroPedidoHtml(model){
   if(!f || (!(f.total > 0) && !f.parcelas?.length&&!f.resumo?.length)) return model.pagamentosSlot ? `<div class="cpj-order-financeiro">${model.pagamentosSlot}</div>` : '';
   const resumo = (f.resumo || []).filter(l => Number(l.valor) !== 0);
   const blocoResumo = `<section class="cpj-order-financeiro-resumo"><h2>Resumo do pedido</h2><dl>${resumo.map(l => `<div><dt>${esc(l.rotulo)}</dt><dd>${dinheiro.format(l.valor)}</dd></div>`).join('')}<div class="is-total"><dt>Total do pedido</dt><dd>${dinheiro.format(Number(f.total) || 0)}</dd></div></dl></section>`;
-  const grupos = Object.keys(COMPONENTES_PAGAMENTO).map(c => [c, (f.parcelas || []).filter(p => (p.componente || 'locacao') === c)]).filter(([, ps]) => ps.length);
-  const blocoParcelas = grupos.length ? `<section class="cpj-order-financeiro-parcelas"><h2>Programação de pagamento</h2><table class="cpj-order-pagamentos"><thead><tr><th scope="col">Parcela</th><th scope="col">Vencimento</th><th scope="col">Forma</th><th scope="col" class="cpj-order-valor-col">Valor</th></tr></thead>${grupos.map(([c, ps]) => `<tbody><tr class="cpj-order-pag-grupo"><th colspan="4" scope="rowgroup">${COMPONENTES_PAGAMENTO[c]} · ${dinheiro.format(ps.reduce((t, p) => t + p.valor, 0))}</th></tr>${ps.map((p, i) => `<tr><td>${esc(p.tipo && !/^parcela\s*\d*$/i.test(p.tipo) ? p.tipo : 'Parcela')} ${i + 1} de ${ps.length}</td><td>${esc(dataBr(p.vencimento))}</td><td>${esc(p.metodo || 'A combinar')}</td><td class="cpj-order-valor-col">${dinheiro.format(p.valor)}</td></tr>`).join('')}</tbody>`).join('')}</table></section>` : '';
+  // uma lista só de pagamentos (28/11/2026: sem a divisão Locação / Frete / Montagem)
+  const ps = (f.parcelas || []).slice().sort((x, y) => String(x.vencimento || '9999').localeCompare(String(y.vencimento || '9999')));
+  const rotuloPag = (i) => ps.length === 1 ? 'Pagamento' : `Pagamento ${i + 1} de ${ps.length}`;
+  const blocoParcelas = ps.length ? `<section class="cpj-order-financeiro-parcelas"><h2>Programação de pagamento</h2><table class="cpj-order-pagamentos"><thead><tr><th scope="col">Pagamento</th><th scope="col">Vencimento</th><th scope="col">Forma</th><th scope="col" class="cpj-order-valor-col">Valor</th></tr></thead><tbody>${ps.map((p, i) => `<tr><td>${rotuloPag(i)}</td><td>${esc(dataBr(p.vencimento))}</td><td>${esc(p.metodo || 'A combinar')}</td><td class="cpj-order-valor-col">${dinheiro.format(p.valor)}</td></tr>`).join('')}</tbody></table></section>` : '';
   return `<div class="cpj-order-financeiro">${blocoResumo}${model.pagamentosSlot || blocoParcelas}${pagarPeloCelularHtml(model.pagamentoLink)}</div>`;
 }
 // QR do link de pagamento do pedido (out/2026): o cliente aponta a câmera, vê os pagamentos e gera o PIX de cada um
@@ -167,7 +169,7 @@ function linhas(amb, ordenar = false, editar = false, qtdEditavel = editar, tran
     const destaque = (editar || qtdEditavel) && /^componente$/i.test(String(item.tipo || '').trim()) ? ' class="pa-linha-componente"' : '';
     return `<tr${destaque} data-pa-item="${esc(item.id)}" data-pa-amb="${esc(amb.id)}"${editar || qtdEditavel ? ` data-cpj-item="${esc(item.id)}"` : ''}>
       ${ordenar ? `<td class="pa-ordem"><button type="button" data-pa-drag aria-label="Ordenar ${esc(nome)}. Use as setas para cima e para baixo." title="Arraste ou use ↑ e ↓">⠿</button></td>${quantidade}` : ''}
-      <td class="pa-miniatura">${foto(item.foto)}</td><td class="pa-descricao"><strong>${esc(nome)}</strong>${item.medidas ? `<small class="pa-medidas">${esc(item.medidas)}</small>` : ""}${personalizacaoHtml(item, editar || qtdEditavel)}${!ordenar && item.categoria ? `<small>${esc(item.categoria)}</small>` : ''}${item.referencia ? `<small>Cód. ${esc(item.referencia)}</small>` : ''}${observacao}${transferir ? `<button type="button" class="pa-transferir" data-cpj="item-transferir" aria-label="Transferir ${esc(nome)} para outro ambiente">⇄ Transferir de ambiente</button>` : ''}</td>${valoresTd(item)}
+      <td class="pa-miniatura">${foto(item.foto)}</td><td class="pa-descricao"><strong>${esc(nome)}</strong>${item.medidas ? `<small class="pa-medidas">${esc(item.medidas)}</small>` : ""}${personalizacaoHtml(item, editar || qtdEditavel)}${!ordenar && item.categoria ? `<small>${esc(item.categoria)}</small>` : ''}${item.referencia ? `<small>Cód. ${esc(item.referencia)}</small>` : ''}${observacao}</td>${valoresTd(item)}
       ${ordenar ? '' : quantidade}</tr>`;
   }).join('');
 }
@@ -177,9 +179,9 @@ function linhaTerc(item, amb, editavel, transferir=false){
   const nome = (item.nomeCompleto || item.nome) + ' - Sublocação';
   const total = (Number(item.preco) || 0) * item.quantidade;
   return `<tr class="pa-linha-sublocacao" data-terc-id="${esc(item.tercId)}" data-pa-amb="${esc(amb.id)}">
-    <td class="pa-ordem"></td>
+    <td class="pa-ordem">${transferir ? `<button type="button" data-pa-drag aria-label="Arraste ${esc(nome)} até outro ambiente" title="Arraste até outro ambiente">⠿</button>` : ''}</td>
     <td class="pa-quantidade">${editavel ? `<input class="pa-qtd-input" type="number" min="1" max="9999" value="${item.quantidade}" data-terc-campo="quantidade" aria-label="Quantidade de ${esc(nome)}"><button type="button" class="cpj-icon-btn pa-remover" data-cpj="terc-remover" aria-label="Excluir ${esc(nome)}" title="Excluir item">×</button>` : `<b>${item.quantidade}</b>`}</td>
-    <td class="pa-miniatura">${foto(item.foto)}</td><td class="pa-descricao"><strong>${esc(nome)}</strong>${item.medidas ? `<small class="pa-medidas">${esc(item.medidas)}</small>` : ''}${item.referencia ? `<small>Cód. ${esc(item.referencia)}</small>` : ''}${transferir ? `<button type="button" class="pa-transferir" data-cpj="terc-transferir" aria-label="Transferir ${esc(nome)} para outro ambiente">⇄ Transferir de ambiente</button>` : ''}</td>
+    <td class="pa-miniatura">${foto(item.foto)}</td><td class="pa-descricao"><strong>${esc(nome)}</strong>${item.medidas ? `<small class="pa-medidas">${esc(item.medidas)}</small>` : ''}${item.referencia ? `<small>Cód. ${esc(item.referencia)}</small>` : ''}</td>
     <td class="pa-valor">${moeda(item.reposicao)}</td><td class="pa-valor">${editavel ? `<input class="pa-valor-input" type="number" min="0" step="0.01" value="${(Number(item.preco) || 0).toFixed(2)}" data-terc-campo="valor" aria-label="Valor de ${esc(nome)}">` : moeda(item.preco)}</td><td class="pa-valor pa-valor-total"><b>${dinheiro.format(total)}</b></td></tr>`;
 }
 function tabela(amb, ordenar = false){
@@ -377,7 +379,7 @@ export function apresentacaoHtml(model, ambienteId = null){
     <footer class="pa-paginacao">${index>=0?`<button type="button" data-pa-page="${esc(model.ambientes[index-1]?.id || '')}">← ${esc(model.ambientes[index-1]?.nome || 'Projeto')}</button>`:''}${model.ambientes[index+1]?`<button type="button" data-pa-page="${esc(model.ambientes[index+1].id)}">${esc(model.ambientes[index+1].nome)} →</button>`:''}</footer></div>`;
 }
 export function documentoApresentacao(model){
-  const css = new URL('./projeto-apresentacao.css',import.meta.url).href;
+  const css = new URL('./projeto-apresentacao.css?v=20261130-implantacao-comercial',import.meta.url).href;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(model.nome)} — Apresentação</title><link rel="stylesheet" href="${esc(css)}"></head><body class="pa-documento">${capaHtml(model)}${model.ambientes.map(ambienteHtml).join('')}</body></html>`;
 }
 export async function imprimirApresentacao(model){
@@ -562,34 +564,43 @@ export function bindOrdenacaoAmbientes(host, onMove){
   });
 }
 
-export function bindOrdenacao(host, onMove){
+export function bindOrdenacao(host, onMove, onTransferir=null){
+  // onTransferir (nov/2026): soltar o item em OUTRO ambiente transfere o item para ele.
   let drag=null;
   host.addEventListener('pointerdown',event=>{
     const handle=event.target.closest('[data-pa-drag]'); if(!handle || event.button!==0) return;
-    const row=handle.closest('[data-pa-item]');
-    drag={handle,row,pointer:event.pointerId,target:null,y:event.clientY};
+    const row=handle.closest('[data-pa-item],[data-terc-id]');
+    drag={handle,row,pointer:event.pointerId,target:null,grupo:null,y:event.clientY};
     handle.setPointerCapture(event.pointerId); row.classList.add('pa-arrastando');
   });
   host.addEventListener('pointermove',event=>{
     if(!drag) return;
     event.preventDefault();
-    const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-pa-item]');
+    const sob=document.elementFromPoint(event.clientX,event.clientY);
+    const target=sob?.closest('[data-pa-item]');
     host.querySelector('.pa-destino')?.classList.remove('pa-destino');
-    drag.target=target?.dataset.paAmb===drag.row.dataset.paAmb ? target : null;
+    host.querySelector('.pa-destino-amb')?.classList.remove('pa-destino-amb');
+    drag.target=drag.row.dataset.paItem && target?.dataset.paAmb===drag.row.dataset.paAmb ? target : null;
     drag.target?.classList.add('pa-destino');
+    const grupo=onTransferir ? sob?.closest('[data-pa-grupo]') : null;
+    drag.grupo=grupo && grupo.dataset.paGrupo!==drag.row.dataset.paAmb ? grupo : null;
+    drag.grupo?.classList.add('pa-destino-amb');
     if(event.clientY<90) window.scrollBy(0,-18);
     if(event.clientY>innerHeight-70) window.scrollBy(0,18);
   });
   const end=event=>{
     if(!drag) return; const d=drag; drag=null;
-    d.row.classList.remove('pa-arrastando'); d.target?.classList.remove('pa-destino');
+    d.row.classList.remove('pa-arrastando'); d.target?.classList.remove('pa-destino'); d.grupo?.classList.remove('pa-destino-amb');
     if(d.handle.hasPointerCapture(d.pointer)) d.handle.releasePointerCapture(d.pointer);
-    if(event.type==='pointerup' && d.target) onMove(d.row.dataset.paAmb,d.row.dataset.paItem,d.target.dataset.paItem);
+    if(event.type!=='pointerup') return;
+    if(d.grupo) onTransferir(d.row.dataset.paAmb,d.row.dataset.paItem,d.grupo.dataset.paGrupo,d.row.dataset.tercId||null);
+    else if(d.target) onMove(d.row.dataset.paAmb,d.row.dataset.paItem,d.target.dataset.paItem);
   };
   host.addEventListener('pointerup',end); host.addEventListener('pointercancel',end);
   host.addEventListener('keydown',event=>{
     if(!event.target.matches('[data-pa-drag]') || !['ArrowUp','ArrowDown'].includes(event.key)) return;
-    event.preventDefault(); const row=event.target.closest('[data-pa-item]');
+    const row=event.target.closest('[data-pa-item]'); if(!row) return;
+    event.preventDefault();
     const other=event.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;
     if(other?.matches('[data-pa-item]')) onMove(row.dataset.paAmb,row.dataset.paItem,other.dataset.paItem);
   });

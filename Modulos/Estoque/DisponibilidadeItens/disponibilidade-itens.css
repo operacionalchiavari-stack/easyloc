@@ -685,8 +685,6 @@ html:root:is(#dq#dq#dq#dq#dq#dq#dq#dq,html) .dispon-table-wrap th.dispon-col-ped
 .dispon-cartao-conta dt{color:#6b6b6b}.dispon-cartao-conta dd{margin:0;font-variant-numeric:tabular-nums}
 .dispon-cartao-conta .tot{border-top:1px solid #e3e7ec;padding-top:4px;font-weight:600}.dispon-cartao-conta .tot dt{color:#1f2020}
 
-.dispon-sim-aviso{margin:0 0 12px;padding:10px 14px;border:1px solid #f0d58a;border-radius:10px;background:#fdf6dd;color:#5c4400;font:13px/1.4 Inter,sans-serif}
-.dispon-sim-aviso code{font-size:12px;background:#fff;padding:1px 5px;border-radius:4px}
 
 /* 15/11/2026: linha discreta separando os totais (Total · Manutenção · Reservado · Disponível) das colunas dos pedidos */
 html:root:is(#dd#dd#dd#dd#dd#dd#dd#dd,html) .dispon-table-wrap :is(th,td).dispon-divisao,

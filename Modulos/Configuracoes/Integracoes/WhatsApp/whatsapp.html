@@ -1,141 +1,136 @@
-﻿<div class="zapi-page el-page" data-module-root>
-  <div class="zapi-header">
-    <div>
-      <h1>WhatsApp</h1>
-      <p>Conecte o WhatsApp da empresa pela Z-API e envie mensagens pelo Acervo.</p>
-    </div>
-    <div class="zapi-header-actions">
-      <button type="button" class="btn secondary zapi-top-btn" id="zapiBtnSync"><i data-lucide="refresh-cw"></i>Atualizar</button>
-      <button type="button" class="btn primary zapi-top-btn" id="zapiBtnQr"><i data-lucide="qr-code"></i>Conectar</button>
+﻿<div class="zapi-page" data-module-root>
+  <div class="zapi-topo">
+    <h1 class="zapi-titulo titulo-serifa">WhatsApp</h1>
+    <nav class="zapi-abas" role="tablist" aria-label="WhatsApp">
+      <button type="button" role="tab" class="ativa" aria-selected="true" data-zapi-aba="conexao">Conexão</button>
+      <button type="button" role="tab" aria-selected="false" data-zapi-aba="mensagens">Mensagens automáticas <span class="zapi-aba-num" id="zapiAbaAtivas"></span></button>
+      <button type="button" role="tab" aria-selected="false" data-zapi-aba="fila">Fila de envio <span class="zapi-aba-alerta" id="zapiAbaFila"></span></button>
+      <button type="button" role="tab" aria-selected="false" data-zapi-aba="historico">Histórico</button>
+    </nav>
+    <div class="zapi-topo-acoes">
+      <span class="zapi-topo-status" id="zapiTopoStatus"><i></i><span>Carregando…</span></span>
+      <button type="button" class="zapi-b claro" id="zapiBtnSync" title="Atualizar"><i data-lucide="refresh-cw"></i><span>Atualizar</span></button>
+      <button type="button" class="zapi-b" id="zapiBtnQr"><i data-lucide="qr-code"></i><span>Conectar</span></button>
     </div>
   </div>
 
-  <section class="zapi-grid">
-    <article class="zapi-card zapi-status-card">
-      <div class="zapi-card-head">
-        <span>Conexao</span>
-        <strong id="zapiStatusLabel">Carregando...</strong>
-      </div>
-      <div class="zapi-status-line">
-        <span class="zapi-status-dot" id="zapiStatusDot"></span>
+  <!-- ============================== CONEXÃO ============================== -->
+  <div data-zapi-painel="conexao">
+    <section class="zapi-card zapi-hero">
+      <div class="zapi-hero-num">
+
         <div>
-          <strong id="zapiNumero">Nenhum numero conectado</strong>
-          <small id="zapiUltimaSync">Ultima sincronizacao: -</small>
+          <small class="zapi-rotulo">Número do sistema</small>
+          <strong class="zapi-hero-numero" id="zapiNumero">Nenhum número conectado</strong>
+          <div class="zapi-hero-linha"><span class="zapi-status-dot" id="zapiStatusDot"></span><b id="zapiStatusLabel">Carregando…</b><span class="zapi-sep">·</span><small id="zapiUltimaSync">Última sincronização: -</small></div>
         </div>
       </div>
-      <div class="zapi-metrics">
-        <div class="zapi-metric-card">
-          <span class="zapi-metric-icon success"><i data-lucide="send"></i></span>
-          <small>Enviadas</small>
-          <strong id="zapiMensagensOk">0</strong>
-        </div>
-        <div class="zapi-metric-card">
-          <span class="zapi-metric-icon danger"><i data-lucide="circle-alert"></i></span>
-          <small>Falhas</small>
-          <strong id="zapiMensagensFalha">0</strong>
-        </div>
-        <div class="zapi-metric-card">
-          <span class="zapi-metric-icon neutral"><i data-lucide="clock-3"></i></span>
-          <small>Ultimo envio</small>
-          <strong id="zapiUltimoEnvio">-</strong>
-        </div>
+      <div class="zapi-hero-stats">
+        <div class="zapi-stat ok"><small>Enviadas</small><strong id="zapiMensagensOk">0</strong></div>
+        <div class="zapi-stat erro"><small>Falhas</small><strong id="zapiMensagensFalha">0</strong></div>
+        <div class="zapi-stat"><small>Último envio</small><strong id="zapiUltimoEnvio">-</strong></div>
       </div>
-    </article>
+    </section>
 
-    <article class="zapi-card zapi-connection-card" id="zapiConnectionCard">
-      <div class="zapi-card-head">
-        <span id="zapiConnectionEyebrow">QR Code</span>
-        <strong id="zapiQrStatus">Aguardando acao</strong>
-      </div>
-      <div class="zapi-qr-box" id="zapiQrBox">
-        <div class="zapi-qr-empty">Clique em Conectar para buscar o QR Code.</div>
-      </div>
-      <small id="zapiQrUpdated">Atualizacao automatica ativa quando houver QR na tela.</small>
-    </article>
-  </section>
+    <div class="zapi-duas">
+      <section class="zapi-card zapi-connection-card" id="zapiConnectionCard">
+        <div class="zapi-card-head">
+          <div><h3 id="zapiConnectionEyebrow">Conectar pelo QR Code</h3><small id="zapiQrStatus">Aguardando ação</small></div>
+        </div>
+        <div class="zapi-qr-area">
+          <div class="zapi-qr-box" id="zapiQrBox">
+            <div class="zapi-qr-empty"><i data-lucide="qr-code"></i><span>Clique em <b>Conectar</b> para mostrar o QR Code.</span></div>
+          </div>
+          <small class="zapi-qr-nota" id="zapiQrUpdated">O QR Code se atualiza sozinho enquanto estiver na tela.</small>
+        </div>
+        <div class="zapi-conn-acoes">
+          <button type="button" class="zapi-b claro" id="zapiBtnReconnect"><i data-lucide="rotate-ccw"></i><span>Reconectar</span></button>
+          <button type="button" class="zapi-b claro perigo" id="zapiBtnDisconnect"><i data-lucide="unplug"></i><span>Desconectar</span></button>
+        </div>
+      </section>
 
-  <section class="zapi-card zapi-test-card">
-    <div class="zapi-card-head">
-      <span>Teste de envio</span>
-      <strong>Mensagem manual</strong>
+      <section class="zapi-card zapi-passos-card">
+        <div class="zapi-card-head"><div><h3>Como conectar</h3><small>Leva menos de um minuto</small></div></div>
+        <ol class="zapi-passos">
+          <li><b>Um chip só para o sistema.</b><span>Instale o WhatsApp (de preferência o WhatsApp Business) num celular que fique ligado e com internet.</span></li>
+          <li><b>Leia o QR Code.</b><span>Clique em Conectar e, no celular, abra WhatsApp › Aparelhos conectados › Conectar um aparelho.</span></li>
+          <li><b>Escolha as mensagens.</b><span>Na aba Mensagens automáticas, ligue o envio e marque o que o sistema deve mandar.</span></li>
+        </ol>
+        <div class="zapi-dica"><i data-lucide="shield-check"></i><span>Mande só para quem é cliente, prestador ou equipe. Quem responder <b>SAIR</b> para de receber sozinho.</span></div>
+      </section>
     </div>
-    <div class="zapi-test-grid">
-      <label>
-        Numero
-        <input class="el-input" id="zapiTestPhone" inputmode="tel" placeholder="5511999999999">
-      </label>
-      <label>
-        Tipo
-        <select class="el-input" id="zapiTestType">
-          <option value="texto">Texto</option>
-          <option value="imagem">Imagem</option>
-          <option value="pdf">PDF</option>
-          <option value="audio">Audio</option>
-          <option value="documento">Documento</option>
-        </select>
-      </label>
-      <label class="zapi-wide">
-        Mensagem / legenda
-        <textarea class="el-input" id="zapiTestMessage" rows="1" placeholder="Digite a mensagem"></textarea>
-      </label>
-      <label class="zapi-wide" id="zapiFileUrlWrap">
-        URL do arquivo
-        <input class="el-input" id="zapiTestFileUrl" placeholder="https://...">
-      </label>
-      <button type="button" class="btn primary zapi-send-btn" id="zapiBtnSendTest"><i data-lucide="send-horizontal"></i><span>Enviar</span></button>
-    </div>
-  </section>
 
-  <section class="zapi-card zapi-history-card">
-    <div class="zapi-card-head">
-      <span>Historico</span>
-      <strong id="zapiHistoryCount">0 registros</strong>
-    </div>
-    <div class="zapi-history-filters">
-      <label>
-        Buscar numero
-        <input type="search" class="el-input" id="zapiHistorySearch" placeholder="Pesquisar por numero" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
-      </label>
-      <label>
-        Status
-        <select class="el-input" id="zapiHistoryStatus">
+    <section class="zapi-card zapi-test-card">
+      <div class="zapi-card-head"><div><h3>Testar o envio</h3><small>Manda uma mensagem agora, fora das regras automáticas</small></div></div>
+      <div class="zapi-test-grid">
+        <label class="zapi-campo">Número
+          <input id="zapiTestPhone" inputmode="tel" placeholder="(24) 99999-9999">
+        </label>
+        <label class="zapi-campo">Tipo
+          <select id="zapiTestType">
+            <option value="texto">Texto</option>
+            <option value="imagem">Imagem</option>
+            <option value="pdf">PDF</option>
+            <option value="audio">Áudio</option>
+            <option value="documento">Documento</option>
+          </select>
+        </label>
+        <label class="zapi-campo zapi-wide">Mensagem / legenda
+          <textarea id="zapiTestMessage" rows="1" placeholder="Digite a mensagem"></textarea>
+        </label>
+        <div class="zapi-campo zapi-wide" id="zapiFileUrlWrap">Arquivo
+          <div class="zapi-arquivo">
+            <label class="zapi-b claro peq"><i data-lucide="paperclip"></i><span>Escolher arquivo</span><input type="file" id="zapiTestFile" hidden></label>
+            <span class="zapi-arquivo-nome" id="zapiTestFileNome">Nenhum arquivo escolhido</span>
+          </div>
+          <input id="zapiTestFileUrl" placeholder="ou cole um link https://...">
+        </div>
+        <button type="button" class="zapi-b zapi-send-btn" id="zapiBtnSendTest"><i data-lucide="send-horizontal"></i><span>Enviar</span></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================== MENSAGENS ============================== -->
+  <div data-zapi-painel="mensagens" hidden>
+    <div id="zapiAuto"><div class="zapi-vazio">Carregando as mensagens…</div></div>
+  </div>
+
+  <!-- ============================== FILA ============================== -->
+  <div data-zapi-painel="fila" hidden>
+    <div id="zapiFila"><div class="zapi-vazio">Carregando a fila…</div></div>
+  </div>
+
+  <!-- ============================== HISTÓRICO ============================== -->
+  <div data-zapi-painel="historico" hidden>
+    <section class="zapi-card zapi-history-card">
+      <div class="zapi-hist-barra">
+        <label class="zapi-campo zapi-busca"><input type="search" id="zapiHistorySearch" placeholder="Pesquisar número" autocomplete="off" data-lpignore="true" data-1p-ignore="true"></label>
+        <label class="zapi-campo"><select id="zapiHistoryStatus">
           <option value="">Todos os status</option>
           <option value="enviado">Enviado</option>
+          <option value="recebido">Entregue</option>
+          <option value="lido">Lido</option>
           <option value="falha">Erro</option>
           <option value="pendente">Processando</option>
-          <option value="recebido">Recebido</option>
-          <option value="lido">Lido</option>
-        </select>
-      </label>
-      <label>
-        Periodo
-        <select class="el-input" id="zapiHistoryPeriod">
-          <option value="">Todo periodo</option>
-          <option value="7">Ultimos 7 dias</option>
-          <option value="30">Ultimos 30 dias</option>
-          <option value="90">Ultimos 90 dias</option>
-        </select>
-      </label>
-    </div>
-    <div class="zapi-table-wrap">
-      <table class="zapi-table">
-        <thead>
-          <tr>
-            <th>Data/Hora</th>
-            <th>Numero</th>
-            <th>Tipo</th>
-            <th>Status</th>
-            <th>Mensagem</th>
-          </tr>
-        </thead>
-        <tbody id="zapiHistoryBody">
-          <tr><td colspan="5">Carregando historico...</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="zapi-pagination">
-      <span id="zapiPaginationInfo">Mostrando 0 de 0 mensagens</span>
-      <div class="zapi-pagination-controls" id="zapiPaginationControls"></div>
-    </div>
-  </section>
+        </select></label>
+        <label class="zapi-campo"><select id="zapiHistoryPeriod">
+          <option value="">Todo o período</option>
+          <option value="7">Últimos 7 dias</option>
+          <option value="30">Últimos 30 dias</option>
+          <option value="90">Últimos 90 dias</option>
+        </select></label>
+        <span class="zapi-hist-cont" id="zapiHistoryCount">0 registros</span>
+      </div>
+      <div class="zapi-table-wrap">
+        <table class="zapi-table">
+          <thead><tr><th>Data e hora</th><th>Número</th><th>Origem</th><th>Situação</th><th>Mensagem</th></tr></thead>
+          <tbody id="zapiHistoryBody"><tr><td colspan="5">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="zapi-pagination">
+        <span id="zapiPaginationInfo">Mostrando 0 de 0 mensagens</span>
+        <div class="zapi-pagination-controls" id="zapiPaginationControls"></div>
+      </div>
+    </section>
+  </div>
 </div>

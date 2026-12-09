@@ -5,6 +5,7 @@ import {
   blocoAssinaturasContrato,
 } from "../core/contracts.mjs?v=20261118-rg-ie";
 import { parseCurrency } from "./pedido.utils.mjs";
+import { empresaParaContrato, pendenciasEmpresaContrato } from './pedido.prontidao.mjs?v=20261130-implantacao-comercial';
 
 
 // Nov/2026: o endereço do Google já traz o número; só acrescenta quando ele não aparece.
@@ -29,6 +30,7 @@ const state = {
   editing: false,
   revisao: 0,
   empresa: null,
+  pendenciaEmpresa: '',
   cliente: null,
   local: null,
   avisar: null,
@@ -242,13 +244,7 @@ async function coletarDadosContrato(){
     financeiro: {
       forma_pagamento: primeiraFormaPagamento(),
     },
-    empresa: {
-      nome: empresa.nome_fantasia || empresa.nome || empresa.razao_social || "",
-      cnpj: empresa.cnpj || empresa.cpf_cnpj || "",
-      endereco: empresa.endereco || "",
-      telefone: empresa.telefone || "",
-      email: empresa.email || "",
-    },
+    empresa: empresaParaContrato(empresa),
     itens: coletarItens(),
   };
 }
@@ -328,12 +324,14 @@ async function recalcularContrato({ forceModelo = false } = {}){
   }
 
   setValid(Boolean(state.conteudoFinal?.trim()));
+  const faltantes = !state.conteudoCongelado ? pendenciasEmpresaContrato(await carregarEmpresa()) : [];
+  state.pendenciaEmpresa = faltantes.length ? `Complete ${faltantes.join(', ')} em Configurações > Parâmetros > Dados da empresa antes de emitir o contrato.` : '';
   setAviso(
-    state.conteudoEditado
+    state.pendenciaEmpresa || (state.conteudoEditado
       ? "Este pedido possui um contrato editado manualmente. O modelo padrão não será alterado."
       : state.conteudoCongelado
         ? "Contrato final salvo para este pedido. Alterações futuras no modelo padrão não alteram este conteúdo."
-        : ""
+        : "")
   );
   if(els.pedidoContratoPreview) els.pedidoContratoPreview.innerHTML = textoParaHtml(state.conteudoFinal);
   if(els.pedidoContratoEditor && !els.pedidoContratoEditor.hidden) els.pedidoContratoEditor.value = state.conteudoFinal;
@@ -434,7 +432,10 @@ function fecharModal(){
   els.pedidoContratoModal?.classList.add("hidden");
 }
 
-function imprimirContrato(){
+async function imprimirContrato(){
+  state.empresa = null;
+  await recalcularContrato();
+  if(state.pendenciaEmpresa){ notify(state.pendenciaEmpresa, 'Dados da empresa', 'aviso'); return; }
   const win = window.open("", "_blank", "width=900,height=700");
   if(!win) return;
   win.document.write(`
@@ -483,6 +484,9 @@ async function validarStatusContrato(status){
   const statusAlvo = String(status || "").toLowerCase();
   if(!["aprovado", "finalizado", "enviado"].includes(statusAlvo)) return true;
   if(!state.carregado) await inicializarDadosContrato();
+  state.empresa = null;
+  await recalcularContrato();
+  if(state.pendenciaEmpresa){ notify(state.pendenciaEmpresa, 'Dados da empresa', 'aviso'); return false; }
   if(!state.valido){
     notify("Cadastre um modelo padrão em Comercial > Contratos antes de aprovar ou finalizar o pedido.", "Contrato obrigatório", "aviso");
     return false;
@@ -531,7 +535,7 @@ function bindEvents(){
 }
 
 export async function initContratoPedido({ supabase, avisar } = {}){
-  Object.assign(state,{modeloPadrao:null,modeloPadraoEm:0,contratoPedido:null,conteudoFinal:'',conteudoEditado:false,conteudoCongelado:false,carregado:false,valido:false,editing:false,empresa:null,cliente:null,local:null});
+  Object.assign(state,{modeloPadrao:null,modeloPadraoEm:0,contratoPedido:null,conteudoFinal:'',conteudoEditado:false,conteudoCongelado:false,carregado:false,valido:false,editing:false,empresa:null,cliente:null,local:null,pendenciaEmpresa:''});
   state.supabase = supabase || window.supabaseClient;
   state.empresaId = window.__CONTEXT?.empresa_id || sessionStorage.getItem("empresa_id");
   state.avisar = avisar;

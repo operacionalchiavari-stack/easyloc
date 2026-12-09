@@ -29,7 +29,7 @@
     <span class="tp-hint-icone" aria-hidden="true">i</span>
     <div>
       <strong>Como funcionam as tabelas</strong>
-      <p>Cada tabela guarda o preço de locação de cada item num ano/período específico. Ativar uma tabela atualiza automaticamente o preço "atual" de cada item (usado em pedidos, kits, etc.) — as tabelas antigas continuam guardadas, nada é apagado.</p>
+      <p>Os pedidos usam a tabela do ano da data do evento, para itens e kits, independentemente de quando foram criados. A tabela ativa é a referência do catálogo sem evento definido. As tabelas dos outros anos continuam disponíveis para seus respectivos eventos.</p>
     </div>
   </div>
 
@@ -142,7 +142,7 @@
 
     <label class="tp-switch">
       <input type="checkbox" id="reajusteAtivar">
-      <span>Ativar a tabela nova automaticamente <small>(pedidos, kits e catálogo passam a usar o preço novo; a anterior é inativada)</small></span>
+      <span>Usar a tabela nova como referência padrão <small>(para consultas sem evento definido; nos pedidos, a data do evento determina o ano da tabela, mesmo se ela estiver inativa)</small></span>
     </label>
 
     <p class="tp-auto-previa" id="reajustePrevia"></p>
@@ -203,7 +203,7 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/context.js?v=20261026-limpeza"></script>
 <script src="../../../js/core/permissions.js?v=20261019-painel-logistico"></script>
-<script type="module" src="tabelas-preco.mjs?v=20261008-reajuste"></script>
+<script type="module" src="tabelas-preco.mjs?v=20261130-implantacao-comercial"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

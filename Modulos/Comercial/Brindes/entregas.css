@@ -1,0 +1,94 @@
+/* App: entregas de brindes (dez/2026). Mesmo topo branco das telas do app; cartões claros, botões grandes para o dedo. */
+*{box-sizing:border-box}
+:root{--ouro:#b88a3e;--ouro-claro:#f7efe2;--texto:#1f2020;--sub:#6b6b6b;--linha:#ebe7e0;--cor:var(--app-cor,#2f2f2c);--verde:#1f9d63}
+html,body{margin:0;background:#f6f5f2;color:var(--texto);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.et-topo{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#fff;border-bottom:1px solid var(--linha)}
+.et-topo h1{margin:0;text-align:center;font:600 16px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.et-topo-btn{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.et-topo-btn svg{width:22px;height:22px;fill:none;stroke:var(--texto);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+main{padding:16px 14px calc(40px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+.et-sobre{margin:2px 0 4px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ouro);text-align:center}
+.et-h2{margin:18px 2px 10px;font:600 24px "Cormorant Garamond",Georgia,serif}
+.et-vazio{text-align:center;padding:60px 20px;color:var(--sub)}
+.et-vazio span{font-size:44px}.et-vazio h2{margin:10px 0 6px;color:var(--texto);font:600 26px "Cormorant Garamond",Georgia,serif}
+.et-rota{width:100%;display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;background:#fff;border:0;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(40,30,15,.08);text-align:left;font-family:inherit;color:inherit;cursor:pointer}
+.et-rota-data{width:58px;height:58px;border-radius:14px;background:var(--ouro-claro);color:#7a5520;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.et-rota-data b{font:600 20px/1 "Cormorant Garamond",Georgia,serif}.et-rota-data small{font-size:10.5px;font-weight:700;text-transform:uppercase}
+.et-rota-txt{display:flex;flex-direction:column;gap:3px;min-width:0}.et-rota-txt b{font-size:15.5px}.et-rota-txt small{font-size:13px;color:var(--sub)}
+.et-rota-n{font-weight:800;font-size:15px}
+.et-barra{display:block;height:6px;border-radius:3px;background:#efece6;overflow:hidden;margin-top:4px}.et-barra em{display:block;height:100%;background:var(--verde);border-radius:3px}
+.et-barra.grande{height:9px;margin:10px 0 4px}
+.et-resumo{background:#fff;border-radius:20px;padding:16px;box-shadow:0 1px 3px rgba(40,30,15,.08);margin-bottom:14px}
+.et-resumo small{font-size:12px;color:var(--sub);text-transform:capitalize}.et-resumo b{display:block;font:600 24px "Cormorant Garamond",Georgia,serif}
+.et-obs{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fdf7ea;font-size:13.5px;color:#5f4612}
+.et-resumo-acoes{display:grid;gap:8px;margin-top:12px}
+.et-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid #ddd8cf;border-radius:14px;background:#fff;color:var(--texto);font:700 14.5px Manrope,sans-serif;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.et-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.et-btn.primario{background:var(--cor);border-color:var(--cor);color:#fff}
+.et-btn.sucesso{background:var(--verde);border-color:var(--verde);color:#fff}
+.et-btn.perigo{background:#b42318;border-color:#b42318;color:#fff}
+.et-btn.texto{border:0;background:none;color:#a42a21}
+.et-btn.grande{width:100%;min-height:56px;font-size:16px;border-radius:16px}
+.et-btn:disabled{opacity:.6}
+.et-paradas{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.et-parada{width:100%;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;background:#fff;border:0;border-radius:16px;padding:12px;box-shadow:0 1px 3px rgba(40,30,15,.08);text-align:left;font-family:inherit;color:inherit;cursor:pointer}
+.et-parada.entregue{background:#f2faf5}.et-parada.nao_entregue{background:#fdf3f2}
+.et-n{width:34px;height:34px;border-radius:50%;background:var(--cor);color:#fff;display:grid;place-items:center;font-weight:800}
+.entregue .et-n{background:var(--verde)}.nao_entregue .et-n{background:#d24a43}
+.et-parada-txt{display:flex;flex-direction:column;gap:2px;min-width:0}.et-parada-txt b{font-size:15px}.et-parada-txt small{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.et-st{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.et-st.pend{background:#efece6;color:#5b5750}.et-st.rota{background:#e5eefb;color:#1f5bb5}.et-st.ok{background:#e4f4ea;color:#1d6b43}.et-st.nao{background:#fde8e7;color:#a42a21}
+.et-cartao{background:#fff;border-radius:22px;padding:20px 18px;box-shadow:0 1px 3px rgba(40,30,15,.08)}
+.et-cartao h2{margin:10px 0 2px;font:600 30px/1.1 "Cormorant Garamond",Georgia,serif}
+.et-sub{margin:0;color:var(--sub);font-size:14px}
+.et-end{display:flex;flex-direction:column;gap:3px;margin:14px 0;padding:14px;border-radius:16px;background:#faf8f4;font-size:14px;color:#3d3a35}
+.et-end b{font-size:16px;color:var(--texto)}
+.et-acoes{display:grid;grid-template-columns:1fr;gap:8px}
+.et-acoes .et-btn.primario{min-height:54px;font-size:16px}
+@media(min-width:380px){.et-acoes{grid-template-columns:1fr 1fr}.et-acoes .et-btn.primario{grid-column:1/-1}}
+.et-info{margin:16px 0 0;display:grid;gap:10px}
+.et-info div{padding:10px 12px;border-radius:12px;background:#faf8f4}
+.et-info div.destaque{background:#fdf7ea;border:1px solid #f0dfb7}
+.et-info dt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}.et-info dd{margin:3px 0 0;font-size:15px;font-weight:600}
+.et-kit{display:flex;gap:14px;align-items:center;margin:16px 0;padding:10px;border-radius:16px;border:1px solid #efe4d1;background:var(--ouro-claro)}
+.et-kit img,.et-kit-ic{width:72px;height:72px;border-radius:12px;object-fit:cover;flex:0 0 auto;display:grid;place-items:center;background:#fff;font-size:30px}
+.et-kit div{display:flex;flex-direction:column}.et-kit small{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#8a6527;font-weight:700}.et-kit b{font:600 20px "Cormorant Garamond",Georgia,serif}.et-kit span{font-size:13px;color:#5f4612}
+.et-final{display:grid;gap:6px;margin-top:6px}
+.et-feito{display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;background:#f2faf5}
+.et-feito img{width:96px;height:120px;border-radius:12px;object-fit:cover}.et-feito p{margin:0;font-size:14px;color:#1d6b43}
+.et-aviso{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fdf3f2;color:#7d221b;font-size:13.5px}
+.et-folha{position:fixed;inset:0;z-index:20}
+.et-folha[hidden]{display:none}
+.et-folha-fundo{position:absolute;inset:0;background:rgba(20,18,15,.45)}
+.et-folha-painel{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:et-subir .28s cubic-bezier(.22,1,.36,1)}
+@keyframes et-subir{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.et-folha-painel{animation:none}}
+.et-folha-alca{display:block;width:44px;height:5px;border-radius:3px;background:#e0dbd2;margin:0 auto 12px}
+.et-folha-painel h2{margin:0 0 14px;font:600 24px "Cormorant Garamond",Georgia,serif;text-align:center}
+.et-foto{display:block;border:2px dashed #e3d6bf;border-radius:18px;background:#fffcf6;padding:20px;text-align:center;cursor:pointer;margin-bottom:14px}
+.et-foto span{display:flex;flex-direction:column;align-items:center;gap:6px;color:#7a5520}
+.et-foto svg{width:38px;height:38px;fill:none;stroke:var(--ouro);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.et-foto small{color:#a38455}.et-foto img{max-width:100%;max-height:44vh;border-radius:12px}
+.et-campo{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#3d3a35;margin-bottom:8px}
+.et-campo input,.et-campo textarea{min-height:50px;border:1px solid #ddd8cf;border-radius:14px;padding:12px 14px;font:500 16px Manrope,sans-serif;width:100%}
+.et-dica{margin:0 0 12px;font-size:12.5px;color:var(--sub)}
+.et-erro{margin:0 0 10px;color:#b42318;font-weight:700;font-size:14px;text-align:center}.et-erro:empty{display:none}
+.et-motivos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.et-motivos button{border:1px solid #ddd8cf;background:#faf8f4;border-radius:999px;min-height:40px;padding:0 14px;font:600 13px Manrope,sans-serif;cursor:pointer}
+.et-sinal{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;max-width:90vw;padding:14px 20px;border-radius:16px;color:#fff;font-weight:700;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.et-sinal[hidden]{display:none}.et-sinal.ok{background:var(--verde)}.et-sinal.erro{background:#b42318}.et-sinal.aviso{background:#8a5a00}
+/* Ler o QR da rota e o que levar (08/12/2026) */
+.et-ler-qr{width:100%;margin:0 0 16px}
+.et-ler-qr svg{width:22px;height:22px}
+.et-levar{margin:12px 0 4px;padding:12px;border-radius:14px;background:#faf7f1;border:1px solid #eee4d3}
+.et-levar small{display:block;margin-bottom:8px;font:700 11px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9a7a4a}
+.et-levar ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.et-levar li{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.et-levar li img,.et-levar li .et-kit-ic{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none;display:grid;place-items:center;background:#fff}
+.et-levar li b{font-size:17px;min-width:34px}
+.et-qr-camera{position:relative;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#111}
+.et-qr-camera video{width:100%;height:100%;object-fit:cover;display:block}
+.et-qr-mira{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.28)}
+.et-qr-dica{margin:12px 0 8px;text-align:center;font-size:14px;color:var(--sub)}
+.et-qr-manual{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--sub)}
+.et-qr-manual input{height:44px;padding:0 12px;border:1px solid #ddd8cf;border-radius:12px;font:14px Manrope,sans-serif}

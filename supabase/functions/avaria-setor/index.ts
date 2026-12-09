@@ -6,7 +6,7 @@ import { comUsoIA } from "../_shared/ia-uso.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { segundaEtapaPendente, MENSAGEM_2FA } from "../_shared/dois-fatores.ts";
 // 22/11/2026: modo "avulsa" = conversa com o Marcos para peça danificada achada no depósito (marcos-avulsa.ts).
-import { conversarAvulsa, transcrever } from "./marcos-avulsa.ts";
+import { conversarAvulsa, transcrever, setoresOS, setoresTexto, SEM_SETORES, type SetorOS } from "./marcos-avulsa.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": Deno.env.get("APP_ORIGIN") ?? "*",
@@ -14,7 +14,6 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const MODELO = Deno.env.get("AVARIA_SETOR_MODEL") || "gpt-4.1";
-const SETORES = ["Marcenaria", "Solda", "Acabamento e Pintura", "Costura", "Forração", "Limpeza de Estofados"];
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -34,15 +33,10 @@ async function autenticar(req: Request, empresaId: string) {
   return { ok: true, usuario, nome: String(ctx?.nome || ctx?.usuario_nome || "") };
 }
 
-const SISTEMA = (item: string) => `Você ajuda a equipe da Chiavari (locação de móveis para eventos) a escolher para qual setor de manutenção mandar uma peça danificada.
+const SISTEMA = (item: string, setores: SetorOS[]) => `Você ajuda a equipe (locação de móveis para eventos) a escolher para qual setor de manutenção mandar uma peça danificada.
 Peça: ${item || "não informada"}.
-Setores e o que cada um faz:
-- Marcenaria: madeira quebrada, trincada, solta ou empenada; pé ou encaixe de madeira; tampo de madeira; MDF estufado.
-- Solda: estrutura de metal/ferro/inox quebrada, solta, torta, solda rompida.
-- Acabamento e Pintura: risco, lascado, descascado, mancha na pintura, verniz ou laca; retoque de cor; ferrugem superficial.
-- Costura: tecido rasgado ou descosturado, zíper, capa, almofada aberta, costura solta.
-- Forração: estofado afundado ou duro, espuma danificada, trocar o tecido do estofado, forro solto, grampo.
-- Limpeza de Estofados: sujeira, mancha, cheiro ou bebida derramada em estofado ou tecido (sem rasgo).
+Setores da empresa (use o nome exatamente assim):
+${setoresTexto(setores)}
 Como responder:
 - Português do Brasil, simples e curto (no máximo 2 frases).
 - Se der para saber o setor, diga qual e por quê em uma frase e marque pronto=true com o setor exatamente como na lista.
@@ -59,7 +53,9 @@ const ESQUEMA = {
   },
 };
 
-async function conversar(body: any) {
+async function conversar(body: any, usuario: any) {
+  const setores = await setoresOS(usuario, String(body?.empresa_id || ""));
+  if (!setores.length) return json({ erro: SEM_SETORES }, 400);
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) return json({ erro: "A assistente está indisponível agora." }, 500);
   const lista = Array.isArray(body?.mensagens) ? body.mensagens.slice(-30) : [];
@@ -75,7 +71,7 @@ async function conversar(body: any) {
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODELO, temperature: 0.2, response_format: { type: "json_schema", json_schema: ESQUEMA }, messages: [{ role: "system", content: SISTEMA(String(body?.item || "").slice(0, 300)) }, ...mensagens] }),
+    body: JSON.stringify({ model: MODELO, temperature: 0.2, response_format: { type: "json_schema", json_schema: ESQUEMA }, messages: [{ role: "system", content: SISTEMA(String(body?.item || "").slice(0, 300), setores) }, ...mensagens] }),
     signal: AbortSignal.timeout(60000),
   });
   const d = await r.json().catch(() => ({}));
@@ -86,7 +82,7 @@ async function conversar(body: any) {
     return json({ erro: "A assistente não conseguiu responder agora. Tente de novo." }, 502);
   }
   let s: any; try { s = JSON.parse(d?.choices?.[0]?.message?.content || "{}"); } catch { s = {}; }
-  const setor = SETORES.includes(String(s?.setor)) ? String(s.setor) : "";
+  const setor = setores.find((x) => x.nome.toLowerCase() === String(s?.setor || "").trim().toLowerCase())?.nome || "";
   const pronto = Boolean(s?.pronto) && !!setor;
   return json({ resposta: String(s?.resposta || "").slice(0, 1200) || "Pode me contar onde está o dano?", pronto, setor: pronto ? setor : null, justificativa: pronto ? String(s?.justificativa || "").slice(0, 600) : "" });
 }
@@ -101,7 +97,7 @@ Deno.serve(comUsoIA((b: any) => (b?.modo === "avulsa" ? "marcos" : "avaria"), as
   try {
     if (body?.acao === "transcrever") return await transcrever(body, json);
     if (body?.modo === "avulsa") return await conversarAvulsa(body, quem.usuario, quem.nome, json);
-    return await conversar(body);
+    return await conversar(body, quem.usuario);
   }
   catch (e) { console.error(e); return json({ erro: "Não foi possível falar com a assistente agora." }, 500); }
 }));

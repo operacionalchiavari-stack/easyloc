@@ -1785,8 +1785,10 @@
         return await atualizarItemSeparacaoAgora(itemSeparacao, payload, etiquetaId);
       }
     };
+    state.gravando = (state.gravando || 0) + 1;
     const p = filaGravacao.then(rodar, rodar);
     filaGravacao = p.catch(() => {});
+    p.finally(() => { state.gravando = Math.max(0, (state.gravando || 1) - 1); }).catch(() => {});
     return p;
   }
   // Motivo que a pessoa entende (setor, produção, pausa, modo…); só cai no texto genérico se o erro não disser nada.
@@ -2220,6 +2222,57 @@
     }, 10000);
     state.autoVisivel = () => { if (document.visibilityState === "visible" && !modalSeparacaoAberto()) carregarFila(); };
     document.addEventListener("visibilitychange", state.autoVisivel);
+    ligarTempoReal();
+  }
+
+  /* 25/11/2026: tempo real. O que outro aparelho bipa (ex.: o App da Triagem no celular) aparece aqui na hora,
+     sem atualizar a página. Com o pedido aberto, relê só as linhas dele; com a fila aberta, relê a fila. */
+  function ligarTempoReal() {
+    if (!state.supabase?.channel || state.canalTempoReal) return;
+    let tFila = 0, tPedido = 0;
+    const filaDepois = () => { clearTimeout(tFila); tFila = setTimeout(() => { if (!modalSeparacaoAberto() && document.visibilityState === "visible") carregarFila(); }, 700); };
+    const pedidoDepois = (id) => { clearTimeout(tPedido); tPedido = setTimeout(() => atualizarPedidoAberto(id), 250); };
+    const aoMudarLinha = (payload) => {
+      const id = payload?.new?.separacao_pedido_id || payload?.old?.separacao_pedido_id;
+      if (modalSeparacaoAberto()) { if (id && String(id) === String(state.pedidoAtualId)) pedidoDepois(id); }
+      else filaDepois();
+    };
+    const filtro = "empresa_id=eq." + state.empresaId;
+    state.canalTempoReal = state.supabase.channel("separacao-" + state.empresaId + "-" + Math.random().toString(36).slice(2, 8))
+      .on("postgres_changes", { event: "*", schema: "public", table: TABLES.itens, filter: filtro }, aoMudarLinha)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "separacoes_etiquetas", filter: filtro }, aoMudarLinha)
+      .on("postgres_changes", { event: "*", schema: "public", table: TABLES.pedidos, filter: filtro }, (payload) => {
+        const id = payload?.new?.id || payload?.old?.id;
+        if (modalSeparacaoAberto()) {
+          const pedido = getPedidoAtual();
+          if (!pedido || String(id) !== String(pedido.id) || !payload.new) return;
+          const mudouStatus = payload.new.status && payload.new.status !== pedido.status;
+          ["status", "status_operacional", "modo_separacao"].forEach((k) => { if (k in payload.new) pedido[k] = payload.new[k]; });
+          if (mudouStatus) pedidoDepois(id);
+        } else filaDepois();
+      })
+      .subscribe();
+  }
+
+  async function atualizarPedidoAberto(pedidoId) {
+    if (!modalSeparacaoAberto() || String(pedidoId) !== String(state.pedidoAtualId)) return;
+    // não mexe na tela enquanto esta pessoa digita uma quantidade ou uma gravação daqui ainda não terminou
+    const digitando = document.activeElement?.matches?.("[data-manual-qty]");
+    if (digitando || state.gravando > 0 || state.atualizandoAberto) { setTimeout(() => atualizarPedidoAberto(pedidoId), 800); return; }
+    state.atualizandoAberto = true;
+    try {
+      const { data: linhas, error } = await state.supabase.from(TABLES.itens)
+        .select("*, itens:item_id(id,codigo,produto,descricao_total,foto_url,setor_estoque,tipo)")
+        .eq("empresa_id", state.empresaId).eq("separacao_pedido_id", pedidoId).order("created_at", { ascending: true });
+      if (error) throw error;
+      const novos = await abrirKitsEmComponentes(linhas || []);
+      const outros = state.itens.filter((i) => String(i.separacao_pedido_id) !== String(pedidoId));
+      state.itens = novos;
+      await aplicarProducao([pedidoId]);
+      state.itens = outros.concat(novos);
+      if (String(pedidoId) === String(state.pedidoAtualId)) renderPedidoAtual();
+    } catch (e) { console.warn("Atualização em tempo real da separação:", e); }
+    finally { state.atualizandoAberto = false; }
   }
 
   /* Aberto pelo cronograma (out/2026): ?pedido=<id>&etapa=ida|volta abre direto o pedido. */

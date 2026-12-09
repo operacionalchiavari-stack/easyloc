@@ -55,7 +55,7 @@
     ['aceitar','Aceitar como está','Libera o material para o estoque e avisa o almoxarifado para guardar.'],
     ['abater','Aceitar com abatimento','Libera o material; o desconto sai do Contas a Pagar e, se a nota já foi paga, vira crédito com o fornecedor no Financeiro.'],
     ['devolver_repor','Devolver — fornecedor repõe','O almoxarifado separa para o fornecedor buscar; o pedido volta a aguardar a reposição (sem nova cobrança).'],
-    ['devolver_cancelar','Devolver — comprar de outro','O almoxarifado separa para o fornecedor buscar; o valor devolvido sai do Contas a Pagar (ou vira crédito) e as necessidades das OPs voltam para Compras.'],
+    ['devolver_cancelar','Devolver — comprar de outro','O almoxarifado separa para o fornecedor buscar; o valor devolvido sai do Contas a Pagar (ou vira crédito) e as solicitações de personalização voltam para Compras.'],
   ];
   const DECISION_LABEL = Object.fromEntries(DECISIONS.map(([v,l])=>[v,l]));
   const DECISION_ICON = { aceitar:'circle-check', abater:'badge-percent', devolver_repor:'rotate-ccw', devolver_cancelar:'circle-x' };
@@ -158,7 +158,7 @@
           const badge=document.getElementById('purchaseRncBadge');
           const count=records.filter(r=>r.status==='aberta').length;badge.textContent=count;badge.hidden=!count;
           // (2026-11-04) tabela com colunas fixas: fornecedor e material separados, descricao em ate 2 linhas (inteira no titulo)
-          document.getElementById('purchaseRncList').innerHTML=records.length?`<div class="tw-table-scroll"><table class="pv-table crnc-table"><colgroup><col style="width:15%"><col style="width:20%"><col style="width:23%"><col style="width:10%"><col style="width:17%"><col style="width:15%"></colgroup><thead><tr><th>Divergência / NF</th><th>Fornecedor</th><th>Material</th><th>Bloqueado</th><th>Não conformidade</th><th>Situação</th></tr></thead><tbody>${records.map(r=>`<tr class="pv-row-clickable" data-rnc-id="${esc(r.id)}" title="Clique para abrir a divergência"><td><strong>${esc(rncCode(r))}</strong><small>NF ${esc(r.numero_nfe)}${r.pedido_numero?` · ${esc(pc(r.pedido_numero))}`:''} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')}</small></td><td>${window.ComprasFoto.comNome(window.ComprasFoto.fornecedor(r.fornecedor_id, r.fornecedor), `<span class="crnc-clamp" title="${esc(r.fornecedor)}">${esc(r.fornecedor)}</span>`)}</td><td><span class="crnc-clamp" title="${esc(r.material_nome||r.item_descricao)}">${esc(r.material_nome||r.item_descricao)}</span>${r.codigo_interno?`<small>${esc(r.codigo_interno)}</small>`:''}</td><td>${r.quantidade_bloqueada!=null?`${num(r.quantidade_bloqueada)} ${esc(r.material_unidade||'')}`:`${num(r.quantidade)} ${esc(r.unidade_xml||'')}<small>${r.recebimento_concluido?'':'recebimento em andamento'}</small>`}</td><td><span class="crnc-clamp" title="${esc(r.descricao)}">${esc(r.descricao)}</span></td><td>${rncPill(r)}${r.status!=='aberta'&&r.decisao?`<small>${esc(r.decisao)}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="subtext">Nenhuma divergência no recebimento.</p>';
+          document.getElementById('purchaseRncList').innerHTML=records.length?`<div class="tw-table-scroll"><table class="pv-table crnc-table"><colgroup><col style="width:13%"><col style="width:17%"><col style="width:19%"><col style="width:9%"><col style="width:15%"><col style="width:12%"><col style="width:15%"></colgroup><thead><tr><th>Divergência / NF</th><th>Fornecedor</th><th>Item</th><th>Qtd. bloqueada</th><th>Problema identificado</th><th>Situação</th><th>Plano de contas</th></tr></thead><tbody>${records.map(r=>`<tr class="pv-row-clickable" data-rnc-id="${esc(r.id)}" title="Clique para abrir a divergência"><td><strong>${esc(rncCode(r))}</strong><small>NF ${esc(r.numero_nfe)}${r.pedido_numero?` · ${esc(pc(r.pedido_numero))}`:''} · ${new Date(r.criado_em).toLocaleDateString('pt-BR')}</small></td><td>${window.ComprasFoto.comNome(window.ComprasFoto.fornecedor(r.fornecedor_id, r.fornecedor), `<span class="crnc-clamp" title="${esc(r.fornecedor)}">${esc(r.fornecedor)}</span>`)}</td><td><span class="crnc-clamp" title="${esc(r.material_nome||r.item_descricao)}">${esc(r.material_nome||r.item_descricao)}</span>${r.codigo_interno?`<small>${esc(r.codigo_interno)}</small>`:''}</td><td>${r.quantidade_bloqueada!=null?`${num(r.quantidade_bloqueada)} ${esc(r.material_unidade||'')}`:`${num(r.quantidade)} ${esc(r.unidade_xml||'')}<small>${r.recebimento_concluido?'':'recebimento em andamento'}</small>`}</td><td><span class="crnc-clamp" title="${esc(r.descricao)}">${esc(r.descricao)}</span></td><td>${rncPill(r)}${r.status!=='aberta'&&r.decisao?`<small>${esc(r.decisao)}</small>`:''}</td><td class="pv-plano-contas">${window.ComprasClassificacao?.html?.(r,{origem:true}) || '<span class="subtext">A classificar</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="subtext">Nenhuma divergência no recebimento.</p>';
         } catch(e) { document.getElementById('purchaseRncList').textContent='Não foi possível carregar as divergências. '+e.message; }
       }
       document.getElementById('purchaseRncList').addEventListener('click', e=>{
@@ -167,9 +167,10 @@
       });
       // (2026-10-12) link da Agenda: compras.html?tab=rnc&rnc=<id> abre a RNC direto
       const agendaRnc=new URLSearchParams(location.search).get('rnc');
-      if(agendaRnc){(async()=>{for(let n=0;n<40&&!records.length;n++)await new Promise(ok=>setTimeout(ok,150));const r=records.find(x=>x.id===agendaRnc);if(r)openRnc(r);})();}
+      if(agendaRnc){(async()=>{for(let n=0;n<40&&!records.length;n++)await new Promise(ok=>setTimeout(ok,150));const r=records.find(x=>x.id===agendaRnc);if(r)openRnc(r);else window.ComprasNavegacao?.erro('Divergência não encontrada.');})();}else if(window.ComprasNavegacao?.eh('divergencia'))window.ComprasNavegacao.erro('Divergência não informada.');
 
       async function openRnc(r) {
+        if(!window.ComprasNavegacao?.eh('divergencia')){window.ComprasNavegacao.ir('divergencia',r.id);return;}
         ensureDecideStyle();
         const decisions=await loadDecisions();
         const open=r.status==='aberta';
@@ -180,11 +181,11 @@
         const blocked=r.quantidade_bloqueada!=null?r.quantidade_bloqueada:r.quantidade;
         const kpi=(l,v,s='',cls='')=>`<div class="pv-od-kpi ${cls}"><small>${l}</small><strong>${v}</strong>${s?`<span>${s}</span>`:''}</div>`;
         const ncCount=checklist.filter(a=>a.resposta==='nao_conforme').length;
-        const d=document.createElement('dialog');d.className='pv-dialog pv-dialog-xl pv-dialog-full pv-order-full';
+        const d=document.createElement('section');d.id='divergenciaConteudo';d.hidden=true;d.className='compras-pagina pv-dialog pv-dialog-xl pv-dialog-full pv-order-full';
         d.innerHTML=`<form class="dialog-card">
           <header class="pv-order-head">
             <button type="button" class="btn btn-secondary pv-back-btn" data-close title="Voltar para a lista de divergências"><i data-lucide="arrow-left"></i> Voltar</button>
-            
+            <div class="pv-detail-heading"><span class="eyebrow">Recebimento</span><h2>Divergência ${esc(rncCode(r))}</h2></div>
             <div class="pv-order-head-meta"><div class="pv-od-headline">
               <span class="pv-tipos">${rncPill(r)}</span>
               <div class="pv-od-summary pv-od-summary-head" style="grid-template-columns:1.6fr 1fr 1fr 1fr">
@@ -218,14 +219,14 @@
             </aside>
           </div></div></div>
           <footer>
-            <button type="button" class="btn btn-secondary" data-close>Fechar</button>
+            <button type="button" class="btn btn-secondary" data-close>Voltar</button>
             <button type="button" class="btn btn-secondary" data-rnc-file><i data-lucide="file-text"></i> Gerar relatório da divergência</button>
             ${open?`<button class="btn btn-primary" type="submit"${r.recebimento_concluido?'':' disabled'}><i data-lucide="check"></i> Registrar decisão</button>`:''}
           </footer>
         </form>`;
         document.body.append(d);
         d.addEventListener('close',()=>d.remove());
-        d.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>d.close());
+        d.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>window.ComprasNavegacao.voltar());
         d.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>viewPhoto(photos[Number(b.dataset.photo)].conteudo));
         d.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>viewPhoto(b.dataset.src));
         d.querySelector('[data-rnc-file]').onclick=()=>printRncReport(r).catch(err=>window.AcervoComprasAlert?.error?.(err.message,'Divergência'));
@@ -241,12 +242,12 @@
         d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();if(!submit)return;const f=new FormData(ev.target);const x=decisions[Number(f.get('decisao'))];if(!x)return;submit.disabled=true;
           try{
             const res=await AcervoComprasAPI.resolveReceivingRnc(r.id,x.acao,String(f.get('obs')||'').trim(),f.get('valor')?Number(f.get('valor')):null,x.nome,x.descricao||null);
-            d.close();await refresh();
+            d.remove();await refresh();
             const novo=records.find(y=>y.id===r.id);
             window.AcervoComprasAlert?.success?.(['Decisão registrada.',res?.almox==='devolver'?'O almoxarifado vai separar o material para o fornecedor buscar.':res?.almox==='guardar'?'O almoxarifado foi avisado para guardar o material.':'',Number(res?.descontado_pagar)>0?`${money(res.descontado_pagar)} saiu do Contas a Pagar.`:'',Number(res?.credito)>0?`${money(res.credito)} virou crédito com o fornecedor no Financeiro.`:'','O relatório da divergência reúne o histórico e pode ser gerado a qualquer momento.'].filter(Boolean).join(' '),'Divergência');
             if(novo)openRnc(novo);
           }catch(err){d.querySelector('[data-error]').textContent=err.message;submit.disabled=false;}};
-        d.showModal();
+        window.ComprasNavegacao.mostrar("divergenciaConteudo");
         window.lucide?.createIcons?.();
       }
 

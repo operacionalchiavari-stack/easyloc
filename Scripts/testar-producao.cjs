@@ -7,7 +7,7 @@ const suites=[
  'tests/permissoes-operacao.test.cjs','tests/acervo-painel.test.cjs','tests/acervo-tabela-browser.test.cjs',
  'tests/gestao-acervo-browser.test.cjs','tests/os-historico-browser.test.cjs',
  'tests/ordens-visualizacao-browser.test.cjs',
- 'tests/almox-modo-real.test.cjs','tests/posvenda-preservar-pedidos.test.cjs',
+ 'tests/posvenda-preservar-pedidos.test.cjs',
  'tests/central-recebimentos-falha-browser.cjs','tests/app-triagem-browser.cjs'
 ];
 const r=spawnSync(process.execPath,['--test','--test-concurrency=1',...suites],{stdio:'inherit',env:process.env});

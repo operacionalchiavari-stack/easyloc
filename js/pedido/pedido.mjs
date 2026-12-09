@@ -1,6 +1,7 @@
 import { iniciarLogisticaManual, restaurarLogisticaManual, validarObservacoesLogisticaManual } from './pedido.logistica-manual.mjs?v=20261118-descontos';
 import {instalarProtecaoSaida} from './pedido.saida.mjs?v=20261108-sair-sem-salvar';
 console.log("✅ pedido.mjs carregado");
+import { pendenciaCubagemFrete } from './pedido.prontidao.mjs?v=20261130-implantacao-comercial';
 
 import { getEls, bindDiasSemana } from "./pedido.utils.mjs";
 import { initAutocompleteClientes } from "./pedido.clientes.mjs?v=20261118-cadastrar-cliente";
@@ -9,14 +10,14 @@ import { initClientesFinais } from "./pedido.clientes-finais.mjs?v=20261121-no-c
 import { initBvPedido } from "./pedido.bv.mjs?v=20261118-varios";
 import {iniciarExibicaoFinanceira,aplicarExibicaoFinanceira} from './pedido.exibicao-financeiro.mjs?v=20261118-fixo';
 import {linhasDescontoComercial} from './pedido.desconto-area.mjs?v=20261118-resumo-areas';
-import { initAutocompleteLocaisEKm } from "./pedido.locais-km.mjs?v=20261118-varios";
-import { initItens } from "./pedido.itens.mjs?v=20261118-motivos-areas";
+import { initAutocompleteLocaisEKm } from "./pedido.locais-km.mjs?v=20261202-midia-obs";
+import { initItens } from "./pedido.itens.mjs?v=20261130-implantacao-comercial";
 import { initFrete } from "./pedido.frete.mjs?v=20261118-descontos";
 import { initServicos } from "./pedido.servicos.mjs";
 import { carregarLogoEmpresa, imprimirPedido, abrirModalAvisoFrete } from "./pedido.misc.mjs?v=20261108-identidade-global";
 import { dadosNovoExtra, prepararPedidoExtra } from "./pedido.extra.mjs?v=20261105-extra-botao";
-import { initPagamento } from "./pedido.pagamento.mjs?v=20261118-fixo";
-import { initContratoPedido, destroyContratoPedido } from "./pedido.contratos.mjs?v=20261118-rg-ie";
+import { initPagamento } from "./pedido.pagamento.mjs?v=20261130-implantacao-comercial";
+import { initContratoPedido, destroyContratoPedido } from "./pedido.contratos.mjs?v=20261130-implantacao-comercial";
 
 /* =====================================================
    ESTADO VINDO DA URL (documento proprio / navegacao real)
@@ -581,7 +582,8 @@ async function setupPedidoWorkspace({ supabase }){
           recebido,
           metodo,
           status,
-          componente: row.dataset.componente || "locacao"
+          componente: row.dataset.componente || "pedido",
+          ...(row.dataset.finParcela ? { fin_parcela: Number(row.dataset.finParcela) } : {})
         };
       })
       .filter(Boolean);
@@ -904,7 +906,7 @@ async function setupPedidoWorkspace({ supabase }){
     if(pedido.local_id){
       const { data: localSalvo } = await supabase
         .from("locais_empresas")
-        .select("id,nome_razao,endereco,numero_endereco,ponto_referencia,particularidades,latitude,longitude,distancia_galpao_km,distancia_galpao_texto,google_place_id,tags")
+        .select("id,nome_razao,endereco,numero_endereco,ponto_referencia,particularidades,midia_acesso,latitude,longitude,distancia_galpao_km,distancia_galpao_texto,google_place_id,tags")
         .eq("empresa_id", window.__CONTEXT.empresa_id)
         .eq("id", pedido.local_id)
         .maybeSingle();
@@ -1170,8 +1172,15 @@ async function setupPedidoWorkspace({ supabase }){
     // Nov/2026 (teste do usuário final, item 2): sem a distância o frete sai R$ 0,00. Para reservar, o frete precisa
     // estar calculado ou ajustado à mão (com observação), por exemplo quando o cliente retira no galpão.
     if(["pre_reserva", "aprovado", "finalizado", "enviado"].includes(statusComercial)){
-      const temItens = Number(window.volumeTotalPedido || 0) > 0;
+      const itensFrete = [...document.querySelectorAll('tr.item-row[data-item-id]')]
+        .map(tr => ({ nome: tr.querySelector('.nome-item')?.textContent, volume: tr.dataset.volume }));
+      const temItens = itensFrete.length > 0;
       const freteManual = window.__PEDIDO_LOGISTICA_MANUAL?.frete != null;
+      const erroCubagem = pendenciaCubagemFrete(itensFrete, freteManual);
+      if(erroCubagem){
+        avisar(erroCubagem, 'Volume para o frete', 'aviso');
+        window.__pedidoIrPara?.('financeiro');return;
+      }
       if(temItens && !freteManual && !(Number(window.kmPedido || 0) > 0)){
         avisar("O frete não foi calculado porque a distância do local é desconhecida. No card Frete, clique em \"Distância\" e informe os km, ou use \"Ajustar\" se o frete for outro valor.", "Frete não calculado", "aviso");
         window.__pedidoIrPara?.("financeiro");
@@ -1225,6 +1234,10 @@ async function setupPedidoWorkspace({ supabase }){
     }
     // Pedido cancelado não precisa da data dos serviços nem do financeiro distribuído (não vai acontecer).
     const cancelando = statusComercialAtual() === "cancelado";
+    if(!cancelando){
+      try { await window.__pedidoGarantirPrecosEvento?.(); }
+      catch(error){ avisar(error.message, 'Tabela de preços', 'aviso'); return; }
+    }
     const servicoSemData = cancelando ? null : (window.__pedidoProjetoComercial?.dados?.servicos || []).find((s) => s.etapa && (!s.data || !s.hora));
     if(servicoSemData){
       if(typeof window.__pedidoIrPara === "function") await window.__pedidoIrPara("lista");
@@ -1241,6 +1254,11 @@ async function setupPedidoWorkspace({ supabase }){
     if(erroFinanceiro){
       if(typeof window.__pedidoIrPara === "function") await window.__pedidoIrPara("financeiro");
       avisar(erroFinanceiro, "Financeiro e pagamentos", "aviso");
+      return;
+    }
+    // valor mínimo por distância (Parâmetros › Comercial): abaixo dele pede confirmação para reservar (dez/2026)
+    if(!cancelando && !opts.silencioso && window.__pedidoMinimoKm && !(await window.__pedidoMinimoKm.conferirAoSalvar(statusComercial))){
+      if(typeof window.__pedidoIrPara === "function") await window.__pedidoIrPara("financeiro");
       return;
     }
 
@@ -1483,13 +1501,14 @@ async function setupPedidoWorkspace({ supabase }){
   if(window.__PEDIDO_DADOS_ATUAL?.pedido_origem_id && !window.__pedidoExtra) window.__pedidoExtra = { principalId: window.__PEDIDO_DADOS_ATUAL.pedido_origem_id, principalNumero: String(window.__PEDIDO_DADOS_ATUAL.numero_pedido || "").split("/")[0] };
   prepararPedidoExtra({ supabase }).catch((e) => console.warn("[Pedido] extra:", e));
   rascunhoBase=assinaturaRascunho();
+  window.__pedidoAtualizarTabelaPrecos?.();
   instalarProtecaoSaida({temAlteracoes:()=>!['visualizar','imprimir'].includes(window.__PEDIDO_MODO_ABERTURA)&&houveEdicao&&assinaturaRascunho()!==rascunhoBase,salvar:()=>salvarPedidoOperacional(),rascunho:gravarRascunho});
   const telaRascunho=document.querySelector('.pedido-screen')||document.body;
   telaRascunho.addEventListener('input',agendarRascunho,true);telaRascunho.addEventListener('change',agendarRascunho,true);
   setTimeout(() => iniciarRascunho().catch((e) => console.warn("[Pedido] rascunho:", e)), 1500); // depois de a tela terminar de preencher (frete, parcelas)
   // Catálogo carregado escondido depois que o pedido terminou de abrir (out/2026): o 1º clique em Catálogo/Lista não
   // espera mais o catálogo inteiro carregar (~5 s). Só agora, porque o catálogo lê o projeto do pedido ao iniciar.
-  const preCarregarCatalogo = () => { const f = document.querySelector("iframe.pedido-catalogo-real"); if(f && !f.getAttribute("src") && f.dataset.src) f.src = f.dataset.src; };
+  const preCarregarCatalogo = () => { const f = document.querySelector("iframe.pedido-catalogo-real"); if(document.getElementById('dataEvento')?.value && f && !f.getAttribute("src") && f.dataset.src) f.src = f.dataset.src; };
   if(window.requestIdleCallback) requestIdleCallback(preCarregarCatalogo, { timeout: 2500 }); else setTimeout(preCarregarCatalogo, 1200);
 
   // "+ Pedido extra" (out/2026): pedido.html?extra_de=<principal> abre um pedido novo com os dados do principal
@@ -1557,7 +1576,7 @@ async function setupPedidoWorkspace({ supabase }){
     let localCadastro = null;
     if(evento.local_id){
       const { data } = await supabase.from("locais_empresas")
-        .select("id,nome_razao,endereco,numero_endereco,ponto_referencia,particularidades,latitude,longitude,distancia_galpao_km,distancia_galpao_texto,google_place_id,tags")
+        .select("id,nome_razao,endereco,numero_endereco,ponto_referencia,particularidades,midia_acesso,latitude,longitude,distancia_galpao_km,distancia_galpao_texto,google_place_id,tags")
         .eq("empresa_id", empresaId).eq("id", evento.local_id).maybeSingle();
       localCadastro = data || null;
     }
@@ -1578,7 +1597,8 @@ async function setupPedidoWorkspace({ supabase }){
       const { data } = await supabase.from("itens")
         .select("id,codigo,produto,descricao_total,foto_url,valor_locacao,valor_reposicao,volume_cubico")
         .eq("empresa_id", empresaId).in("id", ids.slice(i, i + 150));
-      (data || []).forEach((row) => cadastro.set(String(row.id), row));
+      const precificados = await window.pedidoItensComPrecosEvento(data || []);
+      precificados.forEach((row) => cadastro.set(String(row.id), row));
     }
     window.__restaurarItensPedido?.(ids.filter((id) => cadastro.has(id)).map((id) => {
       const it = cadastro.get(id);
@@ -1705,6 +1725,7 @@ function setupTimelinePedido({ avisar }){
     const payloadCancelamento = {
       motivo: motivoSelecionado,
       motivo_id: motivoIdSelecionado,
+      status_anterior: window.__PEDIDO_STATUS_ATUAL || "orcamento",
       usuario: window.__CONTEXT?.usuario_nome || sessionStorage.getItem("usuario_nome") || "",
       observacao,
       data: new Date().toISOString()

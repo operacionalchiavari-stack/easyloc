@@ -351,3 +351,24 @@ html:root:is(#prMenu#prMenu#prMenu,html) #parametrosPagina .pr-menu .pr-abas but
 .pr-frete-periodo .pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,320px));gap:14px;margin:6px 0 10px}
 .pr-frete-periodo label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600}
 .pr-frete-periodo label[hidden]{display:none}
+
+/* Valor mínimo por distância (dez/2026) */
+.pmk{display:flex;flex-direction:column;gap:12px}
+.pmk-liga{display:flex;align-items:center;gap:8px;font-weight:500}
+.pmk-base{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.pmk-base legend{font-size:12px;font-weight:500;color:#4f4f4f;margin-bottom:4px}
+.pmk-base label{display:flex;align-items:center;gap:8px;font-size:13px}
+.pmk-tab{width:100%;max-width:640px;border-collapse:collapse}
+.pmk-tab th{font-size:11px;text-transform:uppercase;color:#6b6b6b;text-align:left;padding:6px 8px;border-bottom:1px solid #e3e7ec}
+.pmk-tab td{padding:6px 8px;border-bottom:1px solid #eef1f4}
+.pmk-tab input{width:100%;max-width:160px}
+.pmk-nome{font-size:13px;color:#2b3240;white-space:nowrap}
+.pmk-x{border:0;background:none;font-size:18px;color:#b42318;cursor:pointer;padding:2px 6px}
+.pmk [data-add]{align-self:flex-start}
+/* Setores (dez/2026): recebe O.S., grupo da comissão e o que o setor conserta */
+#pr-painel-rh [data-rh-tipo="setor"]{grid-column:1/-1}
+#pr-painel-rh [data-rh-tipo="setor"] .pr-rh-form{flex-wrap:wrap}
+#pr-painel-rh [data-rh-tipo="setor"] .pr-rh-form label{flex:1 1 200px}
+#pr-painel-rh [data-rh-tipo="setor"] .pr-rh-form .pr-rh-desc{flex:2 1 320px}
+#pr-painel-rh .pr-rh-form .pr-rh-check{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:40px;white-space:nowrap}
+#pr-painel-rh .pr-rh-sub{display:block;margin-top:2px;font-size:12px;color:#6b6b6b}

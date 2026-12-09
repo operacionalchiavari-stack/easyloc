@@ -1,8 +1,81 @@
 import { colorirValor } from "./pedido.valores-ui.mjs";
+import { anoDoEvento, carregarPrecosEvento, exigirPrecoEvento, aplicarPrecosEvento } from './precos-evento.mjs?v=20261130-implantacao-comercial';
 import { parseCurrency, formatCurrency } from "./pedido.utils.mjs";
-import { iniciarEntradaComercial } from "./pedido.entrada.mjs?v=20261118-card-desconto";
+import { iniciarEntradaComercial } from "./pedido.entrada.mjs?v=20261130-implantacao-comercial";
 
 export function initItens({ supabase, els }){
+
+  const dataPrecos = () => document.getElementById('dataEvento')?.value || '';
+  let consultaPrecos = null, chavePrecos = '', anoItens = null, atualizacaoPrecos = Promise.resolve();
+  window.pedidoConsultarPrecosEvento = async () => {
+    const empresa = window.__CONTEXT?.empresa_id;
+    const data = dataPrecos();
+    anoDoEvento(data);
+    const chave = empresa + ':' + data;
+    if(chave !== chavePrecos || !consultaPrecos){
+      chavePrecos = chave;
+      consultaPrecos = carregarPrecosEvento(supabase, empresa, data).catch(error => {
+        if(chavePrecos === chave) consultaPrecos = null;
+        throw error;
+      });
+    }
+    const tabela = await consultaPrecos;
+    if(chave !== empresa + ':' + dataPrecos()) return window.pedidoConsultarPrecosEvento();
+    return tabela;
+  };
+  window.pedidoItensComPrecosEvento = async (itens, { exigir = true } = {}) => {
+    const tabela = await window.pedidoConsultarPrecosEvento();
+    return exigir ? itens.map(item => exigirPrecoEvento(item, tabela)) : aplicarPrecosEvento(itens, tabela);
+  };
+  let consultaIndicador = 0;
+  window.__pedidoAtualizarTabelaPrecos = async () => {
+    const sequencia = ++consultaIndicador;
+    const painel = document.getElementById('pedidoTabelaPrecos');
+    if(!painel) return;
+    const nome = painel.querySelector('[data-tabela-nome]');
+    const detalhe = painel.querySelector('[data-tabela-detalhe]');
+    painel.classList.remove('is-erro');delete painel.dataset.tabelaId;
+    if(!dataPrecos()){
+      nome.textContent='Informe a data do evento';detalhe.textContent='Definida pelo ano do evento.';return;
+    }
+    nome.textContent='Consultando tabela…';detalhe.textContent='Definida pelo ano do evento.';
+    try {
+      const tabela = await window.pedidoConsultarPrecosEvento();
+      if(sequencia !== consultaIndicador) return;
+      nome.textContent=tabela.nome;detalhe.textContent=`Para eventos de ${tabela.ano}.`;
+      painel.dataset.tabelaId=tabela.tabela_id;
+    } catch(error){
+      if(sequencia !== consultaIndicador) return;
+      nome.textContent='Tabela indisponível';detalhe.textContent=error.message;painel.classList.add('is-erro');
+    }
+  };
+  // Só uma alteração explícita de ano recalcula linhas já salvas. Abrir o
+  // pedido preserva o preço negociado e os descontos existentes.
+  window.__pedidoGarantirPrecosEvento = async () => {
+    await atualizacaoPrecos;
+    const linhas = [...document.querySelectorAll('tr.item-row[data-item-id]')];
+    if(!linhas.length) return;
+    const ano = anoDoEvento(dataPrecos());
+    if(anoItens === null || anoItens === ano) return;
+    const tabela = await window.pedidoConsultarPrecosEvento();
+    if(ano !== anoDoEvento(dataPrecos())) return;
+    const valores = linhas.map(tr => exigirPrecoEvento({ id: tr.dataset.itemId,
+      produto: tr.querySelector('.nome-item')?.textContent }, tabela));
+    linhas.forEach((tr, index) => {
+      tr.dataset.valorUnitario = Number(valores[index].valor_locacao || 0);
+      tr.querySelector('.valor-unitario').textContent = formatCurrency(tr.dataset.valorUnitario);
+      recalcularLinha(tr);
+    });
+    anoItens = ano;
+  };
+  document.getElementById('dataEvento')?.addEventListener('change', () => {
+    chavePrecos = ''; consultaPrecos = null;
+    window.__pedidoAtualizarTabelaPrecos();
+    // A validação de salvar tenta novamente se houve falha na consulta.
+    atualizacaoPrecos = Promise.resolve();
+    const tarefa = window.__pedidoGarantirPrecosEvento();
+    atualizacaoPrecos = tarefa.catch(error => avisar(error.message, 'Tabela de preços', 'aviso'));
+  });
 
 function avisar(mensagem, titulo = "Atenção", tipo = "aviso"){
 if(typeof window.alerta === "function"){
@@ -524,6 +597,7 @@ function calcularVolumeTotalPedido(){
 
   function aplicarItemNaLinha(tr, it){
     if(!tr || !it) return;
+    if(anoItens === null && dataPrecos()) anoItens = anoDoEvento(dataPrecos());
 
     tr.dataset.itemId = it.id;
     tr.dataset.codigoItem = it.codigo || "";
@@ -609,8 +683,17 @@ function calcularVolumeTotalPedido(){
           return;
         }
 
-        const itensComDisponibilidade = await anexarDisponibilidadeAosItens(data || [], empresaId);
-        renderizarListaItens(listEl, itensComDisponibilidade, (it) => aplicarItemNaLinha(tr, it));
+        try {
+          const precificados = await window.pedidoItensComPrecosEvento(data || [], { exigir: false });
+          const itensComDisponibilidade = await anexarDisponibilidadeAosItens(precificados, empresaId);
+          renderizarListaItens(listEl, itensComDisponibilidade, async (it) => {
+            try {
+              await window.__pedidoGarantirPrecosEvento();
+              const [atual] = await window.pedidoItensComPrecosEvento([it]);
+              aplicarItemNaLinha(tr, atual);
+            } catch(error) { avisar(error.message, 'Tabela de preços', 'aviso'); }
+          });
+        } catch(error) { limparListaItens(listEl); avisar(error.message, 'Tabela de preços', 'aviso'); }
 
       }, 250);
     });
@@ -714,13 +797,20 @@ function calcularVolumeTotalPedido(){
     const {data,error}=await consulta;if(seq!==sequencia)return;
     if(error){grade.innerHTML='<p>Não foi possível carregar o acervo. Tente atualizar.</p>';return;}
     const temProxima=(data || []).length>12;
-    const itens=await anexarDisponibilidadeAosItens((data || []).slice(0,12),empresa);if(seq!==sequencia)return;
-    grade.innerHTML=itens.length?itens.map((it,index)=>'<article class="vitrine-produto"><div class="vitrine-foto">'+(it.foto_url?'<img loading="lazy" src="'+escapeHtml(it.foto_url)+'" alt="'+escapeHtml(it.produto || '')+'">':'<span>Sem foto</span>')+'<span class="vitrine-codigo">'+escapeHtml(it.codigo || '')+'</span></div><div class="vitrine-produto-info"><h3>'+escapeHtml(it.produto || it.descricao_total || 'Item')+'</h3><div class="vitrine-preco"><strong>'+formatCurrency(it.valor_locacao || 0)+'</strong><small>'+formatarQuantidadeDisponivel(it.disponibilidade_busca || 0)+' disponíveis</small></div><div class="vitrine-selecionar"><input type="number" min="1" step="1" value="1" aria-label="Quantidade de '+escapeHtml(it.produto || 'item')+'"><button type="button" data-index="'+index+'">Adicionar</button></div></div></article>').join(''):'<p>Nenhum item encontrado para esta pesquisa.</p>';
-    grade.querySelectorAll('button').forEach(button=>button.onclick=()=>{
+    let itens;
+    try { itens=await anexarDisponibilidadeAosItens(await window.pedidoItensComPrecosEvento((data || []).slice(0,12), { exigir: false }),empresa); }
+    catch(error){grade.textContent=error.message;return;}
+    if(seq!==sequencia)return;
+    grade.innerHTML=itens.length?itens.map((it,index)=>'<article class="vitrine-produto"><div class="vitrine-foto">'+(it.foto_url?'<img loading="lazy" src="'+escapeHtml(it.foto_url)+'" alt="'+escapeHtml(it.produto || '')+'">':'<span>Sem foto</span>')+'<span class="vitrine-codigo">'+escapeHtml(it.codigo || '')+'</span></div><div class="vitrine-produto-info"><h3>'+escapeHtml(it.produto || it.descricao_total || 'Item')+'</h3><div class="vitrine-preco"><strong>'+(it.valor_locacao == null ? 'Preço não cadastrado' : formatCurrency(it.valor_locacao))+'</strong><small>'+formatarQuantidadeDisponivel(it.disponibilidade_busca || 0)+' disponíveis</small></div><div class="vitrine-selecionar"><input type="number" min="1" step="1" value="1" aria-label="Quantidade de '+escapeHtml(it.produto || 'item')+'"><button type="button" data-index="'+index+'">Adicionar</button></div></div></article>').join(''):'<p>Nenhum item encontrado para esta pesquisa.</p>';
+    grade.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
       const it=itens[Number(button.dataset.index)],qtd=Number(button.previousElementSibling.value);
       if(!Number.isInteger(qtd)||qtd<1){button.previousElementSibling.reportValidity();return;}
-      addItemBtn.click();const tr=tbody.querySelector('tr.item-row:last-child');if(!tr)return;
-      aplicarItemNaLinha(tr,it);tr.querySelector('.qtd').innerText=String(qtd);recalcularLinha(tr);
+      try {
+        await window.__pedidoGarantirPrecosEvento();
+        const [atual] = await window.pedidoItensComPrecosEvento([it]);
+        addItemBtn.click();const tr=tbody.querySelector('tr.item-row:last-child');if(!tr)return;
+        aplicarItemNaLinha(tr,atual);tr.querySelector('.qtd').innerText=String(qtd);recalcularLinha(tr);
+      } catch(error) { avisar(error.message, 'Tabela de preços', 'aviso'); return; }
       button.textContent='Adicionado';setTimeout(()=>button.textContent='Adicionar',1200);
     });
     pag.children[0].disabled=pagina===0;pag.children[2].disabled=!temProxima;pag.children[1].textContent='Página '+(pagina+1);
@@ -740,9 +830,11 @@ function calcularVolumeTotalPedido(){
     // Componentes (out/2026) entram avulsos no pedido comercial mesmo marcados "locar somente no kit".
     const {data:it,error}=await supabase.from('itens').select('id,codigo,produto,descricao_total,valor_locacao,valor_reposicao,volume_cubico,foto_url,tipo,locar_somente_kit').eq('id',id).eq('empresa_id',empresa).eq('ativo',true).single();
     if(error || !it || (it.locar_somente_kit && it.tipo!=='Componente'))throw Error('Este item não está disponível para adicionar avulso.');
+    await window.__pedidoGarantirPrecosEvento();
     const existente=Array.from(tbody.querySelectorAll('tr.item-row')).find(tr=>tr.dataset.itemId===id);
     if(existente){const qtd=existente.querySelector('.qtd');qtd.innerText=String((Number(qtd.innerText)||0)+1);recalcularLinha(existente);return;}
-    addItemBtn.click();const tr=tbody.querySelector('tr.item-row:last-child');aplicarItemNaLinha(tr,it);recalcularLinha(tr);
+    const [precificado] = await window.pedidoItensComPrecosEvento([it]);
+    addItemBtn.click();const tr=tbody.querySelector('tr.item-row:last-child');aplicarItemNaLinha(tr,precificado);recalcularLinha(tr);
   };
 
   window.pedidoMetadadosCatalogo = () => ({
@@ -812,6 +904,7 @@ function calcularVolumeTotalPedido(){
 
   window.__restaurarItensPedido = function restaurarItensPedido(itens = []) {
     tbody.innerHTML = "";
+    anoItens = dataPrecos() ? anoDoEvento(dataPrecos()) : null;
 
     const aplicarObservacaoOperacional = (tr, observacao = null) => {
       const destinos = observacao?.destinos || {};
@@ -851,6 +944,7 @@ function calcularVolumeTotalPedido(){
 
     atualizarResumo();
     calcularVolumeTotalPedido();
+    window.__pedidoAtualizarTabelaPrecos?.();
   };
   /* =====================================================
      ADICIONAR ESPAÇO

@@ -10,3 +10,9 @@ html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-search-box.hidden{display:
 .cp-detalhes dd{margin:4px 0 0;font-weight:600;overflow-wrap:anywhere}
 .cp-texto{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){.cp-detalhes{grid-template-columns:1fr}}
+
+/* O mouse nao altera o fundo das linhas; o foco de teclado continua visivel. */
+html:root:is(#cp#cp#cp#cp,html) body.compras-page #purchasePayablesList .fin-tabela tr.fin-linha-click:hover:not(:focus-visible)>td{background:transparent}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page #purchasePayablesList .fin-tabela tr.fin-fat-linha:hover>td{background:#dce5ee!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page #purchasePayablesList .fin-tabela tr.fin-fat-linha.fin-fat-foco:hover>td{background:#c3d3e3!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page #purchasePayablesList .fin-tabela tr.fin-linha-click:focus-visible>td{background:#f3f6fb!important}

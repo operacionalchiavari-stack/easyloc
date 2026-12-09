@@ -1,0 +1,22 @@
+/* Hierarquia comum das abas, paginas e formularios de Compras.
+   A especificidade acompanha os estilos legados; o Financeiro nao e afetado. */
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page{
+ --compras-texto:14px;
+ --compras-auxiliar:12px;
+ --compras-acao:13px;
+ --compras-secao:16px;
+ --compras-titulo:18px;
+ font-family:Inter,system-ui,sans-serif;
+ font-size:var(--compras-texto);
+}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form){font-family:Inter,system-ui,sans-serif;font-size:var(--compras-texto)}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:var(--compras-texto)!important;font-family:Inter,system-ui,sans-serif!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form) label{font-size:var(--compras-auxiliar)!important;letter-spacing:0!important;text-transform:none!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form) :is(.btn,.fin-btn,.pv-btn-sm,.pv-mode-tab,.cg-atalhos button){font-size:var(--compras-acao)!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form) :is(.pv-table,.pv-order-table,.fin-tabela,.cg-tabela,.crd-chk){font-size:var(--compras-texto)!important;font-family:Inter,system-ui,sans-serif!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form) :is(.pv-table,.pv-order-table,.fin-tabela,.cg-tabela,.crd-chk) :is(td,tbody th){font-size:var(--compras-texto)!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form) :is(.pv-table,.pv-order-table,.fin-tabela,.cg-tabela,.crd-chk) thead th{font-size:var(--compras-auxiliar)!important;line-height:1.5!important;letter-spacing:.025em!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-panel,.pv-dialog,.fin-modal,.ccr-use-form) :is(small,.eyebrow,.pv-status-pill,.crd-tag,.crd-ans,.cg-nota,.cg-status,.cg-rosca-rot,.crnc-summary em,.crnc-previews figcaption){font-size:var(--compras-auxiliar)!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-dialog,.fin-modal) .dialog-card>header h2{font-size:var(--compras-titulo)!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-od-card h3,.pv-pay-section h3,.pv-quotation-section-head h3,.pv-order-section-title,.cg-quadro h3,.fin-bloco>h3,.compra-pagamento h3,.crd-hist-title,.pv-builder-side h3,.predial-corpo>h3){font-size:var(--compras-secao)!important}
+html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page :is(.pv-od-hint,.pv-payment-confirmed,.pv-od-step strong,.pv-od-history li,.pv-quotation-section-head p,.pv-supplier-tab strong,.pv-compare-row,.pv-compare-supplier strong,.cg-aviso,.cg-vazio,.cg-mais,.cg-grafico h4,.cg-legenda li,.cg-barras>div,.predial-aviso,.crd-choice b,.crd-hist li b,.crd-decided p,.crnc-clamp,.crd-nophoto){font-size:var(--compras-texto)!important}

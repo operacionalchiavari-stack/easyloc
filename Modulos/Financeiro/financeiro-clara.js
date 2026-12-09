@@ -199,12 +199,12 @@
     if (!S.concConta || (S.concConta !== "todas" && !ativas.some((c) => c.id === S.concConta))) {
       const comPend = ativas.find((c) => Number(rs(c.id).pendentes) > 0);
       S.concConta = comPend ? comPend.id : "todas";
-      T.vista = null;
+      if (T.vista !== "gateways") T.vista = null;
     }
     if (!T.vista) T.vista = S.concConta === "todas" ? "extrato" : (Number(rs(S.concConta).pendentes) > 0 ? "conciliar" : "extrato");
     if (ehCaixa(S.concConta) && T.vista === "conciliar") T.vista = "extrato";
     const totalSaldo = resumo.reduce((s, r) => s + Number(r.saldo || 0), 0);
-    const item = (id, nome, sub, saldo, pend, logo) => '<button type="button" class="bk-item' + (T.vista !== "config" && S.concConta === id ? " ativa" : "") + '" data-bk-conta="' + id + '">' + logo +
+    const item = (id, nome, sub, saldo, pend, logo) => '<button type="button" class="bk-item' + (T.vista !== "config" && T.vista !== "gateways" && S.concConta === id ? " ativa" : "") + '" data-bk-conta="' + id + '">' + logo +
       '<span class="bk-item-txt"><span class="bk-item-nome">' + C.esc(nome) + (pend ? '<span class="bk-pend" title="Lançamentos a conciliar">' + pend + "</span>" : "") + "</span>" +
       (sub ? "<small>" + C.esc(sub) + "</small>" : "") + '<b class="bk-item-saldo">' + C.brl(saldo) + "</b></span></button>";
     // "Todas as contas": as fotos das contas sobrepostas
@@ -213,7 +213,8 @@
       item("todas", "Todas as contas", ativas.length + " conta(s) somadas", totalSaldo, totalPend, todasLogo) +
       '<div class="bk-sep"></div>' +
       ativas.map((c) => { const r = rs(c.id); return item(c.id, c.nome, c.tipo === "caixa" ? "Caixa físico · dinheiro" : [c.banco, r.ultima_data ? "extrato até " + C.dataBr(r.ultima_data) : "sem extrato ainda"].filter(Boolean).join(" · "), r.saldo, Number(r.pendentes) || 0, C.logoContaHtml(c)); }).join("") +
-      '<div class="bk-sep"></div><button type="button" class="bk-item bk-config' + (T.vista === "config" ? " ativa" : "") + '" data-bk-config><span class="fin-logo-conta bk-engrenagem" aria-hidden="true">⚙</span><span class="bk-item-txt"><span class="bk-item-nome">Configurar contas</span><small>cadastro, foto, PIX, contas do pedido, transferências</small></span></button>' +
+      '<div class="bk-sep"></div><button type="button" class="bk-item bk-config' + (T.vista === "config" ? " ativa" : "") + '" data-bk-config><span class="fin-logo-conta bk-engrenagem" aria-hidden="true">⚙</span><span class="bk-item-txt"><span class="bk-item-nome">Configurar contas</span><small>cadastro, foto, PIX, conta padrão, transferências</small></span></button>' +
+      '<button type="button" class="bk-item bk-config' + (T.vista === "gateways" ? " ativa" : "") + '" data-bk-gateways><span class="fin-logo-conta bk-engrenagem" aria-hidden="true">⇄</span><span class="bk-item-txt"><span class="bk-item-nome">Gateways</span><small>PIX do link de pagamento de cada conta</small></span></button>' +
       '</nav><div class="bk-main" id="bkMain"></div></div>';
     $("finConteudo").querySelectorAll("[data-bk-conta]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.bkConta;
@@ -222,9 +223,11 @@
       T.vista = id === "todas" || ehCaixa(id) ? "extrato" : (T.vista === "extrato" ? "extrato" : "conciliar");
       render(C);
     }));
-    $("finConteudo").querySelector("[data-bk-config]").addEventListener("click", () => { T.vista = "config"; render(C); });
     $("finConteudo").querySelectorAll("[data-bk-modo]").forEach((b) => b.addEventListener("click", () => { T.modo = b.dataset.bkModo; render(C); }));
+    $("finConteudo").querySelector("[data-bk-config]").addEventListener("click", () => { T.vista = "config"; render(C); });
+    $("finConteudo").querySelector("[data-bk-gateways]").addEventListener("click", () => { T.vista = "gateways"; render(C); });
     if (T.vista === "config") C.pintarContas($("bkMain"));
+    else if (T.vista === "gateways") await window.FinanceiroGateways?.render($("bkMain"));
     else if (S.concConta === "todas" || T.vista === "extrato") await renderExtrato(g);
     else await renderConciliar(g);
   }
@@ -310,6 +313,7 @@
     if (tipo === "transferencia") return '<td class="bk-dre"><span class="bk-sem">Não entra na DRE</span></td>';
     if (!itens.length) return '<td class="bk-dre"><span class="bk-sem">—</span></td>';
     return '<td class="bk-dre">' + itens.map((x) => "<div><b>" + C.esc([x.codigo, x.categoria || "Sem categoria"].filter(Boolean).join(" ")) + "</b>" +
+      (Number.isFinite(x.valor) ? '<span class="bk-dre-valor">' + C.brl(x.valor) + "</span>" : "") +
       (x.centro ? "<span>" + C.esc(x.centro) + "</span>" : "") + (x.competencia ? "<small>Competência " + dataBr(x.competencia) + "</small>" : "") + "</div>").join("") + "</td>";
   }
   // DRE de uma ação (sugestão da IA ainda não confirmada, ou já confirmada): lida dos títulos e da categoria escolhida
@@ -318,11 +322,12 @@
     const cat = (id) => C.S.cats.find((x) => x.id === id), cc = (id) => C.S.ccs.find((x) => x.id === id);
     const item = (catId, ccId, comp) => { const c = cat(catId); return { codigo: c?.codigo || "", categoria: c?.nome || "", centro: cc(ccId)?.nome || "", competencia: comp }; };
     // sem categoria escolhida, o servidor lança em "Outras receitas/despesas" (fin_assist_aplicar)
-    if (a.tipo === "lancar") return [item(a.categoria_id || C.S.cats.find((x) => x.chave === (Number(l.valor) > 0 ? "outras_receitas" : "outras_despesas"))?.id, a.centro_custo_id, l.data)];
+    if (a.tipo === "lancar") return [item(a.categoria_id || C.S.cats.find((x) => x.chave === (Number(l.valor) > 0 ? "outras_receitas" : "outras_despesas"))?.id, a.centro_custo_id, a.competencia || l.data)];
     const vistos = new Set();
-    return (a.titulos || []).map((t) => {
+    return (a.titulos || []).flatMap((t) => {
       const x = (t.tipo === "receber" ? C.S.receber : C.S.pagar).find((y) => y.id === t.id);
       if (!x) return null;
+      if (t.tipo === 'pagar' && Array.isArray(x.rateio) && x.rateio.length) return x.rateio.map(r => item(r.categoria_id,x.centro_custo_id,x.competencia || x.vencimento));
       const generica = !x.categoria_id || ["outras_receitas", "outras_despesas"].includes(cat(x.categoria_id)?.chave);
       return item(generica && a.categoria_id ? a.categoria_id : x.categoria_id, x.centro_custo_id || a.centro_custo_id, x.competencia || x.vencimento);
     }).filter((d) => { if (!d) return false; const k = JSON.stringify(d); if (vistos.has(k)) return false; vistos.add(k); return true; });
@@ -362,7 +367,7 @@
       '<div id="clEtapa" class="cl-etapa" hidden></div></section>' +
       saldo +
       (semAnalise ? '<div class="cl-aviso">' + semAnalise + ' lançamento(s) ainda sem análise. <button type="button" class="fin-btn peq" id="clOrganizar">Organizar agora</button></div>' : "") +
-      '<section class="fin-bloco cl-lista"><h3>Para conferir <small>' + pend.length + " lançamento(s)</small></h3>" +
+      '<section class="fin-bloco cl-lista"><h3>Para conferir <small>' + pend.length + ' lançamento(s)</small> <button type="button" class="fin-btn peq claro" id="clExemploRateio">Ver exemplo de rateio</button></h3>' +
       '<div class="cl-filtros">' + [["todas", "Todas", cont.todas], ["alta", "Prontas", cont.alta], ["conferir", "Confira", cont.media + cont.baixa], ["sem", "Sem sugestão", cont.sem]]
         .map(([k, t, n]) => '<button type="button" data-cl-filtro="' + k + '" class="' + (T.filtro === k ? "ativa " : "") + "f-" + k + '">' + t + " <b>" + n + "</b></button>").join("") +
       (pend.length ? '<span class="fin-esp"></span><button type="button" class="fin-btn peq claro" id="clRefazer">Organizar de novo</button>' : "") + "</div>" +
@@ -375,9 +380,22 @@
       (finalizadas.length ? '<details class="fin-bloco cl-feitas"><summary>Desfazer uma conciliação já finalizada</summary><p class="cl-dica">Desfazer uma linha reabre a conciliação do arquivo dela: as linhas saem do extrato até serem reconhecidas de novo.</p>' +
         '<div class="fin-rolar"><table class="fin-tabela cl-tabela"><thead><tr>' + CAB + "<th></th></tr></thead><tbody>" + porDia(finalizadas, 7, linhaFeita) + "</tbody></table></div></details>" : "");
     ligarCabecalho();
+    $("clExemploRateio").addEventListener("click", exemploRateio);
     pintarBarra();
     ligar();
     if (T.etapa) etapa(T.etapa.tipo, T.etapa.texto);
+  }
+  function exemploRateio() {
+    const partes = [
+      { categoria: "Locação", valor: 420 },
+      { categoria: "Frete", valor: 120 },
+      { categoria: "Montagem", valor: 60 }
+    ];
+    C.modal("Exemplo de recebimento com rateio", '<p class="cl-dica"><b>Simulação.</b> Pedido de R$ 2.000,00: locação R$ 1.400,00, frete R$ 400,00 e montagem R$ 200,00. O cliente pagou <b>R$ 600,00 (30%)</b>, então cada área recebe 30% do seu valor.</p>' +
+      '<div class="fin-rolar"><table class="fin-tabela cl-tabela bk-exemplo-rateio"><thead><tr>' + CAB + '</tr></thead><tbody><tr><td>PIX recebido do cliente<small>Exemplo de entrada bancária única</small></td><td class="bk-conc"><b>Pedido de exemplo</b><small>Recebimento parcial · 30% de cada área</small></td><td>' + C.esc(contaNome(C.S.concConta)) + '</td>' + valoresTd(600) + dreCelula(partes, "baixar") + '</tr></tbody></table></div>' +
+      '<p class="cl-dica">Total distribuído na DRE: <b>R$ 600,00</b>. Restam <b>R$ 1.400,00</b> a receber. Esta prévia não cria movimentos, não confirma conciliações e não altera os valores da DRE.</p>',
+      [{ rotulo: "Fechar exemplo", classe: "claro", acao: C.fecharModal }]);
+    $("finModal").classList.add("fin-modal-detalhe");
   }
   const linhaFeita = (l) => {
     const a = l.ignorado ? { tipo: "ignorar" } : l.conciliado_acao || (l.transferencia_grupo ? { tipo: "transferencia" } : null);
@@ -562,7 +580,7 @@
         const lista = [...fats.values()].sort((a, b) => (Math.abs(a.aberto - v) < 0.01 ? 0 : 1) - (Math.abs(b.aberto - v) < 0.01 ? 0 : 1) || a.venc.localeCompare(b.venc));
         el.innerHTML = lista.length ? '<div class="cl-alt-tit">' + lista.map((f) => '<label class="cl-alt-t"><input type="radio" name="fatura_id" value="' + f.id + '"' + (atual.fatura_id === f.id || (!atual.fatura_id && Math.abs(f.aberto - v) < 0.01 && lista[0] === f) ? " checked" : "") + "><span><b>" +
             C.esc((f.cartao?.nome || "Cartão") + (f.cartao?.final ? " final " + f.cartao.final : "")) + "</b><small>vence " + C.dataBr(f.venc) + " · " + f.qtd + ' compra(s)</small></span><span class="num">' + C.brl(f.aberto) + (Math.abs(f.aberto - v) < 0.01 ? ' <small class="cl-bate">✓ bate</small>' : "") + "</span></label>").join("") + "</div>" +
-            '<p class="cl-dica">Confirmar paga todas as compras em aberto da fatura escolhida. O valor precisa ser igual ao débito do extrato; se não for, confira a fatura em Bancos e cartões → Cartões.</p>'
+            '<p class="cl-dica">Confirmar paga todas as compras em aberto da fatura escolhida. O valor precisa ser igual ao débito do extrato; se não for, confira a fatura em Conciliações → Cartões.</p>'
           : '<div class="fin-vazio">Nenhuma fatura de cartão em aberto.</div>';
       } else if (tipo === "fechamento") {
         relistar = null;
@@ -582,7 +600,9 @@
         relistar = null;
         el.innerHTML = '<div class="fin-form"><label class="inteiro">' + (rec ? "Veio da conta" : "Foi para a conta") + '<select name="conta_id">' + C.S.contas.filter((c) => c.id !== l.conta_id && c.ativo).map((c) => '<option value="' + c.id + '"' + (c.id === atual.conta_id ? " selected" : "") + ">" + C.esc(c.nome) + "</option>").join("") + '</select></label><label class="inteiro">Descrição<input name="descricao" value="' + C.esc(atual.descricao || "Transferência entre contas") + '"></label></div>';
       } else if (tipo === "lancar") {
+        relistar = null;
         el.innerHTML = '<div class="fin-form"><label class="inteiro">Descrição<input name="descricao" value="' + C.esc(atual.descricao || l.descricao || "") + '"></label><label class="inteiro">' + (rec ? "Cliente / origem" : "Fornecedor / favorecido") + '<input name="nome" value="' + C.esc(atual.nome || l.contraparte || "") + '"></label>' +
+          '<label>Competência<input type="date" name="competencia" required value="' + C.esc(atual.competencia || l.data) + '"><small>Data a que a receita ou despesa pertence.</small></label>' +
           '<label>Categoria<select name="categoria_id">' + C.opcoesCats(tipoCat, atual.categoria_id) + '</select></label><label>Centro de custo<select name="centro_custo_id">' + C.opcoesCcs(atual.centro_custo_id) + '</select></label></div>' + (cfg.caixa ? "" : '<p class="cl-dica">A ' + NOME + " guarda esta escolha e usa nos próximos extratos com a mesma descrição.</p>");
       } else {
         relistar = null;
@@ -612,7 +632,7 @@
           const fid = raiz.querySelector("[name=fatura_id]:checked")?.value;
           if (!fid) return C.erroModal("Escolha a fatura.");
           const ps = C.S.pagar.filter((x) => x.fatura_id === fid && Number(x.aberto) > 0.005 && !["pago", "cancelado"].includes(x.status)), tot = Math.round(ps.reduce((s2, x) => s2 + Number(x.aberto), 0) * 100) / 100;
-          if (Math.abs(tot - v) > 0.01) return C.erroModal("O que está em aberto nesta fatura (" + C.brl(tot) + ") não bate com o débito do extrato (" + C.brl(v) + "). Confira a fatura em Bancos e cartões → Cartões.");
+          if (Math.abs(tot - v) > 0.01) return C.erroModal("O que está em aberto nesta fatura (" + C.brl(tot) + ") não bate com o débito do extrato (" + C.brl(v) + "). Confira a fatura em Conciliações → Cartões.");
           const cc = (C.S.cartoes || []).find((c) => c.id === ps[0]?.cartao_id);
           acao = { tipo: "fatura", fatura_id: fid };
           resumo = "Fatura do cartão " + (cc?.nome || "") + (cc?.final ? " final " + cc.final : "") + " · venc. " + C.dataBr(ps[0]?.vencimento) + " · " + ps.length + " compra(s)";
@@ -630,7 +650,8 @@
           resumo = "Transferência com " + (C.S.contas.find((c) => c.id === d.conta_id)?.nome || "");
         } else if (tipo === "lancar") {
           if (!d.categoria_id) return C.erroModal("Escolha a categoria (é ela que entra na DRE).");
-          acao = { tipo: "lancar", descricao: d.descricao, nome: d.nome, categoria_id: d.categoria_id, centro_custo_id: d.centro_custo_id || "" };
+          if (!d.competencia) return C.erroModal("Informe a competência.");
+          acao = { tipo: "lancar", descricao: d.descricao, nome: d.nome, competencia: d.competencia, categoria_id: d.categoria_id, centro_custo_id: d.centro_custo_id || "" };
           const ct = C.S.cats.find((c) => c.id === d.categoria_id), cc = C.S.ccs.find((c) => c.id === d.centro_custo_id);
           resumo = "Lançar · " + [ct ? (ct.codigo ? ct.codigo + " " : "") + ct.nome : "", cc?.nome, d.nome].filter(Boolean).join(" · ");
         } else { acao = { tipo: "ignorar" }; resumo = "Ignorar"; }
@@ -643,10 +664,17 @@
           v = Math.round(Math.abs(n) * 100) / 100; l.valor = l.sinal * v;
           l.data = raiz.querySelector('[name="cx_data"]').value; l.descricao = raiz.querySelector('[name="cx_desc"]').value.trim();
         };
-        raiz.querySelectorAll("[name^='cx_']").forEach((i) => i.addEventListener("input", () => { lerCx(); if (relistar) relistar(); }));
+        raiz.querySelectorAll("[name^='cx_']").forEach((i) => i.addEventListener("input", () => {
+          const anterior = l.data;
+          lerCx();
+          const competencia = raiz.querySelector('[name="competencia"]');
+          if (i.name === "cx_data" && competencia && competencia.dataset.manual !== "true" && competencia.value === anterior) competencia.value = l.data;
+          if (relistar) relistar();
+        }));
       }
       raiz.querySelectorAll("[data-alt-tipo]").forEach((b) => b.addEventListener("click", () => { tipo = b.dataset.altTipo; pintarTipo(raiz); }));
       pintarTipo(raiz);
+      raiz.addEventListener("input", (e) => { if (e.target.name === "competencia") e.target.dataset.manual = "true"; });
     });
     $("finModal").classList.add("cl-modal-largo");
     $("finModal").addEventListener("close", () => $("finModal").classList.remove("cl-modal-largo"), { once: true });
@@ -896,5 +924,5 @@
   // leitura do arquivo da fatura do cartão e da cobrança do parceiro (mesma leitura do extrato)
   async function lerArquivo(f, conta) { const arquivo = await prepararArquivo(f); return clara("ler_extrato", { conta_id: conta, arquivo }); }
   async function lerCobranca(f,ctx){const arquivo=await prepararArquivo(f,true);const {data,error}=await ctx.S.sb.functions.invoke('financeiro-assistente',{body:{action:'ler_cobranca',empresa_id:ctx.S.emp,arquivo}});if(error){let msg=error.message;try{msg=(await error.context?.json?.())?.error||msg;}catch(_){}throw Error(msg||'Não foi possível ler a cobrança.');}if(data?.error)throw Error(data.error);return data;}
-  window.FinanceiroClara = { render, organizarDre, chat: renderChat, lerArquivo, lerCobranca };
+  window.FinanceiroClara = { irPara: (v) => { T.vista = v; }, render, organizarDre, chat: renderChat, lerArquivo, lerCobranca, perguntarNaAba };
 })();

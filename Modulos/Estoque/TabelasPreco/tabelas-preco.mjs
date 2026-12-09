@@ -94,8 +94,8 @@ async function alternarAtiva(tabelaId) {
 
   const novoStatus = !tabela.ativa;
   const mensagem = novoStatus
-    ? `Ativar "${tabela.nome}"? O preço de locação de cada item com preço nessa tabela será atualizado imediatamente para todo o sistema (pedidos, kits, etc. passam a usar esse valor).`
-    : `Inativar "${tabela.nome}"? Os preços já aplicados nos itens continuam como estão até outra tabela ser ativada.`;
+    ? `Usar "${tabela.nome}" como referência padrão do catálogo sem evento definido? Nos pedidos, a tabela continua sendo escolhida pelo ano do evento.`
+    : `Retirar "${tabela.nome}" da referência padrão? Ela continuará disponível para pedidos com eventos desse ano. Os valores já salvos nos pedidos serão preservados.`;
 
   const confirmado = await window.confirmarGlobal?.(mensagem, "Tabelas de Preço");
   if (!confirmado) return;

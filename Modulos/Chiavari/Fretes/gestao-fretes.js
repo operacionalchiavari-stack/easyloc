@@ -1,8 +1,8 @@
 (function(){
  'use strict';
  const rotas={anuncios:'freteiros.html?aba=fretes&integrado=anuncios',caminhoes:'../../Logistica/cadastro-caminhoes.html'};
- const paineis=new Map();let ativa;const exemplo=new URLSearchParams(location.search).get('exemplo')==='1';
- function urlQuadro(aba){const u=new URL(rotas[aba],location.href);if(exemplo&&aba==='anuncios')u.searchParams.set('exemplo','1');return u.href;}
+ const paineis=new Map();let ativa;
+ function urlQuadro(aba){const u=new URL(rotas[aba],location.href);return u.href;}
  const busca=document.getElementById('gfBuscaCaminhao'),novo=document.getElementById('gfNovoCaminhao');
  const docCaminhoes=()=>paineis.get('caminhoes')?.querySelector('iframe')?.contentDocument;
  function sincronizarTopo(){const d=docCaminhoes(),lista=d?.querySelector('.cadastro-caminhoes-page'),visivel=ativa==='caminhoes'&&!lista?.classList.contains('hidden');busca.hidden=novo.hidden=!visivel;novo.disabled=!d?.querySelector('#caminhoesCabecalho .header-actions button');}
@@ -36,7 +36,7 @@
    const p=document.createElement('div');p.className='gf-painel';p.id='gf-'+aba;p.setAttribute('role','tabpanel');p.innerHTML='<div class="gf-carregando" role="status" aria-label="Carregando"><span></span></div>';document.getElementById('gfPaineis').append(p);paineis.set(aba,p);
    quadro(urlQuadro(aba),document.querySelector('#gfAbas [data-aba="'+aba+'"]').textContent,p);
   }
-  paineis.forEach((p,k)=>{p.hidden=k!==aba;});paineis.get(aba)?.querySelector('iframe')?.__ajustarAltura?.();sincronizarTopo();const u=new URL(location.href);u.searchParams.set('aba',aba);if(exemplo)u.searchParams.set('exemplo','1');else u.searchParams.delete('exemplo');history.replaceState(null,'',u);window.finalizarCarregamentoModulo?.();
+  paineis.forEach((p,k)=>{p.hidden=k!==aba;});paineis.get(aba)?.querySelector('iframe')?.__ajustarAltura?.();sincronizarTopo();const u=new URL(location.href);u.searchParams.set('aba',aba);u.searchParams.delete('exemplo');history.replaceState(null,'',u);window.finalizarCarregamentoModulo?.();
  }
  document.getElementById('gfAbas').addEventListener('click',e=>{const b=e.target.closest('[data-aba]');if(b)abrir(b.dataset.aba);});
  document.getElementById('gfAbas').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const bs=[...document.querySelectorAll('#gfAbas [data-aba]')],i=bs.indexOf(document.activeElement),n=e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;abrir(bs[n].dataset.aba);bs[n].focus();});

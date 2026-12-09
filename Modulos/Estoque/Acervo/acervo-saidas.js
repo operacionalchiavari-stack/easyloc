@@ -10,7 +10,7 @@
  const PASSO=60,MAX_DIAS=365;
  const st={dias:PASSO,dadosDias:0,busca:'',so:false,atalho:'',de:'',ate:'',dados:null,carregando:false,erro:null,obs:null,modo:'item',visao:'dias'};
  // (16/11/2026) dois modos: 'item' = uma linha por item no dia (soma dos pedidos); 'pedido' = uma linha por pedido
- try{if(localStorage.getItem('acervo_saidas_modo')==='pedido')st.modo='pedido';st.exemplo=sessionStorage.getItem('acervo_saidas_exemplo')==='1';}catch{}
+ try{if(localStorage.getItem('acervo_saidas_modo')==='pedido')st.modo='pedido';}catch{}
 
  // (16/11/2026, pedido do usuário) tudo olhando o dia: o objetivo é a pessoa do estoque se antecipar (pouca folga, peça em
  // manutenção, sem capa…). Números do dia vêm de livre_dia[AAAA-MM-DD] (operacao_livre_calc no próprio dia):
@@ -112,7 +112,7 @@
  const card=(v,tom)=>'<span class="sa-qtd sa-qtd-'+tom+'"><strong>'+fmt(v)+'</strong></span>';
  let cartoes=[],cartaoEl=null,escAtual=v=>v;
  const linhaPedidoCard=(p,esc,extra)=>'<div class="sa-card-ped">'+fotoCliente(p,esc)
-   +'<div class="sa-card-info"><div><span class="sa-ped2-num'+(p.exemplo?' is-ex':'')+'">'+esc(p.numero)+'</span><span class="sa-ped2-st'+(p.pre_reserva?' is-pre':'')+'">'+(p.pre_reserva?'Pré-reserva':'Reservado')+'</span></div>'
+   +'<div class="sa-card-info"><div><span class="sa-ped2-num'+''+'">'+esc(p.numero)+'</span><span class="sa-ped2-st'+(p.pre_reserva?' is-pre':'')+'">'+(p.pre_reserva?'Pré-reserva':'Reservado')+'</span></div>'
    +'<strong>'+esc(p.cliente||'—')+'</strong><small>'+esc(extra||p.local||'—')+'</small></div>'
    +'<span class="sa-qtd sa-qtd-neutro"><strong>'+fmt(p.quantidade)+'</strong></span></div>';
  function cartaoHtml(c,esc){
@@ -166,7 +166,7 @@
   const foto=/^https?:/i.test(i.foto_url||'')?'<img src="'+esc(i.foto_url)+'" alt="" loading="lazy">':'<span class="sa-sem-foto"></span>';
   // (16/11/2026) sem o apagado de "já carregado"; cada pedido diz se está Reservado ou em Pré-reserva
   const tip=p=>esc(p.cliente||'')+' · '+(p.pre_reserva?'pré-reserva':'reservado');
-  const pedidosClientes=peds.map(p=>'<div class="sa-pedido-cliente"><div class="sa-ped2" title="'+tip(p)+'">'+fotoCliente(p,esc)+'<span class="sa-ped2-cli">'+esc(p.cliente||'—')+'</span></div><div class="sa-pedido-meta'+(p.pre_reserva?' is-pre':'')+(p.exemplo?' is-exemplo':'')+'"><span class="sa-ped2-num">Pedido '+esc(p.numero)+'</span><span class="sa-ped2-st">'+(p.pre_reserva?'Pré-reserva':'Reservado')+'</span></div></div>').join('');
+  const pedidosClientes=peds.map(p=>'<div class="sa-pedido-cliente"><div class="sa-ped2" title="'+tip(p)+'">'+fotoCliente(p,esc)+'<span class="sa-ped2-cli">'+esc(p.cliente||'—')+'</span></div><div class="sa-pedido-meta'+(p.pre_reserva?' is-pre':'')+'"><span class="sa-ped2-num">Pedido '+esc(p.numero)+'</span><span class="sa-ped2-st">'+(p.pre_reserva?'Pré-reserva':'Reservado')+'</span></div></div>').join('');
   const locais=peds.map(p=>'<div class="sa-local"><span>'+esc(p.local||'—')+'</span></div>').join('');
   // (16/11/2026) vários pedidos no mesmo dia: uma linha compacta ("3 pedidos", fotos dos clientes, "3 locais");
   // ao passar o mouse abre um card branco com cada pedido (número, situação, cliente, local, quantidade)
@@ -270,29 +270,8 @@
  let cargaId=0;
  async function carregar(ctx){
   const id=++cargaId,dias=st.dias;
-  try{const dados=await buscar(ctx,dias);if(id!==cargaId)return;st.dados=dados;st.dadosDias=dias;st.erro=null;window.AcervoSaidasResumo?.limpar();if(st.exemplo)comExemplos(st.dados);}
+  try{const dados=await buscar(ctx,dias);if(id!==cargaId)return;st.dados=dados;st.dadosDias=dias;st.erro=null;window.AcervoSaidasResumo?.limpar();}
   catch(err){if(id===cargaId)st.erro=err.message;throw err;}
- }
- // (16/11/2026) "Ver com exemplos": só na tela, acrescenta pedidos fictícios saindo no mesmo dia dos reais, para ver o
- // agrupamento Por item × Por pedido. Nada é gravado; a reserva e o livre do dia são ajustados na mesma conta.
- const EXEMPLOS=[
-  {numero:'EX-1',cliente:'Exemplo · Ateliê Flor de Lis',local:'Exemplo · Fazenda Santa Clara',pre_reserva:false},
-  {numero:'EX-2',cliente:'Exemplo · Studio Bem Casados',local:'Exemplo · Casarão das Palmeiras',pre_reserva:true},
-  {numero:'EX-3',cliente:'Exemplo · Lima Eventos',local:'Exemplo · Espaço Vista Mar',pre_reserva:false}];
- function comExemplos(lista){
-  let k=0;
-  for(const i of lista){
-   const base=(i.pedidos||[])[0];if(!base)continue;
-   const dia=String(base.data).slice(0,10),extras=1+(k%3),novos=[];
-   for(let e=0;e<extras;e++){const ex=EXEMPLOS[(k+e)%EXEMPLOS.length];novos.push({...base,...ex,quantidade:1+((k+e)%4),cliente_foto:'',carregado:false,exemplo:true});}
-   i.pedidos=[...i.pedidos,...novos];
-   const ld=i.livre_dia?.[dia];
-   if(ld&&typeof ld==='object'){const soma=novos.reduce((t,x)=>t+Number(x.quantidade||0),0);ld.reservado=Number(ld.reservado||0)+soma;
-    ld.reservas=[...(ld.reservas||[]),...novos.map(x=>({...x,entrega:dia,coleta:dia}))];}
-   i.saindo=Number(i.saindo||0)+novos.reduce((t,x)=>t+Number(x.quantidade||0),0);
-   i.n_pedidos=Number(i.n_pedidos||0)+novos.length;
-   if(++k>=40)break;
-  }
  }
  // rolou até o fim da lista: busca mais 60 dias (o que já está na tela não muda de lugar)
  let ctxAtual=null;
@@ -326,7 +305,7 @@
     +'<div class="sa-modos" role="group" aria-label="Visualização"><span>Ver</span>'
     +'<button type="button" data-sa-modo="item" aria-pressed="'+(st.modo==='item')+'">Por item</button>'
     +'<button type="button" data-sa-modo="pedido" aria-pressed="'+(st.modo==='pedido')+'">Por pedido</button></div>'
-    +'<button type="button" class="sa-exemplo" data-sa-exemplo aria-pressed="'+!!st.exemplo+'">'+(st.exemplo?'Esconder exemplos':'Ver com exemplos')+'</button>'
+
     +'</div>'
     +'<div data-sa-erro hidden role="status"></div><div data-sa-mensal hidden aria-live="polite"></div>'
     +'<div class="sa-tabela-wrap" data-sa-diario><table class="sa-tabela"><thead><tr><th class="sa-col-item">Item</th><th class="sa-col-pedido">Pedido e cliente</th><th class="sa-col-local">Local</th><th class="sa-num sa-col-estoque">Estoque</th><th class="sa-num sa-col-manutencao">Manutenção</th><th class="sa-num sa-col-fora">Fora</th><th class="sa-num sa-col-reservado">Reservado</th><th class="sa-num sa-col-livre">Livre</th><th class="sa-col-protecao">Proteção (precisa de / tem)</th><th class="sa-col-sinais">Sinalizações</th></tr></thead><tbody data-sa-corpo><tr><td colspan="10" class="sa-vazio">Carregando…</td></tr></tbody></table></div></section>';
@@ -358,9 +337,6 @@
    const limite=dt(hojeIso());limite.setDate(limite.getDate()+MAX_DIAS);
    host.querySelectorAll('[data-sa-de],[data-sa-ate]').forEach(input=>{input.min=hojeIso();input.max=iso(limite);});
    host.querySelectorAll('[data-sa-visao]').forEach(b=>b.onclick=()=>{st.visao=b.dataset.saVisao;desenhar(host,esc);});
-   host.querySelector('[data-sa-exemplo]').onclick=async e=>{st.exemplo=!st.exemplo;try{sessionStorage.setItem('acervo_saidas_exemplo',st.exemplo?'1':'');}catch{}
-    e.target.textContent=st.exemplo?'Esconder exemplos':'Ver com exemplos';e.target.setAttribute('aria-pressed',String(st.exemplo));
-    try{await carregar(ctx);}catch(err){ctx.msg?.(err.message,true);}if(host.isConnected)desenhar(host,esc);};
    host.querySelectorAll('[data-sa-modo]').forEach(b=>b.onclick=()=>{st.modo=b.dataset.saModo;try{localStorage.setItem('acervo_saidas_modo',st.modo);}catch{}
     host.querySelectorAll('[data-sa-modo]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));desenhar(host,esc);});
    try{await configurar(ctx);await carregar(ctx);if(st.atalho)await aplicarPeriodo(false);else desenhar(host,esc);window.AcervoSaidas.contar(ctx);}catch(err){st.erro=err.message;desenhar(host,esc);}

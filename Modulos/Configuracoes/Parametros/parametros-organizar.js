@@ -64,6 +64,7 @@
     const setoresSep = host.querySelector('.pr-separacao-setores');
     const gruposSep = host.querySelector('.pr-grupos-separacao');
     const uber = host.querySelector('.pr-uber-faixas');
+    const fretePeriodo = host.querySelector('.pr-frete-periodo'), uberPeriodo = host.querySelector('.pr-uber-periodo');
     const divergencias = host.querySelector('.pr-divergencias');
     const carregCam = host.querySelector('.pr-carregamento-caminhao');
     const appMont = host.querySelector('.pr-app-montador');
@@ -115,7 +116,7 @@
         escalaWrap && (titulo(escalaPessoas, 'Pessoas que não podem trabalhar juntas'), escalaWrap),
         titulo(appMont, 'App do Montador: etapas que aparecem')
       ]),
-      grupo('Frete, montagem e Uber', [frete, mont, titulo(uber, 'Valores do Uber por km'), fretePeriodo]),
+      grupo('Frete, montagem e Uber', [frete, mont, titulo(uber, 'Valores do Uber por km'), uberPeriodo, fretePeriodo]),
       grupo('Motivos', motivos.map(m => titulo(m, m.querySelector('h3')?.textContent || 'Motivos')))
     ];
     // Cards de cada aba antiga que não reconhecemos (novos no futuro) vão para o fim, sem se perder.

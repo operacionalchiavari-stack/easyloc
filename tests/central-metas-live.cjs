@@ -34,6 +34,9 @@ async function main() {
   };
   try {
     empresa = ok(await admin.from('empresas').insert({ nome: `TESTE CENTRAL ${sufixo}` }).select('id').single()).id;
+    // Setores vêm do cadastro da empresa (Parâmetros > Recursos humanos), não do código.
+    await admin.from('rh_cadastro_opcoes').delete().eq('empresa_id', empresa).eq('tipo', 'setor');
+    ok(await admin.from('rh_cadastro_opcoes').insert([['Costura', 'estofados'], ['Solda', 'estrutura'], ['Almoxarifado', null]].map(([nome, grupo_comissao], ordem) => ({ empresa_id: empresa, tipo: 'setor', nome, ordem, ativo: true, grupo_comissao, os_manutencao: !!grupo_comissao }))));
     const u = ok(await admin.auth.admin.createUser({ email: `teste-central-${sufixo}@example.invalid`, password: senha, email_confirm: true })).user;
     usuario = u.id;
     ok(await admin.from('usuarios').insert({ id: u.id, empresa_id: empresa, nome: 'Gestor Teste' }));
@@ -57,7 +60,7 @@ async function main() {
     assert.equal(cfg.comissoes.os.Costura, 10); assert.equal((await chamar('centralConfigObter')).comissoes.estofados, 2);
     await assert.rejects(chamar('centralConfigSalvar', { comissoes: { estofados: 150 } }), /entre 0 e 100/);
     const metas = await chamar('getMetasConfiguradas', mes);
-    assert.equal(metas.length, 6);
+    assert.deepEqual(metas.map((m) => m.setor), ['Costura', 'Solda'], 'só os setores cadastrados (o Almoxarifado tem metas próprias)');
     await chamar('salvarMetasEmLote', mes, [{ setor: 'Costura', producao: 1, tempo: '', qualidade: '', prazo: '', atraso: 0 }]);
     const status = await chamar('calcularStatusSetores', mes);
     const costura = status.find((s) => s.setor === 'Costura');

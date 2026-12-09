@@ -939,7 +939,7 @@ function infoCadastro(rotulo, valor, icone){
   async function abrirPreviewPedido(pedidoId){
     if(!pedidoId || !state.supabase || !state.empresaId) return;
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261122-regras-formatadas"); await carregarAvisosDocumento();
+      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261130-implantacao-comercial"); await carregarAvisosDocumento();
       const { data: pedido, error } = await state.supabase.from("separacoes_pedidos").select("*")
         .eq("empresa_id", state.empresaId).eq("id", pedidoId).single();
       if(error || !pedido) throw error || new Error("Pedido não encontrado.");
@@ -1098,7 +1098,7 @@ function infoCadastro(rotulo, valor, icone){
 
   async function abrirPreviewProjetoCatalogo(pedido){
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261122-regras-formatadas"); await carregarAvisosDocumento();
+      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261130-implantacao-comercial"); await carregarAvisosDocumento();
       const { data: projeto, error } = await state.supabase.from("projetos").select("*")
         .eq("empresa_id", state.empresaId).eq("id", pedido.projetoId).single();
       if(error || !projeto) throw error || new Error("Projeto não encontrado.");
@@ -1524,8 +1524,8 @@ function infoCadastro(rotulo, valor, icone){
             <button type="button" class="central-icon-action whatsapp" data-action="whatsapp" title="Enviar WhatsApp" aria-label="Enviar WhatsApp">
               <i data-lucide="message-circle"></i>
             </button>
-            ${pedido.origemCatalogo ? "" : `<button type="button" class="central-icon-action pix" data-action="pix" title="Gerar PIX" aria-label="Gerar PIX">
-              <i data-lucide="qr-code"></i>
+            ${pedido.origemCatalogo ? "" : `<button type="button" class="central-icon-action equipe" data-action="equipe-evento" title="Equipe e veículos do evento (fotos, nomes e placas para o cliente)" aria-label="Equipe e veículos do evento">
+              <i data-lucide="users"></i>
             </button>`}
           </div>
         </td>
@@ -1684,6 +1684,14 @@ function infoCadastro(rotulo, valor, icone){
       event.preventDefault();
       abrirCatalogo(acao === "pesquisar");
     });
+    // Lista de atalhos no botão flutuante do canto inferior esquerdo (nov/2026, js/ui/atalhos.js).
+    window.EasyLocAtalhos?.iniciar({ titulo: "Atalhos da Central de Pedidos", grupos: [{ nome: "Central de Pedidos", itens: [
+      { tecla: "alt+n", mostrar: "Alt N", texto: "Novo pedido", acao: () => abrirPedido() },
+      { tecla: "alt+b", mostrar: "Alt B", texto: "Pesquisar pedido ou cliente", acao: () => { const c = document.getElementById("pesquisaGeralPedidos"); c?.focus(); c?.select(); } },
+      { tecla: "alt+f", mostrar: "Alt F", texto: "Abrir / fechar os filtros", acao: () => els.btnFiltrosPedidos?.click() },
+      { tecla: "f2", mostrar: "F2", texto: "Abrir o catálogo" },
+      { tecla: "f4", mostrar: "F4", texto: "Pesquisar no catálogo" },
+    ] }] });
     els.btnTabelasPreco?.addEventListener("click", () => {
       // Dentro do dashboard abre pelo shell (registra no histórico e confere permissão);
       // aberta sozinha, navega direto.
@@ -1771,6 +1779,14 @@ function infoCadastro(rotulo, valor, icone){
 
       if(action === "whatsapp"){
         abrirModalWhatsapp(pedido);
+        return;
+      }
+
+      // Equipe e veículos do evento (dez/2026): documento com fotos e placas, da escala do Painel Logístico
+      if(action === "equipe-evento"){
+        import("./equipe-evento.mjs?v=20261202-bonito")
+          .then(({ abrirEquipeEvento }) => abrirEquipeEvento({ sb: state.supabase, empresaId: state.empresaId, pedidoId }))
+          .catch((e) => window.alerta ? window.alerta(e.message || String(e), "Equipe e veículos", "erro") : window.alert(e.message || e));
         return;
       }
 

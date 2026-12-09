@@ -14,7 +14,7 @@
     try {
       await window.aguardarContexto?.();
       const emp = window.__CONTEXT?.empresa_id;
-      const db=window.AlmoxDemo?.enabled?window.TecnoweldAPI.getClient():window.supabaseClient;
+      const db=window.supabaseClient;
       const { data } = await db.from("fornecedores").select("id,nome_razao_social,nome_fantasia,foto_url").eq("empresa_id", emp);
       (data || []).forEach((f) => {
         if (!f.foto_url) return;
@@ -25,7 +25,6 @@
     return fornecedores;
   }
   function urlPessoa(id) {
-    if(window.AlmoxDemo?.enabled)return window.AlmoxDemo.photoForUser?.(id)||'';
     const emp = window.__CONTEXT?.empresa_id;
     if (!id || !emp) return "";
     try { return window.supabaseClient.storage.from("avatares").getPublicUrl(`${emp}/${id}.jpg`).data.publicUrl; } catch { return ""; }

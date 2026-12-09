@@ -36,7 +36,21 @@ const limitesMes = (mes: string) => { const [a, m] = mes.split("-").map(Number);
 async function sel(q: any) { const { data, error } = await q; if (error) throw new Error(error.message); return data; }
 async function rpc(nome: string, args: any, cliente = admin) { const { data, error } = await cliente.rpc(nome, args); if (error) throw new Error(error.message); return data; }
 
-const SETORES = ["Marcenaria", "Acabamento e Pintura", "Solda", "Costura", "Forração", "Limpeza de Estofados"];
+// (09/12/2026) Setores vêm do cadastro de cada empresa (Parâmetros > Recursos humanos > Setores, rh_cadastro_opcoes
+// tipo "setor", ativos, na ordem cadastrada). Nada de lista fixa no código. O Almoxarifado tem indicadores próprios
+// (contagem e assertividade) e por isso fica fora da lista de produção; só aparece se estiver cadastrado.
+const ehAlmox = (s: any) => setorChave(s) === setorChave("Almoxarifado");
+async function setoresCadastrados(emp: string) {
+  const linhas = await sel(admin.from("rh_cadastro_opcoes").select("nome,ordem,grupo_comissao").eq("empresa_id", emp).eq("tipo", "setor").eq("ativo", true)
+    .order("ordem", { ascending: true, nullsFirst: false }).order("nome"));
+  const vistos = new Set<string>(), lista: string[] = [], grupos: Record<string, string> = {};
+  for (const l of linhas || []) {
+    const n = String(l.nome || "").trim(), k = setorChave(n); if (!n || vistos.has(k)) continue;
+    vistos.add(k); lista.push(n); if (l.grupo_comissao) grupos[k] = l.grupo_comissao;
+  }
+  return { lista, grupos };
+}
+const setoresProducao = (ctx: any): string[] => (ctx.cfg?.setores || []).filter((s: string) => !ehAlmox(s));
 function setorChave(v: any) {
   const s = texto(v);
   if (s.includes("marcenaria")) return "marcenaria";
@@ -47,12 +61,11 @@ function setorChave(v: any) {
   if (s.includes("limpeza") && s.includes("estof")) return "limpeza de estofados";
   return s;
 }
-const NOME_SETOR: Record<string, string> = { "marcenaria": "Marcenaria", "acabamento e pintura": "Acabamento e Pintura", "solda": "Solda", "costura": "Costura", "forracao": "Forração", "limpeza de estofados": "Limpeza de Estofados" };
-function grupoDoSetor(setor: any) {
-  const t = texto(setor);
-  if (t.includes("limpeza") || t.includes("forracao") || t.includes("costura") || t === "estofados" || t === "estofado") return "estofados";
-  if (t.includes("solda") || t.includes("acabamento") || t.includes("pintura") || t.includes("marcenaria")) return "estrutura";
-  return "";
+// Nome do setor como está cadastrado na empresa (ou o próprio texto, se não estiver).
+const nomeSetor = (ctx: any, v: any) => (ctx.cfg?.setores || []).find((s: string) => setorChave(s) === setorChave(v)) || v;
+// Grupo da comissão (estofados / estrutura) marcado no cadastro do setor (Parâmetros > Recursos humanos > Setores).
+function grupoDoSetor(ctx: any, setor: any) {
+  return (ctx.cfg?.gruposSetor || {})[setorChave(setor)] || "";
 }
 const ehSupervisor = (cargo: any) => { const c = texto(cargo); return c.includes("supervisor") && c.includes("departamento de manutencao"); };
 
@@ -93,6 +106,7 @@ async function lerConfig(emp: string) {
     comissoes: { ...p.comissoes, ...(salvo.comissoes || {}), os: { ...((salvo.comissoes || {}).os || {}) } },
     almoxarifado: { ...p.almoxarifado, ...(salvo.almoxarifado || {}) },
     operacao: op,
+    ...(await setoresCadastrados(emp).then((r) => ({ setores: r.lista, gruposSetor: r.grupos }))),
   };
 }
 async function gravarConfig(ctx: any, parte: Record<string, any>) {
@@ -128,14 +142,14 @@ const TIPOS_RH = ["atraso", "semUniforme", "semEpi", "usoCelular", "falta", "adv
 
 async function avaliacaoRH(ctx: any, mes: string, extras: any[] = [], pessoas?: any[]) {
   const cfg = ctx.cfg, metas = cfg.metasRH, { ini, fim } = limitesMes(mes);
-  const permitidos = Object.keys(NOME_SETOR);
+  const permitidos = setoresProducao(ctx).map(setorChave);
   (Array.isArray(extras) ? extras : []).forEach((x) => { const k = setorChave(x); if (k && !permitidos.includes(k)) permitidos.push(k); });
   const lista = pessoas || await funcionarios(ctx.emp);
   const mapa: Record<string, any> = {};
   for (const f of lista) {
     const k = setorChave(f.setor);
     if (!permitidos.includes(k)) continue;
-    mapa[f.id] = { nome: f.nome, setor: NOME_SETOR[k] || f.setor, id: f.id, atraso: 0, semUniforme: 0, semEpi: 0, usoCelular: 0, falta: 0, advertencia: 0, ausenciaJornada: 0 };
+    mapa[f.id] = { nome: f.nome, setor: nomeSetor(ctx, f.setor), id: f.id, atraso: 0, semUniforme: 0, semEpi: 0, usoCelular: 0, falta: 0, advertencia: 0, ausenciaJornada: 0 };
   }
   const ocorrencias = await sel(admin.from("controle_rh_ocorrencias").select("funcionario_id,funcionario_nome,setor,tipo")
     .eq("empresa_id", ctx.emp).gte("data_ocorrencia", ini).lt("data_ocorrencia", fim));
@@ -145,7 +159,7 @@ async function avaliacaoRH(ctx: any, mes: string, extras: any[] = [], pessoas?: 
     if (!alvo) alvo = Object.values(mapa).find((m: any) => texto(m.nome) === texto(o.funcionario_nome));
     if (!alvo) {
       const k = setorChave(o.setor); if (!o.funcionario_nome || !permitidos.includes(k)) continue;
-      alvo = mapa["nome:" + texto(o.funcionario_nome)] = { nome: o.funcionario_nome, setor: NOME_SETOR[k] || o.setor, id: null, atraso: 0, semUniforme: 0, semEpi: 0, usoCelular: 0, falta: 0, advertencia: 0, ausenciaJornada: 0 };
+      alvo = mapa["nome:" + texto(o.funcionario_nome)] = { nome: o.funcionario_nome, setor: nomeSetor(ctx, o.setor), id: null, atraso: 0, semUniforme: 0, semEpi: 0, usoCelular: 0, falta: 0, advertencia: 0, ausenciaJornada: 0 };
     }
     alvo[tipo]++;
   }
@@ -169,7 +183,7 @@ async function metasDoMes(ctx: any, mes: string) {
   const n = Number(mes.split("-")[1]);
   const linhas = await sel(admin.from("central_metas").select("*").eq("empresa_id", ctx.emp).eq("mes", n));
   const rh = ctx.cfg.metasRH;
-  return SETORES.map((setor) => {
+  return setoresProducao(ctx).map((setor) => {
     const l = (linhas || []).find((x: any) => setorChave(x.setor) === setorChave(setor)) || {};
     return { setor, producao: l.producao ?? "", tempo: l.tempo ?? "", qualidade: l.qualidade ?? "", prazo: l.prazo ?? "", ...rh };
   });
@@ -199,7 +213,7 @@ async function ordensDoMes(ctx: any, mes: string) {
 
 async function realSetores(ctx: any, mes: string) {
   const os = await ordensDoMes(ctx, mes), r: Record<string, any> = {};
-  for (const s of SETORES) r[setorChave(s)] = { concluidas: 0, tempos: [] as number[], noPrazo: 0, comPrazo: 0, aprovadas: 0, total: 0 };
+  for (const s of setoresProducao(ctx)) r[setorChave(s)] = { concluidas: 0, tempos: [] as number[], noPrazo: 0, comPrazo: 0, aprovadas: 0, total: 0 };
   for (const o of os) {
     const setoresFluxo = [...new Set(o.fluxoLista.map(setorChave))];
     setoresFluxo.forEach((k: any) => { if (r[k]) r[k].concluidas += num(o.quantidade) || 1; });
@@ -269,7 +283,7 @@ async function eventosMes(ctx: any, mes: string) {
 async function listarOS(ctx: any, mes: string) {
   const os = await ordensDoMes(ctx, mes), pct = ctx.cfg.comissoes.os || {};
   return os.map((o: any) => {
-    const setor = NOME_SETOR[setorChave(o.setorFinal)] || o.setorFinal;
+    const setor = nomeSetor(ctx, o.setorFinal);
     const comissao = num(pct[setor] ?? pct[setorChave(setor)]), reposicao = r2(o.reposicaoUnit * (num(o.quantidade) || 1));
     return { data: dataBR(o.concluido_em ? new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(o.concluido_em)) : ""), os: String(o.numero), item: o.item,
       qtd: num(o.quantidade), fluxo: o.fluxoLista.join(" → "), dano: o.dano, pedido: o.pedido, detalhes: o.dano,
@@ -293,7 +307,7 @@ async function distribuicao(ctx: any, mes: string) {
   const estofados: any[] = [], estrutura: any[] = [];
   for (const f of pessoas) {
     if (ehSupervisor(f.cargo)) continue;
-    const grupo = grupoDoSetor(f.setor); if (!grupo) continue;
+    const grupo = grupoDoSetor(ctx, f.setor); if (!grupo) continue;
     const aS = mapaSetor[setorChave(f.setor)] || null, aR = rh.find((r: any) => r.id === f.id) || null;
     const setorOk = !!aS && aS.atingiuMeta === true, rhOk = !!aR && aR.apto === true;
     let motivo = "";
@@ -330,7 +344,7 @@ async function snapshot(ctx: any, mes: string) {
   const dist = await distribuicao(ctx, mes), eventos = await eventosMes(ctx, mes), ordens = await listarOS(ctx, mes), sup = await supervisor(ctx, dist._pessoas);
   let eventosEstofados = 0, eventosEstrutura = 0, osEstofados = 0, osEstrutura = 0;
   eventos.forEach((e: any) => { eventosEstofados += num(e.valorComissao); eventosEstrutura += num(e.valorComissaoPintura); });
-  ordens.forEach((o: any) => { const g = grupoDoSetor(o.setor); if (g === "estofados") osEstofados += num(o.total); if (g === "estrutura") osEstrutura += num(o.total); });
+  ordens.forEach((o: any) => { const g = grupoDoSetor(ctx, o.setor); if (g === "estofados") osEstofados += num(o.total); if (g === "estrutura") osEstrutura += num(o.total); });
   [eventosEstofados, eventosEstrutura, osEstofados, osEstrutura] = [eventosEstofados, eventosEstrutura, osEstofados, osEstrutura].map(r2);
   const fe = distribuir(eventosEstofados + osEstofados, dist.estofados, "estofados"), fs = distribuir(eventosEstrutura + osEstrutura, dist.estrutura, "estrutura");
   const baseC = [...fe, ...fs].reduce((t, f) => t + Math.round(f.valorPagoFechado * 100), 0);
@@ -743,7 +757,7 @@ async function metasSetoresPortal(ctx: any, pessoas: any[]) {
     const r = Number(real), m = Number(meta);
     return !isFinite(r) || !isFinite(m) ? { nome, real: null, meta, unidade, atingiu: null } : { nome, real: r, meta: m, unidade, atingiu: menor ? (estrito ? r < m : r <= m) : r >= m };
   };
-  pessoas.forEach((f) => cad(f.setor));
+  setoresProducao(ctx).forEach((s) => cad(s));
   try {
     (await statusSetores(ctx, mes)).forEach((r: any) => {
       const s = cad(r.setor);
@@ -752,8 +766,9 @@ async function metasSetoresPortal(ctx: any, pessoas: any[]) {
       if (s.indicadores.length) { s.indicadores.push(ind("Uso do teto de gastos", r.gasto, r.metaGasto, "%", true, true)); s.status = r.status === true; s.motivo = ""; }
     });
   } catch (_) { avisos.push("Resultados operacionais indisponíveis no momento."); }
-  const almox = cad("Almoxarifado");
-  try {
+  const nomeAlmox = (ctx.cfg?.setores || []).find(ehAlmox);
+  const almox = nomeAlmox ? cad(nomeAlmox) : null;
+  if (almox) try {
     const r = (await metasAlmox(ctx, mes)).atual, cfg = ctx.cfg.almoxarifado;
     almox.indicadores = [ind("Contagem", r.metaContagem, num(cfg.metaContagem), "%"), ind("Assertividade", r.assertividade, num(cfg.metaAssertividade), "%"), ind("Uso do teto de gastos", r.tetoGasto, 100, "%", true)];
     almox.status = r.status === true; almox.motivo = "";
@@ -853,23 +868,23 @@ type Ctx = { emp: string; user?: any; cfg?: any; comoUsuario?: any; podeAdmin?: 
 const FUNCOES: Record<string, (ctx: Ctx, a: any[]) => Promise<any>> = {
   centralEntrar: async () => ({ ok: true, chave: "acervo" }),
   // Parâmetros > Recursos humanos > Central de Metas (comissões, metas do RH e do almoxarifado).
-  centralConfigObter: async (ctx) => ({ comissoes: ctx.cfg.comissoes, metasRH: ctx.cfg.metasRH, almoxarifado: ctx.cfg.almoxarifado, setores: SETORES }),
+  centralConfigObter: async (ctx) => ({ comissoes: ctx.cfg.comissoes, metasRH: ctx.cfg.metasRH, almoxarifado: ctx.cfg.almoxarifado, setores: setoresProducao(ctx) }),
   centralConfigSalvar: async (ctx, [novo]) => {
     await exigir(ctx, "rh.colaboradores.editar");
     const n = novo || {}, pct = (v: any) => { const x = Number(String(v ?? "").replace(",", ".")); if (!isFinite(x) || x < 0 || x > 100) throw new Error("Use percentuais entre 0 e 100."); return r2(x); };
-    const os: Record<string, number> = {}; SETORES.forEach((s) => os[s] = pct(n.comissoes?.os?.[s] ?? 0));
+    const os: Record<string, number> = {}; setoresProducao(ctx).forEach((s) => os[s] = pct(n.comissoes?.os?.[s] ?? 0));
     const metasRH: any = {}; TIPOS_RH.forEach((t) => { const x = Number(n.metasRH?.[t] ?? 0); if (!isFinite(x) || x < 0) throw new Error("Meta do RH inválida."); metasRH[t] = Math.round(x); });
     const parte = { comissoes: { estofados: pct(n.comissoes?.estofados), pintura: pct(n.comissoes?.pintura), supervisao: pct(n.comissoes?.supervisao), os }, metasRH,
       almoxarifado: { metaContagem: pct(n.almoxarifado?.metaContagem ?? 100), metaAssertividade: pct(n.almoxarifado?.metaAssertividade ?? 85), percentualBonus: pct(n.almoxarifado?.percentualBonus) } };
     await gravarConfig(ctx, parte);
-    return { ok: true, ...parte, setores: SETORES };
+    return { ok: true, ...parte, setores: setoresProducao(ctx) };
   },
   getMetasConfiguradas: async (ctx, [mes]) => metasDoMes(ctx, validarMes(mes || mesHoje())),
   salvarMetasEmLote: async (ctx, [mes, dados]) => {
     await exigir(ctx, "rh.colaboradores.editar");
     const n = Number(validarMes(mes).split("-")[1]), lista = Array.isArray(dados) ? dados : [];
-    const linhas = lista.filter((d: any) => SETORES.some((s) => setorChave(s) === setorChave(d.setor))).map((d: any) => ({
-      empresa_id: ctx.emp, mes: n, setor: SETORES.find((s) => setorChave(s) === setorChave(d.setor)), producao: d.producao === "" ? null : num(d.producao),
+    const linhas = lista.filter((d: any) => setoresProducao(ctx).some((s) => setorChave(s) === setorChave(d.setor))).map((d: any) => ({
+      empresa_id: ctx.emp, mes: n, setor: setoresProducao(ctx).find((s) => setorChave(s) === setorChave(d.setor)), producao: d.producao === "" ? null : num(d.producao),
       tempo: d.tempo === "" ? null : num(d.tempo), qualidade: d.qualidade === "" ? null : num(d.qualidade), prazo: d.prazo === "" ? null : num(d.prazo), atualizado_em: new Date().toISOString() }));
     if (linhas.length) await sel(admin.from("central_metas").upsert(linhas));
     if (lista[0]) { const rh: any = {}; TIPOS_RH.forEach((t) => rh[t] = num(lista[0][t])); await gravarConfig(ctx, { metasRH: rh }); }

@@ -55,3 +55,5 @@ html:root:is(#emc#emc#emc#emc#emc,html) .as-resumo:has(.emc) footer{display:flex
 html:root:is(#emc#emc#emc#emc#emc,html) .as-resumo:has(.emc) [data-as="aprovar"]{height:44px;min-height:0;padding:0 22px;border:0;border-radius:999px;background:var(--el-button-primary-bg,#123f86);color:#fff;font:inherit;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;box-shadow:0 4px 12px rgba(18,63,134,.25);cursor:pointer}
 html:root:is(#emc#emc#emc#emc#emc,html) .as-resumo:has(.emc) [data-as="ajustar"]{font-size:13.5px;font-weight:500;color:#4f4f4f;text-transform:none;letter-spacing:0}
 @media(max-width:520px){.emc-chips{grid-template-columns:1fr}html:root:is(#emc#emc#emc#emc#emc,html) .as-resumo:has(.emc) footer{flex-direction:column-reverse;align-items:stretch}html:root:is(#emc#emc#emc#emc#emc,html) .as-resumo:has(.emc) [data-as="aprovar"]{width:100%}}
+/* (09/12/2026) avisos de carregamento/sem setores */
+.as-setor .as-grade .as-carregando{grid-column:1/-1;color:#6b6b6b;font-size:13px;padding:6px 2px}

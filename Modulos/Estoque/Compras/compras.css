@@ -50,9 +50,7 @@ button.compras-summary-card:hover{border-color:#c7d2e0;box-shadow:var(--tw-shado
 .pv-table thead th{padding:10px 14px;text-align:left;color:#334155;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:var(--tw-thead-bg);border-bottom:1px solid var(--tw-line);white-space:nowrap}
 .pv-table tbody td{padding:11px 14px;border-top:1px solid var(--tw-line-soft);vertical-align:middle}
 .pv-table tbody tr{transition:background-color .12s ease}
-.pv-table tbody tr:hover{background:#fbfdff}
 .pv-row-clickable{cursor:pointer}
-.pv-row-clickable:hover{background:var(--tw-thead-bg)}
 .pv-table small{display:block;margin-top:2px;color:var(--tw-muted);font-size:10.5px;font-weight:600}
 .pv-check-col{width:34px}
 
@@ -369,3 +367,12 @@ dialog::backdrop{background:#0b1a2c66;backdrop-filter:blur(1px)}
 /* Número branco na bolinha vermelha das abas (23/out/2026): base.css manda todo <b> de .el-page herdar a cor do texto,
    com peso de ID (:is(#main-content,.el-page) b), e vencia a regra acima. */
 html:root:is(#compras-badge,html) .compras-main .pv-tab b{color:#fff}
+.pv-classificacao-corpo{overflow:auto;max-height:70vh;padding:18px;display:grid;gap:16px}
+.pv-classificacao-corpo fieldset{min-width:0;border:1px solid #ddd;border-radius:8px;padding:14px;display:grid;gap:10px}
+.pv-classificacao-corpo label{display:grid;gap:5px;font-size:13px}
+.pv-classificacao-corpo select,.pv-classificacao-corpo textarea{width:100%;max-width:100%;padding:8px;border:1px solid #ccc;border-radius:5px;font:inherit}
+.pv-classificacao-corpo small{color:#666}
+.pv-classificacao-corpo [data-erro]{color:#b42318}
+.pv-plano-contas{min-width:150px;max-width:220px}
+.pv-plano-contas small{display:block;margin-top:4px;color:#6b7280;font-size:11px}
+.pv-plano-parte+.pv-plano-parte{margin-top:8px}

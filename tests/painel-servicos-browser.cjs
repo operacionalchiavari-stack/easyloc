@@ -39,7 +39,7 @@ const BASE='http://painel-servicos.teste/';
  });
  await page.route('**/*',r=>{
   if(!r.request().url().startsWith(BASE))return r.abort();const u=new URL(r.request().url()),p=decodeURIComponent(u.pathname);
-  const permitido=/\/(painel-servicos|painel-modulos|freteiros|fretes-exemplos|escala-parametros|uber-parametros)\.js$/.test(p);
+  const permitido=/\/(painel-servicos|painel-modulos|freteiros|escala-parametros|uber-parametros)\.js$/.test(p);
   if(/\.(js|mjs)$/.test(p)&&!permitido)return r.fulfill({contentType:'text/javascript',body:''});
   const f=path.join(process.cwd(),p);if(!fs.existsSync(f))return r.fulfill({status:404,body:''});
   return r.fulfill({body:fs.readFileSync(f),contentType:{'.js':'text/javascript','.html':'text/html','.css':'text/css'}[path.extname(f)]||'application/octet-stream'});

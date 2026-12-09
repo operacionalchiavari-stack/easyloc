@@ -64,9 +64,9 @@
    decisão do BV (Aprovar? Sim/Não, desconto e motivo) numa linha só. */
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-financeiro-unificado tr.pf-quitado>td{background:#e6f4ea!important}
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-financeiro-unificado tr.pf-quitado>td:first-child{box-shadow:inset 3px 0 0 #1f7a44}
-html:root:is(#pf22#pf22#pf22#pf22,html) .pf-pedido.is-concluido{background:#e6f4ea!important;border-color:#bfe0c9!important}
-html:root:is(#pf22#pf22#pf22#pf22,html) .pf-pedido.is-pendente{background:#fdf6dd!important;border-color:#f0dfa6!important}
-html:root:is(#pf22#pf22#pf22#pf22,html) .pf-pedido[aria-current="true"]{box-shadow:0 0 0 2px #123f86 inset!important}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-pedido.is-concluido{background:#fff!important;border-color:#1f7a44!important}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-pedido.is-pendente{background:#fff!important;border-color:#1f7a44!important}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-pedido[aria-current="true"]{box-shadow:0 0 0 1px #1f7a44 inset!important}
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-decisao{display:flex!important;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 18px}
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-decisao .pf-motivo-rotulo{margin:0;white-space:nowrap;font:600 14px Inter,system-ui,sans-serif;color:#1f2328;text-transform:none;letter-spacing:0}
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-decisao .pf-bv-botoes{margin:0;flex:none}
@@ -75,3 +75,145 @@ html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-decisao .pf-bv-campo>span{white-s
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-decisao .pf-bv-campo input{width:150px;min-height:38px}
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-decisao .pf-bv-motivo input{width:260px}
 html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv>.pf-nota{padding:0 18px 14px}
+/* 29/11/2026: coluna da direita mais limpa. Ocorrências em 6 colunas, nome do item com "…", tipo em selo, observação e
+   detalhes no cartão ao passar o mouse (data-dica), Sim/Não lado a lado, pagamentos em 5 colunas, resumo em 4 cards. */
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(1){width:44%}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(2){width:6%;text-align:center}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(3){width:13%}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(4){width:13%}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(5){width:11%}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(6){width:13%}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr.pf-motivo-linha>td{width:auto}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias td{font-size:13px!important;vertical-align:middle;white-space:nowrap}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias td small.pf-nota{display:block;font-size:11px;color:#8a919b;margin-top:2px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias .pf-item{align-items:center;gap:12px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias .pf-item img{width:44px;height:44px;flex:0 0 44px;border-radius:8px;object-fit:cover}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-item-txt{min-width:0;flex:1}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-item-nome{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:#1f2020}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-item-linha{display:flex;align-items:center;gap:6px;margin-top:4px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-tipo{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-tipo-avaria{background:#fdecea;color:#b42318}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-tipo-desaparecido{background:#fff4e0;color:#9a5b00}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-tipo-credito{background:#e6f4ea;color:#1f7a44}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1px solid #c3c9d1;border-radius:50%;font:600 10px Inter,sans-serif;font-style:normal;color:#6b6b6b;cursor:help;flex:none;vertical-align:middle;margin-left:4px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-info:focus-visible{outline:2px solid #123f86;outline-offset:2px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias .pf-evidencias-item:empty{display:none}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias .pf-evidencias-item{margin-top:6px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias .pf-evidencias-item img{width:34px!important;height:34px!important}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-cobrar-botoes{flex-direction:row;gap:4px;max-width:none}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-cobrar-botoes button{width:auto;flex:1;min-height:30px;padding:4px 10px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias [data-valor-cobrar]{font-size:13px;font-weight:600;color:#1f2020}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias input{font-size:13px!important;padding:6px 8px!important}
+/* resumo do topo: 4 cards; só o saldo líquido tem cor */
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo>div{padding:12px 14px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo strong{font-size:20px;color:#1f2020}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo .pf-liquido{cursor:help}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo .pf-liquido.custo strong{color:#b42318}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo .pf-liquido.credito strong{color:#1f7a44}
+/* pagamentos: 5 colunas, recebimento com o detalhe ao passar o mouse */
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-financeiro-unificado td{font-size:13px!important;vertical-align:middle}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-financeiro-unificado td small.pf-nota{display:block;font-size:11px;color:#8a919b;margin-top:2px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-financeiro-unificado strong{font-weight:600;color:#1f2020}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-recebido{display:inline-block;cursor:help}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-acoes{align-items:center}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-info-rodape{width:22px;height:22px;font-size:12px;margin-right:auto}
+@container(max-width:780px){html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td){width:auto!important}}
+/* 29/11/2026: coluna do item mais estreita, medidas numa linha embaixo do nome, Sim/Não também no crédito. */
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(1){width:32%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(2){width:6%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(3){width:14%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(4){width:16%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(5){width:14%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(6){width:18%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr.pf-motivo-linha>td{width:auto}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-item-medidas{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;font-size:11px;color:#8a919b}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-tabela .pf-linha-sem_credito{background:#f5f6f8}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-cobrar-botoes button[value="credito"][aria-pressed="true"]{background:#e8f6ed;border-color:#82c69b;color:#217047}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-cobrar-botoes button[value="sem_credito"][aria-pressed="true"]{background:#fff0ed;border-color:#e8aaa1;color:#ad4739}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-nao-cobrar-motivo input[data-justificativa-texto]{flex:0 1 520px;width:100%;min-height:34px;margin:0;background:#fff;font-size:13px}
+/* 29/11/2026: cores por tipo — crédito verde, avaria amarelo, não encontrado vermelho; a linha é pintada até "Valor final". */
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-tipo-avaria{background:#fdf0c4;color:#8a6100}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-tipo-desaparecido{background:#fbdcd8;color:#b42318}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-tipo-credito{background:#d5efdd;color:#1f7a44}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr[data-tipo="credito"]>td:not(:last-child){background:#eef8f1!important}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr[data-tipo="avaria"]>td:not(:last-child){background:#fdf8e6!important}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr[data-tipo="desaparecido"]>td:not(:last-child){background:#fdf1ef!important}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr[data-tipo]>td:last-child{background:#fff!important}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr[data-tipo]>td{border-bottom:2px solid #fff!important}
+/* 29/11/2026: 7 colunas — Item, Qtd., Valor unitário, Valor total, Desconto, Valor final, Cobrar / crédito. */
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(1){width:28%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(2){width:5%;text-align:center}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(3){width:12%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(4){width:12%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(5){width:14%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(6){width:12%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(7){width:17%}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr.pf-motivo-linha>td{width:auto}
+
+.pf-resumo-recebido{position:relative}.pf-resumo-recebido button{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}.pf-resumo-recebido:has(button:hover){border-color:#9baec8;background:#f8fafc}.pf-resumo-recebido button:focus-visible{outline:2px solid #123f86;outline-offset:5px;border-radius:4px}#pfPagamentosPedido[hidden],.pf-cabecalho .pf-status[hidden]{display:none!important}
+
+/* Fotos das ocorrencias sempre ocupam uma coluna, inclusive sem registros. */
+.pf-fotos-coluna .pf-sem-fotos{display:grid;place-items:center;width:52px;min-height:52px;box-sizing:border-box;border:1px dashed #cbd2da;border-radius:8px;color:#8a919b;font-size:10px;white-space:normal;text-align:center;background:#ffffff80}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias .pf-fotos-coluna .pf-evidencias-item{margin-top:0;min-height:52px;gap:4px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias .pf-fotos-coluna .pf-evidencias-item img{width:52px!important;height:52px!important}
+@container(min-width:781px){
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(1){width:26%}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(2){width:9%;text-align:left}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(3){width:4%;text-align:center}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(4){width:11%}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(5){width:11%;padding-right:4px}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(6){width:12%;padding-left:4px}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(7){width:11%}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias :is(th,td):nth-child(8){width:16%}
+ html:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) .pf-ocorrencias tr.pf-motivo-linha>td{width:auto}
+}
+
+/* Pergunta e respostas do BV permanecem juntas em qualquer largura. */
+.pf-bv-aprovacao{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;flex:none;max-width:100%}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-aprovacao .pf-motivo-rotulo{min-width:0;flex:none}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-aprovacao .pf-bv-botoes{display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-aprovacao .pf-bv-botoes button{min-width:52px;padding:5px 10px}
+.pf-bv-tabela th:not(:first-child),.pf-bv-tabela td:not(:first-child){white-space:nowrap}
+
+.pf-fechamento .pf-bv-decisao:not(:has(> :not([hidden]))){display:none!important}
+.pf-fechamento [data-bv-sugestao][hidden]{display:none!important}
+.pf-composicao{display:grid;gap:0;margin:0;padding:8px 18px}
+.pf-composicao>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #edf0f4}
+.pf-composicao dt{font-size:13px;color:#5d6f80}.pf-composicao dd{margin:0;font-size:14px;font-weight:600;white-space:nowrap}
+.pf-saldo-final{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px;background:#f5f7fa;border-top:1px solid #e1e6ed;font-size:14px;font-weight:600}
+.pf-saldo-final strong{font-size:24px;white-space:nowrap}.pf-saldo-final.credito{background:#eef8f1;color:#1f7a44}.pf-saldo-final.custo{background:#fff6e5;color:#8a6100}
+.pf-fechamento-nota{margin:0;padding:12px 18px;color:#718096;font-size:12px}
+.pf-fechamento .pf-bv-motivo{min-width:0}.pf-fechamento .pf-bv-motivo input{max-width:100%;box-sizing:border-box}
+.pf-bv-tabela .pf-bv-botoes{gap:4px;flex-wrap:nowrap}.pf-bv-tabela .pf-bv-botoes button{min-width:48px}
+@media(max-width:600px){.pf-fechamento .pf-bv-campo{flex-wrap:wrap;max-width:100%}.pf-fechamento .pf-bv-motivo input{width:100%;flex-basis:100%}.pf-fechamento [data-bv-sugestao]{white-space:normal;text-align:left;height:auto}.pf-saldo-final strong{font-size:20px}}
+
+.pf-fechamento .pf-composicao dd{font-variant-numeric:tabular-nums}
+
+.pf-fechamento{width:min(100%,520px);box-sizing:border-box;margin-left:auto}
+.pf-bv-tabela .pf-bv-usar-titulo{max-width:180px;white-space:normal;line-height:1.5}
+.pf-bv-tabela td:last-child{min-width:110px}
+
+.pf-bv-tabela th.pf-bv-usar-titulo{width:180px;min-width:160px;white-space:normal!important}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-fechamento .pf-bv-decisao:not(:has(> :not([hidden]))){display:none!important}
+
+.pf-decorador-saldo{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;border-top:1px solid #e1e6ed;color:#1f7a44;background:#eef8f1;font-size:13px;font-weight:600}.pf-decorador-saldo strong{font-size:21px;white-space:nowrap}
+
+.pf-pedido .pf-pedido-numero{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-width:36px;box-sizing:border-box;padding:5px 10px;border-radius:7px;border:1px solid rgba(220,38,38,.18);background:rgba(220,38,38,.10);color:#b91c1c;font-size:14px;line-height:1.2}
+.pf-bv-data-pagamento{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border-top:1px solid #e1e6ed;font-size:12px;color:#5d6f80}.pf-bv-data-pagamento[hidden]{display:none!important}.pf-bv-data-pagamento input{box-sizing:border-box;min-width:145px;max-width:100%;padding:8px 10px;border:1px solid #dce3eb;border-radius:8px;background:#fff;color:#30312e;font:13px Inter,sans-serif}.pf-bv-data-pagamento input:disabled{opacity:1}
+@media(max-width:450px){.pf-bv-data-pagamento{align-items:flex-start;flex-direction:column;gap:8px}}
+
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-pedido .pf-pedido-numero{color:#b91c1c!important}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-data-pagamento{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-data-pagamento[hidden]{display:none!important}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-data-pagamento>span{flex:1;min-width:150px;width:auto;max-width:none;font-size:12px;text-transform:none;letter-spacing:0;white-space:normal}
+html:root:is(#pf22#pf22#pf22#pf22,html) .pf-bv-data-pagamento>input{flex:none;width:170px;max-width:100%}
+
+/* Totais ao lado da identificacao do pedido. */
+.pf-cabecalho{flex-wrap:wrap;gap:14px 20px}.pf-cabecalho .pf-cab-cliente{flex:1;min-width:200px}.pf-cabecalho .pf-cab-cliente>div{min-width:0}.pf-cabecalho .pf-cab-cliente p{overflow-wrap:anywhere}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo{flex:0 0 450px;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;max-width:100%}
+@container(max-width:700px){html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo{flex-basis:100%}html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo>div{padding:10px}html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo strong{font-size:16px}}
+
+/* Cores apenas nos valores recebidos e em aberto do resumo. */
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo>div:nth-child(2) strong{color:#1f7a44!important}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo>div:nth-child(3) strong{color:#b42318!important}

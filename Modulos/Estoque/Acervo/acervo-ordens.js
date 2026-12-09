@@ -1,6 +1,8 @@
 (function(){'use strict';
- const setores=['Marcenaria','Solda','Acabamento e Pintura','Costura','Forração','Limpeza de Estofados'];
- window.AcervoOrdens={abrir({dlg,r,ordem,esc,rpc,concluido}){
+ // (09/12/2026) Setores de manutenção vêm do cadastro (Parâmetros > Recursos humanos > Setores, "Recebe O.S.").
+ window.AcervoOrdens={async abrir({dlg,r,ordem,esc,rpc,concluido}){
+  let setores=[];try{setores=((await rpc('acervo_setores_os',{}))||[]).map(x=>x.nome).filter(Boolean);}catch(_){}
+  if(ordem?.setor&&!setores.includes(ordem.setor))setores.unshift(ordem.setor);
   const inline=dlg.tagName!=='DIALOG',fechar=()=>{if(inline)dlg.replaceChildren();else dlg.close();};
   const o=ordem,fechada=o?.concluida,opcoes=setores.map(s=>'<option '+(s===o?.setor?'selected':'')+'>'+esc(s)+'</option>').join('');
   dlg.innerHTML='<div class="ac-dialogo-topo"><h2>'+(o?'O.S #'+esc(o.numero):'Nova ordem de serviço')+'</h2><button type="button" data-fechar aria-label="Fechar">×</button></div><section class="ac-card"><h3>'+esc(r.nome)+'</h3><p>'+esc(r.quantidade)+' unidade(s) · '+esc(r.motivo||'')+'</p>'+

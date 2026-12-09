@@ -15,7 +15,6 @@ window.AlmoxMateriaisProducao={
     carregando=(async()=>{try{
       root.innerHTML='<div class="acv-card"><p class="empty-state">Carregando materiais da produção…</p></div>';
       await window.aguardarContexto?.();
-      await window.AlmoxDemo?.ready;
       const sb=window.TecnoweldAPI.getClient(),empresa=window.empresaAlmox();if(!empresa)throw Error('Empresa não identificada.');
       const sessao=await sb.auth?.getSession?.();
       root.innerHTML='<div class="acv-card acv-producao" id="almoxMateriaisProducao"></div>';

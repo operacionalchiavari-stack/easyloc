@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="format-detection" content="telephone=no">
+  <title>Entregas de brindes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="entregas.css?v=20261208-rota-qr">
+  <script src="../../../js/app/carregamento-app.js?v=20261106-abertura" data-auto></script>
+  <script src="../../../js/core/limpezaDados.js?v=20261026"></script>
+  <link rel="stylesheet" href="../../../styles/app-tema.css?v=20261121-tema">
+  <script src="../../../js/app/tema-app.js?v=20261121-tema"></script>
+</head>
+<body>
+  <!-- App: entregas de brindes de fim de ano (dez/2026). O entregador vê as rotas dele (RPC brindes_app_rotas), abre o
+       GPS, tira a foto de quem recebeu e confirma (brindes_app_entregar) ou registra o motivo de não entregar. -->
+  <header class="et-topo">
+    <button type="button" class="et-topo-btn" id="etVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="etTitulo">Entregas de brindes</h1>
+    <button type="button" class="et-topo-btn" id="etAtualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  </header>
+  <main id="etTela" aria-live="polite"></main>
+
+  <div class="et-folha" id="etFolha" hidden>
+    <div class="et-folha-fundo" data-fechar-folha></div>
+    <section class="et-folha-painel" role="dialog" aria-modal="true" aria-labelledby="etFolhaTit">
+      <span class="et-folha-alca" aria-hidden="true"></span>
+      <h2 id="etFolhaTit"></h2>
+      <div id="etFolhaCorpo"></div>
+    </section>
+  </div>
+  <div class="et-sinal" id="etSinal" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+  <script src="../../../js/core/supabase.js?v=20261106-app"></script>
+  <script src="../../../js/core/doisFatores.js?v=20261023-2fa"></script>
+  <script src="../../../js/core/leitorQr.js"></script>
+  <script src="entregas.js?v=20261208-rota-qr2"></script>
+  <script src="../../../js/app/android-principal.js?v=20261125-atualizar"></script>
+</body>
+</html>

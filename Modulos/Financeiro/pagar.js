@@ -1,13 +1,12 @@
 // Pedido digital (out/2026): página pública do link do pedido. O cliente entra com o código de 6 números e vê o MESMO
 // documento do PDF do pedido (pedidoPreviewHtml, layout em pé); no lugar da "Programação de pagamento" ficam os pagamentos
-// ("Locação 1/2", "Frete"…, sem dizer conta nem banco), com o PIX de cada um. O PIX é uma cobrança do
+// ("Pagamento 1 de 3", sem dizer conta nem banco), com o PIX de cada um. O PIX é uma cobrança do
 // gateway da conta certa (valor travado); a confirmação dá baixa sozinha no Financeiro.
 (function () {
-  // "Locação 1/2", "Frete", "Montagem" no lugar de "Pagamento N" (pedido do usuário, 18/11/2026).
-  var NOMES_COMPONENTE = { locacao: "Locação", frete: "Frete", montagem: "Montagem" };
+  // "Pagamento" (uma vez só) ou "Pagamento N de M" (28/11/2026: sem a divisão Locação / Frete / Montagem).
+  var TOTAL_PAG = 0;
   function nomePagamento(p) {
-    var nome = NOMES_COMPONENTE[p.componente] || (p.componente ? String(p.componente) : "Pagamento " + p.numero);
-    return Number(p.parcelas) > 1 ? nome + " " + p.parcela + "/" + p.parcelas : nome;
+    return TOTAL_PAG > 1 ? "Pagamento " + p.numero + " de " + TOTAL_PAG : "Pagamento";
   }
   const $ = (id) => document.getElementById(id);
   const sb = window.supabaseClient;
@@ -87,7 +86,7 @@
   }
 
   const SITUACAO = { pago: ["Pago", "ok"], vencido: ["Vencido", "venc"], parcial: ["Pago em parte", "parc"], aberto: ["Em aberto", "aberto"] };
-  const MODULO = "../Comercial/Catalogo/projeto-apresentacao.mjs?v=20261122-regras-formatadas";
+  const MODULO = "../Comercial/Catalogo/projeto-apresentacao.mjs?v=20261128-sem-divisao";
   let docMod = null;
 
   function marca() {
@@ -157,6 +156,7 @@
 
   function pintarPagamentos() {
     const lista = dados.pagamentos || [], alvo = $("pagamento");
+    TOTAL_PAG = lista.length;
     if (!alvo) return;
     const emAberto = lista.filter((p) => p.situacao !== "pago");
     const total = emAberto.reduce((s, p) => s + Number(p.aberto || 0), 0);
@@ -178,12 +178,44 @@
 
   function pararPix() { clearInterval(timerPix); clearInterval(timerRelogio); timerPix = timerRelogio = null; }
 
-  async function chamar(action, receberId) {
+  // Quem paga (dez/2026): nome e CPF pedidos antes de gerar o PIX; o último informado neste aparelho vem preenchido.
+  const chavePagador = () => "pg_pagador:" + slug;
+  const lerPagadorSalvo = () => { try { return JSON.parse(localStorage.getItem(chavePagador()) || "null") || {}; } catch (_) { return {}; } };
+  const soNum = (v) => String(v || "").replace(/\D/g, "");
+  const formatarDoc = (v) => { const d = soNum(v).slice(0, 14); return d.length <= 11 ? d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2") : d.replace(/^(\d{2})(\d)/, "$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d)/, ".$1/$2").replace(/(\d{4})(\d)/, "$1-$2"); };
+  function cpfOk(d) {
+    if (d.length === 11) { if (/^(\d)\1+$/.test(d)) return false; for (const n of [9, 10]) { let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i); if (((s * 10) % 11) % 10 !== Number(d[n])) return false; } return true; }
+    if (d.length === 14) { if (/^(\d)\1+$/.test(d)) return false; const calc = (n) => { const p = n === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; let s = 0; for (let i = 0; i < n; i++) s += Number(d[i]) * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; }; return calc(12) === Number(d[12]) && calc(13) === Number(d[13]); }
+    return false;
+  }
+  function pedirPagador(p) {
+    return new Promise((resolve) => {
+      const salvo = lerPagadorSalvo();
+      const corpo = $("pgPixCorpo");
+      corpo.innerHTML = '<form class="pg-pagador" novalidate><h3>Quem está pagando?</h3><p class="pg-pix-sub">' + esc(nomePagamento(p)) + " · " + brl(p.aberto) + "</p>" +
+        '<label>Nome completo<input name="nome" autocomplete="name" maxlength="120" required value="' + esc(salvo.nome || "") + '"></label>' +
+        '<label>CPF<input name="doc" inputmode="numeric" autocomplete="off" maxlength="18" required value="' + esc(formatarDoc(salvo.documento || "")) + '"></label>' +
+        '<p class="pg-erro" role="alert" hidden></p><button type="submit" class="pg-btn">Continuar</button></form>';
+      const f = corpo.querySelector("form"), erro = f.querySelector(".pg-erro");
+      f.doc.addEventListener("input", () => { f.doc.value = formatarDoc(f.doc.value); });
+      f.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nome = f.nome.value.replace(/\s+/g, " ").trim(), documento = soNum(f.doc.value);
+        const msg = nome.length < 5 || !/\S+\s+\S+/.test(nome) ? "Informe o nome completo de quem está pagando." : !cpfOk(documento) ? "Confira o CPF." : "";
+        if (msg) { erro.textContent = msg; erro.hidden = false; (msg.includes("CPF") ? f.doc : f.nome).focus(); return; }
+        try { localStorage.setItem(chavePagador(), JSON.stringify({ nome, documento })); } catch (_) { /* sem espaço */ }
+        resolve({ nome, documento });
+      });
+      setTimeout(() => (salvo.nome ? f.querySelector("button") : f.nome).focus(), 50);
+    });
+  }
+
+  async function chamar(action, receberId, pagador) {
     if (simulando) {
       const sp = (dados.pagamentos || []).find((x) => x.id === receberId);
       return action === "gerar" ? { ok: true, qr_code: SIM_CODIGO, qr_code_base64: simQr, expira_em: new Date(Date.now() + 1800000).toISOString(), valor: sp?.aberto, pago: false } : { ok: true, pago: simPagos.has(receberId) };
     }
-    const { data, error } = await sb.functions.invoke("pagamento-link", { body: { action, slug, pin, receber_id: receberId } });
+    const { data, error } = await sb.functions.invoke("pagamento-link", { body: { action, slug, pin, receber_id: receberId, pagador: pagador || undefined } });
     if (error) {
       let msg = "Não foi possível gerar o pagamento agora.";
       try { const j = await error.context?.json?.(); if (j?.erro) msg = j.erro; } catch (_) { /* sem corpo */ }
@@ -233,9 +265,11 @@
   async function pagar(id) {
     const p = (dados.pagamentos || []).find((x) => x.id === id); if (!p) return;
     aberto = p;
-    $("pgPixCorpo").innerHTML = '<p class="pg-carregando">Gerando o PIX…</p>';
     $("pgPix").showModal();
-    try { pintarPix(p, await chamar("gerar", id)); }
+    const pagador = await pedirPagador(p);
+    if (!$("pgPix").open || aberto !== p) return;
+    $("pgPixCorpo").innerHTML = '<p class="pg-carregando">Gerando o PIX…</p>';
+    try { pintarPix(p, await chamar("gerar", id, pagador)); }
     catch (e) {
       $("pgPixCorpo").innerHTML = '<p class="pg-erro">' + esc(e.message) + "</p>";
       if (/código|Código|tentativas/.test(e.message)) { $("pgPix").close(); guardarPin(""); mostrarEntrar(e.message); }

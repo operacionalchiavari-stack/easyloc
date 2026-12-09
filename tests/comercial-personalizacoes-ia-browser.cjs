@@ -59,8 +59,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
    await toast.locator('.catalog-notification-action').click();await ui.locator('#catalogFabricResultDialog[open]').waitFor();
    assert.match(await ui.locator('#catalogFabricResultImage').getAttribute('alt'),new RegExp(tipo));
    await ui.locator('#catalogFabricResultAdd').click();
-   let dest=ui.locator('.cpj-modal[open]');await dest.locator('select[name="ambiente"]:not([disabled])').waitFor();
-   await dest.locator('select[name="ambiente"]').selectOption('a1');await dest.locator('button[type="submit"]').click();
+   let dest=ui.locator('.cpj-modal[open]');await dest.locator('[data-amb-id="a1"]').waitFor();
+   await dest.locator('[data-amb-id="a1"]').click();await dest.locator('button[type="submit"]').click();
    await page.waitForFunction(id=>JSON.parse(sessionStorage.getItem('mockdb')).projetos[0].dados.ambientes[0].itens.some(l=>l.item_id===id&&l.personalizacao_foto),id);
    let dados=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('mockdb')).projetos[0].dados);
    assert.equal(dados.ambientes[0].itens[0].quantidade,1);assert.equal(dados.ambientes[0].itens[0].personalizacao_foto,'https://fixture/personalizado-'+tipo+'.png');

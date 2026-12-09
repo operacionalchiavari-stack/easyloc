@@ -6,7 +6,7 @@
    const candidatas=opcoes.filter(o=>String(o.pedido||'').replace(/^0+/,'')===String(l.pedido).replace(/^0+/,'')&&o.data===l.data&&o.direcao===l.direcao);
    return candidatas.length===1?candidatas[0].chave:'';
  }
- async function abrir({C,forn,arquivo,referencia,concluido}){
+ async function abrir({C,forn,arquivo,referencia,concluido,periodo}){
    const emp=C.S.emp,d=document.createElement('dialog');d.className='fe-import-dialogo';let gravando=false,linhas,opcoes,frete;
    d.innerHTML='<header><h2>Importar cobrança</h2><button type="button" data-fechar aria-label="Fechar">×</button></header><p>'+C.esc(forn.nome)+' · '+C.esc(arquivo.name)+'</p><p role="status">Lendo os serviços do documento…</p>';
    document.body.append(d);d.querySelector('[data-fechar]').onclick=()=>d.close();d.onclose=()=>{if(!gravando)d.remove();};d.oncancel=e=>{if(gravando)e.preventDefault();};d.showModal();
@@ -37,7 +37,8 @@
            try{await C.rpc('fin_frete_cobranca_importar',{p_empresa:emp,p_fornecedor:forn.id,p_linhas:dados,p_arquivo:arquivo.name,p_arquivo_url:'compras-documentos:'+caminho});}
            catch(ex){await C.S.sb.storage.from('compras-documentos').remove([caminho]).catch(()=>{});throw ex;}
          }else{
-           const id=forn.fechamentos.find(f=>f.status==='em_conferencia')?.id||await C.rpc('fin_fechamento_criar',{p_empresa:emp,p_fornecedor:forn.id,p_referencia:referencia});
+           const per=periodo||null;
+           const id=forn.fechamentos.find(f=>f.status==='em_conferencia'&&(!per||f.periodo_ini===per.ini))?.id||await C.rpc('fin_fechamento_criar',{p_empresa:emp,p_fornecedor:forn.id,p_referencia:referencia,p_ini:per?per.ini:null,p_fim:per?per.fim:null});
            await C.rpc('fin_fechamento_importar',{p_empresa:emp,p_id:id,p_arquivo:arquivo.name,p_linhas:dados});
          }
        }catch(ex){gravando=false;erro.textContent=ex.message;erro.hidden=false;d.querySelectorAll('button,input,select').forEach(x=>x.disabled=false);return;}

@@ -16,23 +16,30 @@ const orders=[{id:'o1',numero:51,created_at:'2026-11-10',fornecedor_nome:'Tecido
    window.supabaseClient={from(){const q={select(){return q;},eq(){return q;},in(){return q;},then(resolve){return Promise.resolve({data:[]}).then(resolve);}};return q;}};
    window.__dados={needs,quotations,orders,suppliers};window.__abertos=[];
    window.AcervoComprasAPI={listSuppliers:async()=>suppliers,getPcpParameters:async()=>({}),listSupplierQualityIndex:async()=>[],listPurchaseNeeds:async()=>__dados.needs,listQuotationRequests:async()=>__dados.quotations,listPurchaseOrdersV2:async()=>__dados.orders,listNeedsInOpenQuotation:async()=>new Map(),listPurchaseCompositionQuotes:async()=>[],getPurchaseOrderV2Detail:async id=>{__abertos.push(id);return structuredClone(__dados.orders.find(o=>o.id===id));},getQuotationWorkspace:async id=>structuredClone(__dados.quotations.find(q=>q.id===id))};
+
+   __dados.quotations[0].items.forEach(i=>{i.data_necessidade_mais_cedo='2030-11-24';i.respostas.forEach(r=>{r.fornecedor_nome=__dados.suppliers.find(s=>s.supplier_id===r.supplier_id)?.nome;r.valor_total=(r.valor_unitario||0)*i.quantidade_cotada;r.atende_pcp=true;r.data_prevista_entrega='2030-11-20';r.condicao_pagamento='30/60 dias';r.frete=10;});});
+   __dados.quotations[0].suppliers[3].nome='Fornecedor de materiais e acabamentos com nome completo longo';
+   window.__saves=[];AcervoComprasAPI.saveQuotationSupplierResponse=async(id,supplier,header,items)=>{__saves.push({id,supplier,header,items});const q=__dados.quotations.find(q=>q.id===id),s=q.suppliers.find(s=>s.supplier_id===supplier);s.status='respondido';s.header=header;items.forEach(r=>{const i=q.items.find(i=>i.id===r.quotation_item_id);i.respostas=i.respostas.filter(x=>x.supplier_id!==supplier);i.respostas.push({...r,supplier_id:supplier,fornecedor_nome:s.nome,valor_total:(r.valor_unitario||0)*i.quantidade_cotada,atende_pcp:true,data_prevista_entrega:r.data_prevista_entrega||header.data_prevista_entrega,condicao_pagamento:header.condicao_pagamento,frete:header.frete});});};
+
+   __dados.needs[0].financeiro_categoria_nome='Personalização';__dados.needs[0].finalidade='Trocar capa da poltrona';
   },{needs,quotations,orders,suppliers});
   await page.route('**/*',r=>{
    const u=r.request().url();if(!u.startsWith(BASE))return r.abort();
    const pathname=decodeURIComponent(new URL(u).pathname);
-   if(/\.(?:js|mjs)$/.test(pathname)&&!/(?:compras|compras-listas|compras-fotos|compras-detalhes)\.js$/.test(pathname))return r.fulfill({body:'',contentType:'text/javascript'});
+   if(/\.(?:js|mjs)$/.test(pathname)&&!/(?:compras|compras-listas|compras-fotos|compras-detalhes|compras-pagamento|compras-navegacao)\.js$/.test(pathname))return r.fulfill({body:'',contentType:'text/javascript'});
    const f=path.join(process.cwd(),pathname);if(!fs.existsSync(f)||!fs.statSync(f).isFile())return r.fulfill({status:404,body:''});
    return r.fulfill({body:fs.readFileSync(f),contentType:{'.css':'text/css','.html':'text/html','.js':'text/javascript','.woff2':'font/woff2'}[path.extname(f)]||'application/octet-stream'});
   });
   await page.goto(BASE+'Modulos/Estoque/Compras/compras.html');await page.waitForSelector('#ordersBody tr',{state:'attached'});
 
-  await page.evaluate(()=>{
-   __dados.quotations[0].items.forEach(i=>{i.data_necessidade_mais_cedo='2030-11-24';i.respostas.forEach(r=>{r.fornecedor_nome=__dados.suppliers.find(s=>s.supplier_id===r.supplier_id)?.nome;r.valor_total=(r.valor_unitario||0)*i.quantidade_cotada;r.atende_pcp=true;r.data_prevista_entrega='2030-11-20';r.condicao_pagamento='30/60 dias';r.frete=10;});});
-   __dados.quotations[0].suppliers[3].nome='Fornecedor de materiais e acabamentos com nome completo longo';
-   window.__saves=[];AcervoComprasAPI.saveQuotationSupplierResponse=async(id,supplier,header,items)=>{__saves.push({id,supplier,header,items});const q=__dados.quotations.find(q=>q.id===id),s=q.suppliers.find(s=>s.supplier_id===supplier);s.status='respondido';s.header=header;items.forEach(r=>{const i=q.items.find(i=>i.id===r.quotation_item_id);i.respostas=i.respostas.filter(x=>x.supplier_id!==supplier);i.respostas.push({...r,supplier_id:supplier,fornecedor_nome:s.nome,valor_total:(r.valor_unitario||0)*i.quantidade_cotada,atende_pcp:true,data_prevista_entrega:r.data_prevista_entrega||header.data_prevista_entrega,condicao_pagamento:header.condicao_pagamento,frete:header.frete});});};
-  });
-  await page.locator('[data-pv-tab=quotations]').click();await page.locator('[data-quotation-id=q1]').click();await page.waitForSelector('#proposalsDialog[open]');
-  assert.equal(await page.locator('#proposalsSupplierTabs button').count(),4);
+
+  await page.locator('[data-pv-tab=quotations]').click();await page.locator('[data-quotation-id=q1]').click();await page.waitForURL('**/cotacao.html?**');await page.locator('#proposalsDialog').waitFor({state:'visible'});assert.equal(await page.locator('dialog[open]').count(),0);
+  assert.deepEqual(await page.locator('.pv-quotation-items-table thead th').allTextContents(),['Item','Qtd. cotada','Valor unitário','Valor total','Pedido / finalidade','Plano de contas']);
+  assert.match(await page.locator('.pv-proposal-item-row').first().locator('.pv-plano-contas').innerText(),/Personalização/);
+  assert.equal(await page.locator('.pv-proposal-item-row').first().locator('[data-label="Qtd. cotada"]').innerText(),'10 m');
+  assert.equal(await page.locator('.pv-quotation-items-table [data-label="Comprado"],.pv-quotation-items-table [data-label="Recebido"],.pv-quotation-items-table [data-label="Saldo"]').count(),0);
+  assert.match(await page.locator('.pv-proposal-item-row').first().locator('[data-label="Pedido / finalidade"]').innerText(),/Pedido 1801.*Trocar capa/s);
+  assert.equal(await page.locator('#proposalsSupplierTabs button').count(),4);assert.equal(await page.locator('#proposalsTitle').evaluate(e=>getComputedStyle(e).fontSize),'18px');assert.ok(await page.locator('#proposalsTitle').evaluate(e=>getComputedStyle(e).fontFamily.includes('Inter')));
   assert.match(await page.locator('#proposalsActiveSupplier').innerText(),/Fornecedor de materiais/);
   assert.equal(await page.locator('[data-select-supplier=f4]').getAttribute('aria-pressed'),'true');
   await page.locator('[data-select-supplier=f1]').click();assert.equal(await page.locator('#proposalFrete').inputValue(),'20');assert.equal(await page.locator('#proposalsActiveSupplier').innerText(),'Tecidos Aurora');
@@ -45,6 +52,9 @@ const orders=[{id:'o1',numero:51,created_at:'2026-11-10',fornecedor_nome:'Tecido
    assert.ok(await page.locator('.pv-proposals-scroll').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'conteudo sem rolagem horizontal em '+width);
    const side=await page.locator('.pv-quotation-suppliers').boundingBox(),editor=await page.locator('.pv-quotation-editor').boundingBox();if(width>900)assert.ok(side.x+side.width<editor.x,'duas colunas');else assert.ok(editor.y>=side.y+side.height,'colunas empilhadas');
    assert.equal(await page.locator('#proposalCondicao').evaluate(e=>getComputedStyle(e).fontSize),'14px');
+   assert.equal(await page.locator('.pv-quotation-items-table .pv-item-valor-unitario-field').first().evaluate(e=>getComputedStyle(e).display),width>1200?'table-cell':'block');
+   assert.ok((await page.locator('.pv-quotation-items-table [data-item-valor]').first().boundingBox()).width>70,'valor unitario legivel em '+width);
+   assert.ok(await page.locator('.pv-quotation-items-table').evaluate(e=>e.querySelector('tr:last-child td:last-child').getBoundingClientRect().right<=e.closest('.pv-quotation-card').getBoundingClientRect().right+1),'colunas visiveis em '+width);
    await page.locator('.pv-proposals-scroll').evaluate(e=>e.scrollTop=0);await page.screenshot({path:'.tmp/compras-cotacao-nova-'+width+'.png',fullPage:true});
    await page.locator('[data-mode=compare]').click();assert.ok(await page.locator('#proposalsCompareMode').isVisible());assert.ok(await page.locator('.pv-proposal-row').count()>2);assert.ok(await page.locator('.pv-proposals-scroll').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'comparativo sem rolagem horizontal em '+width);
    await page.screenshot({path:'.tmp/compras-comparativo-novo-'+width+'.png',fullPage:true});await page.locator('[data-mode=launch]').click();
@@ -53,7 +63,7 @@ const orders=[{id:'o1',numero:51,created_at:'2026-11-10',fornecedor_nome:'Tecido
   const first=page.locator('#proposalsItemsList [data-item-id=i1]'),second=page.locator('#proposalsItemsList [data-item-id=i2]');await first.locator('[data-item-valor]').fill('7.5');await second.locator('[data-item-nao-cotado]').check();assert.ok(await second.locator('[data-item-valor]').isDisabled());
   await first.locator('[data-toggle-deadline]').click();await first.locator('[data-item-deadline-input]').fill('2030-11-22');await page.locator('#proposalObservacao').fill('Conferir acabamento antes da entrega.');assert.match(await page.locator('#proposalsFooterTotal').innerText(),/87,50/);
   await page.locator('#proposalsSaveBtn').click();await page.waitForFunction(()=>__saves.length===1);const saved=await page.evaluate(()=>__saves[0]);assert.equal(saved.supplier,'f1');assert.equal(saved.header.frete,12.5);assert.equal(saved.header.observacao,'Conferir acabamento antes da entrega.');assert.equal(saved.items[0].valor_unitario,7.5);assert.equal(saved.items[0].data_prevista_entrega,'2030-11-22');assert.equal(saved.items[1].nao_cotado,true);
-  assert.deepEqual(errors,[]);assert.deepEqual(await page.evaluate(()=>__notices),['Proposta salva.']);await page.locator('#proposalsDialog .pv-back-btn').click();assert.equal(await page.locator('#proposalsDialog[open]').count(),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(await page.evaluate(()=>__notices),['Proposta salva.']);await page.locator('#proposalsDialog .pv-back-btn').click();await page.waitForURL('**/compras.html?tab=quotations');
   console.log('OK: nova cotacao em duas colunas, fornecedores, comparativo, valores, frete, prazo individual, nao cotado e salvar simulados; sem barra horizontal em 1905/1366/1024/768/390.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

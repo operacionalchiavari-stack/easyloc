@@ -4,8 +4,8 @@
 // "OP" da Tecnoweld = número do pedido daqui. Setores = Parâmetros > RH. Pessoas = Cadastro de Funcionários.
 (function () {
   "use strict";
-  const ready = (async () => { await window.aguardarContexto?.(); await window.AlmoxDemo?.ready; })();
-  const db = () => window.AlmoxDemo?.enabled ? window.AlmoxDemo.client : window.supabaseClient;
+  const ready = (async () => { await window.aguardarContexto?.(); })();
+  const db = () => window.supabaseClient;
   const empresa = () => window.__CONTEXT?.empresa_id || sessionStorage.getItem("empresa_id");
   const cache = new Map();
 

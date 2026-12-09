@@ -27,13 +27,13 @@
     const linha = (c) => `<tr data-credito="${esc(c.id)}" ${c.status === "aberto" ? 'class="ccr-row-open" tabindex="0" role="button" aria-label="Usar crédito de '+esc(c.fornecedor || "fornecedor")+'"' : ""}>
       <td>${window.ComprasFoto.comNome(window.ComprasFoto.fornecedor(c.fornecedor_id, c.fornecedor), `<strong>${esc(c.fornecedor || "—")}</strong>`)}</td>
       <td><span class="ccr-clamp" title="${esc(c.descricao || "")}">${esc(c.descricao || "")}</span><small>${esc([c.numero_nfe && `NF ${c.numero_nfe}`, c.pedido_numero && pc(c.pedido_numero), c.criado_por].filter(Boolean).join(" · "))}</small></td>
-      <td>${day(c.created_at)}</td><td class="num">${money(c.valor)}</td><td class="num"><strong>${money(c.saldo)}</strong>${c.status !== "aberto" ? '<small class="ccr-usado">Usado</small>' : ""}</td></tr>` +
-      ((c.usos || []).length ? `<tr class="ccr-usos"><td colspan="5">${c.usos.map((u) => `<span>${day(u.em)} · ${money(u.valor)} · ${u.titulo ? "abatido de " + esc(u.titulo) : "devolvido por fora"}${u.obs ? " · " + esc(u.obs) : ""}${u.por ? " · " + esc(u.por) : ""}</span>`).join("")}</td></tr>` : "");
+      <td>${day(c.created_at)}</td><td class="num">${money(c.valor)}</td><td class="num"><strong>${money(c.saldo)}</strong>${c.status !== "aberto" ? '<small class="ccr-usado">Usado</small>' : ""}</td><td class="pv-plano-contas">${window.ComprasClassificacao?.html?.(c,{origem:true}) || '<span class="subtext">A classificar</span>'}</td></tr>` +
+      ((c.usos || []).length ? `<tr class="ccr-usos"><td colspan="6">${c.usos.map((u) => `<span>${day(u.em)} · ${money(u.valor)} · ${u.titulo ? "abatido de " + esc(u.titulo) : "devolvido por fora"}${u.obs ? " · " + esc(u.obs) : ""}${u.por ? " · " + esc(u.por) : ""}</span>`).join("")}</td></tr>` : "");
     // (16/11/2026) sem o resumo e a explicação do topo (pedido do usuário); fica só "Ver os já usados"
     box.innerHTML = `${!abertos.length && !(verUsados && usados.length) ? '<p class="pv-empty">Nenhum crédito em aberto.</p>' : ""}<div class="ccr-topo" style="justify-content:flex-end"><div></div>
         ${usados.length ? `<button type="button" class="btn btn-secondary pv-btn-sm" data-credito-ver>${verUsados ? "Esconder" : "Ver"} os já usados (${usados.length})</button>` : ""}</div>` +
-      ((abertos.length || (verUsados && usados.length)) ? `<div class="tw-table-scroll"><table class="pv-table ccr-table"><colgroup><col style="width:24%"><col style="width:38%"><col style="width:14%"><col style="width:12%"><col style="width:12%"></colgroup>
-        <thead><tr><th>Fornecedor</th><th>Origem</th><th>Criado</th><th class="num">Crédito</th><th class="num">Saldo</th></tr></thead><tbody>${abertos.map(linha).join("")}${verUsados ? usados.map(linha).join("") : ""}</tbody></table></div>` : "");
+      ((abertos.length || (verUsados && usados.length)) ? `<div class="tw-table-scroll"><table class="pv-table ccr-table"><colgroup><col style="width:20%"><col style="width:28%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:18%"></colgroup>
+        <thead><tr><th>Fornecedor</th><th>Origem</th><th>Gerado em</th><th class="num">Valor do crédito</th><th class="num">Saldo disponível</th><th>Plano de contas</th></tr></thead><tbody>${abertos.map(linha).join("")}${verUsados ? usados.map(linha).join("") : ""}</tbody></table></div>` : "");
   }
 
   // Modal de uso do crédito; a movimentação só ocorre ao confirmar o formulário.

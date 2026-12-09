@@ -9,7 +9,7 @@ test('cronograma usa ordens reais e permanece somente leitura',async()=>{
   assert.equal(await page.locator('#tabela tr').count(),1);assert.doesNotMatch(await page.locator('#tabela').innerText(),/999|Registro da planilha/);
   assert.equal(await page.getByRole('button',{name:'+ Nova O.S',exact:true}).isVisible(),false);assert.equal(await page.locator('.data-urgencia-input').count(),0);
   assert.equal(await page.evaluate(()=>servidor('removerOSPorIds',[],'1234').then(()=>false,()=>true)),true);
-  assert.deepEqual(await page.evaluate(()=>window.__chamadas),['acervo_ordens']);assert.deepEqual(erros,[]);
+  assert.deepEqual(await page.evaluate(()=>[...window.__chamadas].sort()),['acervo_ordens','acervo_setores_os']);assert.deepEqual(erros,[]);
   await page.goto(root+'/Modulos/Chiavari/CentralMetas/itens-danificados.html?gestao=1');assert.equal(await page.evaluate(()=>window.OSGestaoAcervo),false);
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 });

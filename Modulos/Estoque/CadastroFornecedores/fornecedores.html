@@ -181,17 +181,18 @@
             <label class="forn-check"><input type="checkbox" id="fFechamento"> Cobra por fechamento</label>
           </div>
           <div class="field el-field" style="grid-column:span 2;">
-            <label>Fechamento</label>
-            <select class="el-select" id="fFechPeriodo"><option value="mensal">Mensal</option><option value="semanal">Semanal</option></select>
+            <label>Período de fechamento</label>
+            <select class="el-select" id="fFechPeriodo"><option value="mensal">Mensal</option><option value="quinzenal">Quinzenal (1 a 15 · 16 ao fim)</option><option value="semanal">Semanal</option></select>
           </div>
           <div class="field el-field" style="grid-column:span 2;" id="fFechDiaMesCampo">
-            <label>Dia do fechamento</label>
+            <label>O período termina no dia</label>
             <input class="el-input" type="number" min="1" max="31" id="fFechDia" placeholder="Ex.: 30">
           </div>
           <div class="field el-field" style="grid-column:span 2;" id="fFechDiaSemanaCampo" hidden>
-            <label>Dia da semana</label>
+            <label>O período termina na</label>
             <select class="el-select" id="fFechDiaSemana"><option value="">—</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="7">Domingo</option></select>
           </div>
+          <p class="forn-periodo-txt" id="fFechResumo" style="grid-column:1/-1;margin:-4px 0 4px;font-size:12.5px;color:#4f4f4f"></p>
           <div class="field el-field" style="grid-column:span 2;">
             <label>Forma de pagamento</label>
             <select class="el-select" id="fFormaPadrao">
@@ -324,7 +325,7 @@
 <script src="../../../js/core/permissions.js?v=20261019-painel-logistico"></script>
 <script src="../../../js/core/google.config.js"></script>
 <script src="../../../js/core/google.js"></script>
-<script src="fornecedores.js?v=20261115-sem-acoes"></script>
+<script src="fornecedores.js?v=20261128-nomes"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

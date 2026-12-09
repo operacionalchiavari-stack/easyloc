@@ -8,7 +8,8 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
   <script src="../gas-cliente.js?v=20261120-sem-servidor" data-projeto="cronograma" data-sem-motor></script>
-  <script src="../operacao-sem-motor.js?v=20261121-foto-sem-gps"></script>
+  <script src="../operacao-sem-motor.js?v=20261202-local-midia"></script>
+  <script src="../../../js/ui/local-midia.js?v=20261202-local-midia"></script>
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="format-detection" content="telephone=no">
@@ -348,6 +349,8 @@
 <link rel="stylesheet" href="../../../styles/assistente-solicitacao.css?v=20261121-retratos">
 <link rel="stylesheet" href="montador-ia.css?v=20261108-montagem">
 <link rel="stylesheet" href="montador-etapa.css?v=20261121-logistica-chat">
+<link rel="stylesheet" href="../../../styles/local-midia.css?v=20261202-local-midia">
+<style id="midia-local-app">.evento-midia-local{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #e3e7ec}.etapa-info-local .lm-leitura{margin-top:12px}</style>
 <script src="../../../js/ui/assistente-solicitacao.js?v=20261121-ia-topo"></script>
 <script src="../../../js/ui/montagem-assistente.js?v=20261121-luisa-logistica"></script>
 <link rel="stylesheet" href="../../../styles/app-tema.css?v=20261121-tema">
@@ -996,6 +999,7 @@
        Fica só a orientação (observação) e o alerta, quando houver. */
     document.getElementById("etapaCabeca").innerHTML =
       (e.particularidades ? '<div class="evento-particularidades" role="note"><strong>Atenção neste local</strong><span>'+esc(e.particularidades)+'</span></div>' : '') +
+      (window.EasyLocLocalMidia && !window.EasyLocLocalMidia.vazio(e.midiaLocal) ? '<div class="evento-midia-local">'+window.EasyLocLocalMidia.html(e.midiaLocal,{titulo:'Como chegar · entrada e caminho do caminhão'})+'</div>' : '') +
       (e.observacao && !/^gerado pelo pedido\.?$/i.test(String(e.observacao).trim()) ? '<p class="evento-orientacao evento-orientacao-solta">'+esc(e.observacao)+'</p>' : '') +
       (e.alerta ? '<div class="alerta">' + I.alerta + '<div><strong>' + esc(e.alerta.problema) + '</strong>' + esc(e.alerta.observacao || "") + (e.alerta.enviadoPor ? ' — ' + esc(e.alerta.enviadoPor) : "") + '</div></div>' : "");
     /* 21/11/2026: o bloco "Montagem do evento / cliente / local / data e hora" saiu (pedido: mais compacto). */
@@ -1011,7 +1015,7 @@
       '<section class="etapa-info-card"><span class="etapa-resumo-rotulo">Pedido #'+esc(e.pedido)+'</span><h2>Informações do evento</h2><dl class="etapa-info-grade">'+
       detalhe('Cliente',e.cliente)+detalhe('Local',e.localNome||e.local)+detalhe('Data do evento',e.dataEvento)+detalhe('Responsável pela etapa',e.responsavel)+
       detalhe('Etapa programada',dataEtapaTexto(e.dataISO))+detalhe('Horário',e.horario)+'</dl>'+
-      '<div class="etapa-info-local"><h3>Endereço e acesso</h3><p>'+esc(e.endereco||'Endereço não informado')+'</p><button type="button" class="btn btn-claro" data-etapa-mapa>Abrir mapa e rota</button></div></section>'+
+      '<div class="etapa-info-local"><h3>Endereço e acesso</h3><p>'+esc(e.endereco||'Endereço não informado')+'</p><button type="button" class="btn btn-claro" data-etapa-mapa>Abrir mapa e rota</button>'+(window.EasyLocLocalMidia && !window.EasyLocLocalMidia.vazio(e.midiaLocal) ? window.EasyLocLocalMidia.html(e.midiaLocal,{titulo:'Entrada e caminho do caminhão'}) : '')+'</div></section>'+
       '<section class="etapa-info-card"><h2>Orientações para a equipe</h2>'+(logistica?'<div class="etapa-info-logistica">'+logistica+'</div>':'<p class="etapa-info-vazio">Condições de acesso ainda não informadas.</p>')+
       (e.particularidades?'<div class="etapa-info-nota"><h3>Cuidados com o local</h3><p>'+esc(e.particularidades)+'</p></div>':'')+
       (e.observacao&&!/^gerado pelo pedido\.?$/i.test(String(e.observacao).trim())?'<div class="etapa-info-nota"><h3>Observações da etapa</h3><p>'+esc(e.observacao)+'</p></div>':'')+

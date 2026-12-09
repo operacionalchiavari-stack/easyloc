@@ -427,14 +427,14 @@ async function classificarDre(ctx: any) {
   const desde = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
   const [rec, pag, cats, ccs] = await Promise.all([
     todos(db, "fin_receber", "id,descricao,cliente_nome,pedido_numero,componente,vencimento,competencia,valor,categoria_id,centro_custo_id,status,origem", (x) => x.eq("empresa_id", ctx.empresa).neq("status", "cancelado").gte("vencimento", desde)),
-    todos(db, "fin_pagar", "id,descricao,fornecedor_nome,vencimento,competencia,valor,categoria_id,centro_custo_id,status,origem", (x) => x.eq("empresa_id", ctx.empresa).neq("status", "cancelado").gte("vencimento", desde)),
+    todos(db, "fin_pagar", "id,descricao,fornecedor_nome,vencimento,competencia,valor,categoria_id,centro_custo_id,status,origem,rateio", (x) => x.eq("empresa_id", ctx.empresa).neq("status", "cancelado").gte("vencimento", desde)),
     todos(db, "fin_categorias", "id,codigo,nome,tipo,chave", (x) => x.eq("empresa_id", ctx.empresa).eq("ativo", true)),
     todos(db, "fin_centros_custo", "id,codigo,nome", (x) => x.eq("empresa_id", ctx.empresa).eq("ativo", true)),
   ]);
   const genericas = new Set(cats.filter((c: any) => ["outras_receitas", "outras_despesas"].includes(c.chave)).map((c: any) => c.id));
   const falta = [
     ...rec.map((t: any) => ({ ...t, tipo: "receber", nome: t.cliente_nome })),
-    ...pag.map((t: any) => ({ ...t, tipo: "pagar", nome: t.fornecedor_nome })),
+    ...pag.filter((t: any) => !(Array.isArray(t.rateio) && t.rateio.length)).map((t: any) => ({ ...t, tipo: "pagar", nome: t.fornecedor_nome })),
   ].filter((t: any) => !t.categoria_id || genericas.has(t.categoria_id) || !t.centro_custo_id).slice(0, 120);
   if (!ccs.length) return { sem_centros: true, itens: [] };
   if (!falta.length) return { itens: [] };

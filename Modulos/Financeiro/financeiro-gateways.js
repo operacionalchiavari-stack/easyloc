@@ -31,8 +31,9 @@
   }
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  async function render() {
-    const raiz = document.getElementById("finConteudo");
+  // (28/11) desenhado dentro de Conciliações, abaixo de "Configurar contas" (alvo = #bkMain)
+  async function render(alvo) {
+    const raiz = alvo || document.getElementById("finConteudo");
     const lista = await contas().catch(() => []);
     if (window.__pgContaId === undefined || (window.__pgContaId && !lista.some((c) => c.id === window.__pgContaId))) window.__pgContaId = lista[0]?.id || null;
     raiz.innerHTML =
@@ -48,7 +49,7 @@
             '<div class="pg-gateway-list" id="pgGatewayList"><div class="pg-empty">Carregando gateways...</div></div></aside>' +
           '<main class="pg-card pg-right" id="pgConfigPanel"><div class="pg-empty pg-empty-large">Selecione um gateway para configurar.</div></main>' +
         "</section></div>";
-    raiz.querySelectorAll("[data-gw-conta]").forEach((b) => b.addEventListener("click", () => { window.__pgContaId = b.dataset.gwConta || null; render(); }));
+    raiz.querySelectorAll("[data-gw-conta]").forEach((b) => b.addEventListener("click", () => { window.__pgContaId = b.dataset.gwConta || null; render(alvo); }));
     try {
       await carregar();
       destroyGw?.();

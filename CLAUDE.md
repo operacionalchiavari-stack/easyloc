@@ -12733,7 +12733,7 @@ Relato: "coloquei estante pintada no pedido, não gerou necessidade operacional;
 - Testado: sem material → necessidade aguardando vínculo; ligar com 0 L → compra de 1,5 L; com 1 L → 0,5 L; com 5 L → nada.
 
 Mesmo dia: Central de Pedidos com a foto do cliente em 46px sem crescer a linha (margem negativa); Início, "Carinho para todos":
-recados soltos e espalhados pela área, sem colunas (posição sorteada com semente fixa e sem sobrepor, pelo bloco do fim de `js/ui/portalMural.js`; sem lugar, a área cresce para baixo e rola sem barra), cada um flutuando para um lado (`pm-solto`, fim de `portal-shell.css`).
+recados em grade alinhada, sem flutuar (25/11; antes soltos e espalhados pela área, sem colunas (posição sorteada com semente fixa e sem sobrepor, pelo bloco do fim de `js/ui/portalMural.js`; sem lugar, a área cresce para baixo e rola sem barra), cada um flutuando para um lado (`pm-solto`, fim de `portal-shell.css`).
 - **"Necessário em"** dessas compras = dia em que começa a primeira etapa da Ordem de produção do pedido (horário de São Paulo;
   as etapas são calculadas de trás para frente a partir da entrega). Sem produção montada: entrega − 3 dias. Migration
   `20261122000800` (aplicada e registrada). Visor de fotos do Compras (`.cs-visor`) não tinha CSS: agora a foto aparece inteira.
@@ -12964,3 +12964,561 @@ financeiro-assistente, freteiro-assistente, ideia-assistente, logistica-assisten
 - Testes desatualizados pelas telas novas foram ajustados (ordem das colunas da O.S, inventário sem o contador de progresso,
   "Salvar fluxo" gravando também a Posição final). `npm test`: 61 de 61.
 - O GitHub Pages falha às vezes com "Fetching artifact metadata failed" (problema do GitHub): rodar o workflow de novo.
+
+## Triagem e Conferência do computador em tempo real (25/11/2026)
+Pedido: bipar no celular e aparecer na hora no computador com o mesmo pedido aberto, sem atualizar a página.
+`separacoes_itens` e `separacoes_etiquetas` entraram na publicação do Realtime (migration `20261125000300`, aplicada e
+registrada; `separacoes_pedidos` já estava). **Triagem** (`ligarTempoReal`/`atualizarPedidoAberto` em
+`separacao-materiais.js`): com o pedido aberto, mudança numa linha ou etiqueta dele relê só as linhas desse pedido e redesenha;
+espera se a pessoa está digitando uma quantidade ou se uma gravação daqui ainda não terminou; com a fila aberta, relê a fila.
+**Conferência** (`ligarTempoReal` em `conferencia.js`): no modo bipe relê as etiquetas e repinta; se outro aparelho concluir a
+etapa, avisa e recarrega (a conclusão feita na própria tela não recarrega, `s.concluidoAqui`). No modo por quantidade o celular
+só grava ao concluir, então só a conclusão aparece. Conferido contra o banco real (usuário temporário recebe o evento com RLS).
+
+## DRE de Caixa e por Competência (25/11/2026)
+Pedido: na DRE, como no fluxo de caixa (Real | Previsto), ter a DRE "normal" e a por competência. Botão **Caixa | Competência**
+na barra da DRE (`dreRegime()`/`dreFuncao()` em financeiro.js, lembrado em `localStorage fin_dre_regime`, padrão Caixa; vale
+nas duas visões, por categoria e por centro de custo).
+- **Caixa** = `fin_dre_caixa_centros(p_empresa,p_ini,p_fim)` (mesmo formato de `fin_dre_centros`): realizado = baixas não
+  estornadas com data no período; previsto = contas que vencem no período (data combinada, senão vencimento).
+- **Competência** = `fin_dre_centros` de sempre (mês da competência; previsto = valor; realizado = quanto delas já foi pago).
+- **Competência obrigatória e automática** em `fin_receber`/`fin_pagar` (`not null` + gatilho `fin_competencia_padrao`):
+  quando ninguém informa, conta de pedido = data do evento; o resto = data de emissão (quando a conta/compra foi gerada).
+  Migration `20261125000400` (aplicada e registrada). O Gerencial continua lendo `fin_dre_centros` (competência).
+- **Cores**: Caixa em azul (`.fin-dre-caixa`, #2a78d6) e Competência em verde (`.fin-dre-comp`, #1f9d63), no bloco,
+  no botão escolhido e na faixa de explicação (o amarelo fica só para o Previsto do fluxo). CSS no fim de `financeiro.css`.
+- **Provas**: clicar (ou Enter) em qualquer linha (Receitas/Despesas, categoria, centro, Resultado; também na visão por
+  centro de custo) abre os lançamentos que formam a soma, com Exportar para Excel (`abrirProvaDre`, usa
+  `FinanceiroGerencial.exportar`). RPC `fin_dre_lancamentos(p_empresa,p_ini,p_fim,p_regime,p_tipo,p_categoria,p_centro)`
+  (`'-'` = sem categoria/centro; migration `20261125000500`, aplicada e registrada); somas conferidas iguais à DRE nos
+  dois regimes.
+- 25/11 (ajuste): saiu o botão "Organizar com a Clara" da DRE (a função `organizarDre` continua no arquivo, sem botão) e a
+  faixa escura de cima de cada regime (fica só o fundo claro). A receber (por pedido e por data) e A pagar (financeiro e
+  Compras, `financeiro-pagar-lista.js`) ganharam a coluna **Competência** logo depois do Vencimento, cinza e pequena
+  (`.fin-col-comp`). A Comercial › Contas a receber (cópia da tabela) ainda não tem a coluna.
+- 26/11 (ajuste): títulos da DRE só "DRE de caixa"/"DRE por competência" (sem as explicações nem "Clique numa linha"), linha
+  sem realce ao passar o mouse, "Por categoria | Por centro de custo" antes das datas. Janela dos lançamentos sem barra
+  lateral (`table.fin-dre-lanc`, larguras fixas em %, texto quebra linha; descrição embaixo do cliente e centro embaixo da
+  categoria; o Excel continua com todas as colunas separadas) e valores verde (positivo) / vermelho (negativo).
+- **26/11, regra final (pedido do usuário): as duas DREs mostram SÓ o realizado** — o que foi recebido ou pago, ou seja,
+  o que passou pela conciliação (baixas). A diferença é só a data: **Caixa** pela data do recebimento/pagamento,
+  **Competência** pela data de competência da conta (evento em fevereiro, recebido em dezembro: Caixa em dezembro,
+  Competência em fevereiro). Uma coluna de valor ("Recebido / pago" ou "Realizado na competência"); linhas sem nada
+  recebido/pago somem; o % é sobre as receitas realizadas. A janela dos lançamentos também só traz o realizado, com a data
+  "Recebido / pago em" (última baixa, de qualquer mês na Competência — migration `20261126000100`, aplicada e registrada).
+  As funções do banco ainda devolvem `previsto` (o Gerencial usa `fin_dre_centros`); a tela ignora.
+- 26/11: **as duas DREs lado a lado** (`.fin-dre-lado`, Caixa à esquerda, Competência à direita; abaixo de 1100px uma
+  embaixo da outra), no lugar dos botões Caixa | Competência (saíram, e o `fin_dre_regime` do localStorage não é mais lido).
+  Vale nas duas visões (por categoria e por centro de custo). Cada linha leva `data-regime`, e a janela dos lançamentos
+  abre no regime da tabela clicada.
+- 26/11: quadro **"Diferença entre as duas DREs"** embaixo delas (`dreDiferencaHtml`, cinza): resultado de caixa, por
+  competência, a diferença e de onde ela vem — recebido adiantado (competência depois do período), recebido de eventos
+  anteriores, receitas do período recebidas em outro mês (−), despesas pagas no período de outras competências (−) e
+  despesas do período pagas em outro mês (+). Cada linha abre os lançamentos (`mostrarLancDre`, mesma janela das linhas
+  da DRE). RPC `fin_dre_diferenca(p_empresa,p_ini,p_fim)` (migration `20261126000200`, aplicada e registrada); conferido
+  no banco que a soma dos grupos = Caixa − Competência (nov e out/2026).
+- **26/11, formato final: uma tabela só** (`dreTabelaTres`, `table.fin-dre-tres`): linhas = categorias (e centro), colunas
+  **Caixa** (azul) | **Competência** (verde) | **Diferença** (cinza, caixa − competência), sempre as mesmas linhas. Cada
+  valor é clicável: Caixa/Competência abrem os lançamentos daquele regime, Diferença abre os lançamentos fora do mês de
+  competência daquela linha (`abrirDifCelula`, usa `categoria_id`/`centro_id` de `fin_dre_diferenca`, migration
+  `20261126000300`). Por centro de custo = um quadro por centro com as mesmas 3 colunas. Embaixo, "De onde vem a
+  diferença". As tabelas separadas lado a lado (`.fin-dre-lado`) não existem mais.
+- 26/11: o quadro "De onde vem a diferença" saiu (`dreDiferencaHtml` apagado; `fin_dre_diferenca` continua, usado pela
+  coluna Diferença). No lugar, **painel para o diretor financeiro** embaixo da tabela (`dreGraficosHtml`, CSS `.fdg-*`):
+  3 números (entrou no período · receita dos eventos do período · ainda a receber desses eventos), colunas "De qual mês é o
+  dinheiro que entrou" (recebido no período por mês de competência), barra "Eventos do período: quanto já foi recebido"
+  (antes / no período / depois / em aberto) e "Pedidos que mais pagaram no período" (top 10). Cores fixas pelo significado:
+  verde-água #1baf7a = adiantado, azul #2a78d6 = do período, laranja #eb6834 = atrasado, cinza = em aberto (validadas para
+  daltonismo; todo valor aparece escrito). Tudo clicável (`abrirGraficoDre` → `mostrarLancDre`, que ganhou o 5º parâmetro
+  com o nome da coluna de valor). Só contas a receber. RPC `fin_dre_graficos(p_empresa,p_ini,p_fim)` (migration
+  `20261126000400`, aplicada e registrada; "entrou no período" conferido igual à coluna Caixa de novembro).
+- **26/11, regra que vale agora (substitui a "só realizado" da Competência): Caixa = recebido/pago no período (pela
+  conciliação); Competência = valor INTEIRO das contas (receitas e despesas) com competência no período, pago ou não**,
+  como a DRE do contador (`dreLinhas` usa `previsto` na competência e `realizado` no caixa, campo `v`). Diferença =
+  Caixa − Competência; clicar nela abre conta por conta (`abrirDifCelula` junta `fin_dre_lancamentos` dos dois regimes)
+  com o motivo: entrou adiantado, entrou atrasado, não entrou no período, entrou só uma parte. A janela da Competência
+  mostra "Valor da competência". `fin_dre_diferenca` ficou no banco sem uso. Nov/2026: receitas caixa 70.937,99 ×
+  competência 84.592,83; despesas 36.223,66 × 45.621,96.
+- 26/11: **sem janela** — clicar num valor da tabela abre o detalhamento numa linha logo embaixo (`tr.fin-dre-det`); nos
+  gráficos, um quadro logo embaixo do gráfico (`div.fin-dre-det-bloco`). Um aberto por vez; clicar de novo no mesmo
+  valor (ou em "Fechar") fecha; "Exportar para Excel" no topo do detalhamento (`mostrarLancDre(..., alvo)`,
+  `alternarDetDre`, `fecharDetDre`).
+- 26/11 (ajuste): o detalhamento é só a tabela dos lançamentos — saíram o título, "Exportar para Excel", "Fechar" e a
+  linha de resumo ("N lançamento(s) · total…"). Fecha clicando de novo no mesmo valor (ou abrindo outro).
+  O detalhamento tem a cor da coluna clicada: Caixa azul (`.det-caixa`), Competência verde (`.det-comp`), Diferença cinza (`.det-dif`).
+- 26/11: no painel, "Eventos do período" e "Pedidos que mais pagaram" saíram (o usuário não achou úteis). No lugar,
+  **"Próximos meses"** (6 meses depois do período): frase do **mês de atenção** + tabela por mês com receita dos eventos
+  do mês, já entrou antes do mês (% adiantado), ainda vai entrar, contas a pagar do mês (lançadas em aberto pela data
+  combinada/vencimento + previsão das contas fixas) e sobra ou falta. **Vermelho** = o que ainda vai entrar não cobre as
+  contas do mês; **amarelo** = cobre, mas mais da metade da receita já entrou adiantada (dinheiro no banco que não é
+  sobra). Receita, já entrou e ainda vai entrar abrem o detalhamento do mês. RPC
+  `fin_dre_proximos_meses(p_empresa,p_inicio,p_meses)` (migration `20261126000500`, aplicada e registrada). Rótulos das
+  colunas de "De qual mês…" com uma casa ("R$ 44,4 mil"). Valores de custo e a frase de alerta ficam fora da coloração
+  verde/vermelha automática (`.fdg-sem-cor`).
+- 26/11: **"Próximos meses" saiu da DRE** (a pedido; `fin_dre_proximos_meses` ficou no banco, sem uso). O painel da DRE
+  ficou com os 3 números + "De qual mês é o dinheiro que entrou".
+- 26/11: **Resumo dos meses** na Visão geral, embaixo do calendário do fluxo de caixa (`pintarResumoMeses`, chamado no fim
+  de `pintarCalendario`; CSS `.fin-resumo-*`): 12 meses (2 antes, o atual e 9 depois), um por linha, com Entradas,
+  Saídas, Resultado do mês e Saldo no fim do mês (mesmas cores do calendário: amarelo no saldo mínimo, vermelho negativo).
+  Usa `fin_fluxo` do período inteiro (uma chamada, guardada por modo em `S.resumoMeses`) e segue o botão Real/Previsto
+  (no Previsto soma as pré-reservas/orçamentos, mostradas embaixo das entradas). Mês sem movimento repete o saldo do mês
+  anterior. Clicar num mês leva o calendário para ele.
+- 26/11: na tabela da DRE, coluna **%** logo depois de Caixa e de Competência (análise vertical): cada valor dividido pelas
+  receitas daquela coluna (receitas = 100%, despesa = peso, Resultado = margem). Na visão por centro de custo a base é a
+  receita total da DRE, não a do centro. Diferença não tem %.
+- 26/11: compra no cartão de crédito: competência = data da compra (no banco já era assim; parcelada = todas as parcelas
+  com a data da compra). No A pagar, a linha agrupada da fatura (e da parcela de fechamento) mostra "Várias" na coluna
+  Competência, e a lista que abre embaixo ganhou a coluna Competência de cada compra (`financeiro-pagar-lista.js`).
+- 26/11: o fluxo de caixa ganhou **Calendário | Resumo | Gráfico** ao lado de Real | Previsto (`vistaFluxo()`, guardado em
+  `localStorage fin_fluxo_vista`, `#finCalendario[data-vista]`). O "Resumo dos meses" deixou de ficar embaixo do calendário:
+  **Resumo** mostra a tabela no lugar do calendário e **Gráfico** mostra só os gráficos (`graficoMesesHtml`): barras de
+  entradas (azul) × saídas (laranja) por mês e a linha do saldo no fim do mês (ponto vermelho quando negativo), para os
+  mesmos 12 meses. Os dois seguem Real/Previsto; clicar num mês (linha da tabela, barra ou ponto) volta ao Calendário
+  naquele mês (`irMesCalendario`).
+  Depois (26/11): o botão Calendário saiu — ficam só **Resumo | Gráfico**; clicar em Real ou Previsto volta ao calendário.
+  Resumo e Gráfico **saem do Previsto**: mostram o Real, sem o amarelo, com Real e Previsto desmarcados (o Previsto vale
+  só no calendário).
+- 26/11: em A receber (por pedido e por data) e A pagar, **Competência é a primeira coluna** (antes do Vencimento); na linha
+  da fatura/fechamento, "Várias" com a setinha de abrir.
+- 26/11: no Resumo do fluxo de caixa, clicar na linha não leva mais ao calendário (só o Gráfico continua levando).
+  A Agenda do dia perdeu o título "Agenda do dia · data" (as abas Entradas/Saídas começam direto).
+- Teste: `tests/financeiro-browser.cjs` (ok 8).
+
+## Recebimento por CNPJ — EM ESPERA (25/11/2026)
+Redesenho combinado (fim da divisão Locação/Frete/Montagem no financeiro; CNPJs com prioridade e mínimo/máximo mensal;
+conta escolhida na hora do QR). **Nada feito no código**: o usuário vai falar com o contador (pedido em dois CNPJs? nota e
+contrato em nome de quem?). Tudo o que foi decidido e as perguntas: `docs/financeiro-cnpjs-pendente.md`.
+- 27/11: **DRE com os blocos separados e os descontos à parte**. Cabeçalho de dois andares (DRE de caixa / DRE por
+  competência / Diferença, cada um com borda e cor própria, `tr.fin-dre-sup`), coluna vazia entre os blocos
+  (`.fin-dre-gap`) e Categoria/Centro mais estreitas. **Descontos**: as contas a receber continuam líquidas, mas a DRE
+  mostra **Receita bruta** (líquido + desconto), **(−) Descontos concedidos** ("Descontos comerciais" = descontos por área
+  do pedido; "Desconto automático de frete e montagem" = absorção de Parâmetros › Financeiro) e **Receita líquida**, com
+  um espaço antes de Despesas; o % é sobre a receita bruta e o Resultado não muda. RPC `fin_dre_descontos(p_empresa,
+  p_ini,p_fim)` (migration `20261127000100`, aplicada e registrada): o desconto de cada pedido/divisão
+  (`observacoes.pagamento_config.descontosAreas`, `observacoes.valores.frete_desconto/montagem_desconto`) é repartido
+  entre as contas a receber da divisão pelo valor (competência) e por cada recebimento do período (caixa). Na tela,
+  `aplicarDescontosDre`/`descontosLanc` em financeiro.js; as provas da receita bruta e dos descontos mostram essas linhas.
+- 27/11: na DRE, **BV é a primeira linha das Despesas** (categoria `chave='bv_decoradores'`). Acima da DRE, quadro
+  **"Mês a mês em % da receita bruta"** (`pintarDreMeses`, `#fdMeses`): mesmas linhas (categoria + centro de custo), 12
+  colunas de meses terminando no mês do fim do período, só o % de cada linha sobre a receita bruta do mês (descontos e
+  despesas em % positivo, Resultado com sinal). Competência (padrão) ou Caixa (`S.dreMesesReg`). Mês 30% acima da média da
+  linha (e 0,5 ponto) fica rosado (`.fdm-alta`). Usa as mesmas funções da DRE mês a mês (24 chamadas, em paralelo).
+- **Dados de teste da DRE mês a mês (27/11/2026)**: 36 contas a receber (locação/frete/montagem, cliente "Teste DRE") e
+  144 contas a pagar por categoria (fornecedor "Teste DRE"), dez/2025 a nov/2026, com competência no mês e 213
+  recebimentos/pagamentos (65% da receita entra no mês, o resto no mês seguinte), marca `documento='TESTE-DRE'` /
+  `observacoes='TESTE-DRE-20261127'`. Picos de propósito: manutenção em jun/26, marketing em set/26, almoxarifado em
+  nov/26. Sem movimentos de conta (saldos dos bancos não mudam), mas aparecem em A receber/A pagar, DRE, Gerencial e
+  calendário. Criar: `Scripts/teste-dre-meses.sql`; **apagar: `npx supabase db query --linked -f
+  Scripts/remover-teste-dre-meses.sql`**.
+- 27/11: "Mês a mês": passar o mouse (ou focar/clicar) num % em vermelho abre um cartão (`#fdmCartao`, `ligarCartaoFdm`)
+  com o mês × a média dos outros meses (% e R$), a diferença em pontos, as barras dos 12 meses com a linha da média e
+  "o que mais pesou" (gasto subiu ou receita caiu), e o botão **"Pedir à Clara para analisar este mês"**
+  (`pedirClaraMes`: junta até 30 lançamentos da linha no mês por `fin_dre_lancamentos` e abre a aba Clara já perguntando,
+  `FinanceiroClara.perguntarNaAba`). **Depois (27/11), a resposta fica na própria DRE**: o botão chama a `financeiro-assistente`
+  (`conversar`, pedindo no máximo 2 frases) e a resposta aparece numa linha fina logo abaixo da linha da tabela
+  (`tr.fdm-clara`, texto em até 2 linhas; clicar abre tudo; × fecha; clicar de novo no botão do mesmo mês fecha). Não muda de aba. A barra da DRE (Por categoria/centro, De, Até, Atualizar) fica na linha das abas
+  "DRE | Plano de contas" (`#finSubAbas .fin-dre-barra-topo`). A pagar e A receber: sem "Vence hoje" ("Próximos 7 dias"
+  inclui hoje) e com "Ordenar por" (`window.FinanceiroOrdenar` em financeiro-pagar-lista.js, guardado em
+  `localStorage fin_ordem_receber|pagar`).
+
+## Financeiro › aba CNPJs (28/11/2026, etapa 1 do recebimento por CNPJ)
+Plano inteiro e decisões em `docs/financeiro-cnpjs-pendente.md`. Aba **CNPJs** (depois de Bancos e cartões;
+`Modulos/Financeiro/financeiro-cnpjs.js`, `window.FinanceiroCnpjs.render(ctxClara())`, CSS `.fcn-*` no fim de `financeiro.css`):
+- Cartão por CNPJ: prioridade (↑/↓ → `fin_cnpj_ordenar`), razão social, CNPJ, conta ligada, e dois medidores do mês —
+  **Entrou no mês** e **Saiu no mês** — com mínimo e máximo (máximo vazio = sem teto) e a situação (falta para o
+  mínimo, cabe mais até o máximo, passou do máximo). Escolha do mês no topo. "Recebendo agora" / "Pagando agora".
+- **Regras Sim/Não** (`fin_cnpj_regras`, `fin_cnpj_regras_salvar`): pedido inteiro, passar do máximo, escolher na
+  reserva, todos cheios → último, cartão bruto. Só passam a valer nas etapas 3 e 4 (link de pagamento e saída).
+- **Contas bancárias** continuam em Bancos e cartões › "Configurar contas" (chegaram a ir para a aba CNPJs e voltaram a
+  pedido do usuário, 28/11/2026). O topo da aba CNPJs tem só o mês e "+ Novo CNPJ" (sem totais nem "Recebendo agora").
+- Banco (migration `20261128000100_fin_cnpjs.sql`, aplicada e registrada): `fin_cnpjs` (CNPJ só números, único por
+  empresa; mínimos/máximos de entrada e saída), `fin_contas.cnpj_id` (uma conta por CNPJ na tela; o banco aceita mais),
+  `fin_cnpj_regras`; RLS igual a `fin_contas`. `fin_cnpjs_movimento(empresa, ini, fim)` = baixas não estornadas nas
+  contas do CNPJ pela data da baixa (entrada = líquido, + tarifa no cartão com "cartão bruto"). `fin_cnpj_escolher_(
+  empresa, 'entrada'|'saida', valor, data, extra)` (só servidor): 1º abaixo do mínimo em que o valor cabe no máximo →
+  1º em que cabe no máximo → todos cheios: último (ou o que passaria menos). `fin_cnpjs_painel`, `fin_cnpj_salvar`.
+- 13 abas no topo: o espaço entre abas diminui em 1280–1399px e 1500–1699px para caberem numa linha.
+- Teste: `tests/financeiro-browser.cjs` (ok 4b).
+
+## Financeiro sem a divisão Locação / Frete / Montagem (28/11/2026, etapa 2 do recebimento por CNPJ)
+- **Pedido** (`js/pedido/pedido.pagamento.mjs`): Financeiro e pagamentos tem um bloco só, "Pagamentos do pedido" (total =
+  valor final do pedido), com "Pagamento N de M" (ou "Pagamento" quando é um só). Plano automático, "+ Parcela", limpar e o
+  ajuste quando o total muda trabalham sobre o total; pagamentos já recebidos ficam como estão e o resto é refeito.
+- **Banco** (migration `20261128000200_fin_parcelas_unificadas.sql`, aplicada e registrada; testada antes numa transação
+  desfeita: totais por pedido, recebido e DRE de caixa e de competência iguais antes e depois):
+  - cada parcela vira UMA conta a receber `componente='pedido'` (categoria de locação só para exibir) com
+    `fin_receber.rateio = [{componente, categoria_id, fator}]` = proporção de locação/frete/montagem **já com descontos de
+    cada área e abatimentos** (`fin_pedido_rateio`, mesma ordem da tela), menos o que as parcelas antigas pagas já cobrem.
+  - **Visão `fin_receber_dre`** abre cada conta nas partes (valor/recebido/aberto × fator). A DRE (`fin_dre`, `fin_dre_centros`,
+    `fin_dre_caixa_centros`, `fin_dre_lancamentos`, `fin_dre_descontos`) e a coluna DRE do extrato (`fin_extrato_dre`,
+    migration `…000300`) leem a visão; o Gerencial separa no navegador (`titulos()` em `financeiro-gerencial.js`).
+    **Função nova de DRE por categoria: ler `fin_receber_dre`, não `fin_receber`.**
+  - **Parcelas antigas pagas** continuam as contas de uma divisão: no pedido ficam com `componente` (locacao/frete/montagem)
+    e `fin_parcela` (o número da conta antiga); a sincronização liga por aí e nunca dá baixa por elas. As abertas foram
+    somadas por vencimento (`fin_converter_parcelas_unificadas`, rodou em 33 pedidos; 30 contas antigas pagas ficaram).
+  - `fin_sincronizar_pedido`, `pedido_conferir_parcelas_pagas`, `pedido_conferir_parcelas_desconto_area` (agora confere só o
+    total), `comercial_entrada_confirmada`, `fin_recebimentos_previstos_base`, `app_notif_recebimento`, `comercial_hist_baixas`.
+- **Telas**: A receber (Financeiro e Comercial) sem a coluna e o filtro Divisão ("Pagamento N de M"; conta antiga mostra
+  "Parcela N/M · Locação"); Recebimentos previstos sem Divisão; "Novo recebimento" sem divisão (`outro`); documento/PDF do
+  pedido com uma lista só em ordem de vencimento; link do cliente "Pagamento" / "Pagamento N de M" (`pagar.js`).
+- Conta que recebe: por ora todas as parcelas do pedido vão para a conta de Locação de "Para onde vai o dinheiro do pedido";
+  isso sai na etapa 3 (CNPJ escolhido no link de pagamento).
+- Testes atualizados: `pedido-parcelas-pagas-browser`, `financeiro-browser`, `comercial-contas-receber-browser`,
+  `catalogo-lista-ver-pedido-browser`, `decorador-bv-browser` (este já falhava antes, num ponto anterior).
+
+## Recebimento por CNPJ, etapa 3: o link escolhe o CNPJ e prende o pedido (28/11/2026)
+Migration `20261128000400_fin_cnpj_pedido.sql` (aplicada e registrada; testada antes numa transação desfeita) + Edge
+Function `pagamento-link` (republicada).
+- **`fin_pedido_cnpj`** (pedido → CNPJ, origem pagamento/reserva). Ao gerar o PIX no link (`pagamento_link_preparar` →
+  `fin_cnpj_aplicar_`), o CNPJ é escolhido (`fin_cnpj_escolher_pedido_`: 1º abaixo do mínimo em que cabe; 2º o primeiro
+  em que cabe; 3º todos no teto → último ou o que passa menos; "cabe" = pedido inteiro, cada parcela no seu mês, ou só a
+  parcela, pela regra), o pedido fica preso e a conta a receber passa para a conta do CNPJ (`fin_cnpj_conta`: a que tem
+  gateway conectado primeiro). Próximas parcelas: o mesmo CNPJ; com "passar do máximo" = Não, a parcela que não cabe vai
+  para outro CNPJ (só ela). Regra "escolher na reserva" = Sim: `fin_cnpj_na_reserva_` no fim de `fin_sincronizar_pedido`.
+  A sincronização usa a conta do CNPJ do pedido para as parcelas do pedido.
+- **Meta do mês** (`fin_cnpj_feito`): baixas nas contas do CNPJ **e na conta do gateway que recebe por elas**
+  (`fin_cnpj_contas`), + no mês atual os QRs em aberto ainda valendo (`fin_cnpj_reservado`). QR em aberto mantém o
+  gateway dele; a Edge Function confere cada cobrança no gateway em que foi gerada (`ctxDa`).
+- `pagamento_link_itens.pagavel` olha a conta que vai receber de verdade (`fin_cnpj_previsto_`, sem gravar).
+- **Telas**: aba CNPJs mostra "Reservado em QR aberto", pedidos presos e quanto falta receber deles, e avisa conta sem
+  gateway; A receber mostra "CNPJ · razão social" no topo de cada pedido (`fin_pedidos_cnpj`, `S.cnpjPedido`); "Para onde
+  vai o dinheiro do pedido" virou "Conta padrão dos pedidos" (só vale sem CNPJ cadastrado).
+- Sem nenhum CNPJ com conta ativa, tudo funciona como antes (conta padrão).
+- Não muda: o botão de PIX dentro da tela do pedido (`EasyLocPix`, conexão "Geral") e o contrato (ainda sem o CNPJ).
+- 28/11: a conta ligada ao CNPJ pode ser a do banco (onde o gateway foi conectado) ou a conta do próprio gateway
+  ("Mercado Pago · Conta X"); as duas contam como "tem gateway" (`fin_conta_conexao`, usada em `fin_cnpj_conta`,
+  `pagamento_link_preparar`, `pagamento_link_itens` e `fin_cnpjs_painel`; migration `20261128000500`, aplicada e registrada).
+- 28/11: clicar no cartão de um CNPJ (aba CNPJs) abre embaixo dos cartões os pedidos dele, com as abas **Presos · faltam
+  receber** (presos ao CNPJ com valor em aberto, próximo vencimento) e **Já pagaram neste CNPJ** (pedidos com recebimento
+  nas contas do CNPJ, inclusive antes de existir a prisão: "Quitado" ou "Falta R$ X", e "Não está preso a este CNPJ").
+  Clicar de novo no cartão (ou Fechar) esconde. RPC `fin_cnpj_pedidos(p_empresa,p_cnpj)` (migration `20261128000600`,
+  aplicada e registrada). Teste ok 4b de `tests/financeiro-browser.cjs`.
+- 28/11: **Regras viraram sub-aba** da aba CNPJs (botões "CNPJs | Regras" na barra; Mês e "+ Novo CNPJ" só em CNPJs),
+  agrupadas por assunto e com **4 regras novas** (migration `20261128000700`, aplicada e registrada; `fin_cnpj_regra(empresa,
+  chave)` lê com o padrão): **Levar todos ao mínimo antes de seguir a prioridade?** (`encher_minimos`, Sim; Não = prioridade
+  até o máximo de cada um), **Escolher só CNPJs que recebem PIX pelo link?** (`so_com_gateway`, Sim; `fin_cnpj_tem_gateway`;
+  não vale para saídas), **Pedido extra vai para o CNPJ do principal?** (`extra_mesmo_cnpj`, Sim; em `fin_cnpj_previsto_`,
+  o extra grava o próprio vínculo ao gerar o PIX) e **Contar o PIX gerado e ainda não pago?** (`contar_qr`, Sim, em
+  `fin_cnpj_feito`). Só `so_com_gateway` muda o comportamento de antes.
+- 28/11: sub-aba **Limites** (CNPJs | Limites | Regras): tabela com todos os CNPJs na ordem da prioridade, mínimo e
+  máximo de entrada e de saída editáveis na linha (máximo em branco = sem máximo; linha alterada fica azul-clara),
+  soma dos CNPJs ativos no rodapé e "Salvar limites" (só os alterados, `fin_cnpj_salvar` com `p_contas: null`, que não
+  mexe na conta). Os limites saíram da janela Editar CNPJ (ela salva os que já estavam).
+- 28/11: **limites por mês**. Tabela `fin_cnpj_limites` (cnpj_id + mês, mínimo/máximo de entrada e saída; RLS leitura do
+  financeiro; grava por `fin_cnpj_limites_salvar(p_empresa,p_mes,p_itens)`, item `{cnpj_id, remover:true}` apaga o mês).
+  Limite de um mês = o último mês definido até ele; sem nenhum, os valores do cadastro (`fin_cnpjs`) — `fin_cnpj_lim(cnpj,
+  mes)`, usada por `fin_cnpj_escolher_`, `fin_cnpj_escolher_pedido_`, `fin_cnpj_cabe_pedido` (cada parcela com o limite do
+  mês dela), `fin_cnpj_previsto_` e `fin_cnpjs_painel` (devolve `limite_mes` e `limite_proprio`). Migration
+  `20261128000800` (aplicada e registrada). Aba Limites: campo Mês (o mesmo da aba CNPJs), coluna "Limite deste mês"
+  ("Definido para …" com "Usar o do mês anterior", ou "Igual a <mês>"); o texto explicativo de cima saiu.
+  Cores da tabela de Limites: entrada em verde (#1f7a44, fundo #f3faf5), saída em vermelho (#b42318, fundo #fdf4f3); classes `.fcn-lim-ent`/`.fcn-lim-sai`, com peso alto porque o tema força o cabeçalho das tabelas.
+
+## WhatsApp do sistema: mensagens automáticas pela Z-API (28/11/2026)
+Gestão › Integrações › WhatsApp (`Modulos/Configuracoes/Integracoes/WhatsApp/`, tela antiga carregada por `carregarNaMain`;
+versões no `sidebarMenu.js`) ganhou abas **Conexão** (status, QR, passos, Reconectar/Desconectar, teste de envio) ·
+**Mensagens automáticas** · **Fila de envio** · **Histórico** (coluna Origem: "Automática · <mensagem>").
+- **Tudo nasce desligado**: chave geral (`wpp_config.ativo`) e cada mensagem. Config por empresa em `wpp_config`
+  (horário de/até, dias da semana isodow, limite por dia, endereço do site para os links, `mensagens` {tipo: {ativo, texto,
+  hora, dias}}, `destinatarios` {tipo: [funcionario_id]}). Salva por `wpp_config_salvar` (`configuracoes.integracoes.
+  whatsapp.editar`); a tela lê `wpp_painel`. 23 mensagens em `wpp_catalogo()` (fonte única de rótulo, explicação, texto
+  padrão e parâmetros): cliente (orçamento/pré-reserva pronto, pré-reserva vencendo, pedido reservado, lembrete de
+  pagamento, pagamento recebido, pagamento atrasado, confirmar datas, véspera da entrega, equipe a caminho, entrega e coleta
+  concluídas, pós-venda), equipe (você foi escalado, véspera, resumo do dia, novo pedido reservado, problema na separação,
+  contas a pagar do dia — os quatro últimos para as pessoas escolhidas) e prestadores (vaga de free, frete novo, véspera,
+  divergência no relatório de fretes, pagamento feito). **Mensagem nova: uma linha no catálogo + quem dispara.**
+- **Fila** `wpp_fila` (chave única por empresa → nunca repete). `wpp_enfileirar` monta o texto ({variáveis}), confere
+  mensagem ligada, telefone válido (`wpp_fone`: 10–11 dígitos ganham 55) e a lista de quem respondeu SAIR (`wpp_optout`),
+  e marca `enviar_apos` = próximo horário permitido. Gatilhos: `separacoes_pedidos` (situação, carregamento concluído),
+  `fin_baixas`, `logistica_confirmacoes`, `operacao_etapa_pessoas`, `separacao_ocorrencias`, `free_vagas`,
+  `frete_anuncios`, `frete_lancamentos`; rotinas diárias em `wpp_rotina()` (pg_cron `wpp-rotina` a cada 10 min, cada
+  mensagem roda uma vez por dia a partir do horário dela, `wpp_rotinas_feitas`). **Pedidos de teste/demonstração
+  (`wpp_pedido_teste`) e funcionários de teste nunca recebem.** Link do pedido = `wpp_link_pedido` (o mesmo
+  pagar.html com o código).
+- **Envio**: `wpp_disparar()` chama por pg_net a Edge Function `zapi-integration` ação `processar-fila` (mesmo segredo
+  do app-push, `x-app-push-segredo`); ela pega até 25 por vez (`wpp_fila_pegar`, respeita o limite do dia), envia com
+  1,2–2,5 s entre mensagens, registra em `zapi_mensagens` (origem `automatico:<tipo>`) e, se falhar, tenta de novo até 5
+  vezes (10 min × tentativa). **`zapi-integration` passou a `verify_jwt=false`** (as outras ações já conferem o login no
+  código). `zapi-webhook`: resposta SAIR/PARAR/PARE/STOP/CANCELAR → `wpp_optout_registrar` (cancela o que estava na fila).
+  As duas funções publicadas. Migration `20261128000900` (aplicada e registrada).
+- Aba Fila: aguardando, enviadas hoje, falhas (com "Tentar de novo"), próximas 50 (com "Não enviar") e a lista de quem
+  não recebe (incluir/voltar a receber) — `wpp_fila_acao`. Teste: `tests/whatsapp-automatico-browser.cjs`.
+- **Ainda falta (uso real)**: conectar o número (aba Conexão → Conectar → ler o QR com o celular do chip do sistema) e
+  ligar as mensagens. As respostas dos clientes (ex.: "SIM" na confirmação de datas) ainda não são lidas pelo sistema,
+  só o SAIR. Não testado com envio real (nenhum número conectado).
+- **Visual refeito (28/11)** no padrão do Financeiro: título à esquerda com as abas na mesma linha (sublinhado verde) e
+  a situação + Atualizar/Conectar à direita; Conexão com cartão do número (ícone verde quando conectado, Enviadas/Falhas/
+  Último envio), QR Code e "Como conectar" lado a lado, teste de envio numa linha; Mensagens com faixa colorida por
+  grupo (cliente azul, equipe verde, prestadores laranja), chaves verdes e barra "Salvar mensagens" flutuante; Fila com
+  3 números de borda colorida. A página não usa mais `.el-page`/`.zapi-header`/`.btn` (o tema transformava em faixa
+  centralizada e botões em caixa alta); botões são `.zapi-b`, e o CSS tem peso `#zw` × 6.
+- **Z-API Omni (28/11/2026)**: a conta da Z-API do usuário é a Omni (`api.omni.z-api.io`), não a antiga. Com o segredo
+  `ZAPI_OMNI_SECRET_KEY` (chave do workspace, painel da Omni › Segurança) a `zapi-integration` entra no modo Omni
+  (`omniFetch`: status + device, QR, desconectar, enviar texto; só texto). Canal da empresa em `zapi_credenciais`
+  (instance_id = id do canal, instance_token = token do canal, `client_token = "omni"` marca o modo). "Conectar" usa o
+  canal salvo, senão os segredos `ZAPI_OMNI_CHANNEL_ID`/`ZAPI_OMNI_CHANNEL_TOKEN`, senão cria um canal novo
+  ("Acervo <empresa>"); registra o webhook com `payloadFormat:"Z_API"` (o `zapi-webhook` lê como antes) e
+  `?instanceId=<canal>&secret=…` no endereço (o webhook passou a olhar o `instanceId` do endereço primeiro).
+  Sem assinatura do canal a Omni recusa o QR (`NEED_SIGN_ZAPI`, a tela mostra o aviso). Não testado com o canal real.
+  Arquivos pela Omni (28/11): `omniFetch` manda send-image/-audio/-document como `content.type` IMAGE/AUDIO/DOCUMENT
+  com `attachments:[{url, caption, name, extension}]`. No teste de envio da tela, "Escolher arquivo" manda o arquivo em
+  base64 (`message.fileData`, até 15 MB); o servidor sobe para o bucket público `posvenda-midia`
+  (`<empresa>/whatsapp/<uuid>.<ext>`) e envia o link. O tipo é escolhido sozinho pelo arquivo.
+- **Telefone do cliente acompanha os pedidos (28/11/2026)**: trocar o telefone no Cadastro de Clientes troca o
+  `contato_cliente` dos pedidos Reservados (aprovado/finalizado/enviado), não encerrados, cujo evento (último dia) é de hoje
+  em diante (gatilho `cliente_telefone_pedidos`, migration `20261128001000`). Orçamento, pré-reserva, cancelado e pedido já
+  realizado ficam como estão. Fica registrado no Histórico do pedido como alteração do contato.
+- **Comercial altera a data de recebimento (28/11/2026)**: em Comercial › Contas a receber cada parcela em aberto tem
+  "Alterar data" (quem tem `comercial.pedidos.editar`). Até N dias do vencimento original (para antes ou depois; Parâmetros ›
+  Comercial › "Alterar data de recebimento", `comercial_prod_config.config.dias_reagendar_recebimento`, padrão 15) a data
+  vale na hora; passou disso vira pedido em `comercial_reagendamentos` (um aguardando por parcela; novo substitui) que o
+  Financeiro aprova ou recusa num quadro amarelo no topo de Financeiro › A receber (`fin_reagendamento_decidir`). A data vai
+  para `fin_receber.programado_para` com auditoria (mesmo campo do "Alterar data" do Financeiro). RPCs
+  `comercial_reagendar_recebimento/_cancelar/_dias_salvar`; `comercial_contas_receber` devolve `programado_para`,
+  `reagendar_limite`, `reagendar_pendente`, `reagendar_ultimo`. Migration `20261128001100`. A tela do Comercial mostra a data
+  combinada, "Vencia dd/mm", "Aguardando o Financeiro" e "Financeiro recusou".
+  No Fluxo de caixa (28/11): bolinha amarela "⇄ N" nas abas Fluxo de caixa e A receber, quadro "Troca de data pedida pelo
+  Comercial" no topo da Agenda do dia (Aprovar/Recusar; a data riscada leva ao dia no calendário), "⇄" no dia do calendário
+  e "⇄ Comercial pediu dd/mm" na linha da parcela (agenda e A receber).
+  Comercial acompanha a resposta (28/11): aba **Trocas de data** em Comercial › Contas a receber (`pintarTrocas`, lê
+  `comercial_reagendamentos`; bolinha "⇄ N" com as aguardando; filtros Todas / Aguardando o Financeiro / Respondidas /
+  Alteradas direto) com datas, motivo, quem pediu, situação e a resposta do Financeiro (quem, quando, observação). Na linha da
+  parcela: "Aguardando o Financeiro", "Financeiro aprovou dd/mm" ou "Financeiro recusou dd/mm". `?aba=trocas` abre direto.
+- **Agenda do dia › aba Histórico (28/11/2026)**: na coluna lateral do Fluxo de caixa, depois de Entradas/Saídas(/Previsto),
+  a aba **Histórico** lista as contas a receber e a pagar que estavam no dia e tiveram a data alterada ("Saiu deste dia → dd/mm")
+  ou que vieram para ele ("Veio de dd/mm para este dia"), com quem mudou, quando e o motivo, e também os pedidos do Comercial
+  aguardando ou recusados. RPC `fin_historico_datas(p_empresa,p_ini,p_fim)` (migration `20261128001200`; lê `fin_auditoria`
+  acao reagendamento + `comercial_reagendamentos`), lida por mês (`S.hist`/`S.histMes`, zerado em `recarregar`).
+
+## Fechamento de parceiros por período, como o cartão (28/11/2026)
+Pedido: o cadastro do parceiro diz o período de fechamento ("começa terça, termina segunda"; um frete na terça já cai no período seguinte), igual para frete e Uber; o que for conferido abastece Fechamentos de parceiros e o fluxo de caixa, aparecendo como a fatura do cartão; depois que o período fecha, o Financeiro programa o pagamento. Decisões do usuário: entra **só depois de conferido**; Uber com **um período para todos**; o freteiro segue **o período do cadastro dele** (o parâmetro geral virou só o padrão de quem é novo); o dia de pagamento é escolhido pelo Financeiro ao programar.
+- **Cadastro de Fornecedores**: Período de fechamento Mensal / Quinzenal / Semanal + "O período termina na/no dia" (dia em que TERMINA; semanal guardado em `fechamento_dia_semana`), com a frase "Período: de terça a segunda…".
+- **Banco** (migration `20261128001300_fin_parceiro_periodos.sql`, aplicada e registrada): `fin_periodo_calc(tipo, dia, data)` (regra única; `frete_periodo` passou a usá-la), `fin_parceiro_periodo(fornecedor, data)`, `fin_parceiro_periodos(empresa, fornecedor)` (faixa: ini, fim, estado fechado/atual/futuro, total, qtd, aguardando, aberto, fechamento_id/status). Conta de **frete e Uber** à espera do fechamento vence no **último dia do período** (`fin_pagar_fechamento_trg`; mudar o período no cadastro refaz os vencimentos) — é assim que entra no fluxo de caixa. `fin_fechamentos.periodo_ini/periodo_fim`: **um fechamento por parceiro e período**; `fin_fechamento_criar/preparar` ganharam `p_ini/p_fim` (o preparar só pega as contas cuja competência está no período). O relatório de fretes conferido vai para o fechamento do período do parceiro. `frete_periodo_aberto` usa `frete_periodo_de(f, data)` (período do cadastro do fornecedor do freteiro, senão o geral); `frete_fornecedor_fechamento` não sobrescreve mais um período já escolhido.
+- **Uber**: `empresa_logistica_regras.uber.periodo` (Parâmetros › Logística e operação › "Período de fechamento do Uber", padrão semanal terminando na segunda). Cada motorista ganha um fornecedor (`uber_motoristas.fornecedor_id`, `uber_motorista_fornecedor`) com esse período. `uber_conferir` → `uber_corrida_financeiro`: cada corrida conferida vira (ou atualiza; valor 0 cancela) uma conta `fin_pagar` origem `uber` (`uber_corridas.pagar_id`) + custo do evento; depois de entrar num fechamento programado, a corrida não muda mais. O "Fechar e enviar ao Contas a Pagar" do Controle de Uber saiu (`uber_fechar` recusa corrida que já tem conta).
+- **Financeiro › Fechamentos de parceiros**: dentro do parceiro, faixa de períodos igual à do cartão (Fechada / Aberta · atual / Pagamento programado / Paga); "Contas e serviços" mostra só o período escolhido; período aberto mostra "Período aberto" no lugar do programar pagamento (só programa depois de fechar). Lista lateral com o período escrito ("Semanal · de sábado a sexta") e tipo Uber/Freteiro.
+- **Fluxo de caixa › Agenda do dia**: contas de frete/Uber à espera do fechamento viram UMA linha por parceiro e período ("Fechamento · parceiro · N lançamentos · Abrir fechamento").
+- Teste: `tests/financeiro-fechamentos-browser.cjs` (ok 3). `tests/fretes-uber-telas-browser.cjs` ajustado (ok 3); o ok 5 (Freteiros) e `parametros-empresa-browser.cjs` já falhavam antes.
+
+## Abas do Financeiro renomeadas e reorganizadas (28/11/2026)
+Pedido do usuário. "Fechamentos de parceiros" virou **Fechamentos**; "Bancos e cartões" virou **Conciliações**; "Recebimentos previstos" virou **Previstos**; dentro do parceiro a aba "Fretes e contas"/"Contas e serviços" virou **Lançamentos** (nome fixo) e a faixa de períodos mostra o ano ("14/11 a 20/11/2026"). A aba **Gateways saiu do topo**: fica em Conciliações, na coluna das contas, logo abaixo de "Configurar contas" (`data-bk-gateways`, `T.vista="gateways"`, `FinanceiroGateways.render(alvo)` desenha em `#bkMain`; `?aba=gateways` ainda abre lá, via `FinanceiroClara.irPara`). Abas novas **Recebidos** (depois de A receber) e **Pagos** (depois de A pagar): a mesma lista com o status fixo, sem situação, prazos nem "+ Novo"; os botões "Recebidas"/"Pagas" saíram de A receber/A pagar do Financeiro e a opção Recebidos/Pagos saiu do select. Em Compras (mesma lista de A pagar, `somenteConsulta`) o botão "Pagas" e a opção continuam. Comercial › Contas a receber não mudou. 14 abas no topo.
+Detalhes das contas (28/11/2026): A receber e A pagar sem botão "Detalhes"; clicar na linha (ou Enter) abre a janela larga (até 1320px), em duas colunas e sem barra de rolagem (`detalhesReceber`/`detalhesPagar`; se não couber na tela, `caberNaTela()` reduz a janela com zoom até 0,72). Topo com quem, "Para que é" (descrição + categoria/centro), status, em aberto, vencimento e barra; à esquerda "De onde vem esta conta" e **"Quem gerou e quando"** (linha do tempo com foto, nome, dia e horário), à direita Informações e Pagamentos/Recebimentos. A linha do tempo vem de `fin_titulo_rastro(p_empresa,p_tipo,p_id)` (migration `20261128001400`, aplicada e registrada): pedido criado, reservado (comercial_historico), conta gerada; pedido de compra; frete lançado pelo freteiro e decisão da Logística; corrida do Uber conferida; fechamento enviado (FR/UB/FL); BV aprovado na Posição final; conta lançada à mão/pela conciliação/caixa. Contas antigas sem `criado_por` mostram "Sistema" ou sem nome.
+Bolinha de vencimento (28/11/2026): em A receber, A pagar (também em Compras) e Comercial › Contas a receber o aviso virou só a bolinha piscando, ao lado da data; passar o mouse (ou focar com Tab) abre um cartão branco com "Venceu há N dias" e "Vencimento dd/mm/aaaa". Cartão comum em `js/ui/dica-card.js` (`data-dica`, `data-dica2`, `data-dica-cor`), preso à tela para não ser cortado pelas tabelas; incluído em financeiro.html, contas-receber.html e compras.html.
+Mesmo dia: a coluna Competência de A receber / A pagar ficou oculta (sem título nem data; a competência está na janela de detalhes) e virou a coluna dos ícones, com o de observação e a bolinha de vencimento juntos (`.fin-icones`); a fatura/fechamento agrupado mostra só a seta. Na coluna "Falta no pedido" (Financeiro e Comercial) ficam o valor e a barra; "N% pago" e "Depois desta: …" aparecem no cartão branco ao passar o mouse (`data-dica`).
+Agenda do dia (28/11): abas Entradas/Saídas/Previsto/Histórico sempre numa linha (fim de financeiro.css). **Simulação de saldo negativo no banco real (28/11/2026)**: 2 contas a pagar (R$ 120 mil em 30/11, R$ 145 mil em 15/12, fornecedor "Simulação · Fornecedor") e 2 a receber (R$ 130 mil em 02/12, R$ 150 mil em 18/12, cliente "Simulação · Cliente"), documento `TESTE-NEGATIVO`: o saldo previsto fica negativo em 30/11–01/12 e 15/12–17/12. Criar: `Scripts/teste-saldo-negativo.sql`; **apagar: `npx supabase db query --linked -f Scripts/remover-teste-saldo-negativo.sql`**.
+Fechamentos (28/11): a aba **Pagos** de dentro do parceiro saiu; fica só "Lançamentos". O que já foi pago aparece na faixa de períodos com a situação "Paga" (clicar abre o período e o fechamento). Depois de unificar, a tela fica em Lançamentos.
+Mesmo dia: dentro do parceiro em Fechamentos não há mais nenhuma aba (Lançamentos também saiu): fica a faixa de períodos e "Importar cobrança" à direita. No calendário do Fluxo de caixa o dia com saldo negativo ficou num vermelho mais forte (`#fde2e4`, borda `#f1aab2`, texto `#a51d2d`).
+Fechamentos (28/11): o botão "Importar cobrança" virou a área de arrastar igual à da conciliação ("Arraste o extrato aqui · ou clique para escolher · Excel, CSV, OFX ou PDF", `[data-fe-drop]`, classes `.cl-drop` de financeiro-clara.css), logo abaixo da faixa de períodos; soltar ou escolher o arquivo abre a mesma importação de antes.
+Mesmo dia: o aviso "Período aberto" do rodapé saiu (período aberto fica sem rodapé de pagamento); fotos do fornecedor (lista à esquerda) e do caminhão em Fechamentos com 40px, o mesmo tamanho da foto do cliente em A receber.
+Mesmo dia: a lista de parceiros à esquerda de Fechamentos mostra só a foto e o nome (o período vai no `title`, ao passar o mouse); divergências aguardando decisão viraram a bolinha vermelha com o número no canto da foto (`.fe-div-bolinha`). Saíram "aguardando em N lançamentos" e "fechamento em conferência".
+Mesmo dia: foto do cliente no topo de cada pedido em Fechamentos também com 40px.
+Fornecedores de teste de Sublocações (TESTE-TERCEIRIZACOES) ganharam CNPJ fictício válido, endereço com coordenadas e a etiqueta Operacional 'Entrega própria' (28/11), senão o Cadastro de Fornecedores recusava salvar (CNPJ, endereço do Google e etiqueta Operacional são obrigatórios). Lounge Parceria ficou com fechamento mensal.
+
+## Sublocações: nome nosso + nome no fornecedor; simulação de fechamento (28/11/2026)
+- Cada item de sublocação tem dois nomes ligados: **Nome no nosso pedido** (`terceirizacao_itens.produto`, o que o cliente vê) e **Nome no fornecedor** (`nome_fornecedor`, como o parceiro chama e cobra; migration `20261128001500`). A lista de Sublocações mostra "No fornecedor: …" embaixo; o item posto no pedido grava também `nome_fornecedor` em `dados.terceirizados`.
+- Conta de sublocação com fechamento vence no último dia do período do parceiro, como frete e Uber (`20261128001600`, nos gatilhos `fin_pagar_fechamento_trg`/`fornecedores_fechamento_trg`).
+- Fechamentos: cada conta de sublocação mostra embaixo os itens do pedido (quantidade, nosso nome, "No fornecedor: …", custo cada e total) — `itens_sub` em `fin_parceiro_movimentos` (`20261128001700`), `itensSubHtml` em financeiro-fechamentos.js.
+- **Simulação (banco real)**: itens das 3 empresas de teste (TESTE-TERCEIRIZACOES, agora com fechamento mensal) acrescentados aos pedidos de demonstração 7 a 14 (marca `"simulacao":"TESTE-SUBLOC-20261128"`), gerando 11 contas em novembro (Cadeiras Premium R$ 5.255, Lounge Parceria R$ 1.510, Tendas Serra R$ 5.000), todas vencendo em 30/11. Criar: `Scripts/teste-sublocacoes-fechamento.sql`; **apagar: `npx supabase db query --linked -f Scripts/remover-teste-sublocacoes-fechamento.sql`**.
+- **Fechamentos linha a linha (28/11)**: dentro do parceiro, os blocos por pedido viraram uma tabela só (`table.fe-flat`, `linhaFlat` em financeiro-fechamentos.js), no formato da lista de pedidos: Pedido · Cliente (foto) · Local · Data · Serviço · Status · Sistema · Cobrado · Valor final. Frete = uma linha (Ida/Volta + caminhão escrito embaixo); sublocação = uma linha por item ("40× nosso nome", "No fornecedor: …", valor do item em Sistema; cobrado/valor final na primeira linha do pedido). Justificativas só aparecem, numa linha logo abaixo, quando alguém já escreveu algo. Classes das células são `ff-*` (`fe-ped`/`fe-cli` já existiam com outro estilo).
+- Justificativas do freteiro e do supervisor (28/11): viraram um ícone "i" (azul = supervisor, na coluna Sistema; laranja = freteiro, na coluna Cobrado); o texto aparece no cartão branco ao passar o mouse (`justIcone`, `data-dica`). A linha extra de justificativas saiu.
+- Sublocação (28/11): cada item sublocado é uma linha independente (pedido, cliente, local, data e status repetidos); Cobrado e Valor final do pedido são repartidos entre os itens pelo valor de cada um.
+- Colunas de Fechamentos (28/11, versão atual): Data · Pedido · Cliente (foto, nome e o local embaixo) · Qtd. · Serviço (foto do item sublocado + nosso nome + nome no fornecedor; no frete, Ida/Volta + caminhão) · Status · Sistema · Cobrado · Valor final. A coluna Local saiu.
+- Data, Pedido e Cliente encostados (colunas 7% / 5% / 25%, espaçamento de 2px entre elas).
+- Ordem final das colunas de Fechamentos (28/11): Data · Pedido · Cliente · Qtd. · Serviço · Sistema · Cobrado · Valor final · Status (Status por último). Sistema, Cobrado e Valor final encostados; foto do item sublocado 54px; selo 'Pendente/Interna/Conta' menor.
+- Cartões dos parceiros em Fechamentos com a cor do tipo (28/11; `tipo` de `fin_fechamento_fornecedores`): frete (Freteiro/Transporte) azul-claro, sublocação lilás, Uber amarelo-claro, compras e outros branco; o escolhido ganha borda azul. Legenda no pé da lista quando há mais de um tipo.
+- Fechamentos (28/11): no cartão do parceiro, o tipo escrito embaixo do nome (FRETE / SUBLOCAÇÃO / UBER / COMPRAS, na cor do tipo). No frete, a coluna Serviço mostra a foto do caminhão no mesmo quadro de 54px da foto do item sublocado (`caminhoes.foto_url`, vindo de `fin_parceiro_movimentos`); caminhão sem foto usa a ilustrativa `assets/financeiro/caminhao-exemplo.png`, mais apagada.
+- Fechamentos (28/11): a tabela muda com o que tem dentro. Qtd. só aparece quando há item sublocado; a coluna do serviço se chama "Caminhão" (só fretes), "Item" (só sublocação), "Corrida" (Uber) ou "Serviço" (misturado). Sistema/Cobrado/Valor final/Status têm as classes `ff-sis/ff-cob/ff-fin/ff-st` (o CSS não usa mais a posição da coluna, que muda).
+- Fechamentos (28/11): Ida/Volta do frete em coluna própria (`td.ff-dir`, antes do Caminhão/Serviço; só aparece quando a tabela tem frete): selo verde "Ida" (entrega), laranja "Volta" (coleta), "—" sem direção. O caminhão fica sozinho na coluna do serviço.
+- Fechamentos (28/11): "Arquivo da nota" virou área de arrastar (`[data-fe-nf-drop]`, ícone azul, "Arraste a nota aqui ou clique para escolher · PDF ou foto, até 20 MB"); escolhido, fica verde com o nome e o tamanho. O `<input name="nf_arquivo">` continua dentro (escondido), o salvar não mudou.
+- **Fechamentos: última conferência linha a linha (28/11/2026)**: a coluna Status virou **Conferido N/M**: cada linha tem um quadrado de confirmar; confirmada, a linha fica verde (clicar de novo desfaz). Linha divergente (fora do sistema, cobrança diferente, divergência aberta, recusada, frete sem vínculo) ganha a bolinha vermelha piscando antes da data (mesma do vencimento do A receber; o motivo aparece no cartão branco) e não pode ser conferida enquanto não for resolvida. Cada item sublocado é conferido à parte. Grava em `fin_fechamento_conferencias` (empresa, fornecedor, chave, quem, quando) pelas RPCs `fin_fech_conf_lista`/`fin_fech_conf_marcar` (marcar exige `financeiro.contas_pagar.editar`); migration `20261128001800` (aplicada e registrada). Chaves da linha (`chavesDe` em financeiro-fechamentos.js): `l:<lançamento do freteiro>`, `a:<avulso>`, `t:<conta a pagar>`, `f:<pedido>:<direção>:<data>` e, no item sublocado, `…:i:<item>`; a linha conta como conferida se qualquer chave dela estiver gravada (assim a conferência não se perde quando o frete vira conta). Ainda não trava o fechamento/pagamento: é só a marcação.
+- Fechamentos (28/11): o campo "Número da NF" saiu da nota fiscal do fechamento (o arquivo basta). "Salvar nota" exige o arquivo e não mexe mais no `nf_numero` (o que já estava gravado continua aparecendo no A pagar como "· NF …").
+- Fechamentos (28/11): os períodos do parceiro viraram cartões (brancos com sombra; o escolhido com borda azul e fundo azul-claro). Os botões não usam mais `role="tab"`/`aria-selected` (o `abas-global.css` transforma todo `[role=tab]` em aba sublinhada com `!important`); agora `aria-pressed`.
+- **DRE › Mês a mês: alfinete e análise salva (28/11/2026)**: o cartão da célula em vermelho tem um alfinete no canto (clicar na própria célula também fixa); fixado, ele não some ao tirar o mouse nem ao rolar, e ganha "×" para fechar (Esc também). Depois da resposta da Clara, a linha dela tem **"Salvar análise"**: grava a análise naquela variação (regime + mês + categoria + centro; `*` = categoria com vários centros) em `fin_dre_analises` (RPCs `fin_dre_analises_lista/_salvar/_excluir`, permissão `financeiro.fluxo.visualizar`; migration `20261128001900`, aplicada e registrada). A célula com análise salva ganha um pontinho azul no canto e o cartão mostra "Análise salva" com texto, quem, quando e Excluir.
+- DRE › Mês a mês (28/11): cartão do mês mais largo (480px; o gráfico usa a largura toda sem crescer de altura) e o bloco "Análise salva" em amarelo.
+- **Abertura: a logo não voa mais até o menu (28/11/2026)**: pedido do usuário ("quase não aparece", depois "não quero que seja a logo, algo mais discreto e premium"). No fim da abertura a logo some no lugar e um **ponto de luz dourado** com um rastro de pontinhos faz um leve arco até a logo do menu (~0,85 s); ao chegar, a **onda dourada** abre em volta da logo do menu (o "piscar", aprovado) e ela aparece. Foi tentada antes uma placa escura atrás da logo voando: recusada ("não gostei dessa sombra"). Em `sair()` de `js/core/abertura.js`; as posições usam uma sonda medida na hora (`kp` para left/top, `kt` para translate), porque o zoom da página (`html{zoom:.9}`) faz left e translate valerem diferente nos elementos da abertura — medido no Edge: o ponto termina exatamente no centro do `#sidebarLogo`. Máquina lenta/movimento reduzido continuam com a transição simples.
+- **Financeiro: a aba Gerencial foi dividida (28/11/2026)**, pedido do usuário. Topo com 15 abas:
+  - **Lucro por evento** (no lugar de Gerencial): sub-abas Lucro por evento | Lançar custos dos eventos; só o quadro de lucro (sem Lançado/Realizado, que não muda esse quadro).
+  - **Ponto de equilíbrio** (aba nova, logo depois): só o quadro do ponto de equilíbrio, no mesmo estilo de antes.
+  - O **Painel gerencial** (Saúde financeira, Posição de hoje, DRE mês a mês, gastos, fornecedores, centros) virou sub-aba da **DRE** (DRE | Painel gerencial | Plano de contas); `?aba=gerencial` continua abrindo ele.
+  - Mesmo `FinanceiroGerencial.render` com `ctx.modo` = "painel" | "lucro" | "ponto". A ≤1399px as abas do topo ficam com 11,5px e 3px de espaço para caberem numa linha.
+- Lucro por evento (28/11): valores em moeda (R$), receita em verde, custos em vermelho com sinal, coluna **Sobra** no lugar de "Lucro" (verde ou vermelha pelo sinal), **Margem de contribuição** (era "Margem") em azul, foto do cliente (`fotoCliente` do financeiro.js passado no ctx), sem as colunas Recebido, Em aberto e Custos (saíram a pedido). Botão de ordem "Maior sobra".
+- Lucro por evento (28/11): sem a frase de resumo acima da tabela (o total fica na última linha) e **sem a sub-aba "Lançar custos dos eventos"** (pedido do usuário). A tela de lançar custos (`FinanceiroGestao.resultados`) continua no código e abre por `?aba=resultados`, sem botão; custos de frete, Uber, equipe e sublocação já entram sozinhos ao fechar.
+- **DRE sem o painel gerencial (28/11/2026)**: a sub-aba "Painel gerencial" saiu da DRE (pedido do usuário); no lugar, na linha das sub-abas, o botão **"Painel gerencial ↗"** (`#finPainelCfo`) que abre o Painel do CFO (`painel-cfo.html`) em nova aba — esse é o único painel gerencial. `?aba=gerencial` antigo abre a DRE; o Fluxo do sistema aponta para `painel-cfo.html`. O modo "painel" de `FinanceiroGerencial.render` ficou sem uso (Saúde financeira, Posição de hoje, DRE mês a mês etc.).
+- **Ponto de equilíbrio com o gráfico do Painel gerencial (28/11/2026)**: a aba "Ponto de equilíbrio" do Financeiro mostra, antes da tabela, o mesmo quadro do Painel do CFO (números do mês, gráfico dos 7 meses — a faixa verde "N% do ponto" fica escondida aqui com a linha do ponto e as contas fixas), em fundo branco. `window.FinanceiroCFO.quadroPontoEquilibrio(S)` (financeiro-cfo.js) usa os dados já carregados no Financeiro; financeiro.html passou a carregar `financeiro-cfo.js/.css`; o quadro vem dentro de `#cfoPainel.cfo-claro.cfo-embutido` (regras no fim de financeiro-cfo.css tiram a altura de tela cheia do painel). No Financeiro os números do quadro não abrem a prova (isso continua no painel). A margem de contribuição do quadro é a dos 3 últimos meses fechados (regra do painel); a da tabela é a do mês — por isso podem diferir.
+- **Ponto de equilíbrio sem a tabela, com detalhe por mês (28/11/2026)**: a tabela mês a mês saiu da aba (e os filtros Ano/Mês/Lançado-Realizado ficam escondidos ali; o gráfico tem os próprios 7 meses). Clicar num mês do gráfico (ou Enter com o foco; começa no mês atual, o mês escolhido fica marcado) mostra embaixo duas colunas: **Custos fixos** (os lançamentos fixos do mês, maiores primeiro, + os cadastrados no Plano e ainda não lançados, em amarelo) e **Margem de contribuição dos pedidos** (a mesma receita da barra do mês — contas a receber pela competência — agrupada por pedido; conta a receber sem pedido aparece como "Sem pedido", agrupada pelo cliente; custos = os do evento do pedido em `fin_custos_evento`; sobra e margem e o total). Na 1ª versão a coluna lia só `fin_resultado_eventos` e ficava vazia nos meses sem pedido (ex.: os dados de teste da DRE, sem pedido). `ligarPontoDetalhe` em financeiro-gerencial.js, com os meses de `window.FinanceiroCFO.pontoMeses(S)` e eventos de `fin_resultado_eventos` + `fin_custos_evento`. "Marcar custos fixos e variáveis" fica no cabeçalho do detalhe. A função `pontoEquilibrio(D)` (tabela) ficou sem uso.
+- Aba CNPJs (28/11): ao abrir, o primeiro CNPJ da lista (ordem da prioridade) já vem selecionado, com os pedidos embaixo; sempre há um escolhido (clicar no já escolhido não fecha; o botão Fechar saiu). Se o escolhido some (excluído), volta para o primeiro.
+
+## Posição final: coluna da direita limpa e crédito decidido pelo Financeiro (29/11/2026)
+- Tela mais limpa (`financeiro-posicao-final.js/.css`): resumo em 4 cards (Pedido, Recebido, Em aberto, Saldo líquido — a
+  conta do saldo aparece ao passar o mouse); ocorrências em 6 colunas (Item, Qtd., Valor, Desconto, Valor final, Cobrar /
+  crédito), nome do item numa linha com "…" e as medidas "(L)…" numa linha menor embaixo (`nomeSemMedidas`/`medidasDe`),
+  tipo em selo (Avaria / Não encontrado / Não entregue · crédito), observação no ícone "i" (`data-dica`), fotos pequenas
+  embaixo do nome; pagamentos em 5 colunas (data, forma, juros e desconto no cartão ao passar o mouse); notas longas
+  viraram ícone "i". A tela fica fora da coloração automática (`fdg-sem-cor`).
+- **Não entregue não vira crédito sozinho**: o Financeiro responde Sim (`decisao='credito'`) ou Não (`'sem_credito'`, motivo
+  escrito obrigatório). Confirmar exige decidir. Migration `20261129000100` (aplicada e registrada) em
+  `fin_posicao_final_salvar_antes_fluxo`; só o `credito` soma no crédito do decorador. O documento (PDF) mostra "Sem crédito".
+- Divergências de exemplo no pedido 9 (demo): `Scripts/teste-posicao-final-9.sql`; desfazer com
+  `Scripts/remover-teste-posicao-final-9.sql`.
+- (29/11, ajustes) Ocorrências em 7 colunas (Item, Qtd., Valor unitário, Valor total, Desconto, Valor final, Cobrar /
+  crédito), sempre na ordem créditos → avarias → não encontrados (ordenadas em `montar()`; os índices `data-linha` seguem a
+  lista já ordenada). Linha pintada até "Valor final" pela cor do tipo (`tr[data-tipo]`): crédito verde, avaria amarelo,
+  não encontrado vermelho. Ao entrar na Posição final (e ao trocar Pendentes/Concluídos) o primeiro pedido da lista já abre.
+
+## Atalhos de teclado do Comercial (29/11/2026)
+Pedido: montar pedido sem depender do mouse. `js/ui/atalhos.js` (`window.EasyLocAtalhos.iniciar({titulo, grupos:[{nome, itens:[{tecla:'alt+1', mostrar:'Alt 1', texto, acao}]}]})`; item sem `acao` só aparece na lista):
+- **Marcação acesa** no campo/botão em foco, desenhada para dentro do elemento (`outline-offset:-2px` + brilho interno), cor = botão principal da empresa.
+- **Tab / Shift+Tab não saem da página**: do último volta ao primeiro (com janela aberta, fica dentro dela). Dentro do iframe do catálogo, no fim do iframe o cursor passa para a página do pedido.
+- **Botão "Atalhos" flutuante no canto inferior esquerdo** (também F1 ou "?"): lista todos, cada um clicável; Esc fecha.
+- Pedido (`pedido.entrada.mjs`): Alt 1–7 = etapas (Dados, Catálogo, Ambientes e lista, Plantas, Financeiro, Contrato, Pedido), Alt →/← próxima/anterior etapa (na 1ª etapa o Alt ← não faz nada; o Tab fica para os campos), Alt M = 3D, Alt A/O/V = novo ambiente/componente/serviço (vai para a lista e clica no botão do catálogo), Ctrl S = Salvar, F2/F4 (já existiam). Central de Pedidos: Alt N novo pedido, Alt B pesquisar, Alt F filtros, F2/F4.
+- No catálogo, o script é incluído no `<head>`; dentro do pedido ele repassa as teclas com ação para a página-mãe. Aberto sozinho (decorador) só aplica a marcação e o Tab.
+- Atalho novo: uma linha no `iniciar` da tela. Teste: `tests/atalhos-pedido-browser.cjs`.
+- 29/11: as etapas da barra de cima (`.ct-passo`) ficam fora do Tab (`tabindex=-1`); troca-se de etapa pelo clique ou Alt 1–7 / Alt →/←.
+- 29/11, bug corrigido: **não dava para digitar a data de entrega/coleta**. Enquanto o ano é digitado, o navegador entrega 0002, 0020, 0202…; a conferência (`conferirData_`) achava "mais de 2 dias antes do evento" ou "antes do evento" e apagava a data. Agora só confere com o ano ≥ 1900. `sincronizarDatas` também só regrava max/min/title/disabled quando mudam.
+- 29/11: o Tab é feito pelo `atalhos.js` (não pelo navegador) e pula tudo que estiver dentro de `[data-sem-tab]`: o mapa do pedido (`.pedido-mini-map-card`, com os botões Centralizar/Ampliar, e `#pedidoMapaAmpliado`) e o próprio botão "Atalhos" (abre com F1 ou clique). Área nova que o Tab deve pular: pôr `data-sem-tab` nela.
+- 29/11: listas de sugestão (`.autocomplete-wrapper` > `.autocomplete-list` > `.autocomplete-item`, ex.: Cliente e Local do pedido): ↓/↑ marcam um item (`.atl-ativo`, também ao passar o mouse), Enter escolhe, Esc fecha — em `setasNasListas()` do `atalhos.js`, vale em qualquer lista com essas classes.
+- 29/11: no catálogo o Tab vai de card em card (`data-tab-so-eu` no `.catalog-grid-card`: nunca para em Estoque, Disponível, +, Qtd., Personalizar ou nas cores), e o card em foco ganha uma moldura em volta dele inteiro (foto + texto, `outline-offset:6px` + sombra). Teste: `tests/atalhos-catalogo-browser.cjs`.
+- 29/11: no catálogo (grade de itens e de categorias) as setas escolhem os cards (← → anterior/seguinte, ↑ ↓ o card de cima/baixo na mesma coluna; ↓ na pesquisa vai ao 1º card, ↑ na 1ª linha volta à pesquisa) e **Enter num item abre a quantidade** (`[data-projeto-qty]`; Enter de novo salva e o cursor volta ao card). Sem projeto (visitante), Enter abre o item como antes. Em `bindAtalhosTeclado` (catalogo.mjs).
+- 29/11: janela "Adicionar ao projeto" (`escolherDestino`): sem o campo Projeto quando já há projeto/pedido aberto e sem a lista de Ambiente — fica o "Nome do ambiente" (digitar um nome que já existe usa o existente), os ambientes já criados como atalhos e o "Ambiente rápido".
+- `tests/catalogo-projetos-quantidade-browser.cjs` falha no fim (campo de quantidade no celular) também no commit anterior a estas mudanças.
+- 29/11: **setas na tela toda do pedido** (`iniciar({setas:true})` em `pedido.entrada.mjs`; o catálogo dentro do pedido herda): num botão/chip/card a seta vai para o elemento mais perto naquela direção (`vizinho()` em `atalhos.js`); em campo de texto ↑ ↓ vão para o campo de cima/baixo e ← → saem do campo só no começo/fim do texto; data/hora/número: ↑ ↓ andam e ← → ficam no campo; select: setas andam e Enter abre a lista; textarea só sai na 1ª/última linha; editor de contrato, 3D e a Helena ficam com as setas (`[data-setas-nativas]` faz o mesmo em outra área). **Enter num campo de texto vai para o próximo** (em janela/formulário com botão de confirmar, o Enter confirma). Conferido com um mapa automático (de cada campo, para onde cada seta leva): Dados do pedido 21, Financeiro 17 e Contrato 21 pontos, nenhum preso nem inalcançável. Na Lista Completa, a alça de ordenar fica de fora (as setas dela já mudam a ordem).
+- 29/11: janela "Adicionar ao projeto": Enter num atalho de ambiente escolhe e já confirma; o cursor já abre no "Nome do ambiente". Corrigido de passagem: com ambientes já criados, os botões de "Ambiente rápido" não respondiam (o clique estava ligado ao grupo dos ambientes existentes; agora `[data-amb-rapidos]`).
+- 29/11: pesquisa do catálogo troca a palavra anterior: quando o cursor chega na pesquisa vindo de outro lugar (digitando fora dela, seta ↑, F4, clique de fora), o texto fica marcado e o que se digita substitui. Clique dentro do texto já focado continua posicionando o cursor.
+- 29/11: tecla **+** cria um ambiente novo: no catálogo (fora de um campo ou com o cursor na pesquisa — o + nunca vai para a pesquisa) abre "Novo ambiente" e os próximos itens entram nele (`window.catalogNovoAmbiente` em catalogo-projetos.mjs; sem projeto aberto, pergunta o projeto antes). Na tela do pedido, fora de um campo, faz o mesmo (no catálogo) ou vai para a Lista e abre "＋ Ambiente". Campos como telefone continuam aceitando o "+".
+- 30/11: busca do catálogo por palavras em qualquer ordem (`buscarItens` em catalogo.mjs): cada palavra precisa aparecer em algum lugar do item (nome, nome completo com medidas, categoria, subcategoria, material, cor, estilo, especificações/código, cores das variantes); sem acento, sem maiúscula, "de/da/do/e/com…" ignoradas, plural = singular. O que bate no nome vem primeiro. Antes era a frase exata no nome/categoria. O app do celular (catalogo-app.mjs) tem busca própria e não mudou.
+- 30/11: **transferir item entre ambientes** na Lista Completa (pedido comercial e projeto): o botão "⇄ Transferir de ambiente" já existia (aparece embaixo do nome do item quando há 2+ ambientes). Agora: a janela mostra os ambientes como botões (setas escolhem, Enter transfere; abre com o cursor no 1º destino) e a quantidade; e arrastar o item pela alça ⠿ até outro ambiente (o bloco fica com contorno tracejado azul) leva todas as unidades (`bindOrdenacao(host,onMove,onTransferir)` em projeto-apresentacao.mjs). Itens travados pelo operacional não transferem. Teste: `tests/catalogo-lista-transferir-browser.cjs`.
+- 30/11 (supera o item anterior sobre a janela): o botão "⇄ Transferir de ambiente" saiu da Lista Completa (pedido do usuário); transferir é só arrastando pela alça ⠿ até outro ambiente. O item sublocado ganhou a alça também (só para levar a outro ambiente; não reordena). `fluxoTransferirItem` ficou no código, sem botão.
+- 30/11: Comercial › Contas a receber: o botão "Alterar data" saiu; a própria data da parcela é o botão (sublinhado tracejado, mesmo `data-alterar-data`, só em parcela em aberto e com `comercial.pedidos.editar`), e a bolinha de vencimento fica na mesma linha da data (`.cr-data-linha`), nas duas visões (por pedido e por data).
+- 30/11: Comercial › Contas a receber (visão por data): "Parcela 1/2 · Frete" virou a coluna **Pagamento** (logo depois de Vencimento); a bolinha de vencimento fica ANTES da data; saiu o "recebido R$ …" embaixo do valor; o botão "Abrir pedido" saiu das três visões (por pedido, por data, Previstos) — o próprio número do pedido (card vermelho, `a.cr-num-link`) abre o pedido. Essas mudanças são só do Comercial (o Financeiro continua igual).
+- 30/11 (supera a coluna Pagamento do item anterior): a coluna **Pagamento** ("Pagamento 1 de 2", "Parcela 1/2 · Frete") saiu das duas visões de Comercial › Contas a receber (por data e por pedido), a pedido. Os Recebimentos previstos continuam com o "Pagamento N de M" embaixo da data.
+- 30/11: a data trocável de Comercial › Contas a receber virou um chip azul-claro com um lápis (`.cr-data-btn`; fica azul-escuro ao passar o mouse), para mostrar que dá para clicar e trocar. Parcela já recebida mostra só o texto da data.
+- 30/11: embaixo da data, em Comercial › Contas a receber, saíram "Vencia dd/mm" e "Financeiro aprovou dd/mm". Continuam "Aguardando o Financeiro: dd/mm" (pedido ainda sem resposta) e "Financeiro recusou dd/mm"; a aba Trocas de data guarda todo o histórico.
+- 30/11: aba Recebimentos previstos (Comercial › Contas a receber) com o mesmo começo de linha do A receber: espaço do comentário, bolinha vermelha antes da data (quando já deveria ter entrado; a frase vai no cartão ao passar o mouse) e a data no mesmo chip azul, mas sem lápis e sem clique (a data vem das parcelas do pedido). "Pagamento N de M" saiu de baixo da data (fica no `title` do chip).
+- 30/11: **observação nos Recebimentos previstos** (Comercial › Contas a receber): o mesmo botão de comentário do A receber, guardado por pedido + parcela na tabela `fin_previsto_comentarios` (RPCs `fin_previstos_comentarios` e `fin_previsto_comentar`, permissão de pedidos ou do financeiro; migration `20261130000100`, aplicada e registrada). `FinanceiroComentarios.ligar` aceita `op.salvar` para gravar em outro lugar. O comentário não passa para a conta a receber quando o pedido vira Reservado (são registros diferentes), e a aba Previstos do Financeiro ainda não mostra esses comentários.
+
+## Mídia de acesso do local, perfil dos cancelamentos, valor mínimo por distância e pagador do link (02/12/2026)
+Migration `20261202000100_local_midia_minimo_km_pagador.sql` (aplicada e registrada). Teste: `tests/local-midia-minimo-km-browser.cjs`.
+- **Fotos e vídeos de acesso do local**: `locais_empresas.midia_acesso` = `{entrada:[{url,path,tipo:'foto'|'video',nome}], trajeto:[...]}` (entrada do local; caminho do caminhão até o evento). Bucket público `locais-midia` (200 MB por arquivo, fotos e vídeos; enviar/apagar só na pasta `<empresa>/` de quem é da empresa). Componente comum `js/ui/local-midia.js` + `styles/local-midia.css` (`EasyLocLocalMidia.html/montar/editor`; a galeria guarda os dados em `data-lm` e o clique abre o visualizador com setas). Cadastro de Locais: cartão único "Acesso ao local" no FIM do cadastro, depois de etiquetas e mapa (`.local-acesso-card`, `order:30` — os campos do formulário têm `order` 1–20 e bloco sem order cai no topo), com Particularidades e os dois grupos de fotos/vídeos; galeria na visualização, editor ao editar/criar (arquivo sobe na hora; só fica no local ao Salvar; enviado e não salvo é apagado ao sair). Aparece nos dados do pedido DENTRO dos cartões "Observações de entrega" e "Observações de coleta", embaixo do texto (`[data-midia-local]`, miniaturas pequenas; o cartão é um `<label>`, e o clique na miniatura cancela o foco no texto), nas Informações da operação do Painel Logístico (`midia` em `operacao-sem-motor.js`) e no App do Montador (`mont_dados` devolve `"midiaLocal"`; alterado por SQL dinâmico na migration). **Limite global de upload do Supabase não conferido**: se um vídeo grande for recusado, é o limite do projeto (Settings › Storage).
+- **Cancelamentos**: quadros "Situação quando cancelou" (Orçamento / Pré-reserva / Reservado, com "Do catálogo", "Clientes novos", "Nunca fecharam" e a frase de quem só pediu orçamento — cliente novo, em orçamento, que nunca fechou), "Origem do pedido" (Catálogo (site) = pedido criado de projeto do catálogo; o resto "Criado pelo Comercial") e "Cliente novo ou antigo"; colunas "Estava em" e "Origem" na lista. A situação vem de `cancelamento.status_anterior` (gravado agora pela janela Cancelar pedido e pelo "Não vai fechar") e, nos antigos, do histórico "Mudou a situação: X → Cancelado". "Site" hoje = catálogo; não há formulário de site separado.
+- **Valor mínimo por distância** (Parâmetros › Comercial, `parametros-minimo-km.js`; `comercial_prod_config.config.minimo_km` = `{ativo, base:'locacao'|'total', faixas:[{ate_km|null, valor}]}`, RPCs `comercial_minimo_km/_salvar`). No pedido (`js/pedido/pedido.minimo-km.js`): aviso embaixo do Resumo (verde atingido / vermelho com quanto falta) pela distância do frete (`window.kmPedido`), e salvar como pré-reserva/reservado abaixo do mínimo pede confirmação (não bloqueia).
+- **Pagador no link** (`pagar.js`): antes de gerar o QR, "Quem está pagando?" com nome completo e CPF (ou CNPJ) validados, sem falar em nota fiscal; o último informado fica no aparelho. A Edge Function `pagamento-link` (publicada) grava em `payment_gateway_payments.pagador_nome/pagador_documento` (cifrado pelo cofre, contexto `pagador:<empresa>`)/`pagador_mascara` e manda o nome ao Mercado Pago. **Transição**: a função ainda aceita chamada SEM `pagador` (página antiga publicada); depois de publicar o site, tirar o `body.pagador !== undefined` para exigir sempre. Financeiro › A receber › detalhes: bloco "Quem pagou pelo link" com "Ver CPF" (`financeiro-protegido` ação `revelar_pagador`, publicada; exige `financeiro.contas_receber.editar` e registra em `seguranca_eventos`).
+- **Locais Cadastrados sem barra de filtros (02/12/2026)**: só a pesquisa, na linha do título, à esquerda (`.header-busca`, mesmo esquema absoluto do "+ Adicionar Local"; abaixo de 1100px desce). Os selects de status/inatividade/tipo/orçamento continuam no HTML dentro de `.locais-filters[hidden]` porque `Locais_aplicarFiltros` e as etiquetas ainda os leem (vazios = todos).
+
+## Equipe e veículos do evento, para o cliente (02/12/2026)
+Pedido: o cliente (ou o local) pede ao Comercial as placas e quem vai trabalhar; o Comercial gera e envia. Na coluna Ações da Central de Pedidos ficam só o WhatsApp e este botão (ícone de pessoas,
+`data-action="equipe-evento"`; o botão de PIX/QR Code saiu da linha em 02/12/2026) → `Modulos/Comercial/Pedidos/equipe-evento.mjs/.css`: documento com topo e
+bloco do local PRÓPRIOS (não usa mais `cabecalhoPedidoHtml`/`.cpj-order-*`, que desalinhavam: faixa na cor do menu de ponta a ponta com
+logo à esquerda, decorador no meio e "Equipe e veículos · Pedido Nº X" à direita; local numa linha com as três datas numa barra ao lado;
+impressão com CSS próprio, `@page` A4 margem 0 em cima) compacto para caber numa página A4 (duas colunas montadas no código: Entrega numa, Coleta na outra, cada serviço extra na coluna mais curta — `colunas()`; pessoas em linhas de foto 38px, duas por linha; caminhões em linha com a placa; o teste confere que o PDF tem 1 página com 10 pessoas na montagem), com seções **Entrega e montagem**
+(pessoas da Montagem — sem montagem, as do Carregamento — e caminhões do Carregamento + Montagem), **Coleta e desmontagem** (mesma regra
+com Desmontagem/Descarregamento) e cada serviço adicional com etapa. Pessoas em cartões com foto (cadastro do funcionário por link
+assinado, senão a da conta em `avatares`, senão iniciais; free = foto do cadastro), responsável primeiro; caminhões com foto, placa em
+formato de placa, modelo e "terceirizado · empresa". Botões **Baixar PDF** (`imprimirDocumento`) e **Copiar para o WhatsApp** (texto com
+nomes e placas). Sempre lido da escala na hora: mudou na Logística, o próximo documento sai atualizado (não há aviso de mudança depois de
+enviado). Banco (migration `20261202000200`, aplicada e registrada): RPC `pedido_equipe_evento(p_empresa,p_pedido)` (comercial ou
+logística) e a regra `funcionarios_fotos_comercial` no bucket privado `funcionarios-fotos` (Comercial lê a foto só de quem está escalado
+em etapa). Sem documento (CPF/RG) — não pedido. Teste: `tests/central-equipe-evento-browser.cjs`.
+
+## Comercial › Brindes de fim de ano (08/12/2026)
+Pedido: controle dos brindes de fim de ano (ranking de quem mais trouxe locação, lista de quem recebe, kits, endereço pelo
+link, rotas de entrega com foto e histórico). `Modulos/Comercial/Brindes/` (`brindes.html/.js/.css`, rota
+`comercial.brindes.visualizar`; gravar = `comercial.brindes.editar`; app = `comercial.brindes.entregar` ou ter rota).
+- **Banco** (migration `20261208000100_brindes.sql`, aplicada e registrada): `brindes_campanhas` (uma por ano; `fonte`
+  planilha|sistema; `link_slug`/`link_ativo`/`link_prazo`/`link_mensagem`), `brindes_kits` (fotos jsonb [{path}]),
+  `brindes_faturamento` (linhas da planilha importada), `brindes_nomes` (junção de grafias `nome_final` e `ignorar` = não é
+  decorador; vale para todos os anos), `brindes_pessoas` (categoria decorador/assistente/parceiro/cerimonial/apoio/local/outro,
+  kit, quantidade, endereço com lat/lng do Google, `endereco_origem` link|manual|ano_anterior|importado, `status` lista|fora com
+  `fora_motivo` obrigatório (check), rota e entrega com foto), `brindes_respostas` (link público), `brindes_rotas`,
+  `brindes_eventos` (histórico gravado por gatilho: inclusão, retirada, kit, endereço, entrega). RLS por permissão + 2FA.
+  Bucket privado `brindes` (`<empresa>/...`, links assinados). RPCs: `brindes_pedidos_sistema(empresa, ano)` (ranking pelos
+  pedidos reservados, para 2027: locação = `observacoes.valores.locacao`, extra soma no principal, equipe conta para a
+  titular), `brindes_link_abrir/enviar` (anon; nome completo, telefone, endereço e "na ausência" obrigatórios; limite por
+  telefone e por minuto), `brindes_app_rotas/entregar/nao_entregue/saiu`, `brindes_entregadores`; `app_celular_modulos`
+  ganhou `brindes`.
+- **2026 abastecido pela planilha** (o sistema está em implantação): `Eventos Ano 2026 - 11.11.25 atualizado (2).xlsx`
+  (398 eventos) importada; ranking pela **Valor Líquido de Locação** (já com descontos), também Valor total, Eventos e Pago
+  (coluna Quitado). Nomes juntados na carga: Kelly Khawan→Khawam, Fabi/Fabiane Gabrich, Céu Azul, I.V Studio, Isadora
+  Scappini, Ticiana Szapiro, Monica e Luiza Lipiani; os outros parecidos aparecem para confirmar ("Juntar"/"São pessoas
+  diferentes", esta guardada no navegador). Reimportar: botão "Importar planilha de faturamento" (acha as colunas pelo nome).
+- **2025 = histórico** importado de `Brindes 2025 - Endereço.xlsx` (93 pessoas, kits Estampa guirlanda/folhas, categorias
+  pelas seções da planilha, endereço como texto, marcadas entregues "Planilha 2025"). Incluir alguém em 2026 traz o telefone
+  e o endereço de 2025 como "Do ano passado · confirmar". "Trazer de 2025…" copia parceiros/cerimoniais/locais.
+- **Telas**: Ranking (incluir, incluir os primeiros N ou acima de um valor, juntar nomes, tirar do ranking) · Lista (por
+  categoria, kit escolhido na linha, situação do endereço e da entrega, gaveta com dados, endereço pelo Google, histórico e
+  outros anos; retirar com motivo; Excel) · Kits (fotos, distribuir por faixa do ranking/categoria) · Link de endereços (link
+  único `endereco.html?c=<slug>`, mensagem para o WhatsApp, respostas com sugestão de quem é por nome/telefone) · Entregas
+  (prontos por cidade, rotas com dia/entregador, ordem pelo menor caminho saindo do galpão `GALPAO`, Google Maps em trechos de
+  10, roteiro para imprimir, mapa) · Histórico (campanhas, o que cada pessoa recebeu em cada ano, fotos das entregas).
+- **App** `Modulos/Comercial/Brindes/entregas.html` (cartão "Entregas de brindes"): rotas → paradas → Ir até lá, ligar,
+  WhatsApp, "na ausência", kit; entregar exige foto (vai com a localização) e nome de quem recebeu; não entregue com motivo.
+- Endereço só vale escolhido na lista do Google (`brindes-endereco.js`, `BrindesEndereco.ligar`): é ele que dá lat/lng para a rota.
+- Teste: `RUN_BRINDES_LIVE=1 node tests/brindes-live.cjs` (dados reais, usuário temporário, desfaz tudo; `FOTOS=` muda a pasta das fotos).
+- Ajustes de 08/12: sem os cartões de resumo; título à esquerda com as abas na mesma linha e as campanhas à direita;
+  valores com centavos; Ranking com a coluna "% da locação" e linha verde (`tr.na-lista`) para quem já está na lista;
+  Lista com colunas Quem recebe · Telefone · Qtd. · Kit · Endereço de entrega (completo, em linhas) · Confirmação
+  ("Aguardando confirmação" + de onde veio o endereço + botão "✓ Confirmar") · Na ausência · Entrega · foto.
+  O teste usa uma campanha própria (ano 2099) e a apaga no fim: nunca mexe na campanha de verdade.
+- **Quantidade dos kits (08/12)**: `brindes_kits.quantidade` (migration `20261208000200`, aplicada e registrada), obrigatória
+  ao salvar o kit. Kits virou a 1ª aba (abre nela enquanto a campanha não tem kit). `estoque()` em brindes.js: temos (soma
+  das quantidades) × já na lista (soma da quantidade de cada pessoa) = sobram; faixa no Ranking e em Kits, estoque em cada
+  kit (temos/na lista/sobram), opções do kit na Lista com "(sobram N)" e aviso ao passar do que tem. No Ranking (ordem atual,
+  sem busca/filtro) a linha tracejada "Até aqui cabem os N brindes que sobram" fica depois do último decorador que ainda cabe;
+  "Incluir os primeiros" já vem com esse número.
+- Ranking (08/12, depois): colunas Posição · Decorador · Eventos · Locação líquida · % da locação · **Locação total** (antes dos
+  descontos, `valor_locacao`) · Ticket médio · Situação; "Valor total" e "Pago" saíram (ordenar: Locação líquida, Locação
+  total, Eventos). Clicar na linha (ou Enter) abre embaixo os pedidos do decorador (`pedidosDoDecorador`: data, orçamento,
+  como está escrito no faturamento, local, locação total, desconto, locação líquida, valor do pedido, com total).
+- Limpeza (08/12, pedido do usuário): a faixa "Brindes que temos / Já na lista / Sobram" (`faixaEstoque`, ficou no código sem
+  uso), o aviso "N pessoas sem kit" e o texto de instrução saíram de Kits e do Ranking. "Distribuir kits…" foi para a barra da
+  Lista de brindes. O estoque continua valendo na linha de corte do Ranking, nos números de cada kit e no "(sobram N)" da Lista.
+- Brindes (08/12, depois): pedidos do decorador (abre no Ranking) com colunas fixas, largura toda da linha, Locação total
+  verde, Desconto vermelho, Locação líquida verde em negrito; números das abas viraram bolinha azul piscando no canto
+  (`.bd-aba-n`); aba Escolhidos (era Lista de brindes) com "Ordenar por" Ranking / Nome / Cidade / Entrega (dentro de cada categoria,
+  `ORDENS_LISTA`, lembrado em `localStorage brindes_ordem_lista`).
+  Abas renomeadas: Kits → **Brindes**, Ranking → **Ranking decoradores**, Lista de brindes → **Escolhidos** (`data-aba` igual).
+  "Trazer de <ano anterior>…" só mostra Locais, Apoios, Cerimoniais e Parceiros (`TRAZER` em `dialogoTrazer`).
+  Escolhidos: o kit de cada pessoa é um botão com a foto do kit que abre uma lista própria (`abrirKitPop`: foto, nome,
+  "N disponíveis"/"Esgotado", ✓ no atual, "Sem kit"; setas e Esc), no lugar do select do navegador. Quadro flutuante no
+  canto inferior direito, só na aba Escolhidos (`pintarFlutuante`, `#bdFlutua`): cada brinde com foto, barra, distribuídos
+  e disponíveis; recolhe no título (`localStorage brindes_flutua_fechado`).
+  O título "Brindes de fim de ano" saiu do topo (fica só para leitor de tela, `h2.bd-sr`); as abas começam à esquerda.
+  Ranking decoradores: coluna **Ações** com "✓ Aprovar" (entra na lista; desabilitado se já está) e "✕ Desmarcar" (abre o retirar com motivo); o menu ⋯ (juntar com outro nome / não é decorador) saiu da linha. "Juntar" segue em "Nomes parecidos".
+  Aprovar/Desmarcar são instantâneos (a tela muda antes do banco responder e volta se der erro; `incluirDoRanking`/`desmarcarDoRanking`). Desmarcar não abre janela: grava o motivo "Desmarcado no ranking". Antes, Aprovar em quem estava "Retirado" gravava mas não redesenhava a tela.
+- Brindes › aba **Candidatos** (era Ranking decoradores, `data-aba="ranking"`): duas colunas. Esquerda = **Decoradores**
+  (o ranking; colunas Posição, Decorador, Eventos, Locação líquida, Locação total, Ticket médio, Ações — "% da locação" e
+  Situação saíram; "Retirado da lista" aparece embaixo do nome). Direita (440px, presa ao rolar) = **Outros**
+  (`outrosHtml`/`outrosCandidatos`): locais, apoios, cerimoniais e parceiros da campanha anterior + quem foi incluído à
+  mão este ano em qualquer categoria que não seja decorador, agrupados por categoria, com ✓/✕ instantâneos
+  (`aprovarOutro` copia a pessoa do ano anterior; `desmarcarOutro` grava "Desmarcado nos candidatos"), pesquisa e
+  "+ Incluir pessoa". O botão "Trazer de <ano>…" saiu de Escolhidos (`dialogoTrazer` ficou sem botão).
+  Candidatos (08/12, depois): "Ordenar por" virou select (`#bdOrdemRank`); saiu o título "Decoradores N" da coluna da esquerda e a faixa verde do começo da linha de quem está na lista (fica só o fundo verde); 1º, 2º e 3º viraram medalha (disco ouro/prata/bronze com fita azul e vermelha, `.bd-medalha` no fim de brindes.css).
+- **Limite pelo estoque de brindes (08/12/2026)**: a lista não passa do que temos. Gatilho `brindes_pessoas_estoque` (migration `20261208000300`, aplicada e registrada) recusa entrar na lista ou aumentar a quantidade quando a soma da lista passaria da soma das quantidades dos brindes da campanha (só se algum brinde tem quantidade; diminuir sempre pode; quem já estava acima continua). Na tela, `faltaBrinde`/`semBrinde` em brindes.js avisam antes (Aprovar, Outros, Incluir pessoa, Devolver à lista) e "Incluir os primeiros" só inclui quem cabe.
+  Candidatos: coluna **Brindes** (antes de Ações) com − quantidade + para quem está na lista (`qtdRank`, `mudarQtdRanking`, `.bd-qtd-passo`; aumentar passa pelo limite do estoque; quem não está na lista mostra "—").
+  Escolhidos (08/12, depois): saiu "nº N no ranking · R$" embaixo do nome, a coluna "Na ausência" (continua na gaveta, no link, no app e no roteiro impresso) e o "Endereço do ano passado" da coluna Confirmação (as outras origens continuam).
+  Outros (Candidatos) também tem o − quantidade + para quem está na lista (`data-qtd-pessoa`, `mudarQtdPessoa`, mesma trava do estoque).
+  Escolhidos, endereço (08/12): a coluna Confirmação saiu; o Endereço de entrega é preenchido na própria tabela por um campo de busca do Google (`enderecoCelula`/`salvarEnderecoTabela`, grava com lat/lng e confirmado; "Alterar" aparece ao passar o mouse). Quantidade em pílula azul-clara. Os 51 endereços de 2025 copiados para 2026 (sem coordenadas) foram apagados a pedido, e incluir alguém não copia mais o endereço do ano passado (só telefone). **Achado**: `brindes-endereco.js` pegava as coordenadas pelo Geocoder, que falhava (Geocoding API não habilitada na chave) — o endereço escolhido no Google ficava sem lat/lng também na gaveta e no link público; agora usa `PlacesService.getDetails` e o Geocoder fica de reserva.
+  Escolhidos: a categoria virou coluna (`.bd-cat-pill`, depois de Quem recebe); os blocos com título por categoria saíram (uma tabela só). Na ordem "Ranking" vêm primeiro os decoradores pela posição e depois as outras categorias na ordem de `CATS`.
+  Escolhidos, ordem das colunas (08/12): Categoria · Qtd. · Quem recebe · Telefone · Kit · Endereço de entrega · **Ponto de referência** (campo editável na linha, grava `referencia` ao sair do campo; o "Ref." saiu de baixo do endereço) · Entrega.
+  Escolhidos: voltou a coluna **"Na ausência, podemos entregar para"** depois de Ponto de referência, editável na linha como ela (mesmo `.bd-ref-input` com `data-campo="ausencia"`); títulos das colunas quebram linha.
+  Escolhidos sem a ficha (08/12, pedido: "remova esse modal, as informações já estão na linha"): clicar na linha (ou no nome em Outros) não abre mais a gaveta; o telefone se edita na linha (`.bd-tel-input`) e "Retirar da lista" virou um ✕ que aparece ao passar o mouse na última coluna (`data-retirar-linha`, mesma janela com motivo). Sem a gaveta, deixaram de ter tela: registrar entrega sem o app, desfazer entrega, histórico da pessoa e trocar nome/categoria. As funções da gaveta ficaram no código, sem uso.
+  Escolhidos (08/12): Entrega compacta (92px, selo menor, ✕ 24px) e a coluna Kit virou **Brinde** (200px; "Escolher brinde", "Sem brinde" no filtro de situação).
+  Link de endereços (08/12): saiu o bloco "Mensagem para enviar pelo WhatsApp" + "Copiar mensagem" (`mensagemPadrao()` ficou no código, sem uso); fica o link com "Copiar link"/"Abrir".
+  Link público (endereco.html, 08/12): só pergunta nome completo, telefone, endereço de entrega (Google + número e complemento), ponto de referência e "na sua ausência, podemos entregar para" — saíram "Empresa ou escritório" e "Observações".
+  Link público (08/12, depois): saíram o título "Quem vai receber", Número e Complemento (o número vem do endereço escolhido no Google; sem número a tela pede para escolher de novo). Todas as perguntas são obrigatórias, inclusive Ponto de referência — também no banco (`brindes_link_enviar`, migration `20261208000400`, aplicada e registrada).
+  Link público: Complemento voltou e é obrigatório (tela e banco, migration `20261208000500`, aplicada e registrada).
+  Link público: sem o título "Onde entregar" e sem a dica "(comece a digitar e escolha na lista)" no Endereço de entrega.
+  Entregas (08/12): saíram os números do topo (Entregues/Em rota/Não entregues/Aguardando rota/Sem localização + barra) e o título "Rotas" com "+ Nova rota". Rota nova só pela fila: marcar quem está pronto e "Nova rota com os marcados".
+  Entregas: sem o texto "Nenhuma rota ainda…"; o mapa ocupa a altura que sobra até o fim da tela (`ajustarAlturaMapa`, mínimo 360px, desconta o zoom da página; refaz ao redimensionar). As rotas ficam embaixo do mapa.
+  Entregas (08/12, depois): a coluna da esquerda tem as abas "Prontos para rota" | "Rotas" (`S.abaEnt`; criar/pôr numa rota abre a aba Rotas) e as rotas saíram de baixo do mapa. O caminho da rota no mapa segue as ruas (`desenharCaminho`, DirectionsService em trechos de 25 pontos; se o Google recusar, volta a linha reta tracejada).
+  Rotas com QR (08/12): a rota é montada só com nome e observações (dia e entregador saíram da janela). Cada rota tem "QR Code da rota" (`ACERVO:ROTA:<id>`, janela com o QR, o que levar e "Imprimir QR"). No app de entregas, "Ler QR da rota" (câmera pelo `leitorQr.js` ou digitado) chama `brindes_app_assumir_rota` (migration `20261208000600`, aplicada e registrada; exige `comercial.brindes.entregar` ou `editar`): a rota passa a ser de quem leu; a tela da rota mostra "Levar" (soma por brinde do que falta entregar). Na tela, a caixa da rota mostra o número da rota e "QR ainda não lido"; "Abrir no Google Maps" saiu; "Ordenar pelo menor caminho" só aparece antes de alguém ler o QR. "Imprimir roteiro" virou PDF no estilo do pedido: faixa grafite com a logo (PNG quadrado recortado), QR da rota no início com o que levar, e as paradas numa tabela compacta (#, quem recebe + telefone, brinde com foto, endereço, ponto de referência, na ausência, recebido por).
+- **Campanha 2025 apagada (08/12/2026, a pedido)**: antes, os assistentes, parceiros, cerimoniais, apoios e locais de 2025 foram copiados para 2026 como candidatos fora da lista (`status=fora`, `fora_motivo="Candidato"`, com nome, categoria, empresa e telefone; sem endereço) — eles aparecem na coluna Outros de Candidatos e não entram em "Retirados" de Escolhidos. Depois a campanha 2025 foi apagada (pessoas, brindes, eventos; os 93 eventos que ficaram soltos também). Os decoradores de 2025 e o histórico de quem recebeu em 2025 não existem mais. Em Outros, quem não está na lista aparece "Fora da lista" (sem "Retirado"/"Recebeu em").
+
+## Sistema zerado para a implantação real (09/12/2026)
+A pedido do usuário ("amanhã a equipe começa o abastecimento com dados reais"), todos os dados foram apagados, mantendo só:
+- **Brindes 2026** inteiro (pessoas, candidatos, brindes com fotos, faturamento, nomes juntados, rota, entregas).
+- Empresa Chiavari (só ela; as 4 empresas "TESTE CHAT ESTOQUE" saíram), logo e cores, assinatura, todos os Parâmetros (etiquetas, motivos, condições de pagamento, avisos/regras do pedido, papéis das equipes, setores/grupos da separação, regras de complexidade/ocorrências/desempenho/Central de Metas, tipos e categorias do almoxarifado, reajuste anual, configs de free/frete/Uber automáticos).
+- As 20 categorias do sistema no plano de contas (sem centros de custo), categorias de caminhão e de montagem, modelo de contrato, conexão do Mercado Pago e do WhatsApp, permissões/perfis, tabelas de IA.
+- Só o login do Jonatan (jonatam_falck@hotmail.com); os outros 3 logins e os 37 cadastros de funcionário foram apagados.
+- Arquivos: só o bucket `brindes`, a logo (`empresas-logos/<empresa>/identidade-logo.png`) e o avatar do Jonatan (513 arquivos apagados).
+- Todas as sequências do schema public voltaram ao 1; a numeração de pedidos/PC/FR etc. recomeça (é calculada pelo maior número existente).
+**Cópia de tudo antes de apagar**: `C:\Users\jonat\acervo-backup-20261209\` (uma `tabelas/<tabela>.json` por tabela, `auth_users.json`, `resumo.json`; 372 tabelas, 19.317 linhas). Os arquivos do Storage não entraram na cópia. Os dados da empresa (nome, CNPJ, endereço) já estavam vazios antes da limpeza e continuam vazios. Os testes "ao vivo" que dependiam de itens/pedidos existentes e os scripts `Scripts/teste-*.sql`/`remover-teste-*.sql` não têm mais dados para usar.
+- **Todas as simulações e dados de exemplo apagados (09/12/2026, pedido do usuário)**: o Início mostrava em "Metas por setor" troféus inventados e fotos de pessoas que não existem (`assets/demo/equipe/`, Random User Generator) porque a simulação nascia ligada. Saíram de vez: a simulação das metas do Início (`simularMetasSetores`, botões e `.quadro-demo`); `Modulos/Almoxarifado/almox-exemplos.js` (botão "Ativar simulação", `window.AlmoxDemo`); `Modulos/Estoque/CapasProtecao/capas-exemplos.js` (Material de proteção abria nos exemplos); "Ver com exemplos" de Gestão de Acervo › Próximas saídas; "Ver com exemplo" de Sublocações › Relatórios; `Modulos/Chiavari/Fretes/fretes-exemplos.js` (`?exemplo=1`); `?simular=N` da Disponibilidade de Itens; `Modulos/Chiavari/CentralMetas/os-exemplos.js` (não era usado); as pastas `assets/demo/` e `assets/financeiro/` (caminhão ilustrativo: em Fechamentos, caminhão sem foto mostra o quadro vazio). Testes que só testavam os exemplos foram apagados (`almox-exemplos*`, `almox-modo-real`, `capas-exemplos*` e 9 testes de tela do Almoxarifado que usavam a simulação como dados: aviso-saldo, contagem-abas, entrada-saida, epi-colunas, historico-colunas, linhas-compactas, operacoes-listas, saida-destinos, vinculos-colunas). Ficou só a simulação de QR do link de pagamento (`pagar.html?...&simular=1`, só para a equipe logada testar o QR sem gateway; não aparece para ninguém sozinha). **Não voltar a criar dados de exemplo que apareçam sozinhos.**
+- **Setores da Central de Metas e do Início vêm do cadastro (09/12/2026)**: a Edge Function `central-metas` (publicada) não tem mais a lista fixa `SETORES` (Marcenaria, Acabamento e Pintura, Solda, Costura, Forração, Limpeza de Estofados) nem `NOME_SETOR`. Os setores são os de Parâmetros › Recursos humanos › Setores (`rh_cadastro_opcoes` tipo `setor`, ativos, na ordem cadastrada), lidos em `lerConfig` (`ctx.cfg.setores`); `setoresProducao(ctx)` = esses menos o Almoxarifado, que tem indicadores próprios e só aparece em "Metas por setor" se estiver cadastrado. Valem para metas do mês, status, comissão de O.S. por setor, avaliação do RH e o mural do Início. Teste: `RUN_CENTRAL_LIVE=1 node tests/central-metas-live.cjs` (cadastra os setores da empresa de teste). **Setores de manutenção (O.S.) e grupo da comissão também vêm do cadastro** (migration `20261209000100_setores_os_cadastro.sql`, aplicada e registrada): `rh_cadastro_opcoes` ganhou `os_manutencao` (recebe O.S.), `grupo_comissao` ('estofados'|'estrutura'|null) e `descricao` ("O que esse setor conserta", usada pelo Marcos e pelos cartões de escolha). `acervo_setor_os_valido(empresa, setor)` substituiu a lista fixa nas 6 funções (`acervo_os_criar/atualizar/abrir_`, `operacao_avaria_retorno`, `acervo_qualidade_decidir`, `acervo_avaria_avulsa`); `acervo_setores_os(empresa)` (membro da empresa) devolve a lista para as telas e o Marcos. Parâmetros › Recursos humanos › Setores tem os três campos e a ordem (↑↓). Telas: `js/ui/avaria-setor.js` (`carregarSetores`), `os-operacao.js`, `acervo-ordens.js`, `acervo-painel.js`, `itens-danificados.html` (cores por posição na lista), textos da Central de Metas; Edge Functions `avaria-setor` (Marcos, `setoresOS`) e `central-metas` (`grupoDoSetor` pelo cadastro) publicadas. **Sem nenhum setor marcado "Recebe O.S." ninguém consegue abrir O.S.** (a tela avisa para cadastrar). Ainda pelo nome, de propósito: o supervisor da comissão é quem tem o cargo "Supervisor … Departamento de Manutenção" (`ehSupervisor`).

@@ -53,34 +53,49 @@
 (function(){
   'use strict';
   const SEMANA = ['', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
-  window.carregarParametrosFretePeriodo = async function(host, empresa){
+  // (28/11) período de fechamento, como o ciclo do cartão: o dia escolhido é o dia em que o período TERMINA.
+  async function cardPeriodo(host, empresa, o) {
     const sb = window.supabaseClient;
     const secao = document.createElement('section');
-    secao.className = 'pr-card pr-frete-periodo';
-    secao.innerHTML = '<h3>Período do relatório de fretes</h3><p class="pr-ajuda">Os freteiros lançam os fretes no App do Freteiro e enviam o relatório no fim do período. Uma data fora do período aberto é recusada enquanto ele digita.</p>'
-      + '<form><div class="pr-grid"><label>Fechamento<select data-tipo><option value="semanal">Semanal</option><option value="quinzenal">Quinzenal (1 a 15 e 16 ao fim do mês)</option><option value="mensal">Mensal</option></select></label>'
-      + '<label data-caixa-semana>Fecha toda<select data-semana>' + SEMANA.slice(1).map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('') + '</select></label>'
-      + '<label data-caixa-mes>Fecha no dia<input type="number" min="1" max="31" data-mes></label></div>'
+    secao.className = 'pr-card ' + o.classe;
+    secao.innerHTML = '<h3>' + o.titulo + '</h3><p class="pr-ajuda">' + o.ajuda + '</p>'
+      + '<form><div class="pr-grid"><label>Período<select data-tipo><option value="semanal">Semanal</option><option value="quinzenal">Quinzenal (1 a 15 e 16 ao fim do mês)</option><option value="mensal">Mensal</option></select></label>'
+      + '<label data-caixa-semana>O período termina na<select data-semana>' + SEMANA.slice(1).map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('') + '</select></label>'
+      + '<label data-caixa-mes>O período termina no dia<input type="number" min="1" max="31" data-mes></label></div>'
+      + '<p class="pr-ajuda" data-resumo></p>'
       + '<div class="pr-card-acoes"><span class="pr-card-status" role="status"></span><button type="submit" class="btn primary">Salvar período</button></div></form>';
     host.appendChild(secao);
     const tipo = secao.querySelector('[data-tipo]'), sem = secao.querySelector('[data-semana]'), mes = secao.querySelector('[data-mes]'), status = secao.querySelector('[role=status]');
     const pode = window.EasyLocPermissions?.hasPermission?.('configuracoes.empresa.editar') !== false;
-    const mostrar = () => { secao.querySelector('[data-caixa-semana]').hidden = tipo.value !== 'semanal'; secao.querySelector('[data-caixa-mes]').hidden = tipo.value !== 'mensal'; };
-    const { data, error } = await sb.rpc('frete_periodo_ler', { p_empresa: empresa });
+    const nome = (d) => String(SEMANA[d] || '').toLowerCase();
+    const mostrar = () => {
+      secao.querySelector('[data-caixa-semana]').hidden = tipo.value !== 'semanal'; secao.querySelector('[data-caixa-mes]').hidden = tipo.value !== 'mensal';
+      const d = Number(sem.value), m = Number(mes.value);
+      secao.querySelector('[data-resumo]').textContent = tipo.value === 'semanal' ? 'Período: de ' + nome(d % 7 + 1) + ' a ' + nome(d) + '. O que for feito na ' + nome(d % 7 + 1) + ' já entra no período seguinte.'
+        : tipo.value === 'quinzenal' ? 'Períodos: do dia 1 ao 15 e do dia 16 ao fim do mês.' : (m && m < 31 ? 'Período: do dia ' + (m + 1) + ' ao dia ' + m + ' do mês seguinte.' : 'Período: o mês inteiro.');
+    };
+    const { data, error } = await sb.rpc(o.ler, { p_empresa: empresa });
     if (error) { status.textContent = 'Não foi possível carregar: ' + error.message; return; }
-    const p = data || { tipo: 'semanal', dia: 5 };
-    tipo.value = p.tipo || 'semanal';
-    sem.value = String(p.tipo === 'semanal' ? (p.dia || 5) : 5);
+    const p = data || o.padrao;
+    tipo.value = p.tipo || o.padrao.tipo;
+    sem.value = String(p.tipo === 'semanal' ? (p.dia || o.padrao.dia) : o.padrao.dia);
     mes.value = p.tipo === 'mensal' ? (p.dia || 30) : 30;
     mostrar();
-    [tipo, sem, mes].forEach(el => { el.disabled = !pode; });
+    [tipo, sem, mes].forEach(el => { el.disabled = !pode; el.addEventListener('change', mostrar); el.addEventListener('input', mostrar); });
     secao.querySelector('button[type=submit]').hidden = !pode;
-    tipo.addEventListener('change', mostrar);
     secao.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); status.textContent = 'Salvando…';
       const dia = tipo.value === 'semanal' ? Number(sem.value) : tipo.value === 'mensal' ? Number(mes.value) : null;
-      const { error: err } = await sb.rpc('frete_periodo_salvar', { p_empresa: empresa, p_tipo: tipo.value, p_dia: dia });
+      const { error: err } = await sb.rpc(o.salvar, { p_empresa: empresa, p_tipo: tipo.value, p_dia: dia });
       status.textContent = err ? err.message : 'Salvo';
     });
+  }
+  window.carregarParametrosFretePeriodo = async function(host, empresa){
+    await cardPeriodo(host, empresa, { classe: 'pr-uber-periodo', titulo: 'Período de fechamento do Uber',
+      ajuda: 'Vale para todos os motoristas. Cada corrida conferida no Controle de Uber entra no período da data da corrida; depois que o período fecha, o Financeiro programa o pagamento de cada motorista em Fechamentos.',
+      ler: 'uber_periodo_ler', salvar: 'uber_periodo_salvar', padrao: { tipo: 'semanal', dia: 1 } });
+    await cardPeriodo(host, empresa, { classe: 'pr-frete-periodo', titulo: 'Período padrão dos freteiros',
+      ajuda: 'Cada freteiro segue o período do cadastro dele (Cadastro de Fornecedores › Período de fechamento). Este é só o período dado a um freteiro novo, quando o cadastro é aprovado. O App do Freteiro recusa uma data fora do período aberto.',
+      ler: 'frete_periodo_ler', salvar: 'frete_periodo_salvar', padrao: { tipo: 'semanal', dia: 5 } });
   };
 })();

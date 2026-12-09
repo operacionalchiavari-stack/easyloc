@@ -211,71 +211,36 @@ export function initPagamento(){
     row.dataset.metodo = metodo;
   };
 
-  /* Programação separada por divisão (out/2026): Locação, Frete e Montagem têm parcelas próprias, como nas contas a
-     receber do Financeiro (cada parcela vira uma conta daquela divisão). Na tabela, cada divisão abre com uma linha de
-     título (tr.pg-grupo) e as parcelas são tr.pg-linha com data-componente. */
+  /* Programação única do pedido (28/11/2026): as parcelas são do pedido inteiro, sem a divisão Locação / Frete /
+     Montagem (cada parcela vira uma conta a receber com o valor total). Parcelas pagas antes da mudança continuam
+     ligadas à conta antiga de uma divisão: a linha guarda data-componente (locacao/frete/montagem) e data-fin-parcela. */
   const COMPONENTES = [["locacao", "Locação"], ["frete", "Frete"], ["montagem", "Montagem"]];
-  const rotuloComponente = (comp) => (COMPONENTES.find(([k]) => k === comp) || COMPONENTES[0])[1];
+  const LEGADO = ["locacao", "frete", "montagem"];
+  const ehLegado = (row) => LEGADO.includes(row?.dataset.componente);
+  const rotuloComponente = (comp) => (COMPONENTES.find(([k]) => k === comp) || [null, "Pagamento"])[1];
   const centavos = (v) => Math.round((Number(v) || 0) * 100) / 100;
-  const linhasParcela = (comp) => Array.from(tbody.querySelectorAll(comp ? `tr.pg-linha[data-componente="${comp}"]` : "tr.pg-linha"));
+  const linhasParcela = () => Array.from(tbody.querySelectorAll("tr.pg-linha"));
+  const totalAProgramar = () => calcularTotais().valorFinal;
 
-  // Valor de cada divisão; descontos, BV e créditos abatem primeiro da locação, depois do frete e da montagem.
-  const valoresPorComponente = () => {
-    const { totalPedido, totalDescontos, totalCreditos, valorFinal,descontoComercial } = calcularTotais();
-    const v = window.__PEDIDO_VALORES;
-    if(!v) return { locacao: valorFinal, frete: 0, montagem: 0 };
-    const brutos = { locacao: Number(v.locacao) || 0, frete: Number(v.frete) || 0, montagem: Number(v.montagem) || 0 };
-    const soma = brutos.locacao + brutos.frete + brutos.montagem;
-    if(Math.abs(soma - totalPedido) > 0.01) brutos.locacao = Math.max(0, totalPedido - brutos.frete - brutos.montagem);
-    const aposComercial=descontarComponente(brutos,configDescontos());
-    let abater = totalDescontos + totalCreditos-descontoComercial;
-    const r = {};
-    COMPONENTES.forEach(([k]) => { const parte = Math.min(Math.max(aposComercial[k], 0), abater); r[k] = centavos(Math.max(aposComercial[k], 0) - parte); abater -= parte; });
-    return r;
-  };
-
-  const criarGrupo = (comp) => {
-    const tr = document.createElement("header");
-    tr.className = "pg-grupo";
-    tr.dataset.componente = comp;
-    tr.innerHTML = `
-        <div class="pg-grupo-head">
-          <span class="pg-grupo-chip ${comp}">${rotuloComponente(comp)}</span>
-          <span class="pg-grupo-total">Valor <strong data-pg-grupo-valor>R$ 0,00</strong></span>
-          <span class="pg-grupo-falta" data-pg-grupo-falta></span>
-          <button type="button" class="pg-grupo-add" data-pg-add="${comp}"><i data-lucide="plus"></i> Parcela</button>
-        </div>
-      `;
-    return tr;
-  };
-
-  const criarCard = comp => {
-    const card=document.createElement('section');
-    card.className='pg-componente-card';card.dataset.componente=comp;
-    card.setAttribute('aria-label','Parcelas de '+rotuloComponente(comp));
-    card.append(criarGrupo(comp));
-    const tabela=document.createElement('div');tabela.className='pg-card-tabela';
-    tabela.innerHTML='<table class="cronograma-table"><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th><th>Status</th><th>Forma</th><th>Cobrança</th><th>Ações</th></tr></thead><tbody data-pg-linhas="'+comp+'"></tbody></table>';
+  const criarCard = () => {
+    const card = document.createElement('section');
+    card.className = 'pg-componente-card pg-card-unico'; card.dataset.componente = 'pedido';
+    card.setAttribute('aria-label', 'Pagamentos do pedido');
+    const head = document.createElement('header'); head.className = 'pg-grupo'; head.dataset.componente = 'pedido';
+    head.innerHTML = '<div class="pg-grupo-head"><span class="pg-grupo-chip pedido">Pagamentos do pedido</span><span class="pg-grupo-total">Total <strong data-pg-grupo-valor>R$ 0,00</strong></span><span class="pg-grupo-falta" data-pg-grupo-falta></span><button type="button" class="pg-grupo-add" data-pg-add="pedido"><i data-lucide="plus"></i> Parcela</button></div>';
+    card.append(head);
+    const tabela = document.createElement('div'); tabela.className = 'pg-card-tabela';
+    tabela.innerHTML = '<table class="cronograma-table"><thead><tr><th>Pagamento</th><th>Vencimento</th><th>Valor</th><th>Status</th><th>Forma</th><th>Cobrança</th><th>Ações</th></tr></thead><tbody data-pg-linhas="pedido"></tbody></table>';
     card.append(tabela);
-    const vazio=document.createElement('p');vazio.className='pg-card-vazio';vazio.textContent='Nenhuma parcela programada.';card.append(vazio);
+    const vazio = document.createElement('p'); vazio.className = 'pg-card-vazio'; vazio.textContent = 'Nenhuma parcela programada.'; card.append(vazio);
     return card;
   };
-  const ORDEM_CARDS=['locacao','montagem','frete'];
+  const garantirGrupos = () => { if (!tbody.querySelector('.pg-card-unico')) { tbody.innerHTML = ""; tbody.appendChild(criarCard()); } };
+  const destinoLinhas = () => { garantirGrupos(); return tbody.querySelector('[data-pg-linhas="pedido"]'); };
   const montarTabela = (parcelas) => {
     tbody.innerHTML = "";
-    ORDEM_CARDS.forEach(comp => {
-      const doGrupo = parcelas.filter((p) => (p.componente || "locacao") === comp);
-      const card=criarCard(comp);tbody.appendChild(card);
-      doGrupo.forEach((p) => card.querySelector('[data-pg-linhas]').appendChild(criarLinha({ ...p, componente: comp })));
-    });
-  };
-
-  const garantirGrupos = () => {
-    ORDEM_CARDS.forEach((comp,i) => {
-      if(tbody.querySelector(`.pg-componente-card[data-componente="${comp}"]`))return;
-      const depois=ORDEM_CARDS.slice(i+1).map(c=>tbody.querySelector(`.pg-componente-card[data-componente="${c}"]`)).find(Boolean);
-      tbody.insertBefore(criarCard(comp),depois || null);
-    });
+    const card = criarCard(); tbody.appendChild(card);
+    parcelas.forEach((p) => card.querySelector('[data-pg-linhas]').appendChild(criarLinha(p)));
   };
 
   const atualizarTodasLinhas = () => {
@@ -283,43 +248,39 @@ export function initPagamento(){
   };
 
   const atualizarSequencia = () => {
-    linhasParcela().forEach((row, index) => {
+    const rows = linhasParcela();
+    rows.forEach((row, index) => {
       const numeroEl = row.querySelector(".pg-numero");
-      if(numeroEl) numeroEl.textContent = String(index + 1);
-    });
-    COMPONENTES.forEach(([comp]) => {
-      const rows = linhasParcela(comp);
-      rows.forEach((row, index) => {
-        const posEl = row.querySelector(".pg-parcela-pos");
-        if(posEl) posEl.textContent = `${index + 1} de ${rows.length}`;
-      });
+      if (numeroEl) numeroEl.textContent = String(index + 1);
+      const label = row.querySelector(".pg-parcela-label");
+      if (label) label.textContent = rows.length === 1 ? "Pagamento" : "Pagamento " + (index + 1) + " de " + rows.length;
+      const posEl = row.querySelector(".pg-parcela-pos");
+      if (posEl) posEl.textContent = ehLegado(row) ? "pago antes como " + rotuloComponente(row.dataset.componente) : "";
     });
   };
 
   const atualizarGrupos = () => {
-    const valores = valoresPorComponente();
-    tbody.querySelectorAll(".pg-grupo").forEach((grupo) => {
-      const comp = grupo.dataset.componente;
-      const programado = linhasParcela(comp).reduce((s, row) => s + valorDaLinha(row), 0);
-      const dif = centavos((valores[comp] || 0) - programado);
-      const valorEl = grupo.querySelector("[data-pg-grupo-valor]");
-      const faltaEl = grupo.querySelector("[data-pg-grupo-falta]");
-      grupo.closest('.pg-componente-card').querySelector('.pg-card-vazio').hidden=linhasParcela(comp).length>0;
-      if(valorEl) valorEl.textContent = formatCurrency(valores[comp] || 0);
-      if(faltaEl){
-        // Nov/2026: frete zerado por falta de distância não é "Distribuído" (teste do usuário final, item 2).
-        const freteSemCalculo = comp === "frete" && !(Number(valores.frete) > 0) && Number(window.volumeTotalPedido || 0) > 0
-          && !(Number(window.kmPedido || 0) > 0) && window.__PEDIDO_LOGISTICA_MANUAL?.frete == null;
-        faltaEl.textContent = freteSemCalculo ? "Frete não calculado" : Math.abs(dif) < 0.01 ? "Distribuído" : dif > 0 ? `Falta distribuir ${formatCurrency(dif)}` : `Passou ${formatCurrency(-dif)}`;
-        faltaEl.className = "pg-grupo-falta " + (!freteSemCalculo && Math.abs(dif) < 0.01 ? "ok" : "pendente");
-      }
-    });
+    const total = totalAProgramar();
+    const programado = linhasParcela().reduce((s, row) => s + valorDaLinha(row), 0);
+    const dif = centavos(total - programado);
+    const grupo = tbody.querySelector(".pg-grupo"); if (!grupo) return;
+    grupo.closest('.pg-componente-card').querySelector('.pg-card-vazio').hidden = linhasParcela().length > 0;
+    const valorEl = grupo.querySelector("[data-pg-grupo-valor]"), faltaEl = grupo.querySelector("[data-pg-grupo-falta]");
+    if (valorEl) valorEl.textContent = formatCurrency(total);
+    if (faltaEl) {
+      // frete zerado por falta de distância não é "Distribuído" (teste do usuário final, item 2)
+      const v = window.__PEDIDO_VALORES || {};
+      const freteSemCalculo = !(Number(v.frete) > 0) && Number(window.volumeTotalPedido || 0) > 0 && !(Number(window.kmPedido || 0) > 0) && window.__PEDIDO_LOGISTICA_MANUAL?.frete == null;
+      faltaEl.textContent = freteSemCalculo ? "Frete não calculado" : Math.abs(dif) < 0.01 ? "Distribuído" : dif > 0 ? `Falta distribuir ${formatCurrency(dif)}` : `Passou ${formatCurrency(-dif)}`;
+      faltaEl.className = "pg-grupo-falta " + (!freteSemCalculo && Math.abs(dif) < 0.01 ? "ok" : "pendente");
+    }
   };
 
-  const criarLinha = ({ numero, tipo, vencimento, valor, metodo, status = "Programado", recebido = "", componente = "locacao" }) => {
+  const criarLinha = ({ numero, tipo, vencimento, valor, metodo, status = "Programado", recebido = "", componente = "pedido", fin_parcela = "" }) => {
     const tr = document.createElement("tr");
     tr.className = "pg-linha";
-    tr.dataset.componente = componente;
+    tr.dataset.componente = LEGADO.includes(componente) ? componente : "pedido";
+    if (LEGADO.includes(componente) && fin_parcela) tr.dataset.finParcela = String(fin_parcela);
     tr.dataset.recebido = recebido !== undefined && recebido !== null ? String(recebido) : "";
     const metodoInicial = normalizarMetodo(metodo);
     tr.innerHTML = `
@@ -365,43 +326,44 @@ export function initPagamento(){
      dentro da divisão é o que liga a linha à conta a receber. O banco confere de novo ao salvar. */
   let titulosFin = [];
   const dadosDaLinha = (row) => ({
-    tipo: row.querySelector(".pg-parcela-label")?.textContent?.trim() || "Parcela",
+    tipo: row.querySelector(".pg-parcela-label")?.textContent?.trim() || "Pagamento",
     vencimento: row.querySelector(".pg-vencimento")?.value || "", valor: valorDaLinha(row),
     metodo: row.querySelector(".pg-metodo")?.value || "PIX", status: row.querySelector(".pg-status")?.value || "Programado",
-    recebido: row.dataset.recebido ?? "", componente: row.dataset.componente || "locacao"
+    recebido: row.dataset.recebido ?? "", componente: row.dataset.componente || "pedido", fin_parcela: row.dataset.finParcela || ""
   });
-  const divisaoTravada = (comp) => linhasParcela(comp).some((row) => row.dataset.travada);
+  const temTravada = () => linhasParcela().some((row) => row.dataset.travada);
+  // chave que liga a linha à conta a receber: "pedido:N" (N = posição entre as parcelas do pedido) ou "divisão:N" (antigas)
+  const chavesDasLinhas = (rows) => {
+    const pos = {};
+    return rows.map((row) => {
+      const comp = row.dataset.componente || "pedido";
+      pos[comp] = (pos[comp] || 0) + 1;
+      return comp + ":" + (comp !== "pedido" && row.dataset.finParcela ? row.dataset.finParcela : pos[comp]);
+    });
+  };
   const marcarPagas = () => {
-    COMPONENTES.forEach(([comp]) => {
-      const titulos = titulosFin.filter((t) => t.componente === comp);
-      const pagos = titulos.filter((t) => Number(t.recebido) > 0);
-      if(!pagos.length) return;
-      const ultima = Math.max(...pagos.map((t) => t.parcela));
-      garantirGrupos();
-      const destino = tbody.querySelector(`.pg-componente-card[data-componente="${comp}"] [data-pg-linhas]`);
-      for(let n = linhasParcela(comp).length + 1; n <= ultima; n += 1){
-        const t = titulos.find((x) => x.parcela === n);
-        if(t) destino?.appendChild(criarLinha({ tipo: `Parcela ${n}`, vencimento: t.vencimento, valor: Number(t.valor), metodo: t.forma || "PIX", componente: comp }));
-      }
-      const rows = linhasParcela(comp);
-      rows.forEach((row, i) => {
-        const t = pagos.find((x) => x.parcela === i + 1);
-        // tirar uma parcela antes de uma paga mudaria a posição da paga
-        const remover = row.querySelector('[data-pg-action="remove"]');
-        if(remover) remover.hidden = i + 1 < ultima || Boolean(t);
-        if(!t) return;
-        row.dataset.travada = "1";
-        row.dataset.finAberto = String(t.aberto);
-        row.classList.add("pg-travada");
-        row.title = "Parcela com recebimento no Financeiro: não pode ser alterada.";
-        const venc = row.querySelector(".pg-vencimento"), valor = row.querySelector(".pg-valor"), metodo = row.querySelector(".pg-metodo");
-        if(venc){ venc.value = t.vencimento; venc.disabled = true; }
-        if(valor){ valor.textContent = formatCurrency(Number(t.valor)); valor.contentEditable = "false"; }
-        if(metodo) metodo.disabled = true;
-        row.querySelector("[data-cobranca-parcela]")?.setAttribute("hidden", "");
-        row.querySelector('[data-pg-action="edit"]')?.setAttribute("hidden", "");
-        atualizarLinhaVisual(row);
-      });
+    const pagos = titulosFin.filter((t) => Number(t.recebido) > 0);
+    const rows = linhasParcela(), chaves = chavesDasLinhas(rows);
+    const ultimaPedido = Math.max(0, ...pagos.filter((t) => t.componente === "pedido").map((t) => t.parcela));
+    let posPedido = 0;
+    rows.forEach((row, i) => {
+      const t = pagos.find((x) => x.componente + ":" + x.parcela === chaves[i]);
+      if (!ehLegado(row)) posPedido += 1;
+      // tirar uma parcela do pedido antes de uma paga mudaria a posição da paga
+      const remover = row.querySelector('[data-pg-action="remove"]');
+      if (remover) remover.hidden = Boolean(t) || ehLegado(row) || posPedido < ultimaPedido;
+      if (!t) return;
+      row.dataset.travada = "1";
+      row.dataset.finAberto = String(t.aberto);
+      row.classList.add("pg-travada");
+      row.title = "Pagamento com recebimento no Financeiro: não pode ser alterado.";
+      const venc = row.querySelector(".pg-vencimento"), valor = row.querySelector(".pg-valor"), metodo = row.querySelector(".pg-metodo");
+      if (venc) { venc.value = t.vencimento; venc.disabled = true; }
+      if (valor) { valor.textContent = formatCurrency(Number(t.valor)); valor.contentEditable = "false"; }
+      if (metodo) metodo.disabled = true;
+      row.querySelector("[data-cobranca-parcela]")?.setAttribute("hidden", "");
+      row.querySelector('[data-pg-action="edit"]')?.setAttribute("hidden", "");
+      atualizarLinhaVisual(row);
     });
   };
   const carregarTitulos = async () => {
@@ -457,7 +419,7 @@ export function initPagamento(){
     const clienteId = document.getElementById("clienteIdHidden")?.value || null;
     const contato = document.getElementById("telefoneInput")?.value?.trim() || "";
     const parcelaNumero = tr?.querySelector(".pg-numero")?.textContent?.trim() || String(index + 1);
-    const parcelaLabel = rotuloComponente(tr?.dataset.componente) + " · " + (tr?.querySelector(".pg-parcela-label")?.textContent?.trim() || `Parcela ${index + 1}`);
+    const parcelaLabel = tr?.querySelector(".pg-parcela-label")?.textContent?.trim() || `Pagamento ${index + 1}`;
     const vencimento = tr.querySelector(".pg-vencimento")?.value || "";
     const valor = moneyValue(tr.querySelector(".pg-valor"));
     const parcelas = rows.map((row, rowIndex) => {
@@ -469,7 +431,7 @@ export function initPagamento(){
         recebido: recebidoDaLinha(row),
         metodo: normalizarMetodo(row.querySelector(".pg-metodo")?.value || ""),
         status: row.querySelector(".pg-status")?.value || "Pendente",
-        componente: row.dataset.componente || "locacao"
+        componente: row.dataset.componente || "pedido"
       };
     }).filter((parcela) => parcela.valor > 0);
 
@@ -614,25 +576,26 @@ export function initPagamento(){
     atualizarGrupos();
   };
 
-  // Mesmo plano (entrada + N parcelas) para cada divisão, cada uma sobre o próprio valor.
-  const planoDaDivisao = (comp, valor, entradaTotal, valorFinal) => {
+  // Plano automático (entrada + N parcelas) sobre o total do pedido. Pagamentos já recebidos ficam como estão e o
+  // plano distribui só o que falta.
+  const plano = (valor, entradaTotal) => {
     const qtdParcelas = Math.max(0, Number(parcelasEl?.value || 0));
     const metodo = metodoEl?.value || "PIX";
     const vencEntrada = dataEntradaEl?.value || new Date().toLocaleDateString("sv-SE");
     const diaFixo = diaFixoEl?.value || "";
-    const entrada = valorFinal > 0 ? Math.min(centavos(entradaTotal * valor / valorFinal), valor) : 0;
+    const entrada = Math.min(centavos(entradaTotal), valor);
     const lista = [];
     let restante = valor;
-    if(entrada > 0){
-      lista.push({ tipo: "Entrada", vencimento: vencEntrada, valor: entrada, metodo, componente: comp });
+    if (entrada > 0) {
+      lista.push({ tipo: "Entrada", vencimento: vencEntrada, valor: entrada, metodo });
       restante = centavos(restante - entrada);
     }
     const qtd = qtdParcelas > 0 ? qtdParcelas : (restante > 0 ? 1 : 0);
-    if(qtd > 0 && restante > 0){
+    if (qtd > 0 && restante > 0) {
       const base = centavos(restante / qtd);
-      for(let index = 0; index < qtd; index += 1){
+      for (let index = 0; index < qtd; index += 1) {
         const v = index === qtd - 1 ? centavos(restante - base * (qtd - 1)) : base;
-        lista.push({ tipo: `Parcela ${index + 1}`, vencimento: addMonths(vencEntrada, index, diaFixo), valor: v, metodo, componente: comp });
+        lista.push({ tipo: "Parcela", vencimento: addMonths(vencEntrada, index, diaFixo), valor: v, metodo });
       }
     }
     return lista;
@@ -640,41 +603,37 @@ export function initPagamento(){
 
   const gerarParcelas = () => {
     cronogramaManual = false;
-    const { valorFinal } = calcularTotais();
-    const valores = valoresPorComponente();
-    const entradaTotal = Math.min(moneyValue(entradaEl), valorFinal);
-    // divisão com parcela paga fica como está: o plano automático não pode refazer o que já foi recebido
-    const parcelas = COMPONENTES.flatMap(([comp]) => divisaoTravada(comp) ? linhasParcela(comp).map(dadosDaLinha)
-      : valores[comp] > 0 ? planoDaDivisao(comp, valores[comp], entradaTotal, valorFinal) : []);
-    montarTabela(parcelas);
+    const travadas = linhasParcela().filter((row) => row.dataset.travada).map(dadosDaLinha);
+    const jaPago = travadas.reduce((t, p) => t + p.valor, 0);
+    const resta = Math.max(0, centavos(totalAProgramar() - jaPago));
+    const entradaTotal = travadas.length ? 0 : Math.min(moneyValue(entradaEl), resta);
+    montarTabela(travadas.concat(resta > 0 ? plano(resta, entradaTotal) : []));
     marcarPagas();
     atualizarSequencia();
     atualizarResumo();
     refreshIcons();
   };
 
-  // "+ Parcela" numa divisão: entra com o que falta distribuir dela, um mês depois da última.
-  const adicionarParcela = (comp, { focar = true } = {}) => {
+  // "+ Parcela": entra com o que falta distribuir, um mês depois da última.
+  const adicionarParcela = (_comp, { focar = true } = {}) => {
     cronogramaManual = true;
-    garantirGrupos();
-    const grupo = tbody.querySelector(`.pg-grupo[data-componente="${comp}"]`);
-    if(!grupo) return;
-    const rows = linhasParcela(comp);
+    const destino = destinoLinhas();
+    const rows = linhasParcela();
     const ultima = rows.at(-1);
     const programado = rows.reduce((s, row) => s + valorDaLinha(row), 0);
-    const falta = Math.max(0, centavos((valoresPorComponente()[comp] || 0) - programado));
+    const falta = Math.max(0, centavos(totalAProgramar() - programado));
     const venc = ultima?.querySelector(".pg-vencimento")?.value ? addMonths(ultima.querySelector(".pg-vencimento").value, 1, "") : (dataEntradaEl?.value || new Date().toLocaleDateString("sv-SE"));
-    const nova = criarLinha({ tipo: `Parcela ${rows.length + 1}`, vencimento: venc, valor: falta, metodo: ultima?.querySelector(".pg-metodo")?.value || metodoEl?.value || "PIX", componente: comp });
-    grupo.closest('.pg-componente-card').querySelector('[data-pg-linhas]').appendChild(nova);
+    const nova = criarLinha({ tipo: "Parcela", vencimento: venc, valor: falta, metodo: ultima?.querySelector(".pg-metodo")?.value || metodoEl?.value || "PIX" });
+    destino.appendChild(nova);
     atualizarSequencia();
     atualizarResumo();
     refreshIcons();
-    if(focar) nova.querySelector(".pg-vencimento")?.focus();
+    if (focar) nova.querySelector(".pg-vencimento")?.focus();
   };
 
   const limparProgramacao = () => {
     cronogramaManual = true;
-    montarTabela(COMPONENTES.flatMap(([comp]) => divisaoTravada(comp) ? linhasParcela(comp).map(dadosDaLinha) : []));
+    montarTabela(linhasParcela().filter((row) => row.dataset.travada).map(dadosDaLinha));
     marcarPagas();
     atualizarSequencia();
     atualizarResumo();
@@ -698,32 +657,6 @@ export function initPagamento(){
 
   const setIfExists = (el, value) => {
     if(el && value !== undefined && value !== null) el.value = value;
-  };
-
-  // Pedido salvo antes da divisão: cada parcela vira uma por divisão, na mesma proporção que o Financeiro já usava
-  // (locação/frete/montagem do pedido salvo), mantendo a numeração — as contas a receber já existentes continuam as mesmas.
-  const dividirParcelasAntigas = (lidas) => {
-    const obs = window.__PEDIDO_DADOS_ATUAL?.observacoes || {};
-    const moeda = (t) => Number(String(t || "").replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".")) || 0;
-    let frete = 0, montagem = 0, total = Number(window.__PEDIDO_DADOS_ATUAL?.valor_total) || 0;
-    if(obs.valores && typeof obs.valores === "object"){
-      frete = Number(obs.valores.frete) || 0; montagem = Number(obs.valores.montagem) || 0;
-      total = Number(obs.valores.total) || total || (Number(obs.valores.locacao) || 0) + frete + montagem;
-    }else if(obs.logistica_snapshot){
-      frete = moeda(obs.logistica_snapshot.resumoFrete); montagem = moeda(obs.logistica_snapshot.resumoMontagem);
-    }
-    if(!(total > 0) || frete + montagem <= 0) return lidas.map((p) => ({ ...p, componente: "locacao" }));
-    frete = Math.min(frete, total); montagem = Math.min(montagem, total - frete);
-    const locacao = total - frete - montagem;
-    const saida = [];
-    for(const p of lidas){
-      const pl = centavos(p.valor * locacao / total), pf = centavos(p.valor * frete / total), pm = centavos(p.valor - pl - pf);
-      const rec = Number(p.recebido) || 0;
-      [["locacao", pl], ["frete", pf], ["montagem", pm]].forEach(([comp, v]) => {
-        if(v > 0) saida.push({ ...p, componente: comp, valor: v, recebido: rec > 0 && p.valor > 0 ? centavos(rec * v / p.valor) : p.recebido });
-      });
-    }
-    return saida;
   };
 
   const aplicarConfig = (config = {}, parcelas = []) => {
@@ -752,9 +685,10 @@ export function initPagamento(){
         metodo: parcela.metodo || metodoEl?.value || "PIX",
         status: parcela.status || "Programado",
         recebido: parcela.recebido ?? parcela.valor_recebido ?? "",
-        componente: parcela.componente
+        componente: parcela.componente,
+        fin_parcela: parcela.fin_parcela || ""
       }));
-      montarTabela(lidas.some((p) => COMPONENTES.some(([k]) => k === p.componente)) ? lidas : dividirParcelasAntigas(lidas));
+      montarTabela(lidas);
       marcarPagas();
       atualizarSequencia();
       atualizarResumo();
@@ -769,16 +703,11 @@ export function initPagamento(){
   const atualizarPagamentoPorTotal = () => {
     if(cronogramaManual && tbody.querySelector("tr.pg-linha")){
       garantirGrupos();
-      // Nov/2026 (teste do usuário final, item 21): divisão que passou a ter valor (ex.: o frete, depois de escolher
-      // o local) e não tem nenhuma parcela ganha uma, com o valor todo, como as outras divisões já têm.
-      const valores = valoresPorComponente();
-      COMPONENTES.forEach(([comp]) => { if(valores[comp] > 0 && !linhasParcela(comp).length) adicionarParcela(comp, { focar: false }); });
-      COMPONENTES.forEach(([comp])=>{
-        const rows=linhasParcela(comp),atual=rows.reduce((t,r)=>t+valorDaLinha(r),0);
-        if(Math.abs(atual-(valores[comp]||0))<.005)return;
-        const novos=redistribuirParcelas(valores[comp]||0,rows.map(r=>({...dadosDaLinha(r),travada:!!r.dataset.travada})));
-        rows.forEach((row,i)=>{if(!row.dataset.travada){row.querySelector('.pg-valor').textContent=formatCurrency(novos[i]);atualizarLinhaVisual(row);}});
-      });
+      const rows = linhasParcela(), total = totalAProgramar(), atual = rows.reduce((t, r) => t + valorDaLinha(r), 0);
+      if (Math.abs(atual - total) >= .005) {
+        const novos = redistribuirParcelas(total, rows.map(r => ({ ...dadosDaLinha(r), travada: !!r.dataset.travada })));
+        rows.forEach((row, i) => { if (!row.dataset.travada) { row.querySelector('.pg-valor').textContent = formatCurrency(novos[i]); atualizarLinhaVisual(row); } });
+      }
       atualizarResumo();
       refreshIcons();
       return;
@@ -920,7 +849,7 @@ export function initPagamento(){
   const aplicarCondicaoCatalogo = () => {
     const c = condicaoCatalogo();
     if(!c) return;
-    if(COMPONENTES.some(([comp]) => divisaoTravada(comp))){ window.alerta?.("Há parcela recebida neste pedido: ajuste as parcelas à mão.", "Condição do catálogo", "aviso"); return; }
+    if(temTravada()){ window.alerta?.("Há parcela recebida neste pedido: ajuste as parcelas à mão.", "Condição do catálogo", "aviso"); return; }
     const { valorFinal } = calcularTotais();
     const hoje = new Date().toLocaleDateString("sv-SE");
     if(metodoEl && c.forma) metodoEl.value = c.forma;

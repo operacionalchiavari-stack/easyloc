@@ -10,7 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="cadastro-locais.css?v=20261118-particularidades">
+  <link rel="stylesheet" href="cadastro-locais.css?v=20261202-busca-titulo">
+  <link rel="stylesheet" href="../../../styles/local-midia.css?v=20261202-acesso">
 </head>
 <body>
 <div class="container el-page locais-container">
@@ -21,6 +22,11 @@
 
 
 
+    <div class="header-busca">
+      <input type="search" class="el-input" id="locaisSearchInput" placeholder="Pesquisar local..." aria-label="Pesquisar local"
+        oninput="Locais_aplicarFiltros()" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
+    </div>
+
     <div class="header-actions">
       <button class="add-btn btn primary" type="button" onclick="Locais_openAdd()">
         + Adicionar Local
@@ -30,13 +36,8 @@
 
 
   <!-- ================= FILTROS (igual ao padrao de Clientes) ================= -->
-  <div class="filters locais-filters">
+  <div class="filters locais-filters" hidden>
 
-    <input type="search"
-      class="el-input"
-      id="locaisSearchInput"
-      placeholder="Pesquisar local..."
-      oninput="Locais_aplicarFiltros()" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
 
     <select class="el-select" id="locaisStatusFilter" onchange="Locais_aplicarFiltros()">
       <option value="">Todos os status</option>
@@ -257,11 +258,20 @@
         </section>
       </div>
 
-      <div class="form-group el-field local-particularidades col-full">
-        <label for="locaisParticularidades">Particularidades deste local</label>
-        <textarea class="el-input" id="locaisParticularidades" rows="3" maxlength="2000" placeholder="Ex.: não pode passar caminhão em cima da grama (tem irrigação); entrada de serviço pela rua de trás"></textarea>
-        <small>Aparece para o Comercial no pedido e para a equipe de entrega e montagem.</small>
-      </div>
+      <section class="local-acesso-card col-full" aria-labelledby="localAcessoTitulo">
+        <div class="local-acesso-head">
+          <span class="local-acesso-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h2l1-4h9l2 4h4v-4l-3-4h-4"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/><path d="M6 13V7h9v6"/></svg></span>
+          <div>
+            <span id="localAcessoTitulo">Acesso ao local</span>
+            <strong>Como chegar, descarregar e entrar. A logística vê no pedido, no Painel Logístico e no App do Montador.</strong>
+          </div>
+        </div>
+        <div class="local-particularidades">
+          <label for="locaisParticularidades">Particularidades deste local</label>
+          <textarea class="el-input" id="locaisParticularidades" rows="3" maxlength="2000" placeholder="Ex.: não pode passar caminhão em cima da grama (tem irrigação); entrada de serviço pela rua de trás"></textarea>
+        </div>
+        <div id="locaisMidiaAcesso" class="local-acesso-midia"></div>
+      </section>
     </div>
 
 
@@ -343,7 +353,8 @@
 <script src="../../../js/core/campoProtegido.js?v=20261023-cofre-doc"></script>
 <script src="../../../js/core/etiquetasCadastro.js?v=20261026"></script>
 <script src="../../../js/ui/complexidade-cadastros.js?v=20261114-automatica"></script>
-<script src="cadastro-locais.js?v=20261118-particularidades"></script>
+<script src="../../../js/ui/local-midia.js?v=20261202-acesso"></script>
+<script src="cadastro-locais.js?v=20261202-local-midia"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

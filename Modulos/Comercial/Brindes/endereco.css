@@ -1,0 +1,50 @@
+/* Link público dos brindes (dez/2026): faixa grafite com a logo em branco (como o login), cartão central claro com
+   laço dourado, título em serifa. Pensado primeiro para o celular. */
+*{box-sizing:border-box}
+:root{--ouro:#b88a3e;--ouro-claro:#f7efe2;--texto:#1f2020;--sub:#6b6b6b;--grafite:#5a5a55;--linha:#e7e1d6}
+html,body{margin:0;background:#f7f4ef;color:var(--texto);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#fff 0%,#f7f4ef 60%,#f1ebe1 100%)}
+.en-faixa{height:calc(64px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:var(--grafite);display:flex;align-items:center;justify-content:center}
+.en-faixa img{height:34px;max-width:200px;object-fit:contain;filter:brightness(0) invert(1)}
+.en-faixa img.is-quadrada{height:48px;width:170px;object-fit:cover;object-position:center 49%}
+.en-pagina{padding:28px 16px 60px;display:flex;justify-content:center}
+.en-cartao{width:min(560px,100%);background:#fff;border-radius:26px;padding:34px 30px 30px;box-shadow:0 1px 2px rgba(60,45,20,.06),0 24px 60px -20px rgba(60,45,20,.22);text-align:center;animation:en-entrar .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes en-entrar{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.en-cartao{animation:none}}
+.en-laco svg{width:96px;height:56px;fill:none;stroke:var(--ouro);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.en-sobre{margin:10px 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--ouro)}
+.en-cartao h1{margin:0;font:500 clamp(32px,8vw,42px)/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em}
+.en-cartao h1 em{font-style:italic;color:#9a6f2d}
+.en-msg{margin:14px auto 0;max-width:430px;font-size:15px;line-height:1.6;color:#4f4a43}
+.en-filete{display:flex;align-items:center;gap:10px;justify-content:center;margin:22px 0 6px}
+.en-filete span{width:60px;height:1px;background:var(--linha)}.en-filete i{width:7px;height:7px;transform:rotate(45deg);background:var(--ouro)}
+form{text-align:left;margin-top:8px}
+.en-grupo{margin-top:22px}
+.en-grupo h2{margin:0 0 12px;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
+label{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:13px;font-weight:600;color:#3d3a35}
+label small{font-weight:500;color:#9a948a}
+input,textarea{width:100%;min-height:50px;border:1px solid var(--linha);border-radius:14px;padding:12px 15px;font:500 16px Manrope,sans-serif;color:var(--texto);background:#fffdfa;transition:border-color .2s,box-shadow .2s}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus{outline:none;border-color:var(--ouro);box-shadow:0 0 0 4px rgba(184,138,62,.14);background:#fff}
+input::placeholder,textarea::placeholder{color:#b8b1a6;font-weight:400}
+.en-duas{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.en-endereco-ok{margin:-6px 0 14px;padding:10px 14px;border-radius:12px;background:#eef7f1;color:#1d6b43;font-size:13px;font-weight:600}
+.en-erro{margin:6px 0 12px;color:#b42318;font-size:14px;font-weight:600;text-align:center}.en-erro:empty{display:none}
+.en-enviar{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--grafite);color:#fff;font:700 16px Manrope,sans-serif;letter-spacing:.02em;cursor:pointer;margin-top:6px;transition:transform .15s,background .2s}
+.en-enviar:hover{background:#45453f}.en-enviar:active{transform:scale(.99)}.en-enviar:disabled{opacity:.6}
+.en-privacidade{margin:12px 0 0;text-align:center;font-size:12px;color:#9a948a}
+.en-pronto{padding:10px 0 4px}
+.en-check{width:72px;height:72px;margin:18px auto 14px;border-radius:50%;background:var(--ouro-claro);display:grid;place-items:center}
+.en-check svg{width:34px;height:34px;fill:none;stroke:var(--ouro);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.en-pronto h2{margin:0 0 8px;font:500 28px "Cormorant Garamond",Georgia,serif}
+.en-pronto p{margin:0 0 18px;color:#4f4a43}
+.en-link{border:0;background:none;color:#8a6527;font:600 13.5px Manrope,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* Sugestões do Google (mesmo componente da tela do sistema) */
+.bd-sug{position:relative}
+.bd-sug-lista{position:absolute;z-index:20;left:0;right:0;top:-8px;margin:0;padding:6px;list-style:none;background:#fff;border-radius:14px;box-shadow:0 16px 40px rgba(60,45,20,.22);max-height:300px;overflow:auto}
+.bd-sug-lista li{display:flex;gap:10px;align-items:flex-start;padding:11px 10px;border-radius:10px;cursor:pointer;font-size:14px}
+.bd-sug-lista li svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:var(--ouro);stroke-width:1.8;margin-top:2px}
+.bd-sug-lista li span{display:flex;flex-direction:column;gap:2px}.bd-sug-lista li b{font-weight:600}.bd-sug-lista li small{color:var(--sub);font-size:12.5px}
+.bd-sug-lista li:hover,.bd-sug-lista li.ativo{background:#f7f1e6}
+.bd-sug-lista li.bd-sug-google{cursor:default;justify-content:flex-end;font-size:10.5px;color:#a39d93;padding:4px 10px}
+@media(max-width:420px){.en-cartao{padding:28px 20px 24px;border-radius:22px}.en-duas{grid-template-columns:1fr}}

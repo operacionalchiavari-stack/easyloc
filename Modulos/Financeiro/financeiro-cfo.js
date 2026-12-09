@@ -160,7 +160,7 @@
     const urgentes = [];
     const diretoria = pag.filter((t) => t.requer_aprovacao && t.aprovacao === "pendente");
     const lim90 = somaDias(h, -90);
-    const semCat = S.receber.concat(S.pagar).filter((t) => t.status !== "cancelado" && String(t.competencia || t.vencimento || "") >= lim90 && String(t.competencia || t.vencimento || "") <= h && !t.categoria_id);
+    const semCat = S.receber.concat(S.pagar).filter((t) => t.status !== "cancelado" && String(t.competencia || t.vencimento || "") >= lim90 && String(t.competencia || t.vencimento || "") <= h && !t.categoria_id && !(Array.isArray(t.rateio) && t.rateio.length && t.rateio.every(r => r.categoria_id)));
 
     const pe = pontoEquilibrio(h);
     return { pe, h, contas, caixa, minimo, rec, pag, recAb, pagAb, recVenc, pagVenc, recVencV, pagVencV, meses, temMovs, fechados, saida3, saidaMedia, folego,
@@ -195,7 +195,8 @@
     for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); meses.push({ k: d.toLocaleDateString("sv-SE").slice(0, 7), rot: MESES[d.getMonth()] + "/" + String(d.getFullYear()).slice(2), nome: MESES_L[d.getMonth()] + " de " + d.getFullYear() }); }
     meses.forEach((m) => {
       m.recL = S.receber.filter((t) => ok(t) && mesDe(t) === m.k); m.rec = soma(m.recL, (t) => n(t.valor));
-      const sai = S.pagar.filter((t) => ok(t) && mesDe(t) === m.k);
+      const sai = S.pagar.filter((t) => ok(t) && mesDe(t) === m.k).flatMap(t => Array.isArray(t.rateio) && t.rateio.length ? t.rateio.map(r =>
+        ({...t,categoria_id:r.categoria_id,valor:n(t.valor)*n(r.fator),pago:n(t.pago)*n(r.fator),aberto:n(t.aberto)*n(r.fator)})) : [t]);
       m.varL = sai.filter((t) => natT(t) === "variavel"); m.vari = soma(m.varL, (t) => n(t.valor));
       m.fixL = sai.filter((t) => natT(t) !== "variavel"); m.fixLanc = soma(m.fixL, (t) => n(t.valor));
       m.semCatFix = m.fixL.filter((t) => !t.categoria_id).length;
@@ -244,12 +245,12 @@
 
     M.set("caixa", () => ({ tit: "Dinheiro nas contas", valor: K.caixa,
       formula: "Soma do saldo de cada conta ativa em Bancos = " + B(K.caixa) + ".<br>O saldo de cada conta é o saldo inicial cadastrado mais tudo o que entrou e saiu nela (baixas, conciliações e transferências).",
-      fonte: "Financeiro → Bancos e cartões", aba: "bancos", secoes: [secContas] }));
+      fonte: "Financeiro → Conciliações", aba: "bancos", secoes: [secContas] }));
     M.set("receber", () => ({ tit: "A receber em aberto", valor: K.recAb, formula: "Soma do que ainda falta receber de cada parcela que não está recebida nem cancelada = " + B(K.recAb) + ". Desse total, " + B(K.recVencV) + " já passou do vencimento.", fonte: "Financeiro → A receber", aba: "receber", secoes: [rec(K.rec, "Parcelas em aberto")] }));
     M.set("pagar", () => ({ tit: "A pagar em aberto", valor: K.pagAb, formula: "Soma do que ainda falta pagar de cada conta que não está paga nem cancelada = " + B(K.pagAb) + ". Desse total, " + B(K.pagVencV) + " já passou do vencimento.", fonte: "Financeiro → A pagar", aba: "pagar", secoes: [pagS(K.pag, "Contas em aberto")] }));
     M.set("saldoLiq", () => ({ tit: "Saldo se tudo for pago e recebido", valor: K.saldoLiq,
       formula: "Dinheiro nas contas " + B(K.caixa) + " + a receber em aberto " + B(K.recAb) + " − a pagar em aberto " + B(K.pagAb) + " = " + B(K.saldoLiq) + ".<br>É quanto sobraria se todos os clientes pagassem e todas as contas fossem pagas hoje. Não inclui previsões.",
-      fonte: "Financeiro → Bancos e cartões, A receber e A pagar", aba: "geral",
+      fonte: "Financeiro → Conciliações, A receber e A pagar", aba: "geral",
       secoes: [secContas, rec(K.rec, "+ A receber em aberto"), { ...pagS(K.pag, "− A pagar em aberto"), linhas: ordemData(K.pag.map((t) => linhaTitulo(t, -1))), total: -K.pagAb }] }));
     M.set("atraso", () => ({ tit: "Atrasado do que há a receber", valor: null,
       formula: "Parcelas vencidas e não recebidas " + B(K.recVencV) + " ÷ total a receber em aberto " + B(K.recAb) + " = <b>" + pctTxt(K.atrasoPct) + "</b>.",
@@ -258,11 +259,11 @@
     M.set("folego", () => ({ tit: "Meses que o caixa cobre", valor: null,
       formula: K.folego == null ? "Não dá para calcular: não há saídas registradas nos bancos em " + K.fechados.map((m) => m.nome).join(", ") + ". Este número só aparece quando houver pagamentos baixados ou conciliados em Bancos."
         : "Dinheiro nas contas " + B(K.caixa) + " ÷ média de saídas dos 3 últimos meses fechados (" + B(K.saida3) + " ÷ 3 = " + B(K.saidaMedia) + " por mês) = <b>" + K.folego.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " meses</b>.<br>Considera o que de fato saiu dos bancos; transferências entre contas não contam.",
-      fonte: "Financeiro → Bancos e cartões (extrato)", aba: "bancos",
+      fonte: "Financeiro → Conciliações (extrato)", aba: "bancos",
       secoes: [secContas, { tit: "Saídas dos bancos em " + K.fechados.map((m) => m.nome).join(", "), linhas: K.fechados.flatMap((m) => m.movs.filter((x) => x.direcao !== "entrada").map((x) => linhaMov(x, K.contas))), total: -K.saida3 }] }));
     K.meses.forEach((m, i) => M.set("mes:" + i, () => ({ tit: "Entrou e saiu nos bancos em " + m.nome, valor: m.res,
       formula: "Entradas " + B(m.ent) + " − saídas " + B(m.sai) + " = " + B(m.res) + ".<br>Só o que foi baixado ou conciliado nas contas (dinheiro que de fato entrou ou saiu). Transferências entre contas da empresa não contam." + (i === 11 ? " Mês em andamento: até hoje." : ""),
-      fonte: "Financeiro → Bancos e cartões (extrato)", aba: "bancos",
+      fonte: "Financeiro → Conciliações (extrato)", aba: "bancos",
       secoes: [{ tit: "Entradas", linhas: m.movs.filter((x) => x.direcao === "entrada").map((x) => linhaMov(x, K.contas)), total: m.ent },
         { tit: "Saídas", linhas: m.movs.filter((x) => x.direcao !== "entrada").map((x) => linhaMov(x, K.contas)), total: -m.sai }] })));
     K.proj.forEach((p, i) => M.set("dia:" + i, () => {
@@ -278,11 +279,11 @@
         formula: (i === 0 ? "Dinheiro nas contas hoje " : "Saldo do dia anterior ") + B(p.iniL) + (mov >= 0 ? " + " : " − ") + B(Math.abs(mov)) + " (lançamentos deste dia) = " + B(p.l) + " <span class=\"cfo-p-tag\">só lançamentos</span>" +
           (P.K.prevItens.length ? "<br>Com as previsões: " + B(p.iniP) + (r2(p.p - p.iniP) >= 0 ? " + " : " − ") + B(Math.abs(r2(p.p - p.iniP))) + " = " + B(p.p) + " <span class=\"cfo-p-tag prev\">com previsões</span>" : "") +
           (secs.length ? "" : "<br>Nenhum lançamento nem previsão neste dia: o saldo é o mesmo do dia anterior."),
-        fonte: "Financeiro → Bancos e cartões (saldo de hoje), A receber e A pagar (pela data de vencimento ou a data programada, as mesmas usadas no Fluxo de caixa)", aba: "geral", secoes: secs };
+        fonte: "Financeiro → Conciliações (saldo de hoje), A receber e A pagar (pela data de vencimento ou a data programada, as mesmas usadas no Fluxo de caixa)", aba: "geral", secoes: secs };
     }));
     M.set("previsoes", () => ({ tit: "Previsões dos próximos 90 dias", valor: null,
-      formula: "Estes valores <b>não são lançamentos</b>. Contas fixas: valor mensal cadastrado em cada categoria do Plano de contas, menos o que já foi lançado na categoria no mês. Pedidos previstos: parcelas dos pedidos em pré-reserva e em orçamento (as mesmas de Recebimentos previstos). Só entram na linha tracejada.",
-      fonte: "Financeiro → DRE → Plano de contas (Previsão mensal) e Recebimentos previstos", aba: "previstos",
+      formula: "Estes valores <b>não são lançamentos</b>. Contas fixas: valor mensal cadastrado em cada categoria do Plano de contas, menos o que já foi lançado na categoria no mês. Pedidos previstos: parcelas dos pedidos em pré-reserva e em orçamento (as mesmas da aba Previstos). Só entram na linha tracejada.",
+      fonte: "Financeiro → DRE → Plano de contas (Previsão mensal) e Previstos", aba: "previstos",
       secoes: [{ tit: "Contas fixas previstas", linhas: K.prevFixas.map(linhaPrev), total: soma(K.prevFixas, (x) => x.sinal * n(x.valor)), prev: true },
         { tit: "Pedidos previstos (pré-reserva e orçamento)", linhas: K.prevFat.map(linhaPrev), total: soma(K.prevFat, (x) => x.sinal * n(x.valor)), prev: true }] }));
     K.faixas.forEach((f, i) => M.set("faixa:" + i, () => ({ tit: "A receber · " + f.rot, valor: f.v, formula: "Soma do que falta receber das parcelas nesta faixa de vencimento = " + B(f.v) + ".", fonte: "Financeiro → A receber", aba: "receber", secoes: [rec(f.l, "Parcelas")] })));
@@ -293,10 +294,10 @@
     M.set("margem", () => ({ tit: "Margem dos eventos com custos revisados", valor: null,
       formula: K.comp.length ? "Soma das receitas " + B(K.precoT) + " − soma dos custos " + B(K.custoT) + " = " + B(r2(K.precoT - K.custoT)) + " de lucro ÷ " + B(K.precoT) + " = <b>" + pctTxt(K.margReal) + "</b>.<br>Mesma conta do Lucro por evento da aba Gerencial: receita = valor do pedido − créditos dados + cobranças de reposição; custos = os lançados para o evento em Lançar custos dos eventos (fretes e Uber entram sozinhos ao fechar). Só entram eventos dos últimos 12 meses com os custos marcados como revisados."
         : "Nenhum evento dos últimos 12 meses com os custos revisados ainda, então não há margem para mostrar.",
-      fonte: "Financeiro → Gerencial → Lucro por evento", aba: "gerencial", secoes: [secPed(K.comp, "Eventos apurados (lucro = receita − custos)")] }));
-    M.set("margNeg", () => ({ tit: "Eventos com prejuízo", valor: null, formula: "Eventos com custos revisados em que os custos passaram da receita.", fonte: "Financeiro → Gerencial → Lucro por evento", aba: "gerencial", secoes: [secPed(K.negativos, "Pedidos")] }));
-    M.set("margAbaixo", () => ({ tit: "Pedidos com margem real menor que a orçada", valor: null, formula: "Pedidos concluídos com lucro, mas com margem real menor que a margem orçada.", fonte: "Financeiro → Gerencial → Lucro por evento", aba: "gerencial", secoes: [secPed(K.abaixo, "Pedidos")] }));
-    K.comp.forEach((m, i) => M.set("ped:" + i, () => ({ tit: "Margem do pedido " + (m.pedido || ""), valor: r2(n(m.preco) - n(m.custo_real)), formula: "Receita " + B(m.preco) + " − custos " + B(m.custo_real) + " = " + B(r2(n(m.preco) - n(m.custo_real))) + " → margem <b>" + pctTxt(K.margemDe(m)) + "</b>.", fonte: "Financeiro → Gerencial → Lucro por evento", aba: "gerencial", secoes: [secPed([m], "Pedido")] })));
+      fonte: "Financeiro → Lucro por evento", aba: "lucro", secoes: [secPed(K.comp, "Eventos apurados (lucro = receita − custos)")] }));
+    M.set("margNeg", () => ({ tit: "Eventos com prejuízo", valor: null, formula: "Eventos com custos revisados em que os custos passaram da receita.", fonte: "Financeiro → Lucro por evento", aba: "lucro", secoes: [secPed(K.negativos, "Pedidos")] }));
+    M.set("margAbaixo", () => ({ tit: "Pedidos com margem real menor que a orçada", valor: null, formula: "Pedidos concluídos com lucro, mas com margem real menor que a margem orçada.", fonte: "Financeiro → Lucro por evento", aba: "lucro", secoes: [secPed(K.abaixo, "Pedidos")] }));
+    K.comp.forEach((m, i) => M.set("ped:" + i, () => ({ tit: "Margem do pedido " + (m.pedido || ""), valor: r2(n(m.preco) - n(m.custo_real)), formula: "Receita " + B(m.preco) + " − custos " + B(m.custo_real) + " = " + B(r2(n(m.preco) - n(m.custo_real))) + " → margem <b>" + pctTxt(K.margemDe(m)) + "</b>.", fonte: "Financeiro → Lucro por evento", aba: "lucro", secoes: [secPed([m], "Pedido")] })));
     M.set("urgentes", () => ({ tit: "PIX urgentes a pagar", valor: soma(K.urgentes), formula: "Contas marcadas como PIX urgente por Compras e ainda não pagas = " + B(soma(K.urgentes)) + ".", fonte: "Financeiro → A pagar (filtro Urgentes)", aba: "pagar", secoes: [pagS(K.urgentes, "Contas")] }));
     M.set("diretoria", () => ({ tit: "Pagamentos aguardando a diretoria", valor: soma(K.diretoria), formula: "Contas enviadas para aprovação da diretoria e ainda pendentes = " + B(soma(K.diretoria)) + ".", fonte: "Financeiro → A pagar (filtro A aprovar)", aba: "pagar", secoes: [pagS(K.diretoria, "Contas")] }));
     const E = K.pe, nomeCat = (id) => { const c = (P.S.cats || []).find((x) => x.id === id); return c ? (c.codigo ? c.codigo + " " : "") + c.nome : "Sem categoria"; };
@@ -320,14 +321,14 @@
       return { tit: "Ponto de equilíbrio de " + m.nome, valor: m.pe,
         formula: m.pe == null ? (E.mcBase == null ? "Não dá para calcular: sem faturamento lançado nos 3 últimos meses fechados para medir a margem de contribuição." : "Não dá para calcular: nos 3 últimos meses os custos variáveis foram maiores que o faturamento (margem de contribuição negativa).")
           : "Custos fixos do mês " + B(m.fix) + " ÷ margem de contribuição " + pctTxt(E.mcBase * 100) + " = " + B(m.pe) + " de faturamento necessário para não ter prejuízo.<br>Faturado no mês até agora: " + B(m.rec) + " (" + pctTxt(m.pct) + " do ponto) → " + (falta > 0 ? '<b class="neg">faltam ' + esc(brl(falta)) + "</b>." : '<b class="pos">' + esc(brl(-falta)) + " acima do ponto</b>.") + "<br>Clique em Custos fixos do mês e em Margem de contribuição para ver cada lançamento." + regra,
-        fonte: "Financeiro → Gerencial → Painel (ponto de equilíbrio)", aba: "gerencial", secoes: [secRec(m)] }; });
+        fonte: "Financeiro → Ponto de equilíbrio", aba: "ponto", secoes: [secRec(m)] }; });
     E.meses.forEach((m, i) => M.set("pe:mes:" + i, () => {
       if (m.atual) return M.get("pe:atual")();
       const falta = m.pe != null ? r2(m.pe - m.rec) : null;
       return { tit: "Ponto de equilíbrio de " + m.nome, valor: m.pe,
         formula: m.pe == null ? (m.rec > 0.005 ? "Custos variáveis maiores que o faturamento neste mês: não existe ponto de equilíbrio possível." : "Sem faturamento lançado neste mês, então não dá para calcular.")
           : "Margem de contribuição do mês: " + mcTxt(m.rec, m.vari) + ".<br>Custos fixos lançados " + B(m.fix) + " ÷ " + pctTxt(m.mcUsada * 100) + " = ponto de equilíbrio " + B(m.pe) + ".<br>Faturado " + B(m.rec) + " → " + (falta > 0 ? '<b class="neg">' + esc(brl(falta)) + " abaixo do ponto</b>." : '<b class="pos">' + esc(brl(-falta)) + " acima do ponto</b>.") + regra,
-        fonte: "Financeiro → Gerencial → Painel (ponto de equilíbrio)", aba: "gerencial", secoes: [secRec(m), secVar(m), secFix(m)] }; }));
+        fonte: "Financeiro → Ponto de equilíbrio", aba: "ponto", secoes: [secRec(m), secVar(m), secFix(m)] }; }));
     E.fixasPlano.forEach((x, i) => M.set("pe:cat:" + i, () => ({ tit: "Conta fixa: " + (x.c.codigo ? x.c.codigo + " " : "") + x.c.nome, valor: null,
       formula: (temPrevisao(x.c) ? "Valor cadastrado no Plano de contas para " + E.atual.nome + ": " + B(x.prevMes) + "." : "Sem valor mensal cadastrado no Plano de contas.") +
         "<br>Lançado em " + E.atual.nome + " nesta conta e nas de dentro dela: " + B(x.lanc) + ".",
@@ -600,6 +601,15 @@
     timer = setInterval(() => { if (!document.hidden && document.getElementById("cfoProva")?.hidden !== false) atualizar(); }, 5 * 60 * 1000);
   }
 
-  window.FinanceiroCFO = { iniciar };
+  // (28/11) a aba "Ponto de equilíbrio" do Financeiro mostra o mesmo quadro (gráfico e números) em cima da tabela.
+  // Usa os dados já carregados no Financeiro (S.receber, S.pagar, S.cats), sem buscar nada de novo.
+  function quadroPontoEquilibrio(S) {
+    const antes = P.S;
+    try { P.S = S; return '<div id="cfoPainel" class="cfo-claro cfo-embutido">' + quadroPE({ pe: pontoEquilibrio(hoje()) }) + "</div>"; }
+    finally { P.S = antes; }
+  }
+  // os mesmos meses do gráfico (com os lançamentos de cada um), para o detalhe ao clicar num mês
+  function pontoMeses(S) { const antes = P.S; try { P.S = S; return pontoEquilibrio(hoje()); } finally { P.S = antes; } }
+  window.FinanceiroCFO = { iniciar, quadroPontoEquilibrio, pontoMeses };
   if (document.getElementById("cfoPainel")) iniciar().catch((e) => { console.error(e); document.getElementById("cfoPainel").innerHTML = '<div class="cfo-vazio cfo-vazio-grande">Não foi possível abrir o painel.</div>'; });
 })();

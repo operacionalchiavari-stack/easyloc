@@ -15,10 +15,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    return /fonts\.(googleapis|gstatic)\.com/.test(u)?r.continue():r.abort();
   });
   await page.goto(BASE);
-  await page.addScriptTag({content:fs.readFileSync('js/ui/portalMural.js','utf8').replace('window.portalMural = { mostrar: mostrar };','window.portalMural = { mostrar: mostrar, metasTeste:metasSetoresHtml, iniciarTeste:iniciarConquistasSetores, simulacaoTeste:simularMetasSetores, visaoTeste:metasSetoresVisaoHtml };')});
+  await page.addScriptTag({content:fs.readFileSync('js/ui/portalMural.js','utf8').replace('window.portalMural = { mostrar: mostrar };','window.portalMural = { mostrar: mostrar, metasTeste:metasSetoresHtml, iniciarTeste:iniciarConquistasSetores, visaoTeste:metasSetoresVisaoHtml };')});
   const dados={mes:'2026-11',ano:2026,setores:['Marcenaria','Acabamento e Pintura','Almoxarifado','Costura','Forração','Limpeza de Estofados','Solda'].map((setor,i)=>({setor,status:i<2?true:i<5?false:null,motivo:i>=5?'Sem meta cadastrada':'',historicoDisponivel:i!==6,historico:i===6?[]:[{mes:'2026-01',status:true},{mes:'2026-02',status:i<2},{mes:'2026-03',status:null},{mes:'2026-12',status:true}],indicadores:i>=5?[]:[{nome:'Produção',real:120,meta:100,unidade:'itens',atingiu:true},{nome:'Qualidade',real:i<2?95:87,meta:90,unidade:'%',atingiu:i<2},{nome:'Uso do teto de gastos',real:50,meta:100,unidade:'%',atingiu:true}]}))};
   dados.equipes=dados.setores.slice(0,6).map((s,i)=>({setor:i===4?'  FORRACAO  ':s.setor,equipe:Array.from({length:i===2?12:3},(_,n)=>({id:i+'-'+n,nome:['Ana Silva','Bia Lima','Caio Souza'][n%3]+' '+n,foto:n===0?BASE+'foto.svg':n===1?BASE+'inexistente.jpg':n===2?'javascript:alert(1)':BASE+'foto.svg'}))}));
-  dados.premiacoes={itens:[...Array.from({length:5},(_,i)=>({nome:i===1?'Colega <script>teste</script>':'Colega premiado '+i,titulo:'Presente recebido',mes:'2026-10',foto:i===1?BASE+'inexistente.jpg':BASE+'assets/demo/equipe/integrante-0'+(i+1)+'.jpg'})),{titulo:'Foto somente do produto',foto:BASE+'foto.svg'},{nome:'Inválido',foto:'javascript:alert(1)'}]};
+  dados.premiacoes={itens:[...Array.from({length:5},(_,i)=>({nome:i===1?'Colega <script>teste</script>':'Colega premiado '+i,titulo:'Presente recebido',mes:'2026-10',foto:i===1?BASE+'inexistente.jpg':BASE+'assets/agentes/'+['carla','clara','cora','helena','marcos'][i]+'.jpg'})),{titulo:'Foto somente do produto',foto:BASE+'foto.svg'},{nome:'Inválido',foto:'javascript:alert(1)'}]};
   dados.equipes[0].equipe[0].nome='  CÓLEGA PREMIADO 0  ';
   dados.premiacoes.itens[2].setor='Forração';
   const render=async d=>page.evaluate(d=>{document.getElementById('portalInicio').innerHTML=portalMural.metasTeste(d);portalMural.iniciarTeste();},d);
@@ -91,25 +91,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await render({setores:[]});assert.equal(await page.locator('.metas-vazio').isVisible(),true);
   assert.match(await page.locator('.premiacoes-vazio').innerText(),/Central de Metas/);
   await render({premiacoes:{itens:[],indisponivel:true}});assert.match(await page.locator('.premiacoes-vazio').innerText(),/Não foi possível/);
-  const antes=JSON.stringify(dados);
-  const sim=await page.evaluate(d=>portalMural.simulacaoTeste(d),dados);
-  assert.equal(JSON.stringify(dados),antes,'a simulação não altera os dados originais');
-  assert.equal(sim.simulacao,true);assert.equal(sim.setores.length,7);
-  assert.deepEqual(sim.premiacoes,dados.premiacoes,'simulação mantém as entregas reais e não inventa premiações');
-  assert.equal(sim.equipes.length,7,'todos os setores têm integrantes de exemplo');
-  assert.ok(sim.equipes.every(g=>g.equipe.length>=3&&g.equipe.every(p=>p.nome.includes('exemplo')&&p.foto.startsWith(BASE+'assets/demo/equipe/'))),'fotos ilustrativas locais apenas para a simulação');
-  assert.ok(sim.setores.every(s=>s.historico.length===10),'janeiro a outubro têm exemplos completos');
-  const fechamentos=sim.setores.flatMap(s=>s.historico);
-  assert.ok(fechamentos.filter(h=>h.status).length/fechamentos.length>.8,'maioria das metas atingida');
-  assert.ok(fechamentos.some(h=>!h.status),'também há exemplos pendentes');
-  assert.ok(fechamentos.every(h=>h.status===h.indicadores.every(i=>i.atingiu===true)),'troféus coerentes com indicadores simulados');
   await page.evaluate(d=>{document.getElementById('portalInicio').innerHTML=portalMural.visaoTeste(d);portalMural.iniciarTeste();},dados);
-  assert.equal(await page.locator('#metasSetores').getAttribute('data-metas-simulacao'),'true');
-  assert.match(await page.locator('.quadro-demo').innerText(),/Dados fictícios/);
-  assert.equal(await page.locator('.quadro-equipe-avatar').count(),27,'integrantes de exemplo aparecem na simulação');
-  assert.equal(await page.locator('.quadro-setor-identidade > .quadro-equipe').count(),7,'fotos em todos os setores da simulação');
-  assert.equal(await page.locator('.premiacoes-item:not([data-premiacoes-copia])').count(),5,'fotos de entregas cadastradas também aparecem na simulação');
-  assert.equal(await page.locator('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-setor').first().innerText(),'Marcenaria','premiações reais mantêm o setor do RH durante a simulação');
+  assert.equal(await page.locator('.quadro-demo,[data-metas-demo]').count(),0,'Início não tem mais simulação');
+  assert.equal(await page.locator('.premiacoes-item:not([data-premiacoes-copia])').count(),5,'só as entregas cadastradas');
   assert.equal(await page.locator('.premiacoes-previa,.premiacoes-convite').count(),0,'remove os textos solicitados');
   await page.evaluate(()=>document.querySelectorAll('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img').forEach(img=>img.loading='eager'));
   await page.waitForFunction(()=>[...document.querySelectorAll('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img')].length===4&&[...document.querySelectorAll('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img')].every(img=>img.complete&&img.naturalWidth>0));
@@ -143,48 +127,23 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   const passos=amostras.slice(1).map((v,i)=>(v-amostras[i]+ciclo)%ciclo);
   assert.ok(passos.every(p=>p<5),'continua na emenda sem salto entre as fotos');
   assert.ok(passos.filter(p=>p>.01).length>8&&passos.reduce((total,p)=>total+p,0)>8,'movimento contínuo em vez de aguardar entre os slides: '+JSON.stringify(passos));
-  await page.evaluate(()=>document.querySelectorAll('.quadro-equipe img').forEach(img=>img.loading='eager'));
-  await page.waitForFunction(()=>[...document.querySelectorAll('.quadro-equipe img')].length===27&&[...document.querySelectorAll('.quadro-equipe img')].every(img=>img.complete&&img.naturalWidth>0));
-  assert.equal(await page.locator('.quadro-taca.ganho').count(),fechamentos.filter(h=>h.status).length);
-  assert.equal(await page.locator('.quadro-taca[data-quadro-mes="11"].ganho').count(),0);
   for(const width of [1500,1024,768,390,320]){
    await page.setViewportSize({width,height:1000});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    if(width===1500||width===390){
-    await page.locator('#metasSetores').screenshot({path:`.tmp/portal-metas-simulacao-${width}.png`});
+    await page.locator('#metasSetores').screenshot({path:`.tmp/portal-metas-${width}.png`});
     await page.locator('.quadro-premiacoes').screenshot({path:`.tmp/portal-premiacoes-${width}.png`});
    }
   }
-  await page.locator('[data-metas-demo="false"]').click();
-  assert.equal(await page.locator('#metasSetores').getAttribute('data-metas-simulacao'),'false');
-  assert.equal(await page.locator('.quadro-demo').count(),0);
   assert.equal(await page.locator('.premiacoes-previa').count(),0);
   assert.equal(await page.locator('.premiacoes-item:not([data-premiacoes-copia])').count(),5,'mantém somente as entregas cadastradas');
   await page.evaluate(()=>{window.__destino='';window.shellNavigate=url=>__destino=url;window.EasyLocPermissions={hasPermission:()=>true};});
   await render(dados);await page.locator('[data-premiacoes-abrir]').click();
   assert.equal(await page.evaluate(()=>__destino),'Modulos/Chiavari/CentralMetas/central.html');
   assert.equal(await page.locator('.quadro-taca.parcial').count(),2,'restaura os resultados reais');
-  assert.equal(await page.locator('.quadro-equipe-avatar').count(),27,'equipe permanece ao sair da simulação');
-  assert.equal(await page.locator('.quadro-equipe img[src*="assets/demo/equipe/"]').count(),0,'dados reais não recebem as fotos da simulação');
+  assert.equal(await page.locator('.quadro-equipe-avatar').count(),27,'equipe cadastrada');
   assert.equal(await page.locator('.quadro-setor-identidade > .quadro-equipe').count(),6,'restaura somente as equipes cadastradas');
-  assert.equal(await page.evaluate(()=>sessionStorage.getItem('portal_metas_simulacao')),'false');
-  await page.locator('[data-metas-demo="true"]').click();
-  assert.equal(await page.locator('#metasSetores').getAttribute('data-metas-simulacao'),'true');
-  const semEntregas={...dados,premiacoes:{itens:[]}};
-  await page.evaluate(d=>{document.getElementById('portalInicio').innerHTML=portalMural.visaoTeste(d);portalMural.iniciarTeste();},semEntregas);
-  assert.equal(await page.locator('.premiacoes-item:not([data-premiacoes-copia])').count(),4,'simulação sem entregas reais apresenta quatro cenas de exemplo');
-  assert.match(await page.locator('.premiacoes-item:not([data-premiacoes-copia])').nth(2).innerText(),/Carlos Santos.*Marcenaria.*Fone sem fio/s,'setor aparece logo abaixo do nome nos exemplos');
-  assert.equal(await page.locator('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img[src*="assets/demo/entregas/"]').count(),4);
-  await page.evaluate(()=>document.querySelectorAll('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img').forEach(img=>img.loading='eager'));
-  await page.waitForFunction(()=>[...document.querySelectorAll('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img')].length===4&&[...document.querySelectorAll('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img')].every(img=>img.complete&&img.naturalWidth>0));
-  assert.equal(await page.locator('.premiacoes-previa,.premiacoes-convite').count(),0,'mantém a galeria sem os textos removidos');
-  for(const width of [1500,390]){
-   await page.setViewportSize({width,height:1000});
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-   await page.locator('.quadro-premiacoes').screenshot({path:`.tmp/portal-entregas-exemplo-${width}.png`});
-  }
-  await page.locator('[data-metas-demo="false"]').click();
-  assert.equal(await page.locator('.premiacoes-item:not([data-premiacoes-copia]) .premiacoes-foto img[src*="assets/demo/entregas/"]').count(),0,'fotos de exemplo não aparecem nos dados reais');
+  await render({...dados,premiacoes:{itens:[]}});
   assert.equal(await page.locator('.premiacoes-vazio').count(),1,'dados reais continuam sem inventar entregas');
   await page.emulateMedia({reducedMotion:'reduce'});await render(dados);
   assert.equal(await page.locator('[data-premiacoes-pausa]').innerText(),'Reproduzir fotos','troca automática respeita movimento reduzido');

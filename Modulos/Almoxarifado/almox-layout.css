@@ -410,7 +410,6 @@ html body .almoxarifado-page #almoxContent #countTab .count-single-table :is(inp
  .almoxarifado-page .count-card .count-done-row>:nth-child(5){grid-column:1/-1}
 }
 
-.almoxarifado-page .almox-material-toolbar :is(#almoxDemoToggle,#almoxDemoReset){font-size:14px!important;white-space:normal;max-width:230px;min-height:40px;padding:8px 12px}
 
 /* A primeira linha da Contagem mantém o espaço mesmo com listas vazias. */
 .almoxarifado-page #countTab .count-cards>:is(.is-todo,.count-results){box-sizing:border-box;height:560px;min-height:560px;max-height:560px}

@@ -96,7 +96,7 @@
     // valores e pagamento do pedido -> Contas a Pagar (out/2026)
     // cartão (nov/2026): com forma 'cartao', o cartão e a data da compra decidem em qual fatura cada parcela cai
     listCreditCards:async()=>{await ready;const {data,error}=await client().rpc('fin_cartoes_lista',{p_empresa:empresa()});if(error)throw Error(error.message);return data||[];},
-    setPurchaseOrderPayment:async(id,forma,parcelas,total,cartao=null,compra=null)=>{await ready;const {data,error}=await client().rpc('compras_pedido_pagamento',{p_empresa:empresa(),p_pedido:id,p_forma:forma,p_parcelas:parcelas,p_total:total,p_cartao:forma==='cartao'?cartao:null,p_cartao_compra:forma==='cartao'?compra:null});if(error)throw Error(error.message || 'Não foi possível enviar ao Contas a Pagar.');return data;},
+    setPurchaseOrderPayment:async(id,forma,parcelas,total,cartao=null,compra=null,competencia=null)=>{await ready;const {data,error}=await client().rpc('compras_pedido_pagamento',{p_empresa:empresa(),p_pedido:id,p_forma:forma,p_parcelas:parcelas,p_total:total,p_cartao:forma==='cartao'?cartao:null,p_cartao_compra:forma==='cartao'?compra:null,p_competencia:competencia});if(error)throw Error(error.message || 'Não foi possível enviar ao Contas a Pagar.');return data;},
     cancelPurchaseOrderV2:(id,motivo)=>run('cancelar_pedido',{id,motivo}),
     cancelQuotationRequest:(id,motivo)=>run('cancelar_cotacao',{id,motivo}),
     listBillingCompaniesBasic:async()=>{const p=await profile();return {empresas:[{id:empresa(),rotulo:p.nome_fantasia,cnpj:p.cnpj,razao_social:p.razao_social}]};},
@@ -119,6 +119,7 @@
     // (16/11/2026) tela de divergência copiada da Tecnoweld: decisão no formato dela (decisao_tipo = ação) + crédito gerado
     listReceivingRncs:async()=>{
       const rows=await list('rnc');
+      window.ComprasClassificacao?.definirDados?.({divergencias:rows});
       const acoes=['aceitar','abater','devolver_repor','devolver_cancelar'];
       let cred=[];try{const r=await client().from('compras_creditos').select('rnc_id,valor,saldo').eq('empresa_id',empresa());cred=r.data||[];}catch{}
       return rows.map(r=>{const c=cred.find(x=>x.rnc_id===r.id);const t=acoes.includes(r.decisao)?r.decisao:(r.decisao_tipo||null);

@@ -9,7 +9,7 @@ const mock=`(()=>{
  const sb={auth:{getSession:async()=>({data:{session:sessionStorage.getItem('testlogged:'+window.__authKey)?{user:pessoa}:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signInWithPassword:async()=>{sessionStorage.setItem('testlogged:'+window.__authKey,'1');return {data:{user:pessoa}};},signOut:async(options)=>{if(options.scope!=='local')throw Error('Sair deve encerrar apenas a sessao da Triagem');sessionStorage.removeItem('testlogged:'+window.__authKey);}},
  functions:{invoke:async()=>({data:{obrigatorio:false}})},storage:{from:()=>({upload:async(path)=>{window.__enviados.push(path);return {};}})},
  from:t=>{const q={select:()=>q,eq:()=>q,in:()=>q,then:f=>f({data:t==='usuarios_empresas'?[{empresa_id:'e1'}]:t==='empresas'?[{id:'e1',nome:'Chiavari'}]:[]})};return q;},
- rpc:async(n,a)=>{window.__chamadas.push([n,a]);const b=window.__bases[a.p_etapa||'ida'];
+ rpc:async(n,a)=>{window.__chamadas.push([n,a]);if(n==='acervo_setores_os')return {data:[{nome:'Marcenaria',descricao:'madeira'},{nome:'Costura',descricao:'tecido'}],error:null};const b=window.__bases[a.p_etapa||'ida'];
   if(n==='funcionario_contexto')return {data:{ativo:true,nome:'Joao da Triagem'}};
   if(n==='catalogo_capas_publico')return {data:{portal:'http://localhost:9902/capa-empresa.svg'}};
   if(n==='catalogo_vitrine_login')return {data:{nome:'Chiavari',logo_url:'http://localhost:9902/logo-empresa.svg'}};

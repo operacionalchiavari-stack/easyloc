@@ -1,19 +1,20 @@
 /* Escolha do setor de manutenção para uma peça danificada (16/11/2026).
-   Usado na Triagem da volta (conferência) e na Separação. Mostra os 6 setores; quem estiver em dúvida
+   Usado na Triagem da volta (conferência) e na Separação. Mostra os setores de manutenção cadastrados; quem estiver em dúvida
    clica em "Não sei, perguntar à IA" e conversa com a assistente (Edge Function avaria-setor), que indica o setor.
    EasyLocAvariaSetor.montar(host, {sb, empresa, item:()=>texto, descricao:()=>texto, fotos:()=>[urls]}) -> {valor(), limpar()}
    EasyLocAvariaSetor.escolher({sb, empresa, item, descricao, fotos, titulo}) -> Promise<setor|null> (janela). */
 (function () {
   "use strict";
-  const SETORES = ["Marcenaria", "Solda", "Acabamento e Pintura", "Costura", "Forração", "Limpeza de Estofados"];
-  const DICAS = {
-    "Marcenaria": "madeira quebrada, solta, trincada",
-    "Solda": "estrutura de metal quebrada ou torta",
-    "Acabamento e Pintura": "risco, lascado, pintura, verniz",
-    "Costura": "tecido rasgado, descosturado, capa",
-    "Forração": "estofado, espuma, trocar tecido",
-    "Limpeza de Estofados": "sujeira ou mancha sem rasgo",
-  };
+  // (09/12/2026) Os setores vêm do cadastro da empresa: Parâmetros > Recursos humanos > Setores, marcados
+  // "Recebe O.S. de manutenção" (RPC acervo_setores_os, com o texto "O que esse setor conserta"). Nada fixo no código.
+  const cache = {};
+  function carregarSetores(sb, empresa) {
+    if (!cache[empresa]) cache[empresa] = sb.rpc("acervo_setores_os", { p_empresa: empresa }).then(({ data, error }) => {
+      if (error) { delete cache[empresa]; throw error; }
+      return (Array.isArray(data) ? data : []).filter((s) => s && s.nome);
+    });
+    return cache[empresa];
+  }
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function montar(host, cfg) {
@@ -21,9 +22,7 @@
     host.classList.add("as-setor");
     host.innerHTML =
       '<div class="as-titulo">Para qual setor de manutenção a peça vai?</div>' +
-      '<div class="as-grade" role="radiogroup" aria-label="Setor de manutenção">' +
-      SETORES.map((s) => '<button type="button" role="radio" aria-checked="false" data-setor="' + esc(s) + '"><b>' + esc(s) + "</b><small>" + esc(DICAS[s]) + "</small></button>").join("") +
-      "</div>" +
+      '<div class="as-grade" role="radiogroup" aria-label="Setor de manutenção"><small class="as-carregando">Carregando setores…</small></div>' +
       '<button type="button" class="as-duvida" data-duvida>💬 Não sei, perguntar à IA</button>' +
       '<div class="as-chat" hidden><div class="as-msgs" aria-live="polite"></div>' +
       '<div class="as-campo"><input type="text" maxlength="600" placeholder="Conte onde está o dano e de que material é a peça"><button type="button" class="btn primary" data-enviar>Enviar</button></div></div>';
@@ -33,7 +32,13 @@
       host.querySelectorAll("[data-setor]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.setor === setor)));
       host.dispatchEvent(new CustomEvent("setor", { detail: setor }));
     };
-    host.querySelectorAll("[data-setor]").forEach((b) => (b.onclick = () => marcar(b.dataset.setor)));
+    const grade = host.querySelector(".as-grade");
+    carregarSetores(cfg.sb, cfg.empresa).then((lista) => {
+      grade.innerHTML = lista.length
+        ? lista.map((x) => '<button type="button" role="radio" aria-checked="' + (x.nome === setor) + '" data-setor="' + esc(x.nome) + '"><b>' + esc(x.nome) + "</b>" + (x.descricao ? "<small>" + esc(x.descricao) + "</small>" : "") + "</button>").join("")
+        : '<small class="as-carregando">Nenhum setor recebe O.S. de manutenção. Cadastre em Parâmetros › Recursos humanos › Setores.</small>';
+      grade.querySelectorAll("[data-setor]").forEach((b) => (b.onclick = () => marcar(b.dataset.setor)));
+    }).catch((e) => { grade.innerHTML = '<small class="as-carregando">Não foi possível carregar os setores: ' + esc(e.message || e) + "</small>"; });
     const pintar = () => {
       msgs.innerHTML = conversa.map((m) => '<div class="as-msg ' + (m.papel === "ia" ? "ia" : "eu") + '">' + esc(m.texto) +
         (m.setor ? '<button type="button" class="as-usar" data-usar="' + esc(m.setor) + '">Usar ' + esc(m.setor) + "</button>" : "") + "</div>").join("") +
@@ -90,5 +95,5 @@
     });
   }
 
-  window.EasyLocAvariaSetor = { montar, escolher, SETORES };
+  window.EasyLocAvariaSetor = { montar, escolher, carregarSetores };
 })();

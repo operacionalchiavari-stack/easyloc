@@ -1,12 +1,15 @@
 (function(){'use strict';
- let ultimas=[],empresaAtual='';
- async function carregar(){const c=await window.aguardarContexto();empresaAtual=c.empresa_id;const {data,error}=await window.supabaseClient.rpc('acervo_ordens',{p_empresa:c.empresa_id});if(error)throw error;ultimas=data||[];return ultimas;}
+ let ultimas=[],empresaAtual='',setoresCad=[];
+ // (09/12/2026) Setores de manutenção vêm do cadastro (Parâmetros > Recursos humanos > Setores, "Recebe O.S.").
+ // Uma consulta só por página (a tela de O.S também usa window.__setoresOS).
+ async function carregarSetores(emp){try{window.__setoresOS=window.__setoresOS||window.supabaseClient.rpc('acervo_setores_os',{p_empresa:emp}).then(r=>{if(r.error){window.__setoresOS=null;throw r.error;}return r.data||[];});setoresCad=(await window.__setoresOS).map(x=>x.nome).filter(Boolean);}catch(_){}}
+ async function carregar(){const c=await window.aguardarContexto();empresaAtual=c.empresa_id;await carregarSetores(c.empresa_id);const {data,error}=await window.supabaseClient.rpc('acervo_ordens',{p_empresa:c.empresa_id});if(error)throw error;ultimas=data||[];return ultimas;}
  // 22/11/2026: sem foto no cadastro de funcionário, usa a foto da conta (avatares/<empresa>/<usuário>.jpg); se não existir, ficam as iniciais.
  function fotoSolicitante(o){if(/^https?:/.test(o.solicitante_foto||''))return o.solicitante_foto;if(!o.solicitante_usuario||!empresaAtual||!window.supabaseClient)return '';return window.supabaseClient.storage.from('avatares').getPublicUrl(empresaAtual+'/'+o.solicitante_usuario+'.jpg').data?.publicUrl||'';}
  function data(v){return v?new Date(v).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'';}
  function mapear(o){const texto=String(o.item||''),comp=String(o.descricao_complementar||'').trim();return {id:o.id,data:data(o.data),dataOrdem:o.data||'',horaEnvio:o.data?new Date(o.data).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'',nome:o.solicitante||o.responsavel||'Equipe',solicitante_foto:fotoSolicitante(o),os:o.numero,item:(comp?texto.replace(comp,''):texto).replace(/\s+/g,' ').trim(),foto_url:o.foto_dano||o.foto_url||'',foto_item:o.foto_url||'',fotos_dano:o.fotos_dano||[],qtd:o.quantidade,fluxo:o.fluxo||[o.setor],onde:o.onde,pedido:o.pedido,detalhes:o.motivo,dataU:o.prazo,dataConclusao:data(o.data_conclusao),coluna7:o.fluxo?.[0]||o.setor,coluna8:o.fluxo?.[1],coluna9:o.fluxo?.[2],coluna10:o.fluxo?.[3],ciencia:{status:'legado'},fonte:o.fonte};}
  window.OSOperacao={async indicadores(){return {nativo:true,ordens:(await carregar()).filter(o=>o.fonte==='sistema')};},renderIndicadores(ordens){
-  const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}),setores=['Marcenaria','Solda','Acabamento e Pintura','Costura','Forração','Limpeza de Estofados'];
+  const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}),setores=[...new Set([...setoresCad,...ordens.filter(o=>!o.concluida).map(o=>o.setor).filter(Boolean)])];
   document.getElementById('gradeSetores').innerHTML=setores.map(setor=>{const lista=ordens.filter(o=>o.setor===setor),abertas=lista.filter(o=>!o.concluida),atrasadas=abertas.filter(o=>o.prazo&&o.prazo<hoje);return '<div class="setor-card" style="'+varsSetor(setor)+'"><div class="setor-card-titulo">'+escapar(setor)+'</div><div class="setor-metricas"><div class="metrica"><span class="metrica-rotulo">Em aberto</span><strong>'+abertas.length+'</strong></div><div class="metrica"><span class="metrica-rotulo">Concluídas</span><strong>'+lista.filter(o=>o.concluida).length+'</strong></div><div class="metrica"><span class="metrica-rotulo">Prazo vencido</span><strong>'+atrasadas.length+'</strong></div></div></div>';}).join('');
   document.getElementById('gradeTeto').innerHTML='<p>Peças em serviço: '+ordens.filter(o=>!o.concluida).reduce((n,o)=>n+Number(o.quantidade),0)+'</p>';
   document.getElementById('gradeRH').innerHTML=ordens.filter(o=>!o.concluida).map(o=>'<p>O.S #'+escapar(o.numero)+' · '+escapar(o.responsavel||'Responsável não definido')+' · '+escapar(o.setor)+'</p>').join('')||'<p>Nenhuma O.S em aberto.</p>';
@@ -18,14 +21,13 @@
 
  // 16/11/2026: o próprio setor conclui (ou passa para outro setor) a O.S aqui. Concluída, a peça vai para o
  // Controle de qualidade da Triagem (aprovar ou reprovar). Clicar numa O.S em aberto abre esta janela.
- const SETORES=['Marcenaria','Solda','Acabamento e Pintura','Costura','Forração','Limpeza de Estofados'];
  function abrirAcao(o){
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dlg=document.createElement('dialog');dlg.className='os-acao-dlg';
   dlg.innerHTML='<form><header><h3>O.S '+esc(o.numero)+' · '+esc(o.setor)+'</h3><button type="button" data-x aria-label="Fechar">×</button></header>'+
    '<p class="os-acao-item">'+esc(String(o.item||'').replace(/\s*\((?:L|A|P)\).*$/,''))+' · '+esc(o.quantidade)+' un.'+(o.pedido?' · Pedido '+esc(o.pedido):'')+'</p>'+(o.motivo?'<p class="os-acao-dano">Dano: '+esc(o.motivo)+'</p>':'')+
    '<div class="os-acao-escolha" role="radiogroup"><label><input type="radio" name="acao" value="concluir" checked> Serviço concluído</label><label><input type="radio" name="acao" value="encaminhar"> Passar para outro setor</label></div>'+
-   '<label class="os-acao-setor" hidden>Setor<select name="setor">'+SETORES.filter(s=>s!==o.setor).map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label>'+
+   '<label class="os-acao-setor" hidden>Setor<select name="setor">'+setoresCad.filter(s=>s!==o.setor).map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label>'+
    '<label>O que foi feito?<textarea name="motivo" required minlength="5" maxlength="1000" placeholder="Ex.: pé colado e lixado"></textarea></label>'+
    '<p class="os-acao-ajuda">Concluída, a peça vai para o Controle de qualidade da Triagem, que aprova ou devolve.</p>'+
    '<div class="os-acao-botoes"><button type="button" class="btn btn-contorno" data-x>Cancelar</button><button type="submit" class="btn">Salvar</button></div></form>';

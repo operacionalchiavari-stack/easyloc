@@ -256,6 +256,7 @@
   }
 
   async function concluir() {
+    s.concluidoAqui = Date.now();
     if(pendenciasRede().length){ avisar("Envie as leituras pendentes antes de concluir."); return; }
     if(porCaminhao){
       const quantidades={};for(const e of s.etiquetas){const k=e.separacao_item_id+'|'+e.item_id;if(e[cfg.campo])quantidades[k]=(quantidades[k]||0)+1;}
@@ -599,6 +600,7 @@
     const {data:assumido,error:erroInicio}=await s.sb.rpc('operacao_iniciar_conferencia',{p_pedido:pedidoId,p_etapa:etapa});
     if(erroInicio){mostrarAviso(erroInicio.message);return;}
     s.pedido = assumido?.id?assumido:pedido; s.itens = itens || []; s.etiquetas = etiquetas || [];
+    ligarTempoReal(pedidoId);
     if(porCaminhao){try{await carregarCarga();}catch(e){mostrarAviso(e.message);return;}}
     // Nov/2026: foto do item em cada linha da conferência por QR.
     s.fotoEtq = new Map();
@@ -646,6 +648,7 @@
     window.EasyLocLeitor.teclado($("cfEntrada"), aoLer);
     $("cfSoFaltando").addEventListener("change", pintar);
     $("cfConcluir").addEventListener("click", () => concluir().catch(console.error));
+    s.modoBipe = true;
     pintar();atualizarBotoesCarga();
     if (feito?.concluido_em) { travarConcluida(feito); if (cega) $("cfAviso").hidden = true; }
     if(etapa === "retorno" && feito?.concluido_em) await carregarOcorrencias();
@@ -653,6 +656,37 @@
     mostrarPendenciasRede();
     window.addEventListener("online",reenviarPendencias);
     $("cfEntrada").focus();
+  }
+
+  /* 25/11/2026: tempo real. O que outro aparelho bipa (ex.: a Expedição no celular) aparece aqui na hora;
+     se outro aparelho concluir esta etapa, a tela recarrega já concluída. */
+  function ligarTempoReal(pedidoId) {
+    if (!s.sb?.channel || s.canal) return;
+    let tEtq = 0;
+    const relerEtiquetas = async () => {
+      if (!s.modoBipe) return;
+      const { data, error } = await s.sb.from("separacoes_etiquetas").select("*").eq("empresa_id", s.empresa).eq("separacao_pedido_id", pedidoId);
+      if (error || !data) return;
+      const porId = new Map(data.map((e) => [String(e.id), e]));
+      s.etiquetas.forEach((e) => { const n = porId.get(String(e.id)); if (n) Object.assign(e, n); });
+      const conhecidos = new Set(s.etiquetas.map((e) => String(e.id)));
+      const novos = data.filter((e) => !conhecidos.has(String(e.id)));
+      if (novos.length) { s.etiquetas.push(...novos); s.etiquetas.sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))); }
+      if (etapa !== "carregamento") { const carregadas = s.etiquetas.filter((e) => e.lida_carregamento_em); s.base = carregadas.length ? carregadas : s.etiquetas; }
+      pintar();
+    };
+    s.canal = s.sb.channel("conferencia-" + pedidoId + "-" + Math.random().toString(36).slice(2, 8))
+      .on("postgres_changes", { event: "*", schema: "public", table: "separacoes_etiquetas", filter: "separacao_pedido_id=eq." + pedidoId }, () => {
+        clearTimeout(tEtq); tEtq = setTimeout(() => relerEtiquetas().catch(console.warn), 200);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "separacoes_pedidos", filter: "id=eq." + pedidoId }, (payload) => {
+        const agora = payload?.new?.operacao?.[etapa]?.concluido_em;
+        if (!agora || s.pedido?.operacao?.[etapa]?.concluido_em) return;
+        if (s.concluidoAqui && Date.now() - s.concluidoAqui < 120000) return; // concluído por esta tela
+        avisar("Esta etapa foi concluída em outro aparelho. Atualizando a tela…", cfg.rotulo, "aviso");
+        setTimeout(() => location.reload(), 1500);
+      })
+      .subscribe();
   }
 
   /* "Imprimir lista" fica na linha do título, à direita (como o "← Voltar" à esquerda). */

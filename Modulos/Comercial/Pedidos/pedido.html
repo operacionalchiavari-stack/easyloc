@@ -10,7 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="pedido.css?v=20261122-cliente-foto">
+  <link rel="stylesheet" href="pedido.css?v=20261202-midia-obs">
+  <link rel="stylesheet" href="../../../styles/local-midia.css?v=20261202-local-midia">
   <link rel="stylesheet" href="../../../styles/pedido-pagamentos-responsivo.css?v=20261118-varios">
   <link rel="stylesheet" href="../../../styles/sublocacoes.css?v=20261102-sublocacoes">
 </head>
@@ -111,8 +112,8 @@
         </section>
 
         <div class="pedido-observacoes-evento">
-          <label class="pedido-observacao-card" for="observacoesEntrega"><span>Observações de entrega</span><textarea id="observacoesEntrega" rows="3" maxlength="3000" placeholder="Orientações para a entrega..."></textarea></label>
-          <label class="pedido-observacao-card" for="observacoesColeta"><span>Observações de coleta</span><textarea id="observacoesColeta" rows="3" maxlength="3000" placeholder="Orientações para a coleta..."></textarea></label>
+          <label class="pedido-observacao-card" for="observacoesEntrega"><span>Observações de entrega</span><textarea id="observacoesEntrega" rows="3" maxlength="3000" placeholder="Orientações para a entrega..."></textarea><div class="pedido-obs-midia" data-midia-local hidden></div></label>
+          <label class="pedido-observacao-card" for="observacoesColeta"><span>Observações de coleta</span><textarea id="observacoesColeta" rows="3" maxlength="3000" placeholder="Orientações para a coleta..."></textarea><div class="pedido-obs-midia" data-midia-local hidden></div></label>
           <label class="pedido-observacao-card" for="observacoesSeparacao"><span>Observações de separação</span><textarea id="observacoesSeparacao" rows="3" maxlength="3000" placeholder="Cuidados na separação dos itens..."></textarea></label>
         </div>
         <section class="pedido-location-strip">
@@ -135,7 +136,7 @@
             </div>
           </div>
 
-          <div class="pedido-mini-map-card">
+          <div class="pedido-mini-map-card" data-sem-tab>
             <div class="pedido-mini-map" id="pedidoMiniMapa">
               <div class="pedido-mini-map-placeholder">
                 <i data-lucide="map-pin"></i>
@@ -371,7 +372,7 @@
           <i data-lucide="x"></i>
         </button>
       </header>
-      <div class="pedido-map-large" id="pedidoMapaAmpliado"></div>
+      <div class="pedido-map-large" id="pedidoMapaAmpliado" data-sem-tab></div>
       <footer class="pedido-map-modal-foot">
         <span>A distância do galpão será recalculada automaticamente após o ajuste.</span>
         <button type="button" class="btn btn-secondary" id="pedidoMapModalConcluir">Concluir</button>
@@ -565,7 +566,10 @@
 <script src="../../../js/core/google.config.js"></script>
 <script src="../../../js/core/google.js"></script>
 <script src="../../../js/core/paymentPix.js?v=20261021-divisao"></script>
+<script src="../../../js/ui/atalhos.js?v=20261130-implantacao-comercial"></script>
 <script src="../../../js/core/linkPagamento.js?v=20261117-abertura-link"></script>
+<script src="../../../js/pedido/pedido.minimo-km.js?v=20261202-minimo-km"></script>
+<script src="../../../js/ui/local-midia.js?v=20261202-local-midia"></script>
 <script>
   // Link de pagamento do pedido (out/2026): o cliente vê as parcelas e gera o PIX de cada uma, na conta certa
   // o botão "Link do pedido" fica na aba Pedido (coluna da esquerda, junto do Gerar PDF), dentro do catálogo
@@ -590,7 +594,7 @@
 <link rel="stylesheet" href="../produtividade.css?v=20261115-foto-cliente">
 <script src="../produtividade.js?v=20261119-admin-ve-todos"></script>
 <script src="../../../js/ui/sublocacoes.js?v=20261102-remessas-parciais"></script>
-<script type="module" src="../../../js/pedido/pedido.mjs?v=20261121-contrato-cf"></script>
+<script type="module" src="../../../js/pedido/pedido.mjs?v=20261202-midia-obs"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

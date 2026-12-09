@@ -483,3 +483,4 @@ html:root .pl-page #plModuloAbas#plModuloAbas .pl-alerta-aba::after{content:"";p
 html:root #plModuloEntregas#plModuloEntregas{padding-top:6px!important}
 html:root #plModuloEntregas#plModuloEntregas #ecPedidos{padding-top:0}
 html:root #plModuloEntregas#plModuloEntregas .ec-layout{margin-top:0}
+.pl-info-midia{margin-top:12px;padding-top:12px;border-top:1px solid #eef1f4}

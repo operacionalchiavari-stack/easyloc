@@ -91,7 +91,7 @@ const mockSupabase = `
   const linha = page.locator('[data-pedido-id="projeto:pr1"]');
   await linha.waitFor({ timeout: 15000 });
   const r = await linha.evaluate((tr) => ({
-    numero: tr.querySelector(".pedido-numero-catalogo")?.textContent, origem: tr.querySelector(".pedido-numero-catalogo")?.title, cliente: tr.cells[1].innerText.trim(), evento: tr.cells[3].innerText.trim(),
+    numero: tr.querySelector(".pedido-numero-catalogo")?.textContent, origem: tr.querySelector(".pedido-numero-catalogo")?.title, cliente: tr.querySelector(".central-cliente-nome").textContent.trim(), evento: tr.cells[3].innerText.trim(),
     status: tr.querySelector(".central-fluxo")?.textContent, valor: tr.querySelector(".central-finance-value")?.textContent,
     acoes: [...tr.querySelectorAll("[data-action]")].map((b) => b.dataset.action).filter((a) => !a.startsWith("abrir-")),
   }));
@@ -99,7 +99,7 @@ const mockSupabase = `
   assert.strictEqual(r.origem, "Veio do catálogo");
   assert.strictEqual(await page.locator('[data-pedido-id="projeto:pr3"] .pedido-numero-card').textContent(), "002");
   assert.strictEqual(r.cliente, "Lis Baêtas", "decorador como cliente");
-  assert.strictEqual(r.evento, "04/12/2026");
+  assert.strictEqual(r.evento, "05/12/2026");
   assert.match(r.status,/Comercial/);
   assert.ok(r.valor.includes("800,00"), "2×300 + 1×200: " + r.valor);
   assert.deepStrictEqual(r.acoes, ["whatsapp"], "sem contrato nem PIX");

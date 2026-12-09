@@ -14,7 +14,7 @@
   };
   window.formatarNumero = (v) => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 3 });
   window.formatarMoedaBR = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  window.almoxBanco = async () => { await window.aguardarContexto?.(); await window.AlmoxDemo?.ready; return window.TecnoweldAPI.getClient(); };
+  window.almoxBanco = async () => { await window.aguardarContexto?.(); return window.TecnoweldAPI.getClient(); };
   window.empresaAlmox = () => window.__CONTEXT?.empresa_id || sessionStorage.getItem("empresa_id");
   window.produtosDashboard = [];
   async function atualizarMateriais() {

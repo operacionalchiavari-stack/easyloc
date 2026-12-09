@@ -78,7 +78,6 @@ html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-table tbody tr:last-child 
 html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-table tbody td strong{font-weight:600!important;color:var(--cs-text)!important}
 html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-table tbody td small{display:block;margin-top:2px;color:var(--cs-muted)!important;font-size:12px!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important}
 html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-table tbody tr.pv-row-clickable{cursor:pointer}
-html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-table tbody tr.pv-row-clickable:hover td{background:#f7f9fb!important}
 html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-table tbody tr.is-selected td{background:var(--cs-soft)!important}
 html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-table tbody tr.is-selected td:first-child{box-shadow:inset 3px 0 0 var(--cs-primary)!important}
 html:root:is(#cp#cp#cp#cp,html) body.compras-page .pv-empty{padding:40px!important;text-align:center;color:var(--cs-muted)!important;border:1px dashed var(--cs-input)!important;border-radius:14px!important;background:#fff!important;font-size:14px!important;margin-top:14px}
@@ -252,3 +251,7 @@ html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page .cs-item-foto.cs-item-foto-
 .cs-visor .is-ant{left:24px}.cs-visor .is-prox{right:24px}
 .cs-visor .cs-visor-fechar:hover,.cs-visor .cs-visor-seta:hover{background:rgba(255,255,255,.28)}
 .cs-visor .cs-visor-cont{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);color:#fff;font-size:14px}
+
+/* Compras: linhas mantem o fundo ao passar o mouse, inclusive contra o tema global. */
+html:root:is(#cp#cp#cp#cp,html) body.compras-page table tbody tr:hover{background:var(--el-color-surface,#fff)!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page table tbody tr:hover:not(.is-selected,.selected,.linha-selecionada)>td{background:transparent!important}

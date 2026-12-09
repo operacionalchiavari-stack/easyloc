@@ -146,3 +146,11 @@ html:is(#pg-fin,html) #pgLista .pg-tabela .pg-acao{width:1%}
   html:is(#pg-cel,html) #pgLista .cpj-order-kind{min-width:0;white-space:normal}
 }
 #pgLista .cpj-order-planta-folha{max-width:none}
+
+/* Quem está pagando (dez/2026): nome e CPF antes do PIX */
+.pg-pagador{display:flex;flex-direction:column;gap:12px;text-align:left}
+.pg-pagador h3{margin:0;font-size:20px}
+.pg-pagador label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#4f4f4f}
+.pg-pagador input{height:46px;border:1px solid #d6dbe2;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;font-weight:400;color:#1f2020}
+.pg-pagador input:focus{outline:2px solid #123f86;outline-offset:1px}
+.pg-pagador .pg-btn{align-self:stretch;height:46px}

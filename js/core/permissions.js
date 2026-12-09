@@ -180,6 +180,7 @@
     [/Comercial\/Historico/i, 'comercial.pedidos.visualizar'], // Histórico do comercial (out/2026)
     [/Comercial\/Produtividade/i, 'comercial.pedidos.visualizar'],
     [/Comercial\/Cancelamentos/i, 'comercial.pedidos.visualizar'], // relatório de cancelamentos (out/2026)
+    [/Comercial\/Brindes\/brindes/i, 'comercial.brindes.visualizar'], // brindes de fim de ano (dez/2026); endereco.html (público) e entregas.html (app) não passam por aqui
     [/Comercial\/Terceirizacoes/i, 'comercial.pedidos.visualizar'], // empresas e itens de terceirização (nov/2026)
     [/Comercial\/ContasReceber/i, 'comercial.pedidos.visualizar'],
     [/Pedidos/i, 'comercial.pedidos.visualizar'],

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#5a5a55">
+  <title>Um presente para você</title>
+  <link rel="icon" type="image/png" href="../../../logo%20nova%20-%20com%20fundo%20branco.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="endereco.css?v=20261208-brindes">
+</head>
+<body>
+<!-- Link público dos brindes de fim de ano (dez/2026): o decorador confirma o endereço de entrega. Sem login; grava pela
+     RPC brindes_link_enviar (anon). A resposta é ligada à pessoa certa na tela Comercial › Brindes de fim de ano. -->
+<header class="en-faixa"><img id="enLogo" alt="" hidden></header>
+<main class="en-pagina">
+  <section class="en-cartao" id="enCartao">
+    <div class="en-laco" aria-hidden="true">
+      <svg viewBox="0 0 120 70"><path d="M60 38c-10-14-34-26-40-14s22 18 40 14zm0 0c10-14 34-26 40-14S78 42 60 38z"/><path d="M60 38c-6 8-14 22-20 30m20-30c6 8 14 22 20 30"/><circle cx="60" cy="38" r="5"/></svg>
+    </div>
+    <p class="en-sobre" id="enSobre">Fim de ano</p>
+    <h1>Um presente para <em>você</em></h1>
+    <p class="en-msg" id="enMsg">Carregando…</p>
+    <div class="en-filete" aria-hidden="true"><span></span><i></i><span></span></div>
+
+    <form id="enForm" novalidate hidden>
+      <div class="en-grupo">
+        <label>Seu nome completo<input type="text" name="nome" autocomplete="name" required placeholder="Como está no seu documento"></label>
+        <label>Telefone com DDD<input type="tel" name="telefone" autocomplete="tel" inputmode="tel" required placeholder="(21) 99999-9999"></label>
+      </div>
+      <div class="en-grupo">
+
+        <label>Endereço de entrega<input type="text" name="busca" id="enBusca" required placeholder="Rua, número, bairro"></label>
+        <p class="en-endereco-ok" id="enEndOk" hidden></p>
+        <label>Complemento<input type="text" name="complemento" required placeholder="Ex.: apto 101, bloco B, casa 2"></label>
+        <label>Ponto de referência<input type="text" name="referencia" required placeholder="Ex.: portão verde, ao lado da padaria"></label>
+        <label>Na sua ausência, podemos entregar para<input type="text" name="ausencia" required placeholder="Ex.: porteiro, minha mãe Célia, recepção"></label>
+      </div>
+      <p class="en-erro" id="enErro" role="alert"></p>
+      <button type="submit" class="en-enviar" id="enEnviar">Confirmar endereço</button>
+      <p class="en-privacidade">Usamos estes dados só para entregar o seu presente.</p>
+    </form>
+
+    <div class="en-pronto" id="enPronto" hidden>
+      <div class="en-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Recebemos o seu endereço</h2>
+      <p>Obrigada! Em breve o seu presente chega até você.</p>
+      <button type="button" class="en-link" id="enOutro">Enviar outro endereço</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+<script src="../../../js/core/supabase.js"></script>
+<script src="../../../js/core/google.config.js"></script>
+<script src="../../../js/core/google.js"></script>
+<script src="brindes-endereco.js?v=20261208-endereco-google"></script>
+<script src="endereco.js?v=20261208-sem-titulo"></script>
+</body>
+</html>

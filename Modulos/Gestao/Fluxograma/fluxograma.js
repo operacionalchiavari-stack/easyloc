@@ -37,7 +37,7 @@
     receber: "Modulos/Financeiro/financeiro.html?aba=receber",
     bancos: "Modulos/Financeiro/financeiro.html?aba=bancos",
     posicao: "Modulos/Financeiro/financeiro.html?aba=posicao",
-    gerencial: "Modulos/Financeiro/financeiro.html?aba=gerencial",
+    gerencial: "Modulos/Financeiro/painel-cfo.html",
     posvenda: "Modulos/Chiavari/Feedback/feedback.html",
     almox: "Modulos/Almoxarifado/almoxarifado.html",
     compras: "Modulos/Estoque/Compras/compras.html",

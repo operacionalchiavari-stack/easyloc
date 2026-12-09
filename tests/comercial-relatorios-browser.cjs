@@ -8,12 +8,12 @@ const ANO = H.slice(0, 4);
 const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
 const mock = `(() => {
   const H = "${H}", A = "${ANO}";
-  const canc = (motivo, obs, data, usuario) => ({ motivo, observacao: obs, data: data + "T15:00:00Z", usuario });
+  const canc = (motivo, obs, data, usuario, status_anterior) => ({ motivo, observacao: obs, data: data + "T15:00:00Z", usuario, status_anterior });
   const banco = {
     separacoes_pedidos: [
-      { id: "p1", empresa_id: "e1", numero_pedido: "10", cliente_id: "c1", cliente_nome: "Lis Decor", equipe_nome: "Equipe Rosa", tipo_evento: "Casamento", data_evento: "${dia(40)}", valor_total: 5000, status_comercial: "cancelado", local_id: "l1", local_nome: "Villa Bisutti", criado_em: A + "-02-01T10:00:00Z", atualizado_em: H, cancelamento: canc("Concorrência mais barata", "Fechou com outro", "${dia(-3)}", "Carol") },
-      { id: "p2", empresa_id: "e1", numero_pedido: "11", cliente_id: "c1", cliente_nome: "Lis Decor", tipo_evento: "Festa", data_evento: "${dia(20)}", valor_total: 3000, status_comercial: "cancelado", local_id: "l2", local_nome: "Sítio", criado_em: A + "-02-02T10:00:00Z", atualizado_em: H, cancelamento: canc("Concorrência mais barata", "", "${dia(-2)}", "Carol") },
-      { id: "p3", empresa_id: "e1", numero_pedido: "12", cliente_id: "c2", cliente_nome: "Ana Eventos", equipe_nome: "Equipe Rosa", tipo_evento: "Formatura", data_evento: "${dia(10)}", valor_total: 2000, status_comercial: "cancelado", local_id: "l1", local_nome: "Villa Bisutti", criado_em: A + "-02-03T10:00:00Z", atualizado_em: H, cancelamento: canc("Evento remarcado", "Mudou para 2027", "${dia(-1)}", "Jonatan") },
+      { id: "p1", empresa_id: "e1", numero_pedido: "10", cliente_id: "c1", cliente_nome: "Lis Decor", equipe_nome: "Equipe Rosa", tipo_evento: "Casamento", data_evento: "${dia(40)}", valor_total: 5000, status_comercial: "cancelado", local_id: "l1", local_nome: "Villa Bisutti", criado_em: A + "-02-01T10:00:00Z", atualizado_em: H, cancelamento: canc("Concorrência mais barata", "Fechou com outro", "${dia(-3)}", "Carol", "orcamento") },
+      { id: "p2", empresa_id: "e1", numero_pedido: "11", cliente_id: "c1", cliente_nome: "Lis Decor", tipo_evento: "Festa", data_evento: "${dia(20)}", valor_total: 3000, status_comercial: "cancelado", local_id: "l2", local_nome: "Sítio", criado_em: A + "-02-02T10:00:00Z", atualizado_em: H, cancelamento: canc("Concorrência mais barata", "", "${dia(-2)}", "Carol", "aprovado") },
+      { id: "p3", empresa_id: "e1", numero_pedido: "12", cliente_id: "c2", cliente_nome: "Ana Eventos", equipe_nome: "Equipe Rosa", tipo_evento: "Formatura", data_evento: "${dia(10)}", valor_total: 2000, status_comercial: "cancelado", local_id: "l1", local_nome: "Villa Bisutti", criado_em: A + "-02-03T10:00:00Z", atualizado_em: H, cancelamento: canc("Evento remarcado", "Mudou para 2027", "${dia(-1)}", "Jonatan", "orcamento") },
       { id: "p4", empresa_id: "e1", numero_pedido: "13", cliente_id: "c1", cliente_nome: "Lis Decor", tipo_evento: "Casamento", data_evento: "${dia(5)}", valor_total: 9000, status_comercial: "aprovado", local_id: "l1", local_nome: "Villa Bisutti", criado_em: A + "-02-04T10:00:00Z", atualizado_em: H, cancelamento: null }],
     funcionarios_acesso: [{ id: "u9", empresa_id: "e1", nome: "Carol" }],
     clientes_empresas: [{ id: "c1", empresa_id: "e1", nome_razao: "Lis Decor", catalogo_logo_url: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" }],
@@ -73,6 +73,13 @@ const mock = `(() => {
   assert.match(blocos["Por decorador"], /Lis Decor2366,7%/, "2 cancelados de 3 pedidos criados");
   assert.match(blocos["Por distância do galpão"], /Até 20 km2/); assert.match(blocos["Por distância do galpão"], /De 50 a 100 km1/);
   assert.match(blocos["Por cidade"], /Itaipava/);
+  // perfil (dez/2026): situação em que estava, origem e cliente novo
+  assert.match(blocos["Situação quando cancelou"], /Orçamento266,7%/, "2 estavam em orçamento");
+  assert.match(blocos["Situação quando cancelou"], /Reservado133,3%/, "1 estava reservado");
+  assert.match(blocos["Situação quando cancelou"], /1 cancelamento foi de cliente novo que só pediu orçamento/, "Ana: nova, orçamento, nunca fechou (Lis já fechou o 13)");
+  assert.match(blocos["Origem do pedido"], /Criado pelo Comercial3/);
+  assert.match(blocos["Cliente novo ou antigo"], /Cliente novo \(1º pedido\)2/, "o 10 da Lis e o 12 da Ana foram os primeiros");
+  assert.match(blocos["Cliente novo ou antigo"], /Já era cliente1/);
   assert.match(blocos["Por equipe"], /Equipe Rosa2/, "Lis e Ana na mesma equipe somam 2 cancelados");
   assert.match(blocos["Por equipe"], /Sem equipe1/);
   // clicar num motivo abre a gaveta com os pedidos daquele motivo
@@ -90,7 +97,7 @@ const mock = `(() => {
   assert.equal(await page.locator("#cDecorador,#cMotivo,#cExcel").count(), 0, "sem filtros de decorador/motivo nem Excel");
   const topo = await page.evaluate(() => { const h = document.querySelector(".cc-topo h2").getBoundingClientRect(), f = document.querySelector(".cc-filtros").getBoundingClientRect(); return Math.abs(h.top - f.top) < 40 && f.left > h.left; });
   assert.ok(topo, "De/Até/Limpar na linha do título");
-  assert.equal(await page.locator(".cc-quadro .cc-graf").count(), 7, "um gráfico ao lado de cada quadro");
+  assert.equal(await page.locator(".cc-quadro .cc-graf").count(), 10, "um gráfico ao lado de cada quadro");
   assert.equal(await page.locator(".cc-quadro .cc-rosca svg circle").count() >= 2, true, "rosca dos motivos");
   await page.click('[data-aba="visao"]'); assert.equal(await page.locator("#cLista").isVisible(), false, "lista na outra aba");
   const lado = await page.evaluate(() => { const q = document.querySelector(".cc-quadro"); const a = q.querySelector(".cc-dados").getBoundingClientRect(), b = q.querySelector(".cc-graf").getBoundingClientRect(); return Math.abs(a.top - b.top) < 5 && b.left > a.left; });
@@ -99,7 +106,8 @@ const mock = `(() => {
   await page.click('[data-aba="lista"]'); assert.equal(await page.locator(".cc-quadro").first().isVisible(), false, "quadros na outra aba");
   const linhaLis = page.locator("#cLista tbody tr", { hasText: "Casamento" });
   assert.equal(await linhaLis.locator(".cc-foto img").count(), 1, "foto do decorador");
-  assert.match(await linhaLis.locator("td").nth(8).textContent(), /Carol/); assert.equal(await linhaLis.locator("td").nth(8).locator(".cc-foto").count(), 1, "foto (ou iniciais) de quem registrou");
+  assert.match(await linhaLis.locator("td").nth(10).textContent(), /Carol/); assert.equal(await linhaLis.locator("td").nth(10).locator(".cc-foto").count(), 1, "foto (ou iniciais) de quem registrou");
+  assert.match(await linhaLis.locator("td").nth(4).textContent(), /Orçamento.*Cliente novo/, "coluna Estava em"); assert.match(await linhaLis.locator("td").nth(5).textContent(), /Criado pelo Comercial/);
   await linhaLis.locator("[data-historico]").click();
   await page.waitForSelector("#ccGaveta.aberta .cc-ev");
   assert.equal(await page.locator("#ccGaveta .cc-ev").count(), 4, "histórico + 2 contatos");

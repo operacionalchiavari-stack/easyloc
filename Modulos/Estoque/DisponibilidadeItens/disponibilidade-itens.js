@@ -35,51 +35,7 @@
   // 15/11/2026: a visão "somada" (Reservado na data numa coluna) foi removida a pedido; fica só esta, com uma coluna
   // por pedido. O nome continua para não mexer nas condições abaixo.
   const visao = "pedidos";
-  // 15/11/2026: simulação SÓ NA TELA, para testar a visão com muitos eventos: abra o sistema com ?simular=20
-  // (dashboard.html?simular=20) e entre na Disponibilidade. A tela inventa N pedidos para a data escolhida usando os
-  // itens reais; nada é gravado no banco e nenhuma outra tela vê. O "Disponível" passa a ser a conta da tela
-  // (a do banco não conhece os pedidos inventados).
-  const SIMULACAO = (() => { try { const n = Number(new URLSearchParams(location.search).get("simular")); return n > 0 ? Math.min(60, Math.floor(n)) : 0; } catch (_) { return 0; } })();
-  const SIM_CLIENTES = ["Kelly Khawam", "Fabiane Gabrich", "Ana Ribeiro Decor", "Marina Couto Eventos", "Lis Andrade", "Carolina Prado", "Juliana Mendes", "Beatriz Fontes", "Patrícia Lemos", "Renata Duarte", "Camila Torres", "Luiza Fernandes", "Gabriela Nunes", "Isabela Rocha", "Fernanda Lima", "Mariana Alves", "Paula Martins", "Vanessa Castro", "Débora Freitas", "Aline Moraes"];
-  const SIM_TIPOS = ["Casamento", "Aniversário de 15 anos", "Corporativo", "Bodas", "Formatura", "Batizado"];
-  const SIM_LOCAIS = ["Villa Bisutti", "Espaço Jardim Imperial", "Casa Petrópolis", "Fazenda Santa Clara", "Hotel Quitandinha", "Sítio das Hortênsias", "Clube Petropolitano"];
-  function simPedidos() {
-    // os eventos se espalham pelo período escolhido (um dia só = todos naquele dia)
-    const periodo = selectedPeriod(), dias = [];
-    for (let d = periodo.inicio; d <= periodo.fim && dias.length < 62; d = diaSeguinte(d)) dias.push(d);
-    return Array.from({ length: SIMULACAO }, (_, i) => { const hoje = dias[i % dias.length], amanha = diaSeguinte(hoje); return {
-      id: "sim-" + (i + 1), numero_pedido: String(9001 + i), cliente_id: null,
-      cliente_nome: SIM_CLIENTES[i % SIM_CLIENTES.length] + (i >= SIM_CLIENTES.length ? " " + (Math.floor(i / SIM_CLIENTES.length) + 1) : ""),
-      tipo_evento: SIM_TIPOS[i % SIM_TIPOS.length], local_nome: SIM_LOCAIS[i % SIM_LOCAIS.length],
-      data_entrega: hoje, data_evento: hoje, data_coleta: i % 3 === 0 ? amanha : hoje,
-      status: "pendente", status_comercial: i % 4 === 3 ? "pre_reserva" : "aprovado", encerrado_operacional_em: null
-    }; });
-  }
-  function simSorteio(texto) { let h = 2166136261; for (const c of String(texto)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
-  function reservasSimuladas(items) {
-    const pedidos = simPedidos(), out = [];
-    items.forEach((item) => {
-      if (normalize(item.tipo) === "kit") return;
-      const estoque = totalItem(item); if (!estoque) return;
-      let sobra = estoque; // nunca reserva mais do que o estoque (alguns itens chegam a esgotar)
-      pedidos.forEach((p, i) => {
-        if (!sobra || simSorteio(item.id + ":" + i) > 0.28) return;
-        const q = Math.min(sobra, Math.max(1, Math.round(estoque * (0.05 + simSorteio(i + ":" + item.id) * 0.22))));
-        sobra -= q;
-        out.push({ id: "sim-" + i + "-" + item.id, item_id: item.id, quantidade_solicitada: q, separacoes_pedidos: p });
-      });
-    });
-    return out;
-  }
-  function avisoSimulacao() {
-    if (!SIMULACAO || $(".dispon-sim-aviso")) return;
-    const p = document.createElement("p");
-    p.className = "dispon-sim-aviso"; p.setAttribute("role", "status");
-    p.innerHTML = "<b>Simulação:</b> " + SIMULACAO + " pedidos inventados no período escolhido, só nesta tela. Nada foi gravado. Para sair, abra o sistema sem <code>?simular</code>.";
-    $(".dispon-card")?.before(p);
-  }
   async function carregarLivre(periodo, atualizar = false){
-    if (SIMULACAO) return;
     const chave = chavePeriodo(periodo);
     if(!atualizar && livrePorPeriodo.has(chave)) return;
     const { data: rows, error } = await sb().rpc("operacao_livre_periodo", { p_empresa: empresaId(), p_inicio: periodo.inicio, p_fim: periodo.fim || periodo.inicio });
@@ -368,7 +324,6 @@
     }
     if (generation !== state.generation) return;
     [...cadastro, ...items].forEach(item => catalogo.set(item.id, item));
-    if (SIMULACAO) reservas.push(...reservasSimuladas([...cadastro, ...items].filter((it) => novos.includes(it.id))));
     novos.forEach(id => materiaisCarregados.add(id));
     state.patrimonios.push(...patrimonios);
     state.reservas.push(...reservas);
@@ -1098,7 +1053,6 @@
       capture: true, passive: true, signal: scrollEvents.signal
     });
     bindEvents();
-    avisoSimulacao();
     ativarArrasteHorizontal();
     window.addEventListener('resize',agendarCabecalho,{signal:scrollEvents.signal});
     const wrap=$('.dispon-table-wrap');if(wrap){observadorTabela=new MutationObserver(agendarCabecalho);observadorTabela.observe(wrap,{childList:true,subtree:true});medidorTabela=new ResizeObserver(agendarCabecalho);medidorTabela.observe(wrap);}

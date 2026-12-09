@@ -518,6 +518,23 @@ document.getElementById("locaisCentralizarEndereco")
 /* =====================================================
    MODAL
 ===================================================== */
+/* Fotos e vídeos de acesso do local (dez/2026): entrada e caminho do caminhão até o evento, para a logística.
+   Em visualização mostra a galeria; ao editar (ou num local novo), o editor. Arquivos sobem na hora para o bucket
+   "locais-midia"; o local só guarda a lista ao Salvar (arquivo enviado e não salvo é apagado ao sair). */
+let midiaEditor = null, midiaAtual = {};
+async function pintarMidiaLocal(editavel) {
+  const host = document.getElementById("locaisMidiaAcesso");
+  if (!host || !window.EasyLocLocalMidia) return;
+  if (midiaEditor) { midiaEditor.descartar(); midiaEditor = null; }
+  if (!editavel) {
+    window.EasyLocLocalMidia.montar(host, midiaAtual);
+    if (host.hidden) { host.hidden = false; host.innerHTML = '<p class="lm-vazio">Nenhuma foto ou vídeo de acesso ainda. Clique em Editar para adicionar.</p>'; }
+    return;
+  }
+  host.hidden = false;
+  midiaEditor = window.EasyLocLocalMidia.editor(host, { sb: window.supabaseClient, empresaId: await getEmpresaIdCache(), valor: midiaAtual });
+}
+
 function Locais_openAdd() {
   window.CXCadastro?.preencher('local',{});
   localAtualId = null;
@@ -549,6 +566,8 @@ document.querySelectorAll(".tag").forEach(tag => {
 
 
   document.querySelector(".btn-save").style.display = "inline-block";
+  midiaAtual = {};
+  pintarMidiaLocal(true);
 
   setTimeout(() => {
     initEnderecoAutocomplete();
@@ -559,6 +578,7 @@ document.querySelectorAll(".tag").forEach(tag => {
 function Locais_enableEdit() {
   resetEnderecoAutocomplete(); // limpa autocomplete antigo
   setReadOnly(false);
+  pintarMidiaLocal(true);
 
   // 🔒 endereço que veio do banco é válido até o usuário alterar
   window.enderecoSelecionadoGoogle = true;
@@ -573,6 +593,7 @@ function Locais_closeModal() {
   if(['pedido','central-pedidos'].includes(new URLSearchParams(location.search).get('origem')) && window.parent!==window){
     window.parent.postMessage({tipo:'pedido-cadastro-retorno',id:window.__pedidoCadastroSalvoId||null},location.origin);return;
   }
+  if (midiaEditor) { midiaEditor.descartar(); midiaEditor = null; }
 
   mostrarListaLocais();
 }
@@ -720,9 +741,14 @@ async function verificarDuplicidadeLocal({ cpf, cpfHash, nome, empresaId, localI
    SALVAR
 ===================================================== */
 
+let salvandoLocal = false;
 async function Locais_salvar() {
+  if (salvandoLocal) return;
   if (!validarLocalCompleto()) return;
   if (!validarTagsObrigatorias()) return;
+  salvandoLocal = true;
+  const botaoSalvar = document.querySelector('.btn-save');
+  if (botaoSalvar) botaoSalvar.disabled = true;
 
   try {
     const empresaId = await getEmpresaIdCache();
@@ -747,6 +773,7 @@ const existe = await verificarDuplicidadeLocal({
       return;
     }
 
+if (midiaEditor?.enviando()) { mostrarAlerta("Espere terminar de enviar a foto ou o vídeo do local."); return; }
 const payload = {
   nome_razao: document.getElementById("locaisNome").value,
   telefone: document.getElementById("locaisTelefone").value,
@@ -755,6 +782,7 @@ const payload = {
   numero_endereco: document.getElementById("locaisNumeroEndereco").value,
   ponto_referencia: document.getElementById("locaisPontoReferencia").value,
   particularidades: document.getElementById("locaisParticularidades")?.value.trim() || null,
+  midia_acesso: midiaEditor ? midiaEditor.valor() : window.EasyLocLocalMidia?.normalizar(midiaAtual) || {},
   status: document.getElementById("locaisStatus").value,
   ultima_locacao: normalizarDataUltimaLocacao(
     document.getElementById("locaisUltimaLocacao").value
@@ -798,11 +826,15 @@ if (doc) {
 
     localAtualId=localSalvoId;
     window.__pedidoCadastroSalvoId=localSalvoId;
+    if (midiaEditor) { midiaAtual = midiaEditor.valor(); midiaEditor.salvo(); midiaEditor = null; }
     Locais_closeModal();
     if(!["pedido","central-pedidos"].includes(new URLSearchParams(location.search).get("origem")))Locais_carregar();
 
   } catch (err) {
     mostrarAlerta(err.message || "Erro ao salvar local");
+  } finally {
+    salvandoLocal = false;
+    if (botaoSalvar) botaoSalvar.disabled = false;
   }
 }
 
@@ -906,6 +938,8 @@ function abrirDetalhesLocal(local) {
   }, 50);
 
   window.enderecoSelecionadoGoogle = true;
+  midiaAtual = local.midia_acesso || {};
+  pintarMidiaLocal(false);
 }
 
 
@@ -954,6 +988,7 @@ async function Locais_carregar() {
   numero_endereco,
   ponto_referencia,
   particularidades,
+  midia_acesso,
   tipo_pessoa,
   inscricao_estadual,
   ultima_locacao,

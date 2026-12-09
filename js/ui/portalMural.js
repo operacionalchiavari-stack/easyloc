@@ -12,7 +12,6 @@
   const MESES_CURTOS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
   const DIAS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
   const estado = { mural: null, carregando: null };
-  try{estado.metasSimulacao=sessionStorage.getItem('portal_metas_simulacao')!=='false';}catch(_){estado.metasSimulacao=true;}
   let encerrarHero = null;
   let encerrarMovimento = null;
   let encerrarFogos = null;
@@ -127,50 +126,8 @@
     return '<section class="secao cheia" id="resumoDia"><div class="secao-topo rd-resumo-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Resumo <em>do dia</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div><div class="rd-topo-acoes"><p>'+linhas.length+' atividade(s) hoje</p><button class="rd-abrir" type="button" onclick="shellNavigate(\'Modulos/Chiavari/Cronograma/cronograma.html\')"><i data-lucide="calendar"></i>Abrir o cronograma</button></div></div>'+tabela+'</section>';
   }
 
-  function simularMetasSetores(dados){
-    const mes=/^\d{4}-\d{2}$/.test(dados?.mes || '')?dados.mes:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()).slice(0,7);
-    const ano=Number(mes.slice(0,4)),mesAtual=Number(mes.slice(5,7))-1;
-    const nomes=(Array.isArray(dados?.setores)&&dados.setores.length?dados.setores.map(s=>s.setor):['Acabamento e Pintura','Almoxarifado','Costura','Forração','Limpeza de Estofados','Marcenaria','Solda']).filter(Boolean);
-    const integrantes=['Ana','Rafael','Mariana','Lucas','Camila','Carlos','Juliana','Roberto'];
-    const equipes=nomes.map((setor,si)=>({setor,equipe:Array.from({length:3+si%3},(_,i)=>{
-      const indice=(si*2+i)%integrantes.length;
-      return {id:'simulacao-'+si+'-'+i,nome:integrantes[indice]+' · exemplo',foto:new URL('assets/demo/equipe/integrante-'+String(indice+1).padStart(2,'0')+'.jpg',document.baseURI).href};
-    })}));
-    const indicador=(nome,real,meta,unidade,menor)=>({nome,real,meta,unidade,atingiu:menor?real<meta:real>=meta});
-    const setores=nomes.map(function(setor,si){
-      function resultado(mi){
-        const ganhou=(si*3+mi)%7!==1;
-        const almox=String(setor).toLocaleLowerCase('pt-BR').includes('almox');
-        const producao=100+si*15+mi*4;
-        const indicadores=almox?[
-          indicador('Contagem',ganhou?104+(mi*3+si)%17:86+mi%8,100,'%',false),
-          indicador('Assertividade',91+mi%8,85,'%',false),
-          indicador('Uso do teto de gastos',62+(mi*4+si)%28,100,'%',true)
-        ]:[
-          indicador('Produção',ganhou?producao+12+(si+mi)%24:producao-12-mi%8,producao,'itens',false),
-          indicador('Qualidade',94+(si+mi)%6,90,'%',false),
-          indicador('Prazo',96+(si+mi)%5,95,'%',false),
-          indicador('Tempo',3+(si+mi)%2,5,'dias',true),
-          indicador('Uso do teto de gastos',61+(si*4+mi*3)%31,100,'%',true)
-        ];
-        return {mes:ano+'-'+String(mi+1).padStart(2,'0'),status:indicadores.every(i=>i.atingiu===true),indicadores};
-      }
-      const atual=resultado(mesAtual),historico=Array.from({length:mesAtual},(_,mi)=>resultado(mi));
-      return {setor,status:atual.status,indicadores:atual.indicadores,motivo:'',historicoDisponivel:true,historico,trofeusAno:historico.filter(h=>h.status).length};
-    });
-    const temEntregas=Array.isArray(dados?.premiacoes?.itens)&&dados.premiacoes.itens.some(p=>p.nome&&/^https?:\/\//i.test(p.foto || ''));
-    const premiacoes=temEntregas?dados.premiacoes:{itens:[
-      ['Rafael Souza','Caixa de som portátil','rafael','Almoxarifado'],
-      ['Ana Lima','Cafeteira','ana','Costura'],
-      ['Carlos Santos','Fone sem fio','carlos','Marcenaria'],
-      ['Mariana Costa','Relógio inteligente','mariana','Acabamento e Pintura']
-    ].map(([nome,titulo,arquivo,setor],i)=>({nome,titulo,setor,mes:new Date(Date.UTC(ano,mesAtual-1-i,1)).toISOString().slice(0,7),foto:new URL('assets/demo/entregas/'+arquivo+'.png',document.baseURI).href}))};
-    return {mes,ano,setores,equipes,premiacoes,equipesPremiacoes:dados?.equipes || [],avisos:[],simulacao:true};
-  }
-
   function metasSetoresVisaoHtml(dados){
-    estado.metasOriginais=dados;
-    return metasSetoresHtml(estado.metasSimulacao?simularMetasSetores(dados):dados);
+    return metasSetoresHtml(dados);
   }
 
   function premiacoesSetoresHtml(dados){
@@ -195,7 +152,6 @@
   }
 
   function metasSetoresHtml(dados){
-    const simulacao=dados?.simulacao===true;
     const chaveSetor=nome=>String(nome || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ');
     const equipes=new Map((Array.isArray(dados?.equipes)?dados.equipes:[]).map(g=>[chaveSetor(g.setor),g.equipe]));
     const setores = (Array.isArray(dados?.setores) ? dados.setores : []).slice().sort((a,b)=>String(a.setor).localeCompare(String(b.setor),'pt-BR'));
@@ -219,7 +175,7 @@
         const indicadores = (fechado ? h.indicadores : atual ? s.indicadores : null) || [];
         const atingidos = indicadores.filter(i=>i.atingiu===true).length;
         const classe = status===true ? fechado?'ganho':'parcial' : status===false ? 'pendente' : futuro?'futuro':'sem-registro';
-        const situacao = status===true ? simulacao?'Meta atingida · simulação':fechado?'Meta atingida · fechamento confirmado':'Meta atingida · parcial do mês' : status===false ? simulacao?'Em busca da meta · simulação':fechado?'Meta não atingida no fechamento':'Em busca da meta' : futuro?'Mês futuro' : fechado?'Resultado indisponível no fechamento' : atual?(s.motivo || 'Sem avaliação neste mês'):'Sem resultado fechado disponível';
+        const situacao = status===true ? fechado?'Meta atingida · fechamento confirmado':'Meta atingida · parcial do mês' : status===false ? fechado?'Meta não atingida no fechamento':'Em busca da meta' : futuro?'Mês futuro' : fechado?'Resultado indisponível no fechamento' : atual?(s.motivo || 'Sem avaliação neste mês'):'Sem resultado fechado disponível';
         const detalhe = (indicadores.length ? '<ol class="quadro-timeline">'+indicadores.map(i=>'<li class="'+(i.atingiu===true?'atingido':i.atingiu===false?'pendente':'sem-resultado')+'"><span class="quadro-marco" aria-hidden="true">'+(i.atingiu===true?'✓':i.atingiu===false?'·':'—')+'</span><b>'+esc(i.nome)+'</b><p>'+esc(valor(i.real,i.unidade))+'<small> / '+esc(valor(i.meta,i.unidade))+'</small></p><span class="quadro-criterio-status">'+(i.atingiu===true?'Atingido':i.atingiu===false?'Em busca':'Sem resultado')+'</span></li>').join('')+'</ol>' : '<p class="quadro-sem-indicadores">'+esc(futuro?'As metas deste mês aparecerão quando o período começar.':fechado?'O fechamento registra o resultado do setor, mas não contém o detalhamento dos indicadores.':atual?(s.motivo === 'Resultados indisponíveis'?'Os resultados deste mês estão indisponíveis no momento.':'Ainda não há indicadores disponíveis para este setor neste mês.'):'Não há metas e resultados fechados disponíveis para este mês.')+'</p>');
         const selecionada = atual;
         if(selecionada) painelInicial=detalhe;
@@ -227,8 +183,7 @@
       }).join('');
       return '<article class="quadro-setor" aria-labelledby="quadroSetorNome-'+si+'"><header class="quadro-setor-topo"><div class="quadro-setor-identidade"><h3 id="quadroSetorNome-'+si+'">'+esc(s.setor)+'</h3>'+fotos+'</div><small class="quadro-total" title="'+(trofeus==null?'Histórico indisponível':'Conquistas confirmadas nos fechamentos do ano')+'">'+(trofeus==null?'Histórico indisponível':trofeus+' '+(trofeus===1?'troféu no ano':'troféus no ano'))+'</small></header><div class="quadro-tabela-caixa" role="group" aria-label="Taças dos doze meses de '+esc(s.setor)+'"><div class="quadro-tacas-grade">'+celulas+'</div></div><div class="quadro-detalhe" id="quadroMetasDetalhe-'+si+'" role="region" aria-label="Metas de '+esc(s.setor)+'" aria-live="polite">'+painelInicial+'</div></article>';
     }).join('');
-    const controle=simulacao?'<div class="quadro-demo" role="status"><div><b>Simulação · janeiro a '+esc(MESES[mesAtual])+' de '+ano+'</b><p>Dados fictícios para visualizar as conquistas do ano. Fotos ilustrativas da equipe. Os resultados reais permanecem preservados.</p></div><button type="button" data-metas-demo="false">Ver dados reais</button></div>':'<div class="quadro-demo-acao"><button type="button" data-metas-demo="true">Simular conquistas do ano</button></div>';
-    const topo = '<section class="secao cheia" id="metasSetores" data-metas-simulacao="'+simulacao+'"><div class="secao-topo metas-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Metas <em>por setor</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div></div>'+controle;
+    const topo = '<section class="secao cheia" id="metasSetores"><div class="secao-topo metas-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Metas <em>por setor</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div></div>';
     if(!setores.length) return topo+'<p class="metas-vazio revelar">As metas dos setores estão indisponíveis no momento.</p>'+premiacoesSetoresHtml(dados)+'</section>';
     return topo+'<div class="quadro-metas"><div class="quadro-setores-grade">'+linhas+'</div></div>'+(dados?.avisos?.length?'<p class="quadro-nota">'+dados.avisos.map(esc).join(' ')+'</p>':'')+premiacoesSetoresHtml(dados)+'</section>';
   }
@@ -303,14 +258,6 @@
     iniciarGaleriaPremiacoes(secao);
     if(!secao) return;
     secao.querySelector('[data-premiacoes-abrir]')?.addEventListener('click',()=>window.shellNavigate?.('Modulos/Chiavari/CentralMetas/central.html'));
-    secao.querySelector('[data-metas-demo]')?.addEventListener('click',function(){
-      estado.metasSimulacao=this.dataset.metasDemo==='true';
-      try{sessionStorage.setItem('portal_metas_simulacao',String(estado.metasSimulacao));}catch(_){}
-      const caixa=document.createElement('div');caixa.innerHTML=metasSetoresVisaoHtml(estado.metasOriginais);
-      secao.replaceWith(caixa.firstElementChild);
-      document.querySelectorAll('#metasSetores .revelar').forEach(el=>el.classList.add('visivel'));
-      iniciarConquistasSetores();icones();
-    });
     const botoes=[...secao.querySelectorAll('[data-quadro-setor]')];
     function selecionar(botao,focar,inicial){
       if(!botao)return;
@@ -1115,72 +1062,4 @@
   if(document.body.classList.contains("portal-em-inicio")){ mostrar(); }
 })();
 
-/* 22/11/2026: "Carinho para todos" — recados soltos, espalhados pela área (sem colunas), cada um flutuando para um lado.
-   Posição sorteada com semente fixa (o mesmo recado fica no mesmo lugar ao redesenhar), evitando sobrepor; sem lugar livre,
-   fica onde sobrepõe menos. Refeito quando os recados mudam ou a área muda de tamanho. */
-(function () {
-  "use strict";
-  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const sorteio = (semente) => { let x = semente || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 100000) / 100000; }; };
-  function posicionar(bolhas, W, H) {
-    const ocupados = [], res = [];
-    let sobrepos = 0;
-    bolhas.forEach((b, i) => {
-      const w = b.offsetWidth, h = b.offsetHeight;
-      const rnd = sorteio(hash(i + "|" + b.textContent));
-            const cand = [];
-      // ordem quase toda sorteada (leve preferência pela parte de cima): bolhas espalhadas pela área inteira
-      for (let y = 0; y <= Math.max(0, H - h); y += 6) for (let x = 0; x <= Math.max(0, W - w); x += 6) cand.push([x, y, y + rnd() * Math.max(140, H * 0.85)]);
-      cand.sort((a, b) => a[2] - b[2]);
-      let melhor = null;
-      for (const [x, y] of cand) {
-        let sobra = 0;
-        for (const o of ocupados) {
-          const ix = Math.max(0, Math.min(x + w + 8, o.x + o.w) - Math.max(x - 8, o.x));
-          const iy = Math.max(0, Math.min(y + h + 8, o.y + o.h) - Math.max(y - 8, o.y));
-          sobra += ix * iy;
-        }
-        if (!melhor || sobra < melhor.sobra) melhor = { x, y, sobra };
-        if (sobra === 0) break;
-      }
-      if (melhor.sobra) sobrepos++;
-      ocupados.push({ x: melhor.x, y: melhor.y, w, h });
-      res.push({ b, x: melhor.x, y: melhor.y, rnd });
-    });
-    return { res, sobrepos };
-  }
-  function espalhar(box) {
-    const W = box.clientWidth, H0 = box.clientHeight;
-    if (W < 80 || H0 < 40) return;
-    const bolhas = [...box.querySelectorAll(".parabens-recado")];
-    if (!bolhas.length) return;
-    box.classList.add("is-espalhado");
-    // não cabe sem sobrepor? a área cresce para baixo (a caixa rola) até caber
-    let H = H0, r = posicionar(bolhas, W, H);
-    for (let k = 0; r.sobrepos && k < 12; k++) { H += 50; r = posicionar(bolhas, W, H); }
-    r.res.forEach(({ b, x, y, rnd }, i) => {
-      b.style.left = Math.round(x) + "px";
-      b.style.top = Math.round(y) + "px";
-      b.style.setProperty("--r", (rnd() * 8 - 4).toFixed(2) + "deg");
-      b.style.setProperty("--dx", ((rnd() < .5 ? -1 : 1) * (6 + rnd() * 10)).toFixed(1) + "px");
-      b.style.setProperty("--dy", ((rnd() < .5 ? -1 : 1) * (5 + rnd() * 8)).toFixed(1) + "px");
-      b.style.setProperty("--dx2", (rnd() * 14 - 7).toFixed(1) + "px");
-      b.style.animationDuration = (9 + rnd() * 8).toFixed(1) + "s";
-      b.style.animationDelay = (-rnd() * 8).toFixed(1) + "s";
-      b.style.zIndex = String(1 + i);
-    });
-  }
-  const vistos = new WeakSet();
-  function ligar(box) {
-    if (vistos.has(box)) return;
-    vistos.add(box);
-    let t = 0;
-    const agendar = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => espalhar(box)); };
-    new MutationObserver(agendar).observe(box, { childList: true });
-    if (window.ResizeObserver) new ResizeObserver(agendar).observe(box);
-    agendar();
-  }
-  const procurar = () => document.querySelectorAll("#portalInicio .parabens-recados").forEach(ligar);
-  new MutationObserver(procurar).observe(document.getElementById("portalInicio") || document.body, { childList: true, subtree: true });
-  procurar();
-})();
+/* 25/11/2026: os recados de "Carinho para todos" ficam alinhados em grade (só CSS, portal-shell.css); o espalhamento flutuante saiu a pedido. */

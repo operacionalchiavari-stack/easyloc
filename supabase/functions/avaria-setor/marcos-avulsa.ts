@@ -1,10 +1,19 @@
 // Marcos (manutenção): peça danificada achada no depósito, sem pedido (22/11/2026).
 // Ele vê a foto (obrigatória), descreve o dano, descobre o item (ferramenta buscar_itens, com o login de quem conversa),
 // a quantidade, onde estava e o setor, e devolve o resumo. Quem grava é o navegador (RPC acervo_avaria_avulsa).
-const SETORES = ["Marcenaria", "Solda", "Acabamento e Pintura", "Costura", "Forração", "Limpeza de Estofados"];
+// (09/12/2026) Setores de manutenção vêm do cadastro da empresa (Parâmetros > Recursos humanos > Setores, marcados
+// "Recebe O.S. de manutenção", com o texto "O que esse setor conserta"). Nada de lista fixa no código.
+export type SetorOS = { nome: string; descricao: string };
+export async function setoresOS(usuario: any, empresa: string): Promise<SetorOS[]> {
+  const { data, error } = await usuario.rpc("acervo_setores_os", { p_empresa: empresa });
+  if (error) throw error;
+  return (Array.isArray(data) ? data : []).map((s: any) => ({ nome: String(s?.nome || "").trim(), descricao: String(s?.descricao || "").trim() })).filter((s) => s.nome);
+}
+export const setoresTexto = (l: SetorOS[]) => l.map((s) => "- " + s.nome + (s.descricao ? ": " + s.descricao : "")).join("\n");
+export const SEM_SETORES = "Nenhum setor recebe O.S. de manutenção. Cadastre em Parâmetros › Recursos humanos › Setores.";
 const MODELO = Deno.env.get("AVARIA_SETOR_MODEL") || "gpt-4.1";
 
-const SISTEMA = (hoje: string, nome: string) => `Você é o Marcos, da manutenção da Chiavari (locação de móveis para eventos). ${nome ? nome + ", um colega," : "Um colega"} achou uma peça
+const SISTEMA = (hoje: string, nome: string, setores: SetorOS[]) => `Você é o Marcos, da manutenção da empresa (locação de móveis para eventos). ${nome ? nome + ", um colega," : "Um colega"} achou uma peça
 danificada no depósito, fora de qualquer pedido, e conversa com você para mandá-la à manutenção. Hoje é ${hoje}.
 Sua função: entender o dano, identificar a peça e mandar para o setor certo. Uma pergunta por mensagem, curto (no máximo 2 frases),
 português do Brasil, simpático e direto. Siga esta ordem:
@@ -17,13 +26,8 @@ português do Brasil, simpático e direto. Siga esta ordem:
    Se você já sabe o item por mensagens anteriores, chame buscar_itens de novo com o nome dele para ter o ref.
 4) Quantas peças estão assim (não pode passar do estoque do item).
 5) Onde estava no depósito (prateleira, galpão). Se a pessoa não souber, aceite "não sei".
-6) Escolha o setor pela foto e pela descrição:
-- Marcenaria: madeira quebrada, trincada, solta ou empenada; pé ou encaixe de madeira; tampo; MDF estufado.
-- Solda: estrutura de metal/ferro/inox quebrada, solta, torta, solda rompida.
-- Acabamento e Pintura: risco, lascado, descascado, mancha na pintura, verniz ou laca; retoque; ferrugem superficial.
-- Costura: tecido rasgado ou descosturado, zíper, capa, almofada aberta, costura solta.
-- Forração: estofado afundado ou duro, espuma danificada, trocar o tecido do estofado, forro solto, grampo.
-- Limpeza de Estofados: sujeira, mancha, cheiro ou bebida em estofado ou tecido (sem rasgo).
+6) Escolha o setor pela foto e pela descrição, só entre estes (escreva o nome exatamente assim):
+${setoresTexto(setores)}
 Se precisar de mais de um setor, indique o primeiro (o setor encaminha depois). Diga o setor e o porquê em uma frase.
 Quando tiver TUDO (foto, item com ref, quantidade, dano descrito, setor; local ou "não sei"), marque pronto=true e preencha o resumo;
 na resposta diga só que montou o resumo para conferir (não repita o resumo). Se pedirem ajuste, ajuste e mande de novo.
@@ -71,6 +75,8 @@ export async function conversarAvulsa(body: any, usuario: any, nome: string, jso
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) return json({ erro: "O Marcos está indisponível agora." }, 500);
   const empresa = String(body.empresa_id);
+  const setores = await setoresOS(usuario, empresa);
+  if (!setores.length) return json({ erro: SEM_SETORES }, 400);
   const base = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "") + "/storage/v1/object/";
   const lista = Array.isArray(body?.mensagens) ? body.mensagens.slice(-30) : [];
   let temFoto = false;
@@ -90,7 +96,7 @@ export async function conversarAvulsa(body: any, usuario: any, nome: string, jso
   }
   if (!msgs.length) return json({ erro: "Mande a foto da peça para começar." }, 400);
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
-  const conversa: any[] = [{ role: "system", content: SISTEMA(hoje, nome.split(/\s+/)[0] || "") + (temFoto ? "" : "\nATENÇÃO: ainda não há nenhuma foto na conversa.") }, ...msgs];
+  const conversa: any[] = [{ role: "system", content: SISTEMA(hoje, nome.split(/\s+/)[0] || "", setores) + (temFoto ? "" : "\nATENÇÃO: ainda não há nenhuma foto na conversa.") }, ...msgs];
   const refs = new Map<string, any>();
   let n = 0;
   for (let rodada = 0; rodada < 6; rodada++) {
@@ -132,7 +138,7 @@ export async function conversarAvulsa(body: any, usuario: any, nome: string, jso
       conversa.push({ role: "assistant", content: msg.content || "" }, { role: "system", content: "Você marcou pronto sem um item_ref válido desta resposta. Chame buscar_itens com o nome do item e responda de novo." });
       continue;
     }
-    const setor = SETORES.includes(String(rs.setor)) ? String(rs.setor) : "";
+    const setor = setores.find((x) => x.nome.toLowerCase() === String(rs.setor || "").trim().toLowerCase())?.nome || "";
     const qtd = Math.trunc(Number(rs.quantidade) || 0);
     let resposta = String(s?.resposta || "").slice(0, 1500);
     if (pronto && !temFoto) { pronto = false; resposta = "Antes de mandar para o setor, preciso de uma foto da peça mostrando o dano. Toque na câmera e tire a foto, por favor."; }

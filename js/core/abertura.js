@@ -86,7 +86,11 @@
 #acervoAbertura.voando{pointer-events:none}
 #acervoAbertura.voando :is(.ab-luz,.ab-aneis,.ab-grao,.ab-brilho){display:none!important}
 #acervoAbertura.voando :is(.ab-fundo,.ab-texto,.ab-filete){opacity:0!important;transition:opacity .7s cubic-bezier(.22,1,.36,1)}
-#acervoAbertura.voando .ab-logo{animation:none!important;clip-path:none!important;opacity:1;will-change:transform}
+#acervoAbertura.voando .ab-logo{animation:none!important;clip-path:none!important;opacity:1;will-change:transform;position:relative;z-index:3}
+#acervoAbertura .ab-voo{position:fixed;pointer-events:none;border-radius:50%;will-change:transform,opacity}
+#acervoAbertura .ab-voo-luz{z-index:4;background:radial-gradient(circle,#fffdf6 0,#f0cf86 40%,#d9a648 70%,rgba(217,166,72,0) 100%);box-shadow:0 0 0 1px rgba(170,124,44,.35),0 0 16px 5px rgba(214,164,70,.6)}
+#acervoAbertura .ab-voo-rastro{z-index:3;background:radial-gradient(circle,#e7bd6a 0,#d9a648 45%,rgba(217,166,72,0) 75%)}
+#acervoAbertura .ab-voo-onda{z-index:4;border:2px solid rgba(232,196,120,.95);box-shadow:0 0 18px rgba(232,196,120,.7),inset 0 0 12px rgba(232,196,120,.45)}
 #acervoAbertura.leve :is(.ab-luz,.ab-aneis,.ab-grao){display:none!important}
 #acervoAbertura .ab-luz{position:absolute;border-radius:50%;opacity:.55;pointer-events:none;will-change:transform}
 #acervoAbertura .ab-luz.l1{width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:radial-gradient(circle,rgba(212,182,132,.32),transparent 66%);animation:abDeriva 14s ease-in-out infinite alternate}
@@ -199,25 +203,41 @@
     const r2 = alvo && alvo.getAttribute("src") && alvo.offsetParent !== null ? alvo.getBoundingClientRect() : null;
     const podeVoar = !reduzido && !fraco && !engasgando() && img.classList.contains("ver") && r1.width && r2 && r2.width && r2.top < innerHeight && r2.bottom > 0;
     if (podeVoar && img.animate) {
-      // A página usa zoom (systemZoom.js, html{zoom:.9}): as medidas já vêm com o zoom, mas o translate é aplicado
-      // antes dele. Sem dividir, a logo andava só 90% do caminho e "pulava" para o lugar no fim (nov/2026).
+      // (28/11) a logo não voa mais: ela some no lugar e um ponto de luz dourado, com um rastro fino, vai até a logo do
+      // menu; lá abre uma onda dourada (o "piscar" que o usuário gostou) e a logo do menu aparece. Discreto, sem sombra.
+      // Só transform e opacity (roda no compositor).
       alvo.style.transition = "none"; alvo.style.opacity = "0";
       fim.classList.add("voando");
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      // Mede de novo já no modo de voo (sem a animação de entrada) e o destino no último instante.
       const a = img.getBoundingClientRect(), b = alvo.getBoundingClientRect();
-      const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-      const dx = ((b.left + b.width / 2) - (a.left + a.width / 2)) / zoom;
-      const dy = ((b.top + b.height / 2) - (a.top + a.height / 2)) / zoom;
-      const esc = Math.min(b.width / a.width, b.height / a.height);
-      const anim = img.animate([
-        { transform: "translate(0,0) scale(1)" },
-        { transform: `translate(${dx}px,${dy}px) scale(${esc})` }
-      ], { duration: 900, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards", composite: "replace" });
-      await anim.finished.catch(() => {});
-      alvo.style.transition = "opacity .3s"; alvo.style.opacity = "";
-      img.style.transition = "opacity .3s"; img.style.opacity = "0";
-      await esperar(320);
+      // régua dos efeitos: quanto 1px de left e 1px de translate valem na tela (o zoom da página confunde as medidas)
+      const sonda = document.createElement("i"); sonda.className = "ab-voo"; Object.assign(sonda.style, { left: "100px", top: "100px", width: "2px", height: "2px" }); fim.appendChild(sonda);
+      const r0 = sonda.getBoundingClientRect(); sonda.style.transform = "translate(100px,100px)"; const r1 = sonda.getBoundingClientRect(); sonda.remove();
+      const kp = (r0.left / 100) || 1, kt = ((r1.left - r0.left) / 100) || 1;
+      const cx = (a.left + a.width / 2) / kp, cy = (a.top + a.height / 2) / kp;
+      const ex = ((b.left + b.width / 2) - (a.left + a.width / 2)) / kt, ey = ((b.top + b.height / 2) - (a.top + a.height / 2)) / kt;
+      const DUR = 850, EASE = "cubic-bezier(.55,0,.25,1)";
+      const novo = (cls, w) => { const d = document.createElement("i"); d.className = "ab-voo " + cls; Object.assign(d.style, { width: w + "px", height: w + "px", left: (cx - w / 2) + "px", top: (cy - w / 2) + "px" }); fim.appendChild(d); return d; };
+      // um leve arco no caminho (mais elegante que a linha reta)
+      const curva = (f) => { const nx = -ey, ny = ex, n = Math.hypot(nx, ny) || 1, arco = Math.min(90, Math.hypot(ex, ey) * .12) * Math.sin(Math.PI * f); return `translate(${ex * f + nx / n * arco}px,${ey * f + ny / n * arco}px)`; };
+      const passos = [0, .15, .3, .45, .6, .75, .9, 1];
+      const caminho = (s0, s1) => passos.map((f) => ({ offset: f, transform: curva(f) + ` scale(${s0 + (s1 - s0) * f})` }));
+      const efeitos = [img.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.96)" }], { duration: 420, easing: "ease-out", fill: "forwards" })];
+      const luz = novo("ab-voo-luz", 12);
+      efeitos.push(luz.animate(caminho(1, .8).map((k, i) => ({ ...k, opacity: i === 0 ? 0 : 1 })), { duration: DUR, delay: 120, easing: EASE, fill: "forwards" }));
+      for (let j = 1; j <= 7; j++) {
+        const t = 1 - j / 8, d = novo("ab-voo-rastro", Math.max(3, 8 * t));
+        efeitos.push(d.animate(caminho(1, .6).map((k, i) => ({ ...k, opacity: i === 0 ? 0 : (i === passos.length - 1 ? 0 : .75 * t) })), { duration: DUR, delay: 120 + j * 28, easing: EASE, fill: "forwards" }));
+      }
+      await efeitos[1].finished.catch(() => {});
+      // chegou: a onda dourada abre em volta da logo do menu
+      const bx = (b.left + b.width / 2) / kp, by = (b.top + b.height / 2) / kp, bl = Math.max(b.width, b.height) / kp;
+      const onda = document.createElement("i"); onda.className = "ab-voo ab-voo-onda";
+      Object.assign(onda.style, { width: bl + "px", height: bl + "px", left: (bx - bl / 2) + "px", top: (by - bl / 2) + "px" }); fim.appendChild(onda);
+      onda.animate([{ transform: "scale(.35)", opacity: 0 }, { offset: .25, opacity: 1 }, { transform: "scale(1.9)", opacity: 0 }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" });
+      luz.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" });
+      alvo.style.transition = "opacity .35s"; alvo.style.opacity = "";
+      await esperar(600);
       alvo.style.transition = "";
     } else {
       fim.classList.add("saindo");

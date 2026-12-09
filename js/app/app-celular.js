@@ -21,6 +21,8 @@
       icone: '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/><path d="M7 8h1.5M7 11h1.5M16 8h-1M16 11h-1"/></svg>' },
     { chave: "bonus", nome: "Meu bônus", texto: "Seu bônus, extrato e prêmios.", href: "Modulos/Chiavari/Cronograma/montador.html?app=1&tela=bonus",
       icone: '<svg viewBox="0 0 24 24"><path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3Zm0 0h4a3 3 0 1 0-3-3Z"/></svg>' },
+    { chave: "brindes", nome: "Entregas de brindes", texto: "Suas rotas de entrega dos brindes de fim de ano.", href: "Modulos/Comercial/Brindes/entregas.html?app=1",
+      icone: '<svg viewBox="0 0 24 24"><path d="M3 9h18v4H3zm2 4v8h14v-8M12 9v12"/><path d="M12 9c-2-4-7-4-6-1 .6 1.7 6 1 6 1zm0 0c2-4 7-4 6-1-.6 1.7-6 1-6 1z"/></svg>' },
     { chave: "gerencial", nome: "Gerencial", texto: "Faturamento, agenda, cancelamentos, caixa e contas em gráficos.", href: "Modulos/Gestao/GerencialApp/gerencial.html?app=1",
       icone: '<svg viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H3"/></svg>' },
   ];

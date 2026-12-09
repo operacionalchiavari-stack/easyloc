@@ -18,12 +18,12 @@
   const S = { sb: null, emp: null, aba: "cadastros", dados: { freteiros: [], anuncios: [] }, div: { abertas: [], resolvidas: [] }, podeEditar: false };
   const SIT = { pendente: ["Em análise", "fr-st-pend"], aprovado: ["Aprovado", "fr-st-ok"], recusado: ["Recusado", "fr-st-nao"], bloqueado: ["Bloqueado", "fr-st-nao"] };
 
-  async function rpc(nome, args) { if(window.FretesExemplos)return window.FretesExemplos.rpc(nome); const { data, error } = await S.sb.rpc(nome, args); if (error) throw new Error(error.message || error); return data; }
+  async function rpc(nome, args) { const { data, error } = await S.sb.rpc(nome, args); if (error) throw new Error(error.message || error); return data; }
   const avisar = (m, tipo = "aviso") => (window.alerta ? window.alerta(m, "Freteiros", tipo) : alert(m));
 
   async function carregar() {
     S.dados = await rpc("frete_adm_lista", { p_empresa: S.emp });
-    if (!window.FretesExemplos && integrado !== 'anuncios') { try { S.div = (await rpc("frete_div_lista", { p_empresa: S.emp })) || { abertas: [], resolvidas: [] }; } catch (_) { S.div = { abertas: [], resolvidas: [] }; } }
+    if (integrado !== 'anuncios') { try { S.div = (await rpc("frete_div_lista", { p_empresa: S.emp })) || { abertas: [], resolvidas: [] }; } catch (_) { S.div = { abertas: [], resolvidas: [] }; } }
     pintar();
   }
 
@@ -174,7 +174,6 @@
   }
 
   async function iniciar() {
-    if(window.FretesExemplos){S.aba="fretes";S.podeEditar=false;document.querySelectorAll(".header-list,.fr-abas,.cf-barra>a").forEach(el=>el.style.setProperty("display","none","important"));ligar();await carregar();return;}
     const ctx = await window.aguardarContexto?.();
     S.sb = window.supabaseClient; S.emp = ctx?.empresa_id || window.__CONTEXT?.empresa_id;
     try { await window.EasyLocPermissions?.load?.(); S.podeEditar = window.EasyLocPermissions?.hasPermission ? !!window.EasyLocPermissions.hasPermission("logistica.planejamento.editar") : true; } catch (_) { S.podeEditar = true; }

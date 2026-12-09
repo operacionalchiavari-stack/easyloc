@@ -143,7 +143,20 @@ const mock = `(() => {
   }
 
   await page.click('[data-pagar="r1"]');
+  // dez/2026: antes do PIX, nome e CPF de quem está pagando (sem falar em nota fiscal)
+  await page.waitForSelector(".pg-pagador");
+  const formTxt = await page.textContent(".pg-pagador");
+  assert.match(formTxt, /Quem está pagando\?/); assert.doesNotMatch(formTxt, /nota|fiscal/i, "não fala em nota fiscal");
+  assert.equal(await page.locator(".pg-pix-qr").count(), 0, "sem QR antes do pagador");
+  await page.fill('.pg-pagador [name="nome"]', "Ana"); await page.fill('.pg-pagador [name="doc"]', "52998224725"); await page.click(".pg-pagador button");
+  assert.match(await page.textContent(".pg-pagador .pg-erro"), /nome completo/);
+  await page.fill('.pg-pagador [name="nome"]', "Ana Souza"); await page.fill('.pg-pagador [name="doc"]', "12345678900"); await page.click(".pg-pagador button");
+  assert.match(await page.textContent(".pg-pagador .pg-erro"), /CPF/);
+  await page.fill('.pg-pagador [name="doc"]', "52998224725");
+  assert.equal(await page.inputValue('.pg-pagador [name="doc"]'), "529.982.247-25", "CPF formatado");
+  await page.click(".pg-pagador button");
   await page.waitForSelector(".pg-pix-qr");
+  assert.ok(await page.evaluate(() => { const c = window.__chamadas.find((x) => x.n === "fn:pagamento-link"); return c.a.pagador && c.a.pagador.nome === "Ana Souza" && c.a.pagador.documento === "52998224725"; }), "manda o pagador");
   const pix = await page.textContent("#pgPixCorpo");
   assert.match(pix, /R\$\s*3\.000,00/);
   assert.equal(await page.inputValue(".pg-copia input"), "00020126PIXCOPIAECOLA");

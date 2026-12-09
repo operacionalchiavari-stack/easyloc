@@ -9,6 +9,7 @@ import { esquemaMontagem, sistemaMontagem, validarMontagem } from '../_shared/mo
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { esquemaSeparacao, sistemaSeparacao, validarSeparacao } from "../_shared/separacao-assistente.mjs";
 import { IDENTIDADE_ESTOQUE } from "../_shared/estoque-identidade.mjs";
+import { camposClassificacao, instrucoesClassificacao, validarClassificacao } from "../_shared/compras-classificacao.mjs";
 import { segundaEtapaPendente, MENSAGEM_2FA } from "../_shared/dois-fatores.ts";
 
 const corsHeaders = {
@@ -205,6 +206,12 @@ const ESQUEMAS: Record<string, any> = {
   },
 };
 
+for (const tipo of ['compra', 'manutencao'] as const) {
+  const resumo = ESQUEMAS[tipo].schema.properties.resumo;
+  Object.assign(resumo.properties, camposClassificacao);
+  resumo.required.push(...Object.keys(camposClassificacao));
+}
+
 const corta = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const dataOk = (v: unknown) => {
   const s = String(v || "").trim();
@@ -260,7 +267,9 @@ async function conversar(nome: string, body: any) {
     return { role: "user", content: [{ type: "text", text: legenda }, ...usar.map((u: string) => ({ type: "image_url", image_url: { url: u, detail: ["separacao","montagem"].includes(tipo) ? "high" : "low" } }))] };
   }).reverse().filter((m: any) => typeof m.content !== "string" || m.content.trim());
   const sistemaBase = tipo === "montagem" ? sistemaMontagem(nome,body.contexto_validado) : tipo === "separacao" ? sistemaSeparacao(nome,body.contexto_validado) : tipo === "compra" ? SISTEMA_COMPRA(nome) : SISTEMA_MANUTENCAO(nome);
-  const sistema=sistemaBase+await instrucoesEmpresa(body.empresa_id,tipo)+(tipo==='separacao'?'\n'+IDENTIDADE_ESTOQUE:'');
+  const categorias = Array.isArray(body.classificacao_validada) ? body.classificacao_validada : [];
+  const sistema=sistemaBase+await instrucoesEmpresa(body.empresa_id,tipo)+(tipo==='separacao'?'\n'+IDENTIDADE_ESTOQUE:'')+
+    (['compra','manutencao'].includes(tipo) ? instrucoesClassificacao(categorias) : '');
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -272,6 +281,7 @@ async function conversar(nome: string, body: any) {
   let saida: any;
   try { saida = JSON.parse(d?.choices?.[0]?.message?.content || "{}"); } catch { saida = {}; }
   let resumo = saida?.pronto ? (tipo === "montagem" ? validarMontagem(saida.resumo) : tipo === "separacao" ? validarSeparacao(saida.resumo,body.contexto_validado,lista.flatMap((m:any)=>m.fotos||[]).filter((u:any)=>typeof u==="string"&&u.startsWith(prefixo))) : tipo === "compra" ? validarCompra(saida.resumo) : validarManutencao(saida.resumo)) : null;
+  if (resumo && ['compra','manutencao'].includes(tipo)) Object.assign(resumo, validarClassificacao(saida.resumo, categorias));
   let resposta = corta(saida?.resposta, 2000) || "Pode me contar um pouco mais?";
   if(tipo === "separacao" && saida?.pronto && !resumo){
     const fotos=lista.flatMap((m:any)=>m.fotos||[]).filter((u:any)=>typeof u==="string"&&u.startsWith(prefixo));
@@ -327,6 +337,11 @@ Deno.serve(comUsoIA((b) => ({ compra: "carla", manutencao: "marcos", separacao: 
   try {
     if (body?.acao === "transcrever") return await transcrever(body);
     if (body?.acao === "conversar") {
+      if (['compra','manutencao'].includes(body?.tipo)) {
+        const {data,error}=await quem.usuario.rpc('compras_classificacao_contexto',{p_empresa:body.empresa_id});
+        if(error) return json({erro:'Não foi possível consultar o plano de contas para esta solicitação.'},503);
+        body.classificacao_validada=data?.categorias || [];
+      }
       if(body?.tipo === "montagem"){
         const {data,error}=await quem.usuario.rpc("mont_assistente_contexto",{p_token:body.app_token,p_etapa:body.etapa_id});
         if(error||!data||data.empresa_id!==body.empresa_id||data.etapa!=="montagem")return json({erro:"Sem acesso à montagem deste evento."},403);

@@ -48,7 +48,7 @@ const mockSupabase = `
       getUser: async () => ({ data: { user: { id: "u1", email: "a@b" } } }), signOut: async () => {},
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }) },
     from: consulta,
-    rpc: (nome, args) => { window.__rpcs.push({ nome, args }); if(nome === "pedido_estoque_detalhes") return Promise.resolve({data:{componentes:[{codigo:'SARGENTO',nome:'Componente',foto_url:'https://fixture/item.png',necessario:6,estoque:5,livre:0,manutencao:0,pedidos:[{numero:'123',cliente:'Decoradora Teste',evento:'2026-11-20',local:'Salao Teste',situacao:'aprovado',quantidade:6,inicio:'2026-11-19',fim:'2026-11-21'}],bloqueios:[]}]},error:null}); if(nome === "pedido_catalogo_estoque") return Promise.resolve({data:{i1:[0,0],i2:[5,0]},error:null}); if(nome === "pedido_disponibilidade_comercial") return Promise.resolve({data:[{origens:['i1'],descricao:'SARGENTO',necessario:12,disponivel:5,faltante:7}],error:null}); if(nome === "catalogo_carregar_interno" || nome === "pedido_catalogo_carregar") return Promise.resolve({data:{itens:banco.itens,empresa:banco.empresas[0]},error:null}); if(nome === "pedido_salvar_integrado") return Promise.resolve({data:{id:"novo-separacoes_pedidos",revisao:0},error:null}); return { then: (ok, erro) => Promise.resolve(nome === "funcionario_contexto"
+    rpc: (nome, args) => { window.__rpcs.push({ nome, args }); if(nome === "pedido_precos_evento") { const ano=Number(args.p_data_evento.slice(0,4)); return Promise.resolve(ano===2028 ? {data:null,error:{code:"P0001",message:"Cadastre a tabela de precos de 2028"}} : {data:{tabela_id:"t"+ano,nome:"TABELA "+ano,ano,valores:true,precos:{i1:ano===2027?330:300,i2:ano===2027?220:200,kit:ano===2027?550:500}},error:null}); } if(nome === "pedido_estoque_detalhes") return Promise.resolve({data:{componentes:[{codigo:'SARGENTO',nome:'Componente',foto_url:'https://fixture/item.png',necessario:6,estoque:5,livre:0,manutencao:0,pedidos:[{numero:'123',cliente:'Decoradora Teste',evento:'2026-11-20',local:'Salao Teste',situacao:'aprovado',quantidade:6,inicio:'2026-11-19',fim:'2026-11-21'}],bloqueios:[]}]},error:null}); if(nome === "pedido_catalogo_estoque") return Promise.resolve({data:{i1:[0,0],i2:[5,0]},error:null}); if(nome === "pedido_disponibilidade_comercial") return Promise.resolve({data:[{origens:['i1'],descricao:'SARGENTO',necessario:12,disponivel:5,faltante:7}],error:null}); if(nome === "catalogo_carregar_interno" || nome === "pedido_catalogo_carregar") return Promise.resolve({data:{itens:banco.itens,empresa:banco.empresas[0]},error:null}); if(nome === "pedido_salvar_integrado") return Promise.resolve({data:{id:"novo-separacoes_pedidos",revisao:0},error:null}); return { then: (ok, erro) => Promise.resolve(nome === "funcionario_contexto"
       ? { data: { ativo: true, administrador_legado: true }, error: null } : { data: [], error: null }).then(ok, erro) }; },
     channel: () => canal, removeChannel(){},
     functions: { invoke: async () => ({ data: null, error: null }) },
@@ -94,10 +94,13 @@ const mockSupabase = `
   assert.match(consultaMapa.searchParams.get('q'),/Chiavari Eventos/,'empresa sem endereço usa origem de frete');
   assert.equal(await page.locator('#localInput').inputValue(),'','mapa inicial não seleciona destino');
   assert.equal(await page.locator('.entrada-formulario').isVisible(),true);
+  assert.match(await page.locator('#pedidoTabelaPrecos').innerText(),/Informe a data do evento/);
   console.log('OK - novo pedido sem endereço na empresa solicita mapa Google da origem de frete');
   await page.goto(BASE + "Modulos/Comercial/Pedidos/pedido.html?projeto=pj1&modo=editar");
   await page.waitForFunction(() => document.getElementById("clienteInput")?.value === "Lis Baêtas", null, { timeout: 15000 });
   await page.waitForFunction(() => document.querySelectorAll("tr.item-row[data-item-id]").length === 2, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#pedidoTabelaPrecos [data-tabela-nome]')?.textContent === 'TABELA 2026');
+  assert.equal(await page.locator('#pedidoTabelaPrecos').isVisible(),true);
   const tela = await page.evaluate(() => ({
     intro: !document.querySelector(".entrada-intro"),
     dadosVisiveis: document.querySelector(".entrada-formulario")?.checkVisibility(),
@@ -207,5 +210,57 @@ const mockSupabase = `
   assert.equal(await linhasLista.count(),antes-1);
   assert.equal(await cf.locator(`tr[data-pa-amb="${ambienteRemover}"][data-pa-item="${itemRemover}"]`).count(),0);
   assert.equal(await cf.locator(`tr[data-pa-item="${itemRemover}"]`).count(),1,'mesmo item no outro ambiente permanece');
+  // A tabela segue o evento, com a data de criacao constante.
+  await page.goto(BASE + 'Modulos/Comercial/Pedidos/pedido.html?modo=editar');
+  await page.waitForFunction(() => typeof window.__restaurarItensPedido === 'function');
+  await page.waitForTimeout(2700); // pré-carregamento não abre catálogo sem data do evento
+  assert.equal(await page.locator('iframe.pedido-catalogo-real').getAttribute('src'),null);
+  await page.evaluate(async()=>{
+    window.alerta=()=>{};
+    document.getElementById('dataEvento').value='2026-11-20';
+    window.__restaurarItensPedido([{item_id:'i1',item_nome:'Sofa',valor_locacao:275,quantidade:2},{item_id:'kit',item_nome:'Kit',valor_locacao:450,quantidade:1}]);
+    const tr=document.querySelector('tr.item-row[data-item-id="i1"]');
+    tr.querySelector('.input-desconto').value='10';
+    tr.querySelector('.input-desconto').dispatchEvent(new Event('input',{bubbles:true}));
+    await window.__pedidoGarantirPrecosEvento();
+  });
+  assert.equal(await page.locator('tr.item-row[data-item-id="i1"]').getAttribute('data-valor-unitario'),'275','abrir pedido preserva preco negociado');
+  await page.evaluate(async()=>{
+    document.getElementById('dataEvento').value='2027-02-10';
+    document.getElementById('dataEvento').dispatchEvent(new Event('change',{bubbles:true}));
+    await window.__pedidoGarantirPrecosEvento();
+  });
+  assert.equal(await page.locator('tr.item-row[data-item-id="i1"]').getAttribute('data-valor-unitario'),'330');
+  assert.equal(await page.locator('tr.item-row[data-item-id="kit"]').getAttribute('data-valor-unitario'),'550');
+  assert.equal(await page.locator('#pedidoTabelaPrecos [data-tabela-nome]').textContent(),'TABELA 2027');
+  assert.equal(await page.locator('#pedidoTabelaPrecos').getAttribute('data-tabela-id'),'t2027');
+  assert.equal(await page.locator('tr.item-row[data-item-id="i1"] .input-desconto').inputValue(),'10');
+  assert.equal(await page.evaluate(async()=>{
+    document.getElementById('dataEvento').value='2028-02-10';
+    document.getElementById('dataEvento').dispatchEvent(new Event('change',{bubbles:true}));
+    try { await window.__pedidoGarantirPrecosEvento(); return 'permitiu'; } catch(e){return e.message;}
+  }),'Cadastre a tabela de precos de 2028');
+  assert.equal(await page.locator('#pedidoTabelaPrecos [data-tabela-nome]').textContent(),'Tabela indisponível');
+  assert.equal(await page.locator('#pedidoTabelaPrecos').getAttribute('data-tabela-id'),null);
+  assert.equal(await page.locator('tr.item-row[data-item-id="i1"]').getAttribute('data-valor-unitario'),'330','falha nao zera nem troca parcialmente os valores');
+  await page.evaluate(async()=>{
+    document.getElementById('dataEvento').value='2026-12-31';
+    document.getElementById('dataEvento').dispatchEvent(new Event('change',{bubbles:true}));
+    await window.__pedidoGarantirPrecosEvento();
+  });
+  assert.equal(await page.locator('tr.item-row[data-item-id="i1"]').getAttribute('data-valor-unitario'),'300');
+  assert.equal(await page.locator('tr.item-row[data-item-id="kit"]').getAttribute('data-valor-unitario'),'500');
+  assert.equal(await page.locator('#pedidoTabelaPrecos [data-tabela-nome]').textContent(),'TABELA 2026');
+  const freteIncompleto=await page.evaluate(async()=>{
+    const avisos=[];window.alerta=mensagem=>avisos.push(mensagem);
+    window.__PEDIDO_LOGISTICA_MANUAL={};
+    window.__PEDIDO_STATUS_ATUAL='aprovado';
+    window.kmPedido=10;
+    await window.__salvarPedidoOperacional();
+    return {avisos,gravacoes:window.__rpcs.filter(r=>r.nome==='pedido_salvar_integrado').length};
+  });
+  assert.match(freteIncompleto.avisos.join(' '),/frete automático precisa do volume/);
+  assert.equal(freteIncompleto.gravacoes,0,'reserva sem cubagem nao e enviada ao banco');
+  console.log('OK - evento seleciona 2026/2027, preserva descontos e bloqueia ano sem tabela.');
   await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

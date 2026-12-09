@@ -388,10 +388,6 @@ html:root:is(#sa#sa#sa#sa#sa#sa,html) .sa-modos button[aria-pressed="true"]{colo
 .sa-tabela th:nth-child(4){width:10%}.sa-tabela th:nth-child(5){width:6%}.sa-tabela th:nth-child(6){width:7%}
 .sa-tabela th:nth-child(7){width:8%}.sa-tabela th:nth-child(8){width:8%}.sa-tabela th:nth-child(9){width:7%}
 .sa-tabela th:nth-child(10){width:7%}.sa-tabela th:nth-child(11){width:11%}
-/* "Ver com exemplos" (só na tela) */
-.sa-exemplo{border:1px dashed #b9c4d0;background:#fff;color:#294156;border-radius:10px;padding:8px 12px;font:500 12.5px Inter,sans-serif;cursor:pointer}
-.sa-exemplo[aria-pressed="true"]{border-style:solid;border-color:#e0a43a;background:#fff8e8;color:#9a5b05}
-.sa-ped2.is-exemplo .sa-ped2-num{background:#f1f4f7;color:#5b6470;border:1px dashed #b9c4d0}
 /* sem a coluna Qtd. (10 colunas) e linha compacta com vários pedidos + card branco (16/11/2026) */
 .sa-tabela th:nth-child(1){width:18%}.sa-tabela th:nth-child(2){width:8%}.sa-tabela th:nth-child(3){width:13%}
 .sa-tabela th:nth-child(4){width:11%}.sa-tabela th:nth-child(5){width:7%}.sa-tabela th:nth-child(6){width:8%}
@@ -414,7 +410,6 @@ html:root:is(#sa#sa#sa#sa#sa#sa,html) .sa-modos button[aria-pressed="true"]{colo
 .sa-card-info strong{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sa-card-info small{color:#5b6470;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sa-card .sa-ped2-num{color:#c4302b;font-weight:600;padding:2px 7px;border-radius:6px;background:#fdf1f0;font-size:11.5px}
-.sa-card .sa-ped2-num.is-ex{background:#f1f4f7;color:#5b6470;border:1px dashed #b9c4d0}
 .sa-card .sa-ped2-st{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;color:#1f7a44;background:#e9f5ee}
 .sa-card .sa-ped2-st.is-pre{color:#9a5b05;background:#fdf6dd}
 /* Manutenção e Reservado no dia abrem card ao passar o mouse (16/11/2026) */

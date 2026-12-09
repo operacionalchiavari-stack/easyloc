@@ -13,7 +13,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="os-visualizacao.js?v=20261115-titulo-os"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="../../../js/core/supabase.js"></script><script src="../../../js/core/context.js?v=20261026-limpeza"></script><script src="os-historico.js?v=20261024-1"></script><script src="os-operacao.js?v=20261122-preview2"></script><script src="os-exemplos.js?v=20261024-solicitante-foto"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="../../../js/core/supabase.js"></script><script src="../../../js/core/context.js?v=20261026-limpeza"></script><script src="os-historico.js?v=20261024-1"></script><script src="os-operacao.js?v=20261209-setores-cadastro"></script>
 <title>Ordens de serviço</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1464,12 +1464,6 @@ html:root:is(#osf#osf#osf,html) body .os-solicitante-info small{display:block;ma
       <div class="campo">
         <span class="rotulo">Setor solicitado *</span>
         <div class="opcoes" data-grupo="setorSolicitado">
-          <button type="button" class="opcao" data-valor="Marcenaria">Marcenaria</button>
-          <button type="button" class="opcao" data-valor="Solda">Solda</button>
-          <button type="button" class="opcao" data-valor="Acabamento e Pintura">Acabamento e Pintura</button>
-          <button type="button" class="opcao" data-valor="Costura">Costura</button>
-          <button type="button" class="opcao" data-valor="Forração">Forração</button>
-          <button type="button" class="opcao" data-valor="Limpeza de Estofados">Limpeza de Estofados</button>
         </div>
       </div>
 
@@ -1548,12 +1542,6 @@ html:root:is(#osf#osf#osf,html) body .os-solicitante-info small{display:block;ma
         <label for="setorEncaminhar">Próximo setor *</label>
         <select id="setorEncaminhar">
           <option value="">Selecione...</option>
-          <option value="Marcenaria">Marcenaria</option>
-          <option value="Solda">Solda</option>
-          <option value="Acabamento e Pintura">Acabamento e Pintura</option>
-          <option value="Costura">Costura</option>
-          <option value="Forração">Forração</option>
-          <option value="Limpeza de Estofados">Limpeza de Estofados</option>
         </select>
       </div>
       <div class="campo">
@@ -1709,27 +1697,41 @@ html:root:is(#osf#osf#osf,html) body .os-solicitante-info small{display:block;ma
    ESTADO
 ========================================================= */
 
-const SETORES = [
-  "Limpeza de Estofados",
-  "Costura",
-  "Forração",
-  "Acabamento e Pintura",
-  "Solda",
-  "Marcenaria"
+/* (09/12/2026) Setores de manutenção vêm do cadastro da empresa (Parâmetros > Recursos humanos > Setores,
+   marcados "Recebe O.S. de manutenção", RPC acervo_setores_os). Nada de lista fixa; as cores saem de uma paleta
+   pela posição do setor na lista. */
+let SETORES = [];
+const PALETA_SETOR = [
+  { forte:"#628bad", suave:"#e5eff8", texto:"#405e79" },
+  { forte:"#917b9f", suave:"#eee6f3", texto:"#6c5879" },
+  { forte:"#779271", suave:"#e7efe3", texto:"#586d54" },
+  { forte:"#ad903e", suave:"#faf0cf", texto:"#7d6831" },
+  { forte:"#788b99", suave:"#e6edf2", texto:"#53616c" },
+  { forte:"#b5746e", suave:"#f7e2df", texto:"#875650" }
 ];
-
-/* Fundos claros e bordas discretas para identificar cada setor. */
-const CORES_SETOR = {
-  "limpeza de estofados": { forte:"#628bad", suave:"#e5eff8", texto:"#405e79" },
-  "costura":              { forte:"#917b9f", suave:"#eee6f3", texto:"#6c5879" },
-  "forracao":             { forte:"#779271", suave:"#e7efe3", texto:"#586d54" },
-  "acabamento e pintura": { forte:"#ad903e", suave:"#faf0cf", texto:"#7d6831" },
-  "solda":                { forte:"#788b99", suave:"#e6edf2", texto:"#53616c" },
-  "marcenaria":           { forte:"#b5746e", suave:"#f7e2df", texto:"#875650" }
-};
-
+let setoresPromessa = null;
+function carregarSetoresCadastro(){
+  if(setoresPromessa) return setoresPromessa;
+  setoresPromessa = (window.aguardarContexto ? window.aguardarContexto() : Promise.resolve(window.__CONTEXT || {}))
+    .then(function(ctx){
+      window.__setoresOS = window.__setoresOS || window.supabaseClient.rpc("acervo_setores_os", { p_empresa: ctx && ctx.empresa_id })
+        .then(function(r){ if(r.error){ window.__setoresOS = null; throw r.error; } return r.data || []; });
+      return window.__setoresOS;
+    })
+    .then(function(lista){
+      SETORES = (lista || []).map(function(x){ return x.nome; }).filter(Boolean);
+      const esc = function(v){ return String(v).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); };
+      const grupo = document.querySelector('[data-grupo="setorSolicitado"]');
+      if(grupo) grupo.innerHTML = SETORES.map(function(n){ return '<button type="button" class="opcao" data-valor="'+esc(n)+'">'+esc(n)+'</button>'; }).join("");
+      const sel = el("setorEncaminhar");
+      if(sel) sel.innerHTML = '<option value="">Selecione...</option>' + SETORES.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join("");
+    })
+    .catch(function(){ setoresPromessa = null; });
+  return setoresPromessa;
+}
 function corSetor(nome){
-  return CORES_SETOR[normalizar(nome)] || { forte:"#929ca5", suave:"#f3f5f6", texto:"#58636d" };
+  const i = SETORES.findIndex(function(s){ return normalizar(s) === normalizar(nome); });
+  return i < 0 ? { forte:"#929ca5", suave:"#f3f5f6", texto:"#58636d" } : PALETA_SETOR[i % PALETA_SETOR.length];
 }
 
 function varsSetor(nome){
@@ -1862,7 +1864,7 @@ function carregar(forcar){
 
   estado.carregando = true;
 
-  return servidor("itensDanificadosAbertas")
+  return carregarSetoresCadastro().then(function(){ return servidor("itensDanificadosAbertas"); })
     .then(function(res){
 
       el("pontoVivo").classList.remove("erro");

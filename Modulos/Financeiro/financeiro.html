@@ -10,9 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles/global.css?v=20261107-titulos-30">
   <link rel="stylesheet" href="../Logistica/PainelLogistico/painel-anunciados.css?v=20261122-dois-lados">
-  <link rel="stylesheet" href="financeiro.css?v=20261123-cobranca-rodape">
+  <link rel="stylesheet" href="financeiro.css?v=20261209-sem-ilustrativa">
+  <link rel="stylesheet" href="financeiro-cfo.css?v=20261128-sem-faixa">
   <link rel="stylesheet" href="../../styles/planilha.css?v=20261030">
-  <link rel="stylesheet" href="financeiro-posicao-final.css?v=20261122-verdes">
+  <link rel="stylesheet" href="financeiro-posicao-final.css?v=20261129-parcela-unica">
   <link rel="stylesheet" href="financeiro-clara.css?v=20261114-cartoes">
 <script src="../../js/core/pedidoFluxo.js?v=20261024-fluxo"></script>
 <script src="../../js/app/relatorio-app.js?v=20261120-app2" data-titulo="Financeiro gerencial" data-esconder=".fin-topo > h2, #finAbas, #grPainelCfo, #grImprimir, #grExcel"></script>
@@ -24,18 +25,21 @@
     <!-- Título no centro e as abas divididas, metade de cada lado (out/2026). Cada lado é uma .fin-abas. -->
     <nav class="fin-abas-duplas" id="finAbas" aria-label="Áreas do financeiro">
       <div class="fin-abas fin-abas-esq">
-        <button type="button" data-aba="geral" class="ativa">Fluxo de caixa</button>
-        <button type="button" data-aba="receber">A receber <span class="fin-conta-aba" data-cont="receber"></span></button>
-        <button type="button" data-aba="previstos">Recebimentos previstos <span class="fin-conta-aba fin-conta-amarela" data-cont="previstos"></span></button>
+        <button type="button" data-aba="geral" class="ativa">Fluxo de caixa <span class="fin-conta-aba fin-conta-reag" data-cont="reag-geral"></span></button>
+        <button type="button" data-aba="previstos">Previstos <span class="fin-conta-aba fin-conta-amarela" data-cont="previstos"></span></button>
+        <button type="button" data-aba="receber">A receber <span class="fin-conta-aba" data-cont="receber"></span><span class="fin-conta-aba fin-conta-reag" data-cont="reag"></span></button>
+        <button type="button" data-aba="recebidos">Recebidos</button>
         <button type="button" data-aba="pagar">A pagar <span class="fin-conta-aba" data-cont="pagar"></span></button>
-        <button type="button" data-aba="fechamentos">Fechamentos de parceiros</button>
+        <button type="button" data-aba="pagos">Pagos</button>
+        <button type="button" data-aba="fechamentos">Fechamentos</button>
         <button type="button" data-aba="bv">Decoradores</button>
       </div>
       <div class="fin-abas fin-abas-dir">
-        <button type="button" data-aba="gerencial">Gerencial</button>
+        <button type="button" data-aba="lucro">Lucro por evento</button>
+        <button type="button" data-aba="ponto">Ponto de equilíbrio</button>
         <button type="button" data-aba="posicao">Posição final</button>
-        <button type="button" data-aba="bancos">Bancos e cartões <span class="fin-conta-aba" data-cont="bancos"></span></button>
-        <button type="button" data-aba="gateways">Gateways</button>
+        <button type="button" data-aba="bancos">Conciliações <span class="fin-conta-aba" data-cont="bancos"></span></button>
+        <button type="button" data-aba="cnpjs">CNPJs</button>
         <button type="button" data-aba="dre">DRE</button>
         <button type="button" data-aba="clara">Clara</button>
       </div>
@@ -61,24 +65,29 @@
 <script src="../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../js/core/context.js?v=20261114-login-raiz"></script>
 <script src="../../js/core/permissions.js?v=20261019-painel-logistico"></script>
-<script src="conta-decorador-extrato.js?v=20261031-bv-partes"></script>
-<script src="financeiro-bv.js?v=20261114-credito-linha"></script>
+<script src="conta-decorador-extrato.js?v=20261129-sem-exportar"></script>
+<script src="financeiro-bv.js?v=20261129-sem-exportar"></script>
 <script src="financeiro-gestao.js?v=20261029-uber"></script>
 <script src="../../js/core/evidenciasOperacao.js?v=20261024"></script>
-<script src="financeiro-posicao-final.js?v=20261122-verdes"></script>
+<script src="financeiro-posicao-final.js?v=20261129-vencimento-saldo"></script>
 <script src="../../js/core/campoProtegido.js?v=20261023-cofre"></script>
 <script src="relatorio-a4.js?v=20261111-clara-cfo"></script>
-<script src="financeiro-clara.js?v=20261123-cobranca-20261121-ia-topo"></script>
+<script src="financeiro-clara.js?v=20261129-classificacao"></script>
 <script src="financeiro-cartoes.js?v=20261114-cartoes2"></script>
 <script src="../../js/logistica/divergencias-tabela.js?v=20261123-uber-interna"></script>
-<script src="financeiro-importar-cobranca.js?v=20261123-documento"></script>
-<script src="financeiro-fechamentos.js?v=20261123-cobranca-rodape"></script>
+<script src="financeiro-importar-cobranca.js?v=20261128-periodo"></script>
+<script src="financeiro-fechamentos.js?v=20261209-sem-ilustrativa"></script>
 <script src="../../js/core/linkPagamento.js?v=20261030-pedido-digital"></script>
-<script src="financeiro-gateways.js?v=20261030-por-conta"></script>
-<script src="financeiro-gerencial.js?v=20261114-cfo2"></script>
+<script src="financeiro-cnpjs.js?v=20261128-cnpj-sel2"></script>
+<script src="financeiro-gateways.js?v=20261128-gateways"></script>
+<script src="financeiro-evento-analises.js?v=20261129-evento-analises"></script>
+<script src="financeiro-gerencial.js?v=20261129-classificacao"></script>
+  <script src="financeiro-cfo.js?v=20261129-classificacao"></script>
 <script src="../../js/ui/financeiro-comentarios.js?v=20261121-foto-autor"></script>
-<script src="financeiro-pagar-lista.js?v=20261121-comentario-vencimento"></script>
-<script src="financeiro.js?v=20261123-vencimento-primeiro"></script>
+<script src="financeiro-pagar-lista.js?v=20261129-plano-ultima-coluna"></script>
+<script src="fin-dica-meta.js?v=20261127"></script>
+<script src="financeiro.js?v=20261202-pagador"></script>
 <script src="../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
-<script src="../../../js/ui/ia-chat-fotos.js?v=20261121-fotos-msg"></script></body>
+<script src="../../../js/ui/ia-chat-fotos.js?v=20261121-fotos-msg"></script><script src="../../../js/ui/dica-card.js?v=20261128-just-ic2"></script>
+</body>
 </html>

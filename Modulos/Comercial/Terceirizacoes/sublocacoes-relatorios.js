@@ -7,7 +7,6 @@
    gravados pelo botão "Sublocação" da Lista Completa), com custo e valor de cada linha no momento do pedido; o
    cadastro dos itens (terceirizacao_itens: categoria, foto, valor de reposição) e das empresas (fornecedores).
    Período pela data do evento. Formato: cada quadro com a tabela à esquerda e a pizza à direita (igual a Cancelamentos).
-   "Ver com exemplo" inventa pedidos só na tela (com os itens reais do cadastro) para ver os relatórios funcionando.
 ===================================================== */
 (function () {
   "use strict";
@@ -24,7 +23,7 @@
   const dataBr = (d) => (d ? new Date(String(d).slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "–");
   const CORES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
   const SITUACOES = { reservados: ["aprovado", "finalizado", "enviado"], pre: ["aprovado", "finalizado", "enviado", "pre_reserva"], todos: ["aprovado", "finalizado", "enviado", "pre_reserva", "orcamento"] };
-  const R = { sb: null, emp: null, carregado: false, exemplo: false, pedidos: [], itens: new Map(), empresas: new Map(), clientes: new Map(), pago: [] };
+  const R = { sb: null, emp: null, carregado: false, pedidos: [], itens: new Map(), empresas: new Map(), clientes: new Map(), pago: [] };
 
   async function contexto() {
     await window.aguardarContexto?.();
@@ -58,31 +57,10 @@
     R.carregado = true;
   }
 
-  /* Exemplo só na tela: 18 pedidos espalhados pelos últimos 6 meses, com os itens reais do cadastro. */
-  function exemplo() {
-    const itens = [...R.itens.values()].filter((i) => i.ativo !== false);
-    if (!itens.length) return { pedidos: [], total: [] };
-    const clientes = ["Mariana Albuquerque", "Studio Flor de Lis", "Carla Decorações", "Ateliê Bianca Reis", "Lúcia Eventos"];
-    const tipos = ["Casamento", "Aniversário", "Corporativo", "15 anos"];
-    const pedidos = [], hoje = new Date();
-    let semente = 7; const aleat = () => (semente = (semente * 9301 + 49297) % 233280) / 233280;
-    for (let n = 0; n < 18; n++) {
-      const d = new Date(hoje.getFullYear(), hoje.getMonth() - Math.floor(aleat() * 6), 1 + Math.floor(aleat() * 27));
-      const qtdLinhas = 1 + Math.floor(aleat() * 3), terc = [];
-      for (let k = 0; k < qtdLinhas; k++) {
-        const it = itens[Math.floor(aleat() * itens.length)], custo = Number(it.custo) || 80 + Math.round(aleat() * 200), valor = Number(it.valor_locacao) || Math.round(custo * (1.3 + aleat() * 0.8));
-        terc.push({ terceirizado_id: it.id, nome: it.produto, fornecedor_id: it.fornecedor_id, fornecedor_nome: R.empresas.get(it.fornecedor_id)?.nome || "Parceiro", quantidade: 1 + Math.floor(aleat() * 12), valor, custo });
-      }
-      pedidos.push({ id: "ex" + n, numero_pedido: "EX-" + (n + 1), cliente_nome: clientes[n % clientes.length], tipo_evento: tipos[n % tipos.length], data_evento: d.toLocaleDateString("sv-SE"), status_comercial: n % 5 === 0 ? "pre_reserva" : "aprovado", local_nome: "Local de exemplo", terc });
-    }
-    const total = pedidos.concat(Array.from({ length: 22 }, (_, n) => ({ id: "exs" + n, data_evento: pedidos[n % pedidos.length].data_evento, status_comercial: "aprovado" })));
-    return { pedidos, total };
-  }
-
   /* Linhas: uma por item sublocado em cada pedido do período (custo e cobrado já multiplicados pela quantidade). */
   function linhas() {
     const de = $("srDe").value || "0000-01-01", ate = $("srAte").value || "9999-12-31", st = SITUACOES[$("srSituacao").value] || SITUACOES.reservados;
-    const base = R.exemplo ? exemplo() : { pedidos: R.pedidosReais, total: R.totalReais };
+    const base = { pedidos: R.pedidosReais, total: R.totalReais };
     const noPeriodo = (p) => p.data_evento && p.data_evento >= de && p.data_evento <= ate && st.includes(p.status_comercial);
     const pedidos = base.pedidos.filter(noPeriodo);
     const out = [];
@@ -127,8 +105,7 @@
     if (!R.carregado) { alvo.innerHTML = '<div class="cr-vazio">Carregando…</div>'; return; }
     const { linhas: ls, pedidos, totalPedidos } = linhas();
     const custo = r2(ls.reduce((a, l) => a + l.custo, 0)), cobrado = r2(ls.reduce((a, l) => a + l.cobrado, 0)), pecas = ls.reduce((a, l) => a + l.qtd, 0), margem = r2(cobrado - custo);
-    $("srAviso").hidden = R.exemplo || R.pedidosReais.length > 0;
-    $("srAvisoExemplo").hidden = !R.exemplo;
+    $("srAviso").hidden = R.pedidosReais.length > 0;
     const porItem = agrupar(ls, (l) => l.itemId).map((g) => ({ ...g, nome: g.linhas[0].item, foto: g.linhas[0].foto, empresa: g.linhas[0].empresa, reposicao: g.linhas[0].reposicao, categoria: g.linhas[0].categoria })).sort((a, b) => b.qtd - a.qtd || b.custo - a.custo);
     const porEmpresa = agrupar(ls, (l) => l.empresaId || l.empresa).map((g) => ({ ...g, nome: g.linhas[0].empresa, foto: R.empresas.get(g.linhas[0].empresaId)?.foto_url || "" })).sort((a, b) => b.custo - a.custo);
     const porMes = agrupar(ls, (l) => l.mes).sort((a, b) => a.k.localeCompare(b.k));
@@ -159,10 +136,10 @@
 
     // 3. Mês a mês (quanto pagamos)
     const pagoMes = new Map();
-    if (R.temFinanceiro && !R.exemplo) R.pago.forEach((p) => { const m = String(p.competencia || p.vencimento || "").slice(0, 7); if (!m) return; const o = pagoMes.get(m) || { lancado: 0, pago: 0 }; o.lancado += Number(p.valor) || 0; o.pago += Number(p.pago) || 0; pagoMes.set(m, o); });
-    const cabMes = [C("Mês"), C("Pedidos", 1), C("Peças", 1), C("Custo", 1), C("Cobrado", 1), C("Margem", 1)].concat(R.temFinanceiro && !R.exemplo ? [C("Lançado no Contas a pagar", 1), C("Já pago", 1)] : []);
-    const tMes = tabela(cabMes, porMes.slice().reverse().map((g) => { const f = pagoMes.get(g.k); return '<tr><th scope="row">' + nomeMes(g.k) + '</th><td class="num">' + g.nPed + '</td><td class="num">' + int(g.qtd) + '</td><td class="num">' + brl(g.custo) + '</td><td class="num">' + brl(g.cobrado) + "</td>" + celMargem(g) + (R.temFinanceiro && !R.exemplo ? '<td class="num">' + (f ? brl(f.lancado) : "–") + '</td><td class="num">' + (f ? brl(f.pago) : "–") + "</td>" : "") + "</tr>"; }).join(""),
-      porMes.length ? '<tr class="derivada"><th scope="row">Total</th><td class="num">' + pedidos.length + '</td><td class="num">' + int(pecas) + '</td><td class="num">' + brl(custo) + '</td><td class="num">' + brl(cobrado) + '</td><td class="num">' + brl(margem) + "</td>" + (R.temFinanceiro && !R.exemplo ? "<td></td><td></td>" : "") + "</tr>" : "");
+    if (R.temFinanceiro) R.pago.forEach((p) => { const m = String(p.competencia || p.vencimento || "").slice(0, 7); if (!m) return; const o = pagoMes.get(m) || { lancado: 0, pago: 0 }; o.lancado += Number(p.valor) || 0; o.pago += Number(p.pago) || 0; pagoMes.set(m, o); });
+    const cabMes = [C("Mês"), C("Pedidos", 1), C("Peças", 1), C("Custo", 1), C("Cobrado", 1), C("Margem", 1)].concat(R.temFinanceiro ? [C("Lançado no Contas a pagar", 1), C("Já pago", 1)] : []);
+    const tMes = tabela(cabMes, porMes.slice().reverse().map((g) => { const f = pagoMes.get(g.k); return '<tr><th scope="row">' + nomeMes(g.k) + '</th><td class="num">' + g.nPed + '</td><td class="num">' + int(g.qtd) + '</td><td class="num">' + brl(g.custo) + '</td><td class="num">' + brl(g.cobrado) + "</td>" + celMargem(g) + (R.temFinanceiro ? '<td class="num">' + (f ? brl(f.lancado) : "–") + '</td><td class="num">' + (f ? brl(f.pago) : "–") + "</td>" : "") + "</tr>"; }).join(""),
+      porMes.length ? '<tr class="derivada"><th scope="row">Total</th><td class="num">' + pedidos.length + '</td><td class="num">' + int(pecas) + '</td><td class="num">' + brl(custo) + '</td><td class="num">' + brl(cobrado) + '</td><td class="num">' + brl(margem) + "</td>" + (R.temFinanceiro ? "<td></td><td></td>" : "") + "</tr>" : "");
     const mediaMes = porMes.length ? custo / porMes.length : 0;
     const gMes = pizza(porMes.map((g) => ({ k: nomeMes(g.k), v: g.custo })), "Pago", brl0(custo), brl0) + (porMes.length ? '<p class="sr-graf-sub">Média de ' + brl(mediaMes) + " por mês · maior mês: " + esc(nomeMes(maior(porMes, "custo").k)) + "</p>" : "");
 
@@ -201,7 +178,7 @@
     // 10. Pedidos (detalhe)
     const tPed = tabela([C("Pedido"), C("Cliente"), C("Evento"), C("Itens sublocados"), C("Custo", 1), C("Cobrado", 1), C("Margem", 1)],
       pedidos.slice().sort((a, b) => String(b.data_evento).localeCompare(String(a.data_evento))).map((p) => { const lp = ls.filter((l) => l.pedido === p), c = lp.reduce((a, l) => a + l.custo, 0), v = lp.reduce((a, l) => a + l.cobrado, 0);
-        return "<tr><td>" + (R.exemplo ? '<span class="sr-num">' + esc(p.numero_pedido) + "</span>" : '<a class="sr-num" href="../Pedidos/pedido.html?pedido=' + encodeURIComponent(p.id) + '">' + esc(p.numero_pedido || "—") + "</a>") + (p.status_comercial === "pre_reserva" ? '<small class="sr-pre">Pré-reserva</small>' : "") + "</td><td>" + comFoto(p.cliente_nome || "Sem cliente", R.clientes.get(p.cliente_id) || "") + "</td><td>" + esc([p.tipo_evento, dataBr(p.data_evento)].filter(Boolean).join(" · ")) + '</td><td class="cr-texto">' + esc(lp.map((l) => l.qtd + "× " + l.item).join(", ")) + '</td><td class="num">' + brl(c) + '</td><td class="num">' + brl(v) + "</td>" + celMargem({ margem: r2(v - c), mPct: pct(v - c, v) }) + "</tr>"; }).join(""));
+        return "<tr><td>" + ('<a class="sr-num" href="../Pedidos/pedido.html?pedido=' + encodeURIComponent(p.id) + '">' + esc(p.numero_pedido || "—") + "</a>") + (p.status_comercial === "pre_reserva" ? '<small class="sr-pre">Pré-reserva</small>' : "") + "</td><td>" + comFoto(p.cliente_nome || "Sem cliente", R.clientes.get(p.cliente_id) || "") + "</td><td>" + esc([p.tipo_evento, dataBr(p.data_evento)].filter(Boolean).join(" · ")) + '</td><td class="cr-texto">' + esc(lp.map((l) => l.qtd + "× " + l.item).join(", ")) + '</td><td class="num">' + brl(c) + '</td><td class="num">' + brl(v) + "</td>" + celMargem({ margem: r2(v - c), mPct: pct(v - c, v) }) + "</tr>"; }).join(""));
 
     alvo.innerHTML =
       quadro("Resumo", esc(textoPeriodo()), tResumo, gResumo) +
@@ -226,7 +203,6 @@
       iniciado = true;
       const hoje = new Date(); $("srDe").value = new Date(hoje.getFullYear(), hoje.getMonth() - 11, 1).toLocaleDateString("sv-SE"); $("srAte").value = new Date(hoje.getFullYear(), hoje.getMonth() + 3, 0).toLocaleDateString("sv-SE");
       ["srDe", "srAte", "srSituacao"].forEach((id) => $(id).addEventListener("change", pintar));
-      $("srExemplo").addEventListener("click", () => { R.exemplo = !R.exemplo; $("srExemplo").textContent = R.exemplo ? "Voltar aos dados reais" : "Ver com exemplo"; $("srExemplo").setAttribute("aria-pressed", String(R.exemplo)); pintar(); });
       pintar();
       try { await carregar(); } catch (e) { console.error(e); $("srConteudo").innerHTML = '<div class="cr-vazio">Não foi possível carregar: ' + esc(e.message || e) + "</div>"; return; }
     }

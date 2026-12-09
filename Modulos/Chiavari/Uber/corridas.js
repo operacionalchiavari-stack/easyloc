@@ -31,14 +31,16 @@
   }
 
   function linha(c) {
-    const aberta = !c.fechamento_id, concl = c.status === "concluida";
-    const sit = !concl ? '<span class="cf-pend">Em andamento</span>' : c.conferido_em ? '<span class="cf-ok">Conferida</span><small>' + esc(c.conferido_por || "") + "</small>" : '<span class="cf-pend">A conferir</span>';
+    // (28/11) corrida conferida já vai para o fechamento do período do motorista (Financeiro › Fechamentos)
+    const aberta = !c.fechamento_id && c.pagar_status !== "programado" && c.pagar_status !== "pago", concl = c.status === "concluida";
+    const noFech = c.pagar_id ? '<small>' + (c.pagar_status === "programado" || c.pagar_status === "pago" ? "Pagamento programado no Financeiro" : "No fechamento do período" + (c.pagar_venc ? " · fecha " + dataBr(c.pagar_venc) : "")) + "</small>" : "";
+    const sit = !concl ? '<span class="cf-pend">Em andamento</span>' : c.conferido_em ? '<span class="cf-ok">Conferida</span><small>' + esc(c.conferido_por || "") + "</small>" + noFech : '<span class="cf-pend">A conferir</span>';
     const final = aberta && concl && S.podeEditar
       ? '<div class="cf-final"><input type="number" min="0" step="0.01" data-final="' + c.id + '" value="' + (c.valor_final ?? "") + '" placeholder="R$" aria-label="Valor conferido"><div class="cf-atalhos"><button type="button" data-usar="' + c.id + '">= previsto</button></div></div>'
       : "<b>" + brl(c.valor_final) + "</b>";
     const obs = aberta && concl && S.podeEditar ? '<input class="cf-obs" data-obs="' + c.id + '" value="' + esc(c.obs || "") + '" placeholder="Observação">' : esc(c.obs || "");
     return "<tr" + (S.sel.has(c.id) ? ' class="is-sel"' : "") + ">" +
-      (aberta ? '<td class="cf-chk">' + (concl ? '<input type="checkbox" data-sel="' + c.id + '"' + (S.sel.has(c.id) ? " checked" : "") + ' aria-label="Selecionar">' : "") + "</td>" : "<td></td>") +
+      "<td></td>" +
       "<td><b>" + dataBr(c.data) + "</b><small>" + esc(c.hora || "") + "</small></td>" +
       "<td><b>" + (c.pedido ? "Pedido " + esc(c.pedido) : c.solicitacao_interna ? "Solicitação interna" : "Vínculo pendente") + "</b><small>" + esc(c.cliente || c.solicitacao_motivo || "") + "</small><small>" + esc(c.etapa || "") + "</small></td>" +
       "<td><small>" + esc(c.ponto_encontro) + " → " + esc(c.destino) + "</small><small>" + String(c.km).replace(".", ",") + " km · " + (c.ida_volta ? "ida e volta" : "só ida") + "</small></td>" +
@@ -57,10 +59,9 @@
         const fone = String(m.telefone || "").replace(/\D/g, "");
         return '<section class="cf-bloco cf-grupo"><header><div><h2>' + esc(m.motorista) + '</h2><small><a href="https://wa.me/55' + fone + '" target="_blank" rel="noopener">' + esc(m.telefone) + "</a> · " + esc(m.carro || "") + " · PIX " + esc(m.pix || "-") + "</small></div>" +
           '<div class="cf-tot"><span>' + cs.length + " corrida(s)</span><span>Previsto <b>" + brl(cs.reduce((s, c) => s + Number(c.valor || 0), 0)) + "</b></span></div></header>" +
-          '<div class="cf-rolar"><table class="cf-tabela"><thead><tr>' + (st === "abertas" ? '<th class="cf-chk"><input type="checkbox" data-sel-todos="' + mid + '" aria-label="Selecionar todas"' + (cs.some((c) => c.conferido_em) && cs.filter((c) => c.conferido_em && c.status === "concluida").every((c) => S.sel.has(c.id)) ? " checked" : "") + '></th>' : "<th></th>") +
+          '<div class="cf-rolar"><table class="cf-tabela"><thead><tr>' + "<th></th>" +
           '<th>Data</th><th>Pedido</th><th>Trajeto</th><th>Check-in / out</th><th class="num">Previsto</th><th>Situação</th><th class="num">Valor conferido</th><th>Observação</th></tr></thead><tbody>' + cs.map(linha).join("") + "</tbody></table></div>" +
-          (st === "abertas" && S.podeEditar ? '<footer class="cf-rodape"><span><b>' + sels.length + "</b> selecionada(s) · Total <b>" + brl(tSel) + '</b></span><label>Vencimento<input type="date" data-venc="' + mid + '" value="' + venc + '"></label>' +
-            '<input class="cf-obs-fech" data-obsfech="' + mid + '" placeholder="Observação do pagamento (opcional)"><button type="button" class="btn primary" data-fechar="' + mid + '"' + (sels.length ? "" : " disabled") + ">Fechar e enviar ao Contas a Pagar</button></footer>" : "") +
+          (st === "abertas" ? '<footer class="cf-rodape"><span>Conferida a corrida, ela entra sozinha no fechamento do período do motorista. O Financeiro programa o pagamento em <b>Financeiro › Fechamentos</b> depois que o período fecha.</span></footer>' : "") +
           "</section>";
       }).join("");
     }

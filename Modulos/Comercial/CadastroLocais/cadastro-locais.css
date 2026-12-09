@@ -1280,3 +1280,22 @@ html:root:is(#cadastro-locais, html) body .el-page > .header-list > .header-acti
 #locais-modal .local-particularidades{display:grid;gap:6px;margin-top:14px}
 #locais-modal .local-particularidades textarea{min-height:76px;height:auto;resize:vertical;padding:10px 12px;line-height:1.45}
 #locais-modal .local-particularidades small{font-size:12px;color:#6b6b6b}
+
+/* Acesso ao local (dez/2026): particularidades + fotos/vídeos num cartão só, no fim do cadastro (depois do mapa) */
+#locais-modal .local-acesso-card{order:30;grid-column:1/-1;display:flex;flex-direction:column;gap:16px;margin-top:6px;padding:18px;background:#fff;border:1px solid #e3e7ec;border-radius:14px;box-shadow:0 8px 22px rgba(31,32,32,.05)}
+#locais-modal .local-acesso-head{display:flex;align-items:flex-start;gap:12px}
+#locais-modal .local-acesso-icone{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#eaf0fa;color:#123f86;display:flex;align-items:center;justify-content:center}
+#locais-modal .local-acesso-head span#localAcessoTitulo{display:block;color:var(--el-color-text,#1f2020);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+#locais-modal .local-acesso-head strong{display:block;margin-top:3px;color:var(--el-color-text,#1f2020);font-size:13px;font-weight:500}
+#locais-modal .local-acesso-card .local-particularidades{display:flex;flex-direction:column;gap:6px;margin:0}
+#locais-modal .local-acesso-card .local-particularidades textarea{min-height:72px;height:auto;resize:vertical;padding:10px 12px;line-height:1.45}
+#locais-modal .local-acesso-midia{min-width:0}
+#locais-modal .local-acesso-midia .lm-leitura{padding:14px;border:1px solid #e3e7ec;border-radius:12px;background:#f7f9fb}
+#locais-modal .local-acesso-midia .lm-vazio{padding:14px;border:1px dashed #d6dbe2;border-radius:12px;text-align:center}
+
+/* Locais Cadastrados (dez/2026): sem a barra de filtros; a pesquisa fica na linha do título, à esquerda
+   (os selects continuam no HTML, escondidos, porque o código ainda os lê — vazios = todos) */
+html:root:is(#cadastro-locais, html) body .el-page > .locais-filters[hidden]{display:none!important}
+html:root:is(#cadastro-locais, html) body .el-page > .header-list > .header-busca{position:absolute!important;top:30px!important;left:0!important;margin:0!important;display:flex!important;width:min(340px,28vw)!important;z-index:2}
+html:root:is(#cadastro-locais, html) body .el-page > .header-list > .header-busca input{width:100%;height:42px}
+@media(max-width:1100px){html:root:is(#cadastro-locais, html) body .el-page > .header-list > .header-busca{position:static!important;width:100%!important;margin-top:12px!important}}

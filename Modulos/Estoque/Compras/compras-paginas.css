@@ -1,0 +1,59 @@
+/* Paginas de detalhes: fluxo normal do documento, sem janela sobreposta. */
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] .compras-main{display:none!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina[hidden]{display:none!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina{display:block;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:100dvh;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;background:#f6f7f9!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina>.dialog-card{height:auto!important;min-height:100dvh;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f6f7f9!important;display:flex;flex-direction:column}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina>.dialog-card>header{border-radius:0!important;background:#fff!important;padding:18px 24px!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina>.dialog-card>footer{position:sticky;bottom:0;z-index:5;border-radius:0!important;background:#fff!important;margin-top:auto;padding:14px 24px!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina .pv-order-content{flex:1 0 auto;overflow:visible;max-height:none;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:20px 24px}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina .pv-proposals-scroll{flex:1 0 auto;overflow:visible;max-height:none;scrollbar-gutter:auto}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina .predial-corpo{overflow:visible!important;max-height:none!important;padding:20px 24px!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina.predial-atendimento{width:100%!important;max-width:100%!important;max-height:none!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina.predial-atendimento>.dialog-card{max-height:none!important}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina .pv-builder-body{overflow:visible;flex:1 0 auto;align-content:start;align-items:start;gap:16px}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina-estado{margin:24px;padding:20px;border:1px solid #e3e7ec;border-radius:14px;background:#fff;font:14px Inter,system-ui,sans-serif;color:#6b6b6b}
+@media(max-width:600px){html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina>.dialog-card>header,html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina>.dialog-card>footer{padding:12px 14px!important}html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina .pv-order-content,html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] section.compras-pagina .predial-corpo{padding:14px!important}}
+
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] #divergenciaConteudo>.dialog-card>header{flex-wrap:wrap}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] #divergenciaConteudo .pv-order-head-meta{flex-basis:100%}
+@media(max-width:900px){html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] #divergenciaConteudo .pv-od-summary-head{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:600px){html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina] #divergenciaConteudo .pv-od-summary-head{grid-template-columns:1fr!important}}
+
+/* Mais espaco para os valores dos itens, mantendo a nota fiscal ao lado. */
+@media(min-width:1101px){html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-od-grid{grid-template-columns:minmax(0,2.6fr) minmax(280px,1fr)}}
+@media(max-width:1100px){html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-od-grid{grid-template-columns:minmax(0,1fr)}}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] .pv-order-price{text-align:right}
+@media(max-width:600px){html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] .pv-order-price{text-align:left}}
+
+@media(min-width:601px){
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table{table-layout:fixed}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(1){width:21%;min-width:0;max-width:none}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(2){width:8%;min-width:0;max-width:none}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(3){width:8%;min-width:0;max-width:none}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(4){width:8%;min-width:0;max-width:none}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(5){width:11%;min-width:0;max-width:none}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(6){width:11%;min-width:0;max-width:none}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(7){width:17%;min-width:0;max-width:none}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table :is(th,td):nth-child(8){width:16%;min-width:0;max-width:none}
+}
+
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog .pv-order-table th{overflow-wrap:anywhere}
+
+/* Identificacao e resumo na mesma faixa do cabecalho do pedido. */
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog >.dialog-card>header.pv-order-head{display:grid!important;grid-template-columns:auto auto minmax(0,1fr);gap:18px;align-items:center}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailTitle{display:flex;align-items:center;justify-content:center;align-self:center;min-height:64px;box-sizing:border-box;padding:12px 18px;background:#eef4ff;border:1px solid #cbdcfa;border-radius:12px;color:#123f86!important;white-space:nowrap}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta{margin:0;min-width:0}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-headline{margin:0;display:block}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-summary-head{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,.85fr) minmax(0,1fr) minmax(0,1.15fr);padding:0;border:0;border-radius:0;gap:0;overflow:visible}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-kpi{min-width:0;overflow-wrap:anywhere}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-kpi>span{font-size:12px;line-height:1.5}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-company-chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-money{font-size:22px!important}
+@media(max-width:1100px){
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog >.dialog-card>header.pv-order-head{grid-template-columns:auto minmax(0,1fr)}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailTitle{justify-self:start}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta{grid-column:1/-1}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-summary-head{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-kpi{border-left:0!important;padding:0!important}
+}
+@media(max-width:600px){html:root:is(#cp#cp#cp#cp,html) body.compras-page[data-compras-pagina="pedido"] #orderDetailDialog #orderDetailMeta .pv-od-summary-head{grid-template-columns:minmax(0,1fr)}}

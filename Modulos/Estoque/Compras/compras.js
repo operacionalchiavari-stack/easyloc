@@ -7,7 +7,7 @@
   const notify = (message, type = "success") => (window.AcervoComprasAlert ? window.AcervoComprasAlert[type === "error" ? "error" : "success"](message) : alert(message));
 
   const state = {
-    needs: [], quotations: [], orders: [], suppliers: [], compositionQuotes: [],
+    needs: [], quotations: [], orders: [], suppliers: [], compositionQuotes: [], classificacaoCats: [],
     selectedNeedIds: new Set(),
     supplierQuality: new Map(),
     quoteBuilderNeeds: [], quoteSelectedSupplierIds: new Set(), purchaseLeadDays: 5, consolidationBase: null, consolidationCandidates: [], consolidationSelected: new Set(),
@@ -33,16 +33,24 @@
       openAgendaNeed();
     } catch (e) {
       console.error(e);
-      notify(e?.message || "Não foi possível carregar Compras.", "error");
+      notify(e?.message || "Não foi possível carregar Compras.", "error");window.ComprasNavegacao?.erro(e?.message || "Não foi possível carregar Compras.");
     }
   }
 
   // (2026-10-12) Links da Agenda ("Meu dia"): ?necessidade= | ?cotacao= | ?pedido= (a divergência, ?rnc=, abre em compras-rnc.js)
   function openAgendaNeed() {
+    if(window.ComprasNavegacao?.eh('nova-cotacao')){
+      const ids=(new URLSearchParams(location.search).get('necessidades')||'').split(',').filter(Boolean);
+      const needs=state.needs.filter(n=>ids.includes(n.id));
+      if(!needs.length){window.ComprasNavegacao.erro('As solicitações selecionadas não estão mais disponíveis.');return;}
+      openQuoteBuilder(needs);return;
+    }
+    if(window.ComprasNavegacao?.eh('pedido')&&!new URLSearchParams(location.search).get('pedido')){window.ComprasNavegacao.erro('Pedido não informado.');return;}
+    if(window.ComprasNavegacao?.eh('cotacao')&&!new URLSearchParams(location.search).get('cotacao')){window.ComprasNavegacao.erro('Cotação não informada.');return;}
     const params = new URLSearchParams(location.search);
     if (params.get('cotacao')) {
       if (state.quotations.some((q) => q.id === params.get('cotacao'))) { selectTab('quotations'); openProposals(params.get('cotacao')); }
-      else notify('Esta cotação não está mais aberta.', 'error');
+      else {notify('Esta cotação não está mais aberta.', 'error');window.ComprasNavegacao?.erro('Esta cotação não está mais aberta.');}
       return;
     }
     if (params.get('pedido')) { selectTab('orders'); openOrderDetail(params.get('pedido')); return; }
@@ -56,14 +64,17 @@
   }
   window.addEventListener('compras-recarregar', () => reloadAll().catch(() => {}));
   async function reloadAll() {
-    const [needs, quotations, orders] = await Promise.all([
+    const [needs, quotations, orders, classificacao] = await Promise.all([
       window.AcervoComprasAPI.listPurchaseNeeds(),
       window.AcervoComprasAPI.listQuotationRequests(),
       window.AcervoComprasAPI.listPurchaseOrdersV2(),
+      Promise.resolve(window.ComprasClassificacao?.contexto?.()).catch(() => null),
     ]);
     state.needs = needs || [];
     state.quotations = quotations || [];
     state.orders = orders || [];
+    state.classificacaoCats = classificacao?.categorias || [];
+    window.ComprasClassificacao?.definirDados?.({categorias:state.classificacaoCats,necessidades:state.needs,pedidos:state.orders});
     state.selectedNeedIds.clear();
     carregarOpInfo().then(() => { if (typeof renderNeeds === "function") renderNeeds(); });
     try { state.needQuotations = await window.AcervoComprasAPI.listNeedsInOpenQuotation(); }
@@ -85,7 +96,7 @@
     $("quoteSelectedBtn").onclick = () => {
       const selected = [...state.selectedNeedIds].map((id) => state.needs.find((n) => n.id === id)).filter(Boolean);
       if (new Set(selected.map((n) => n.origem === "manutencao")).size > 1) return notify("Serviços são cotados separados de materiais. Desmarque um dos dois.", "error");
-      // necessidade de OP com material cadastrado: oferece juntar outras pedidos do mesmo material (30 dias)
+      // Material cadastrado: oferece reunir demandas de outros pedidos para os próximos 30 dias.
       const base = selected.find((n) => n.order_number && n.material_id);
       if (base) startQuoteFlow(base.id); else openQuoteBuilder(selected);
     };
@@ -204,9 +215,7 @@
     return state.needs.filter((n) => matchesSearch(n.material_nome, n.material_codigo, n.order_number, n.etapa_nome, n.setor_nome, n.solicitante_nome));
   }
 
-  // Necessidades de OP (origem = op_faltando, falta de material da OP, e ferramental — ferramenta que as pedidos precisam,
-  // do Ferramental ou do programador CNC; as duas sem aprovacao financeira, desde 2026-10-01) vs. avulsas (solicitacao
-  // manual e estoque minimo, com aprovacao) — cada uma numa tabela (OP/Destino vs. Origem/Solicitante).
+  // Personalizações e ferramentas ficam separadas das solicitações avulsas e da reposição de estoque.
   function splitNeeds() {
     const op = [];
     const avulsa = [];
@@ -252,18 +261,17 @@
     return `<td>${awaitingLink ? '<span class="pv-status-pill pv-link-pending">Aguardando vínculo ao cadastro</span>' : status === 'aguardando_aprovacao' ? '<span class="pv-status-pill pv-financial-pending">Aguardando aprovação financeira</span>' : pcpTag}</td>`;
   }
 
-  function needAttachmentsCell(n) {
-    return `<td>${productLinkHtml(n.produto_url) || compositionQuoteLinks(n.id)}</td>`;
+  function needAttachmentsHtml(n) {
+    return productLinkHtml(n.produto_url) || compositionQuoteLinks(n.id);
   }
 
-  // pedidos que precisam da ferramenta: programador CNC = a OP do pedido; Ferramental = as pedidos com falta (tool_details.ops)
+  // Pedidos vinculados à compra de ferramentas; conserva os vínculos dos registros antigos.
   function toolNeedOrders(n) {
     if (n.order_number) return [n.order_number];
     const ops = Array.isArray(n.tool_details?.ops) ? n.tool_details.ops : [];
     return [...new Set(ops.map((o) => o?.op_numero).filter(Boolean))];
   }
   function opNeedRowHtml(n) {
-    if(!n.material_id&&n.origem!=="cartela")return avulsaNeedRowHtml(n);
     const { awaitingLink, pendingApproval, selected, pcpTag } = needRowState(n);
     // 22/11/2026: tinta/tecido escolhido na cartela que ainda não existe no Almoxarifado: vincular aqui mesmo
     const linkIcon = !n.material_id ? `<button type="button" class="pv-link-material-icon" data-link-material="${esc(n.id)}" title="Vincular ou cadastrar o material no Almoxarifado" aria-label="Vincular material"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg></button>` : "";
@@ -273,15 +281,16 @@
       const value = n.valor_estimado != null && n.valor_estimado !== "" ? `${Number(n.valor_estimado).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/un` : "";
       const sub = fromProgrammer
         ? [n.tool_details?.maquina, n.tool_details?.motivo, value, n.fornecedor_nome ? `Fornecedor sugerido: ${n.fornecedor_nome}` : ""].filter(Boolean).join(" · ")
-        : `${n.tool_details?.compra_em_risco ? "Compra em risco" : "Capacidade/vida útil"} · Comprar até ${fmtDate(n.tool_details?.compra_recomendada_ate)}`;
+        : `${n.tool_details?.compra_em_risco ? "Compra em risco" : "Reposição de ferramenta"} · Comprar até ${fmtDate(n.tool_details?.compra_recomendada_ate)}`;
       return `<tr ${needRowAttrs(n, pendingApproval, selected)}>
+        ${opPedidoCell(n)}
         ${needQtyCell(n)}
-        <td><strong>${esc(n.material_nome)}</strong><span class="pv-origin-tag is-tool">${fromProgrammer ? "Ferramenta · Programador CNC" : "Ferramenta"}</span><small>${esc(sub)}${fromProgrammer ? "" : ` · <a href="../Almoxarifado/Principal/almoxarifado.html" data-tool-link>Ver detalhes</a>`}</small>${companyChip(n)}</td>
-        <td>${orders.length ? orders.map((o) => `<span class="cs-pedido-num">${esc(o)}</span>`).join(" ") : '<span class="subtext">Estoque mínimo de ferramenta</span>'}</td>
-        <td>${esc(fromProgrammer ? (n.tool_details?.maquina || "Programação CNC") : "Ferramental")}</td>
+        <td><strong>${esc(n.material_nome)}</strong><span class="pv-origin-tag is-tool">${fromProgrammer ? "Ferramenta para personalização" : "Ferramenta"}</span><small>${esc(sub)}${fromProgrammer ? "" : ` · <a href="../Almoxarifado/Principal/almoxarifado.html" data-tool-link>Ver detalhes</a>`}</small>${companyChip(n)}</td>
+        <td>${orders.length ? orders.map((o) => `<span class="cs-pedido-num">${esc(o)}</span>`).join(" ") : '<span class="subtext">Reposição de ferramenta</span>'}</td>
+        <td>${esc(fromProgrammer ? (n.tool_details?.maquina || "Personalização") : "Ferramentas")}</td>
         ${needDateCell(n)}
         ${needStatusCell(false, n.status, pcpTag)}
-        ${needAttachmentsCell(n)}
+        ${planoDeContasCell(n)}
       </tr>`;
     }
     return `<tr ${needRowAttrs(n, pendingApproval, selected)}>
@@ -292,10 +301,11 @@
         <td>${esc(n.etapa_nome || n.setor_nome || "—")}</td>
         ${needDateCell(n)}
         ${needStatusCell(awaitingLink, n.status, pcpTag)}
+        ${planoDeContasCell(n)}
       </tr>`;
   }
 
-  // (16/11/2026) Necessidades operacionais: pedido (número, nunca "OP"), cliente com foto, local e o item que vai ser
+  // Personalizações: pedido, cliente com foto, local e o item que vai ser
   // personalizado, com foto. Vêm de dados da própria necessidade (pedido_id, item_id) ou do pedido pelo número.
   state.opInfo = state.opInfo || { pedidos: new Map(), itens: new Map(), pronto: false };
   async function carregarOpInfo() {
@@ -311,7 +321,7 @@
         const { data: cli } = ids.length ? await sb.from("clientes_empresas").select("id,catalogo_logo_url").in("id", ids) : { data: [] };
         const foto = new Map((cli || []).map((c) => [c.id, c.catalogo_logo_url]));
         (peds || []).forEach((p) => {
-          // 22/11/2026: foto do item personalizado gravada no pedido (a mesma que a Ordem de produção mostra)
+          // Foto do item personalizado gravada no pedido de locação.
           const pers = [];
           (Array.isArray(p.ambientes) ? p.ambientes : []).forEach((a) => (Array.isArray(a?.itens) ? a.itens : []).forEach((it) => { if (it?.personalizacao_foto) pers.push({ item_id: String(it.item_id || ""), nome: it.personalizacao_nome || "", foto: it.personalizacao_foto }); }));
           state.opInfo.pedidos.set(String(p.numero_pedido), { ...p, ambientes: undefined, pers, foto: foto.get(p.cliente_id) || "" });
@@ -342,7 +352,15 @@
     return `<td><span class="cs-com-foto"><span class="cs-item-foto cs-item-foto-op" data-cs-foto="${esc(foto || "")}" title="${foto ? "Ver a foto" : ""}">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ""}</span><span class="cs-com-foto-txt"><strong>${esc(nome)}</strong>${n.personalizacao_nome ? `<small>${esc(n.personalizacao_nome)}</small>` : ""}</span></span></td>`;
   }
 
-  function avulsaNeedRowHtml(n) {
+  function planoDeContasCell(n) {
+    if(window.ComprasClassificacao?.html) return '<td class="pv-plano-contas">'+window.ComprasClassificacao.html(n,{revisao:true})+'</td>';
+    const categoria = state.classificacaoCats.find(c => c.id === n.financeiro_categoria_id);
+    const nome = categoria?.nome || n.financeiro_categoria_nome;
+    const rotulo = nome ? [categoria?.codigo, nome].filter(Boolean).join(' ') : n.financeiro_categoria_id ? 'Categoria indisponível' : 'A classificar';
+    return '<td class="pv-plano-contas"><span class="cs-clamp" title="' + esc(n.financeiro_motivo || rotulo) + '">' + esc(rotulo) + '</span>' +
+      '<small>' + (nome ? (n.financeiro_revisado_por ? 'Conferido em Compras' : 'Sugestão · conferir em Compras') : 'Revisar antes de emitir') + '</small></td>';
+  }
+  function avulsaNeedRowHtml(n, mostrarPlano = true) {
     const { awaitingLink, pendingApproval, internalRequest, selected, pcpTag } = needRowState(n);
     const isTool = n.origem === "ferramental";
     const fromProgrammer = isTool && n.tool_details?.fonte === "programador_cnc";
@@ -353,24 +371,24 @@
     const toolSubtitle = fromProgrammer
       ? `<small>${esc([n.order_number ? `Pedido ${n.order_number}` : "", n.tool_details?.maquina, n.tool_details?.motivo, programmerValue, n.fornecedor_nome ? `Fornecedor sugerido: ${n.fornecedor_nome}` : ""].filter(Boolean).join(" · "))}</small>`
       : isTool
-      ? `<small>${esc(n.tool_details?.compra_em_risco ? 'Compra em risco' : 'Capacidade/vida útil')} · Comprar até ${fmtDate(n.tool_details?.compra_recomendada_ate)} · <a href="../Almoxarifado/Principal/almoxarifado.html" data-tool-link>Ver detalhes</a></small>`
+      ? `<small>${esc(n.tool_details?.compra_em_risco ? 'Compra em risco' : 'Reposição de ferramenta')} · Comprar até ${fmtDate(n.tool_details?.compra_recomendada_ate)} · <a href="../Almoxarifado/Principal/almoxarifado.html" data-tool-link>Ver detalhes</a></small>`
       : "";
     const isMinimum = n.origem === "estoque_minimo";
     const isService = n.origem === "manutencao";
     const isCartela = n.origem === "cartela"; // 15/11/2026: tecido/tinta escolhido na cartela que ainda não existe no Almoxarifado
-    const originTag = isCartela ? `<span class="pv-origin-tag is-tool">${esc(n.cartela_tipo || "Cartela")} · Pedido ${esc(n.pedido_numero || "")}</span>` : isService ? '<span class="pv-origin-tag is-tool">Manutenção</span>' : fromProgrammer ? '<span class="pv-origin-tag is-tool">Programador CNC</span>' : isTool ? '<span class="pv-origin-tag is-tool">Ferramental</span>' : isMinimum ? '<span class="pv-origin-tag is-tool">Estoque mínimo</span>' : ""; // (16/11/2026) solicitação de compra comum não mostra etiqueta de origem (pedido do usuário)
+    const originTag = isCartela ? `<span class="pv-origin-tag is-tool">${esc(n.cartela_tipo || "Cartela")} · Pedido ${esc(n.pedido_numero || "")}</span>` : isService ? '<span class="pv-origin-tag is-tool">Manutenção</span>' : fromProgrammer ? '<span class="pv-origin-tag is-tool">Equipe de personalização</span>' : isTool ? '<span class="pv-origin-tag is-tool">Ferramentas</span>' : isMinimum ? '<span class="pv-origin-tag is-tool">Estoque mínimo</span>' : ""; // (16/11/2026) solicitação de compra comum não mostra etiqueta de origem (pedido do usuário)
     const ia = camposIA(n);
     return `<tr ${needRowAttrs(n, pendingApproval, selected)}>
-        <td>${isCartela ? `<span class="subtext">Automático</span><small>${esc(n.pedido_cliente || "")}</small>` : fromProgrammer ? window.ComprasFoto.comNome(window.ComprasFoto.pessoa(n.criado_por, n.solicitante_nome || "Programador CNC"), esc(n.solicitante_nome || "Programador CNC")) : isTool ? '<span class="subtext">—</span>' : isMinimum ? '<span class="subtext">Automático</span>' : window.ComprasFoto.comNome(window.ComprasFoto.pessoa(n.criado_por, n.solicitante_nome), esc(n.solicitante_nome || 'Solicitante não informado'))}</td>
+        <td>${isCartela ? `<span class="subtext">Automático</span><small>${esc(n.pedido_cliente || "")}</small>` : fromProgrammer ? window.ComprasFoto.comNome(window.ComprasFoto.pessoa(n.criado_por, n.solicitante_nome || "Equipe de personalização"), esc(n.solicitante_nome || "Equipe de personalização")) : isTool ? '<span class="subtext">—</span>' : isMinimum ? '<span class="subtext">Automático</span>' : window.ComprasFoto.comNome(window.ComprasFoto.pessoa(n.criado_por, n.solicitante_nome), esc(n.solicitante_nome || 'Solicitante não informado'))}</td>
         ${needQtyCell(n)}
-        <td>${linkIcon}<strong>${esc(n.material_nome)}</strong>${toolSubtitle}${companyChip(n)}<span class="cs-origem">${originTag}</span>${!n.material_id && n.origem === "solicitacao" ? `<small class="cs-sem-vinculo">Sem vínculo com o Almoxarifado</small>` : ""}${ia.extra ? `<small class="cs-clamp" title="${esc(ia.extra)}">${esc(ia.extra)}</small>` : ""}</td>
+        <td>${linkIcon}<strong>${esc(n.material_nome)}</strong>${toolSubtitle}${companyChip(n)}<span class="cs-origem">${originTag}</span>${!n.material_id && n.origem === "solicitacao" ? `<small class="cs-sem-vinculo">Sem vínculo com o Almoxarifado</small>` : ""}${ia.extra ? `<small class="cs-clamp" title="${esc(ia.extra)}">${esc(ia.extra)}</small>` : ""}${needAttachmentsHtml(n)}</td>
         ${textoCell(ia.motivo)}
         <td>${ia.justificativa ? `<span class="cs-clamp" title="${esc(ia.justificativa)}">${esc(ia.justificativa)}</span>` : '<span class="subtext">—</span>'}${ia.alternativas ? `<small class="cs-clamp" title="${esc(ia.alternativas)}">Alternativas: ${esc(ia.alternativas)}</small>` : ""}</td>
         ${textoCell(ia.pedido)}
         ${needDateCell(n)}
         ${fotosCell(n.evidencias || ia.fotos)}
         ${needStatusCell(awaitingLink, n.status, pcpTag)}
-        ${needAttachmentsCell(n)}
+        ${mostrarPlano ? planoDeContasCell(n) : ''}
       </tr>`;
   }
 
@@ -403,14 +421,14 @@
     const prio = { baixa: "Baixa", normal: "Normal", alta: "Alta", urgente: "Urgente" }[n.prioridade] || "";
     return `<tr ${needRowAttrs(n, pendingApproval, selected)}>
         <td>${n.solicitante_nome ? window.ComprasFoto.comNome(window.ComprasFoto.pessoa(n.criado_por, n.solicitante_nome), esc(n.solicitante_nome)) : '<span class="subtext">—</span>'}</td>
-        <td><strong>${esc(n.descricao_item || n.material_nome)}</strong>${n.categoria ? `<small>${esc(CATEGORIA_SERV[n.categoria] || n.categoria)}${n.predial_numero ? ` · #${esc(n.predial_numero)}` : ""}</small>` : ""}</td>
+        <td><strong>${esc(n.descricao_item || n.material_nome)}</strong>${n.categoria ? `<small>${esc(CATEGORIA_SERV[n.categoria] || n.categoria)}${n.predial_numero ? ` · #${esc(n.predial_numero)}` : ""}</small>` : ""}${n.predial_id ? `<button type="button" class="btn btn-secondary pv-btn-sm" data-predial-atender="${esc(n.predial_id)}">Atendimento</button>` : ""}</td>
         ${textoCell(n.local)}
         ${textoCell(n.observacao)}
         <td>${prio ? `<span class="pv-status-pill ${n.prioridade === "urgente" || n.prioridade === "alta" ? "is-pending" : ""}">${esc(prio)}</span>` : "—"}</td>
         ${needDateCell(n)}
         ${fotosCell(n.evidencias)}
         ${needStatusCell(false, n.status, pcpTag)}
-        <td>${n.predial_id ? `<button type="button" class="btn btn-secondary pv-btn-sm" data-predial-atender="${esc(n.predial_id)}">Atendimento</button>` : ""}</td>
+        ${planoDeContasCell(n)}
       </tr>`;
   }
 
@@ -425,7 +443,7 @@
     $("needsOpEmpty").classList.toggle("hidden", op.length > 0);
     $("needsOpBody").innerHTML = op.map(opNeedRowHtml).join("");
     $("needsAvulsaEmpty").classList.toggle("hidden", avulsa.length > 0);
-    $("needsAvulsaBody").innerHTML = avulsa.map(avulsaNeedRowHtml).join("");
+    $("needsAvulsaBody").innerHTML = avulsa.map(n => avulsaNeedRowHtml(n)).join("");
 
     [$("needsOpBody"), $("needsAvulsaBody"), $("needsServicosBody")].forEach((body) => {
       body.querySelectorAll('[data-link-material]').forEach(b=>b.onclick=e=>{e.stopPropagation();linkInternalMaterial(b.dataset.linkMaterial);});
@@ -543,11 +561,11 @@
 
   function renderConsolidationDialog() {
     const base = state.consolidationBase;
-    $("consolidationTitle").textContent = `${base.material_nome} — outras pedidos na fila`;
+    $("consolidationTitle").textContent = `${base.material_nome} — outros pedidos na fila`;
     const baseQty = Number(base.quantidade_faltante || 0);
     const selectedQty = state.consolidationCandidates.filter((c) => state.consolidationSelected.has(c.id)).reduce((s, c) => s + Number(c.quantidade_faltante || 0), 0);
     $("consolidationBody").innerHTML = `
-      <p class="pv-hint">A OP <b>${esc(base.order_number || "")}</b> precisa de <b>${baseQty.toLocaleString("pt-BR")} ${esc(base.unidade || "")}</b> em <b>${fmtDate(base.data_necessidade)}</b>. Existem outras necessidades da fila da operação para o mesmo material dentro de 30 dias:</p>
+      <p class="pv-hint">O pedido <b>${esc(base.order_number || "")}</b> precisa de <b>${baseQty.toLocaleString("pt-BR")} ${esc(base.unidade || "")}</b> em <b>${fmtDate(base.data_necessidade)}</b>. Existem outras necessidades de personalização para o mesmo material dentro de 30 dias:</p>
       <div class="pv-consolidation-list">
         ${state.consolidationCandidates.map((c) => `
           <label class="pv-consolidation-row">
@@ -555,7 +573,7 @@
             <span><strong>${esc(c.order_number || "")}</strong> ${esc(c.peca_nome || "")}</span>
             <span>${Number(c.quantidade_faltante || 0).toLocaleString("pt-BR")} ${esc(c.unidade || "")}</span>
             <span>${c.data_necessidade ? fmtDate(c.data_necessidade) : "sem data"}</span>
-            <span class="pv-pcp-tag ${c.pcp_status === "published" ? "is-confirmada" : c.pcp_status === "suggested" ? "is-prevista" : "is-indefinida"}">${c.pcp_status === "published" ? "Confirmada" : c.pcp_status === "suggested" ? "Prevista" : "Sem programação"}</span>
+            <span class="pv-pcp-tag ${c.pcp_status === "published" ? "is-confirmada" : c.pcp_status === "suggested" ? "is-prevista" : "is-indefinida"}">${c.pcp_status === "published" ? "Confirmada" : c.pcp_status === "suggested" ? "Prevista" : "Prazo a confirmar"}</span>
           </label>`).join("")}
       </div>
       <div class="pv-consolidation-summary">
@@ -586,6 +604,7 @@
   }
 
   function openQuoteBuilder(needsInput) {
+    if(!window.ComprasNavegacao?.eh('nova-cotacao')){window.ComprasNavegacao.ir('nova-cotacao',needsInput.map(n=>n.id).join(','));return;}
     const unlinked=needsInput.find(n=>n.origem==='solicitacao'&&!n.order_number&&!n.material_id);
     if(unlinked){linkInternalMaterial(unlinked.id);return;}
     if (!needsInput.length) return;
@@ -593,7 +612,8 @@
     state.quoteBuilderNeeds = needs;
     const groups = new Map();
     needs.forEach((n) => {
-      const key = n.tool_type_id ? `tool:${n.tool_type_id}` : n.material_id || `desc:${(n.material_nome || "").toLowerCase()}`;
+      const materialKey = n.tool_type_id ? `tool:${n.tool_type_id}` : n.material_id || `desc:${(n.material_nome || "").toLowerCase()}`;
+      const key = materialKey + ':classificacao:' + (n.financeiro_categoria_id || n.id);
       if (!groups.has(key)) groups.set(key, { semVinculo: !n.material_id && n.origem === "solicitacao", tool: Boolean(n.tool_type_id) || n.origem === "manutencao", material_id: n.material_id || null, codigo: n.material_codigo || "", nome: n.material_nome, especificacao: n.especificacao || "", unidade: n.unidade || "un", needs: [] });
       groups.get(key).needs.push(n);
     });
@@ -605,7 +625,7 @@
     $("quoteSupplierSearch").value = "";
     $("quoteSupplierOptions").classList.add("hidden");
     renderSupplierChips();
-    $("quoteBuilderDialog").showModal();
+    window.ComprasNavegacao.mostrar("quoteBuilderDialog");
     lucide.createIcons();
   }
 
@@ -649,18 +669,24 @@
     lucide.createIcons();
   }
 
+  function quotePlansHtml(partes) {
+    if(window.ComprasClassificacao?.html) return window.ComprasClassificacao.html({items:partes},{revisao:true});
+    return [...new Set(partes.map(n => state.classificacaoCats.find(c => c.id === n.financeiro_categoria_id)?.nome || n.financeiro_categoria_nome || "A classificar"))].map(esc).join("<br>");
+  }
+
   function renderQuoteBuilder() {
     $("quoteBuilderItems").innerHTML = `
       <div class="pv-quote-item-list">
-        <div class="pv-quote-item-headrow"><span>Material</span><span>pedidos incluídas</span><span>Qtd. a cotar</span><span>Un.</span></div>
+        <div class="pv-quote-item-headrow"><span>Material</span><span>Solicitações incluídas</span><span>Qtd. a cotar</span><span>Un.</span><span>Plano de contas</span></div>
         ${state.quoteBuilderGroups.map((g, idx) => `
         <div class="pv-quote-item-row ${g.material_id || g.tool || g.semVinculo ? "" : "is-risk"}">
           <div class="pv-quote-item-name"><strong>${esc(g.nome)}</strong>${g.codigo ? `<small>${esc(g.codigo)}</small>` : ""}</div>
-          <details class="pv-quote-item-needs"><summary>${g.needs.length} OP${g.needs.length > 1 ? "s" : ""}</summary>
+          <details class="pv-quote-item-needs"><summary>${g.needs.length} ${g.needs.length > 1 ? "solicitações" : "solicitação"}</summary>
             <ul>${g.needs.map((n) => `<li>${esc(n.order_number || "geral")} — ${Number(n.quantidade_faltante || 0).toLocaleString("pt-BR")} ${esc(n.unidade || "")} ${n.data_necessidade ? `· ${fmtDate(n.data_necessidade)}` : ""}</li>`).join("")}</ul>
           </details>
           <input type="number" class="pv-quote-item-qty" min="0.01" step="0.01" data-group-qty="${idx}" value="${g.quantidade_cotada}">
           <input type="text" class="pv-quote-item-unit" value="${esc(g.unidade)}" disabled>
+          <div class="pv-plano-contas" data-label="Plano de contas">${quotePlansHtml(g.needs)}</div>
           ${g.material_id || g.tool ? "" : g.semVinculo ? `<p class="pv-quote-item-note">Sem vínculo com o Almoxarifado: ao chegar, não entra no estoque.</p>` : `<p class="pv-quote-item-warning"><i data-lucide="alert-triangle"></i> Sem material cadastrado no Almoxarifado — não será possível gerar o pedido até cadastrá-lo.</p>`}
         </div>`).join("")}
       </div>`;
@@ -692,7 +718,6 @@
     try {
       result = await window.AcervoComprasAPI.createQuotationRequest({ items, supplier_ids: supplierIds, prazo_desejado: prazoDesejado, observacoes });
     } catch (e) { notify(e.message || "Não foi possível criar a cotação.", "error"); return; }
-    $("quoteBuilderDialog").close();
     try {
       const payload = await buildQuotationRequestPayload({
         numero: result.numero, prazoDesejado, observacoes,
@@ -702,8 +727,7 @@
     } catch (e) { notify(e.message || "Não foi possível gerar o PDF da solicitação.", "error"); }
     await reloadAll();
     notify(`Solicitação de cotação SC-${String(result.numero).padStart(6, "0")} criada.`);
-    selectTab("quotations");
-    document.querySelectorAll(".pv-tab").forEach((b) => b.classList.toggle("active", b.dataset.pvTab === "quotations"));
+    window.ComprasNavegacao.ir("cotacao",result.id);
   }
 
   async function buildQuotationRequestPayload({ numero, prazoDesejado, observacoes, items }) {
@@ -766,9 +790,10 @@
         <td><strong class="pv-list-action">${esc(p.acao)}</strong><small>${esc(p.detalhe)}</small><div class="pv-list-documents">
           <button class="icon-btn" type="button" data-reprint-quotation="${esc(q.id)}" title="Gerar 2ª via em PDF"><i data-lucide="file-down"></i></button>
         </div></td>
+        <td class="pv-plano-contas">${window.ComprasClassificacao?.html?.(q) || '<span class="subtext">A classificar</span>'}</td>
       </tr>`;}).join("");
     labelPurchaseCells($('quotationsBody'));
-    // (16/11/2026) igual à Tecnoweld: clicar na linha abre as propostas em tela inteira
+    // Clicar na cotação abre as propostas dos fornecedores.
     $("quotationsBody").querySelectorAll("tr[data-quotation-id]").forEach((tr) => tr.addEventListener("click", (e) => { if (!e.target.closest("button, a, input, details")) openProposals(tr.dataset.quotationId); }));
     $("quotationsBody").querySelectorAll('tr[data-quotation-id]').forEach(tr=>tr.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===tr){e.preventDefault();openProposals(tr.dataset.quotationId);}}));
     $("quotationsBody").querySelectorAll("[data-reprint-quotation]").forEach((btn) => btn.addEventListener("click", () => reprintQuotation(btn.dataset.reprintQuotation)));
@@ -790,6 +815,7 @@
 
   // ===================== Propostas recebidas (modal unificado) =====================
   async function openProposals(id) {
+    if(!window.ComprasNavegacao?.eh('cotacao')){window.ComprasNavegacao.ir('cotacao',id);return;}
     try {
       await loadWorkspace(id);
       state.proposalsMode = "launch";
@@ -798,9 +824,9 @@
       const firstPending = state.currentWorkspace.suppliers.find((s) => s.status !== "respondido");
       state.activeSupplierId = (firstPending || state.currentWorkspace.suppliers[0])?.supplier_id || null;
       renderProposalsShell();
-      $("proposalsDialog").showModal();
+      window.ComprasNavegacao.mostrar("proposalsDialog");
       lucide.createIcons();
-    } catch (e) { notify(e.message || "Não foi possível abrir a cotação.", "error"); }
+    } catch (e) { notify(e.message || "Não foi possível abrir a cotação.", "error");window.ComprasNavegacao?.erro(e.message || "Não foi possível abrir a cotação."); }
   }
 
   async function loadWorkspace(id) {
@@ -879,26 +905,33 @@
 
   function renderProposalItems() {
     const supplierId = state.activeSupplierId;
-    $("proposalsItemsList").innerHTML = state.currentWorkspace.items.map((item) => {
+    $("proposalsItemsList").innerHTML = `<table class="pv-table pv-quotation-items-table"><thead><tr><th>Item</th><th>Qtd. cotada</th><th>Valor unitário</th><th>Valor total</th><th>Pedido / finalidade</th><th>Plano de contas</th></tr></thead><tbody>` + state.currentWorkspace.items.map((item) => {
       const resp = (item.respostas || []).find((r) => r.supplier_id === supplierId);
       const naoCotado = resp?.nao_cotado || false;
       const valorUnitario = resp && !resp.nao_cotado ? resp.valor_unitario : "";
       const prazoIndividual = resp?.prazo_individual ? resp.data_prevista_entrega : "";
+      const necessidades = item.necessidades || (item.need_allocations || []).map(a => ({...state.needs.find(n => n.id === a.purchase_request_id), ...a}));
+      const partes = item.financeiro_categoria_id || item.financeiro_categoria_nome ? [item] : necessidades.length ? necessidades : [item];
+      const plano = quotePlansHtml(partes);
+      const finalidades = [...new Set([item.finalidade, ...necessidades.map(n => n.finalidade || n.para_que)].filter(Boolean))];
       return `
-      <div class="pv-proposal-item-row ${naoCotado ? "is-not-quoted" : ""}" data-item-id="${esc(item.id)}">
-        <div class="pv-proposal-item-info">
+      <tr class="pv-proposal-item-row ${naoCotado ? "is-not-quoted" : ""}" data-item-id="${esc(item.id)}">
+        <td class="pv-proposal-item-info" data-label="Item">
           <strong>${esc(item.nome)}</strong>
-          <small>${Number(item.quantidade_cotada).toLocaleString("pt-BR")} ${esc(item.unidade)} · Necessidade operação: ${item.data_necessidade_mais_cedo ? fmtDate(item.data_necessidade_mais_cedo) : "—"}</small>
+          <small>Necessário em: ${item.data_necessidade_mais_cedo ? fmtDate(item.data_necessidade_mais_cedo) : "—"}</small>
           <button type="button" class="pv-item-deadline-link" data-toggle-deadline ${prazoIndividual ? "style=\"display:none\"" : ""}>+ prazo diferente para este item</button>
           <div class="pv-item-deadline ${prazoIndividual ? "" : "hidden"}" data-deadline-box>
             <label>Entrega prevista deste item<input type="date" data-item-deadline-input value="${esc(prazoIndividual)}"></label>
           </div>
-        </div>
-        <label class="pv-proposal-item-checkbox"><input type="checkbox" data-item-nao-cotado ${naoCotado ? "checked" : ""}> Não cotado</label>
-        <div class="pv-item-valor-unitario-field"><small>Valor unitário</small><input type="number" min="0" step="0.01" data-item-valor value="${valorUnitario}" ${naoCotado ? "disabled" : ""}></div>
-        <div class="pv-proposal-item-total"><small>Total</small><strong data-item-total>${money(naoCotado ? 0 : (Number(valorUnitario) || 0) * Number(item.quantidade_cotada))}</strong></div>
-      </div>`;
-    }).join("");
+          <label class="pv-proposal-item-checkbox"><input type="checkbox" data-item-nao-cotado ${naoCotado ? "checked" : ""}> Não cotado</label>
+        </td>
+        <td data-label="Qtd. cotada">${Number(item.quantidade_cotada).toLocaleString("pt-BR")} ${esc(item.unidade)}</td>
+        <td class="pv-item-valor-unitario-field" data-label="Valor unitário"><input aria-label="Valor unitário" type="number" min="0" step="0.01" data-item-valor value="${valorUnitario}" ${naoCotado ? "disabled" : ""}></td>
+        <td class="pv-proposal-item-total" data-label="Valor total"><strong data-item-total>${money(naoCotado ? 0 : (Number(valorUnitario) || 0) * Number(item.quantidade_cotada))}</strong></td>
+        <td data-label="Pedido / finalidade">${allocationChipsHtml(necessidades,item.unidade,true)}${finalidades.map(f => `<small>${esc(f)}</small>`).join("")}</td>
+        <td class="pv-plano-contas" data-label="Plano de contas">${plano}</td>
+      </tr>`;
+    }).join("") + '</tbody></table>';
     lucide.createIcons();
   }
 
@@ -933,7 +966,7 @@
     $("proposalsFooterTotal").textContent = money(itemsTotal + general.frete);
     const pill = $("proposalsFooterPcp");
     if (!anyQuoted) { pill.textContent = ""; pill.className = "pv-status-pill"; return; }
-    pill.textContent = atende ? "Atende a operação" : "Não atende a operação";
+    pill.textContent = atende ? "Dentro do prazo" : "Fora do prazo";
     pill.className = `pv-status-pill ${atende ? "is-atende" : "is-nao-atende"}`;
   }
 
@@ -987,7 +1020,7 @@
       return `
       <article class="pv-compare-item">
         <header>
-          <div><strong>${esc(item.nome)}</strong><small>${Number(item.quantidade_cotada).toLocaleString("pt-BR")} ${esc(item.unidade)} · Necessidade operação: ${item.data_necessidade_mais_cedo ? fmtDate(item.data_necessidade_mais_cedo) : "—"}</small></div>
+          <div><strong>${esc(item.nome)}</strong><small>${Number(item.quantidade_cotada).toLocaleString("pt-BR")} ${esc(item.unidade)} · Necessário em: ${item.data_necessidade_mais_cedo ? fmtDate(item.data_necessidade_mais_cedo) : "—"}</small></div>
         </header>
         ${respostas.length ? `
         <div class="pv-proposal-list">
@@ -999,7 +1032,7 @@
                 ${window.ComprasFoto.comNome(window.ComprasFoto.fornecedor(r.supplier_id, r.fornecedor_nome, 26), `<strong>${esc(r.fornecedor_nome)}</strong>`)}
                 ${isCheapest ? `<span class="pv-proposal-badge is-cheapest">Melhor preço</span>` : ""}
                 ${isFastest ? `<span class="pv-proposal-badge is-fastest">Melhor prazo</span>` : ""}
-                ${isRisk ? `<span class="pv-proposal-badge is-risk">Não atende operação</span>` : ""}
+                ${isRisk ? `<span class="pv-proposal-badge is-risk">Entrega após o prazo</span>` : ""}
                 ${qualityTag(r.supplier_id)}
               </div>
               <div class="pv-proposal-cell"><small>Vl. unit.</small>${money(r.valor_unitario)}</div>
@@ -1027,6 +1060,10 @@
     if (generateBtn.disabled) return;
     generateBtn.disabled = true;
     try {
+      const atual = await window.AcervoComprasAPI.getQuotationWorkspace(state.currentWorkspace.id);
+      const revisado = await window.ComprasClassificacao.revisar(atual, selections.map(s => s.quotation_item_id));
+      if (!revisado) return;
+      state.currentWorkspace = { ...atual, ...revisado };
       const result = await window.AcervoComprasAPI.createPurchaseOrdersFromQuotation(state.currentWorkspace.id, selections);
       // (2026-10-10) um ARQUIVO por pedido (um por fornecedor): abrir em abas novas fazia o navegador bloquear a 2ª como pop-up
       let pdfFailures = 0;
@@ -1046,11 +1083,9 @@
           console.error("[Compras] PDF do pedido", pdfError);
         }
       }
-      $("proposalsDialog").close();
       await reloadAll();
       notify(`${result.orders.length} pedido(s) de compra emitido(s) — um arquivo por fornecedor baixado${pdfFailures ? ` (${pdfFailures} arquivo(s) não gerado(s): baixe na aba Pedidos)` : ""}.`);
-      selectTab("orders");
-      document.querySelectorAll(".pv-tab").forEach((b) => b.classList.toggle("active", b.dataset.pvTab === "orders"));
+      if(result.orders.length===1)window.ComprasNavegacao.ir("pedido",result.orders[0].id);else window.ComprasNavegacao.voltar("orders");
     } catch (e) { notify(e.message || "Não foi possível gerar o(s) pedido(s).", "error"); }
     finally { generateBtn.disabled = false; }
   }
@@ -1203,13 +1238,14 @@
         <td>${deadlineHtml(o.prazo_acordado, ['recebido', 'cancelado'].includes(o.status))}</td>
         <td class="pv-order-receipt">${purchaseReceiptHtml(o)}</td>
         <td><span class="pv-status-pill is-${esc(o.status)}">${esc(orderStatusLabel(o.status))}</span><div class="pv-list-documents">${purchaseInvoiceHtml(o)}</div></td>
+        <td class="pv-plano-contas">${window.ComprasClassificacao?.html?.(o) || '<span class="subtext">A classificar</span>'}</td>
       </tr>`;}).join("");
     labelPurchaseCells($('ordersBody'));
     $("ordersBody").querySelectorAll("tr.pv-row-clickable").forEach((tr) => {
       tr.addEventListener("click",e=>{if(!e.target.closest('button,a,input'))openOrderDetail(tr.dataset.orderId);});
       tr.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===tr){e.preventDefault();openOrderDetail(tr.dataset.orderId);}});
     });
-    $("ordersBody").querySelectorAll('[data-order-invoice]').forEach(b=>b.onclick=async()=>{await openOrderDetail(b.dataset.orderInvoice);if(state.currentOrderDetail?.id!==b.dataset.orderInvoice||!$('orderDetailDialog').open)return;const alvo=$('orderCardNf');alvo?.scrollIntoView({behavior:'auto',block:'start'});alvo?.querySelector('button')?.focus();});
+    $("ordersBody").querySelectorAll('[data-order-invoice]').forEach(b=>b.onclick=async()=>{if(!window.ComprasNavegacao?.eh('pedido')){window.ComprasNavegacao.ir('pedido',b.dataset.orderInvoice,'#nota-fiscal');return;}await openOrderDetail(b.dataset.orderInvoice);if(state.currentOrderDetail?.id!==b.dataset.orderInvoice||!window.ComprasNavegacao?.eh('pedido'))return;const alvo=$('orderCardNf');alvo?.scrollIntoView({behavior:'auto',block:'start'});alvo?.querySelector('button')?.focus();});
     bindAllocChipsToggle($("ordersBody"));
     fitAllocChips();
   }
@@ -1234,33 +1270,35 @@
     const order = state.currentOrderDetail;
     if (!order?.id) return;
     const ok = window.AcervoComprasAlert?.confirm
-      ? await window.AcervoComprasAlert.confirm({ type: "warning", title: "Confirmar entrega no terceirizado?", message: `O pedido PC-${String(order.numero).padStart(6, "0")} fica recebido e o material da OP é dado como entregue no fornecedor da terceirização (não entra no almoxarifado).`, confirmText: "Confirmar entrega", cancelText: "Cancelar" })
+      ? await window.AcervoComprasAlert.confirm({ type: "warning", title: "Confirmar entrega no terceirizado?", message: `O pedido PC-${String(order.numero).padStart(6, "0")} fica recebido e o material da personalização é dado como entregue no fornecedor da terceirização (não entra no almoxarifado).`, confirmText: "Confirmar entrega", cancelText: "Cancelar" })
       : window.confirm("Confirmar entrega no terceirizado?");
     if (!ok) return;
     try {
       const { error } = await window.AcervoComprasAPI.getClient().rpc("confirm_purchase_order_direct_delivery", { p_order_id: order.id });
       if (error) throw error;
       notify("Entrega no terceirizado confirmada.");
-      $("orderDetailDialog").close();
+      window.ComprasNavegacao.voltar("orders");
       await reloadAll();
     } catch (e) { notify(e.message || "Não foi possível confirmar a entrega.", "error"); }
   }
 
   async function openOrderDetail(id) {
+    if(!window.ComprasNavegacao?.eh('pedido')){window.ComprasNavegacao.ir('pedido',id);return;}
     state.paymentDraft = null;
     try {
       const data = await window.AcervoComprasAPI.getPurchaseOrderV2Detail(id);
       state.currentOrderDetail = data;
       renderOrderDetail();
-      $("orderDetailTitle").textContent = `PC-${String(data.numero).padStart(6, "0")}`;
+      $("orderDetailTitle").textContent = `PC-${Number(data.numero)}`;
       const received = (data.items || []).some((it) => Number(it.quantidade_recebida || 0) > 0);
       $("orderCancelBtn").classList.toggle("hidden", data.status === "cancelado" || received);
       // entrega direta no fornecedor da terceirizacao: Compras confirma aqui (nao passa pelo almoxarifado)
       $("orderDirectDeliveryBtn").classList.toggle("hidden", !data.entrega_direta_fornecedor_id || ["recebido", "cancelado"].includes(data.status));
-      $("orderDetailDialog").showModal();
+      window.ComprasNavegacao.mostrar("orderDetailDialog");
+      if(location.hash==='#nota-fiscal'){$("orderCardNf")?.scrollIntoView();$("orderCardNf")?.querySelector('button')?.focus();}
       fitAllocChips();
       lucide.createIcons();
-    } catch (e) { notify(e.message || "Não foi possível abrir o pedido.", "error"); }
+    } catch (e) { notify(e.message || "Não foi possível abrir o pedido.", "error");window.ComprasNavegacao?.erro(e.message || "Não foi possível abrir o pedido."); }
   }
 
   function orderSaldo(it) { return Math.max(0, Number(it.quantidade) - Number(it.quantidade_recebida || 0)); }
@@ -1308,7 +1346,7 @@
   function renderOrderDetail() {
     const o = state.currentOrderDetail;
     const { xmlOk } = orderDocStatus(o);
-    // (16/11/2026) igual à Tecnoweld: resumo no cabeçalho, andamento, itens + pagamento à esquerda, nota fiscal / recebimento / histórico à direita
+    // Detalhe da compra: resumo, andamento, itens, pagamento, documentos e histórico.
     const recebido = o.status === "recebido";
     const pago = Boolean(o.parcelas && o.parcelas.length);
     const passos = [
@@ -1323,8 +1361,8 @@
         <div class="pv-od-summary pv-od-summary-head">
           <div class="pv-od-kpi is-main"><small>Fornecedor</small>${window.ComprasFoto.comNome(window.ComprasFoto.fornecedor(fz.id || o.fornecedor_id, fz.nome || o.fornecedor_nome, 34), `<strong>${esc(fz.nome || o.fornecedor_nome || "—")}</strong>`)}<span>${esc([fz.documento, fz.telefone, fz.email].filter(Boolean).join(" · "))}</span></div>
           <div class="pv-od-kpi"><small>Valor total</small><strong class="pv-od-money">${money(o.valor_total)}</strong><span>${(o.items || []).length} item(ns)</span></div>
-          <div class="pv-od-kpi"><small>Chegada combinada</small><strong>${o.prazo_acordado ? fmtDate(o.prazo_acordado) : "—"}</strong><span>${esc(orderStatusLabel(o.status))}</span></div>
-          <div class="pv-od-kpi"><small>Faturar para</small><button type="button" class="pv-company-chip" data-order-company title="Trocar a empresa (CNPJ) deste pedido"><i data-lucide="building-2"></i>${esc(o.billing_company ? [o.billing_company.rotulo, o.billing_company.cnpj].filter(Boolean).join(" · ") : "Empresa principal")}</button>${o.comprador_nome ? `<span>Comprador: ${esc(o.comprador_nome)}</span>` : ""}</div>
+          <div class="pv-od-kpi"><small>Entrega prevista</small><strong>${o.prazo_acordado ? fmtDate(o.prazo_acordado) : "—"}</strong><span>${esc(orderStatusLabel(o.status))}</span></div>
+          <div class="pv-od-kpi"><small>Empresa da compra</small><button type="button" class="pv-company-chip" data-order-company title="Trocar a empresa (CNPJ) deste pedido"><i data-lucide="building-2"></i>${esc(o.billing_company ? [o.billing_company.rotulo, o.billing_company.cnpj].filter(Boolean).join(" · ") : "Empresa principal")}</button>${o.comprador_nome ? `<span>Comprador: ${esc(o.comprador_nome)}</span>` : ""}</div>
         </div>
       </div>`;
     $("orderDetailBody").innerHTML = `
@@ -1336,23 +1374,27 @@
         <div class="pv-od-grid">
           <div class="pv-od-main">
             <section class="pv-od-card" id="orderCardItens">
+              ${o.status !== 'cancelado' && !o.parcelas ? '<header><h3>Itens da compra</h3><button type="button" class="btn btn-secondary pv-btn-sm" data-classificacao-revisar>Revisar plano de contas</button></header>' : ''}
               <div class="pv-order-table-wrap">
                 <table class="pv-table pv-order-table">
-                  <thead><tr><th>Material</th><th>Comprado</th><th>Recebido</th><th>Saldo</th><th>Para</th></tr></thead>
+                  <thead><tr><th>Item</th><th>Qtd. comprada</th><th>Qtd. recebida</th><th>A receber</th><th>Valor unitário</th><th>Valor total</th><th>Pedido / finalidade</th><th>Plano de contas</th></tr></thead>
                   <tbody>
                     ${(o.items || []).map((it) => `
                     <tr data-item-id="${esc(it.id)}">
-                      <td><strong>${esc(it.nome)}</strong>${it.valor_unitario ? `<small>${money(it.valor_unitario)} / ${esc(it.unidade)} · ${money(it.valor_total)}</small>` : ""}</td>
-                      <td>${Number(it.quantidade).toLocaleString("pt-BR")} ${esc(it.unidade)}</td>
-                      <td>${Number(it.quantidade_recebida || 0).toLocaleString("pt-BR")} ${esc(it.unidade)}</td>
-                      <td>${orderSaldo(it).toLocaleString("pt-BR")} ${esc(it.unidade)}</td>
-                      <td>${allocationChipsHtml(it.necessidades || [], it.unidade, true)}</td>
+                      <td data-label="Item"><strong>${esc(it.nome)}</strong>${it.finalidade ? `<small>Uso: ${esc(it.finalidade)}</small>` : ''}</td>
+                      <td data-label="Qtd. comprada">${Number(it.quantidade).toLocaleString("pt-BR")} ${esc(it.unidade)}</td>
+                      <td data-label="Qtd. recebida">${Number(it.quantidade_recebida || 0).toLocaleString("pt-BR")} ${esc(it.unidade)}</td>
+                      <td data-label="A receber">${orderSaldo(it).toLocaleString("pt-BR")} ${esc(it.unidade)}</td>
+                      <td class="pv-order-price" data-label="Valor unitário">${money(it.valor_unitario)}</td>
+                      <td class="pv-order-price" data-label="Valor total">${money(it.valor_total)}</td>
+                      <td data-label="Pedido / finalidade">${allocationChipsHtml(it.necessidades || [], it.unidade, true)}</td>
+                      <td class="pv-plano-contas" data-label="Plano de contas">${esc(it.financeiro_categoria_nome || "A classificar")}</td>
                     </tr>`).join("")}
                   </tbody>
                 </table>
               </div>
             </section>
-            <section class="pv-pay-section" id="orderPaySection"><header><h3>Pagamento e parcelas</h3><small>Forma de pagamento e parcelas que vão para o Contas a Pagar</small></header>${paymentBlockHtml(o)}</section>
+            <section class="pv-pay-section" id="orderPaySection"><header><h3>Condições de pagamento</h3><small>Forma de pagamento e parcelas que vão para o Contas a Pagar</small></header>${paymentBlockHtml(o)}</section>
           </div>
           <aside class="pv-od-side">
             <section class="pv-od-card" id="orderCardNf">
@@ -1373,6 +1415,13 @@
     }));
     $("attachInvoiceBtn").addEventListener("click", () => { state.pendingInvoiceOrder = o.id; $("invoiceDialog").showModal(); });
     bindPaymentBlock(o);
+    $("orderDetailBody").querySelector('[data-classificacao-revisar]')?.addEventListener('click',async()=>{
+      try {
+        const atual=await window.AcervoComprasAPI.getPurchaseOrderV2Detail(o.id);
+        const revisado=await window.ComprasClassificacao.revisar(atual);
+        if(revisado){await reloadAll();await openOrderDetail(o.id);}
+      }catch(e){notify(e.message,'error');}
+    });
     // (16/11/2026) Salvar no rodapé (ao lado de Gerar PDF e Fechar): grava o pagamento e as parcelas no Contas a Pagar
     const save = $("orderDetailSaveBtn");
     save.classList.toggle("hidden", o.status === "cancelado");
@@ -1388,26 +1437,31 @@
   function paymentAddDays(iso, days) { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); }
   function paymentDefaultDraft(o) {
     const total = Math.round(Number(o.valor_total || 0) * 100) / 100;
-    const first = paymentAddDays(new Date().toISOString().slice(0, 10), 30);
-    return { forma: o.forma_pagamento || "boleto", total, parcelas: [{ vencimento: first, valor: total }], cartao: o.cartao_id || "", compra: o.cartao_compra_em || new Date().toISOString().slice(0, 10) };
+    const ctx = window.ComprasPagamento.contexto(o,state.suppliers);
+    const first = ctx.mensal ? ctx.fim : paymentAddDays(window.ComprasPagamento.hoje(), 30);
+    return { forma: o.forma_pagamento || ctx.fornecedor.forma_pagamento_padrao || "boleto", competencia:ctx.competencia, total, parcelas: [{ vencimento: first, valor: total }], cartao: o.cartao_id || "", compra: o.cartao_compra_em || window.ComprasPagamento.hoje() };
   }
   function paymentBlockHtml(o) {
     if (o.status === "cancelado") return "";
     const d = state.paymentDraft;
+    const ctx=window.ComprasPagamento.contexto(o,state.suppliers,d?.forma);
+    const aviso=ctx.mensal ? `<p class="pv-od-hint" data-payment-fechamento>Fornecedor com fechamento ${esc(ctx.periodo)}. O vencimento abaixo é uma previsão até o fim do ciclo. Esta compra entra na conferência do período; o Financeiro define os vencimentos e as parcelas no fechamento.${ctx.fornecedor.condicao_pagamento_padrao ? ` Condição cadastrada: ${esc(ctx.fornecedor.condicao_pagamento_padrao)}.` : ""}</p>` : "";
     if (o.parcelas && !d) {
-      return `<p class="pv-payment-confirmed"><i data-lucide="check-circle-2"></i> Pagamento confirmado — ${esc(paymentMethodLabel(o.forma_pagamento))}${o.cartao_nome ? ` (${esc(o.cartao_nome)})` : ""}, ${o.parcelas.length} parcela(s) enviada(s) ao Contas a Pagar${o.pagamento_por_nome ? ` por ${esc(o.pagamento_por_nome)}` : ""}.<button type="button" class="btn btn-secondary pv-btn-sm pv-payment-redo" data-payment-redo>Refazer</button></p>
-        <ul class="pv-payment-list">${o.parcelas.map((p, k) => `<li>${k + 1}ª · ${fmtDate(p.due_date)} · ${money(p.amount)}</li>`).join("")}</ul>`;
+      return `<p class="pv-payment-confirmed"><i data-lucide="check-circle-2"></i> Condições de pagamento registradas — ${esc(paymentMethodLabel(o.forma_pagamento))}${o.cartao_nome ? ` (${esc(o.cartao_nome)})` : ""}, ${o.parcelas.length} parcela(s) enviada(s) ao Contas a Pagar${o.pagamento_por_nome ? ` por ${esc(o.pagamento_por_nome)}` : ""}.<button type="button" class="btn btn-secondary pv-btn-sm pv-payment-redo" data-payment-redo>Refazer</button></p>
+        ${aviso}<ul class="pv-payment-list">${o.parcelas.map((p, k) => `<li>${k + 1}ª · ${fmtDate(p.due_date)} · ${money(p.amount)}</li>`).join("")}</ul>`;
     }
     const draft = d || paymentDefaultDraft(o);
+    if(ctx.mensal)draft.parcelas=[{vencimento:window.ComprasPagamento.fimPeriodo(ctx.fornecedor,draft.competencia),valor:Number(draft.total)}];
     const sum = draft.parcelas.reduce((s, p) => s + Number(p.valor || 0), 0);
-    const wrong = Math.abs(sum - Number(draft.total || 0)) > 0.05;
-    return `<div class="pv-payment" data-payment>
+    const wrong = Math.abs(sum - Number(draft.total || 0)) > 0.009;
+    return `<div class="pv-payment" data-payment>${aviso}
       <div class="pv-payment-head"><h3>Valores e pagamento</h3><span class="pv-hint">Gera os títulos no Contas a Pagar (Financeiro).</span></div>
       <div class="pv-payment-grid">
+        <label>Competência<input type="date" data-payment-field="competencia" value="${esc(draft.competencia)}" required></label>
         <label>Forma de pagamento<select data-payment-field="forma">${["boleto", "pix", "transferencia", "cartao", "dinheiro"].map((f) => `<option value="${f}"${f === draft.forma ? " selected" : ""}>${paymentMethodLabel(f)}</option>`).join("")}</select></label>
         ${draft.forma === "cartao" ? `<label>Cartão<select data-payment-field="cartao"><option value="">${(state.cartoes || []).length ? "Escolha o cartão" : "Nenhum cartão cadastrado"}</option>${(state.cartoes || []).map((c) => `<option value="${esc(c.id)}"${c.id === draft.cartao ? " selected" : ""}>${esc(c.nome + (c.final ? " · final " + c.final : ""))}</option>`).join("")}</select></label><label>Data da compra<input type="date" data-payment-field="compra" value="${esc(draft.compra || "")}"></label>` : ""}
         <label>Total a pagar<input type="text" inputmode="decimal" data-payment-field="total" value="${esc(String(draft.total).replace(".", ","))}"></label>
-        <label>Parcelas<span class="pv-payment-split"><input type="number" min="1" max="24" data-payment-field="n" value="${draft.parcelas.length}"><button type="button" class="btn btn-secondary pv-btn-sm" data-payment-split>Dividir</button></span></label>
+        ${ctx.mensal ? "" : `<label>Parcelas<span class="pv-payment-split"><input type="number" min="1" max="24" data-payment-field="n" value="${draft.parcelas.length}"><button type="button" class="btn btn-secondary pv-btn-sm" data-payment-split>Dividir</button></span></label>`}
       </div>
       <table class="pv-payment-rows"><tbody>${draft.parcelas.map((p, k) => `<tr data-payment-row="${k}"><td>${k + 1}ª</td><td><input type="date" data-payment-part="vencimento" value="${esc(p.vencimento)}"></td><td><input type="text" inputmode="decimal" data-payment-part="valor" value="${esc(String(p.valor).replace(".", ","))}"></td></tr>`).join("")}</tbody></table>
       ${draft.forma === "cartao" && draft.cartao ? `<p class="pv-hint">No cartão, cada parcela vence na fatura em que cai (pela data da compra e o dia em que o cartão vira); as datas acima são ajustadas no Financeiro.</p>` : ""}
@@ -1424,23 +1478,24 @@
     if (!panel) return;
     if (!state.paymentDraft) state.paymentDraft = paymentDefaultDraft(o);
     const d = state.paymentDraft;
+    panel.querySelector('[data-payment-field="competencia"]').addEventListener("change", e => {d.competencia=e.target.value;const ctx=window.ComprasPagamento.contexto({...o,competencia:d.competencia},state.suppliers,d.forma);if(ctx.mensal){d.parcelas=[{vencimento:ctx.fim,valor:Number(d.total)}];rerender();}});
     const refreshSum = () => {
-      const sum = d.parcelas.reduce((s, p) => s + Number(p.valor || 0), 0), wrong = Math.abs(sum - Number(d.total || 0)) > 0.05;
+      const sum = d.parcelas.reduce((s, p) => s + Number(p.valor || 0), 0), wrong = Math.abs(sum - Number(d.total || 0)) > 0.009;
       const el = panel.querySelector("[data-payment-sum]");
       el.textContent = `Soma das parcelas: ${money(sum)}${wrong ? " — diferente do total" : ""}`;
       el.classList.toggle("is-error", wrong);
     };
-    panel.querySelector('[data-payment-field="forma"]').addEventListener("change", (e) => { d.forma = e.target.value; if (d.forma === "cartao" && !state.cartoes) window.AcervoComprasAPI.listCreditCards().then((l) => { state.cartoes = l; if (!d.cartao && l.length === 1) d.cartao = l[0].id; rerender(); }).catch(() => { state.cartoes = []; rerender(); }); else rerender(); });
+    panel.querySelector('[data-payment-field="forma"]').addEventListener("change", (e) => { d.forma = e.target.value; const ctx=window.ComprasPagamento.contexto({...o,competencia:d.competencia},state.suppliers,d.forma);if(ctx.mensal)d.parcelas=[{vencimento:ctx.fim,valor:Number(d.total)}]; if (d.forma === "cartao" && !state.cartoes) window.AcervoComprasAPI.listCreditCards().then((l) => { state.cartoes = l; if (!d.cartao && l.length === 1) d.cartao = l[0].id; rerender(); }).catch(() => { state.cartoes = []; rerender(); }); else rerender(); });
     panel.querySelector('[data-payment-field="cartao"]')?.addEventListener("change", (e) => { d.cartao = e.target.value; rerender(); });
     panel.querySelector('[data-payment-field="compra"]')?.addEventListener("change", (e) => { d.compra = e.target.value; });
     if (d.forma === "cartao" && !state.cartoes) window.AcervoComprasAPI.listCreditCards().then((l) => { state.cartoes = l; if (!d.cartao && l.length === 1) d.cartao = l[0].id; rerender(); }).catch(() => { state.cartoes = []; });
-    panel.querySelector('[data-payment-field="total"]').addEventListener("input", (e) => { d.total = paymentNumber(e.target.value); refreshSum(); });
+    panel.querySelector('[data-payment-field="total"]').addEventListener("input", (e) => { d.total = paymentNumber(e.target.value); if(window.ComprasPagamento.contexto(o,state.suppliers,d.forma).mensal){d.parcelas[0].valor=d.total;panel.querySelector('[data-payment-part="valor"]').value=String(d.total).replace(".",",");} refreshSum(); });
     panel.querySelectorAll("[data-payment-row]").forEach((tr) => {
       const p = d.parcelas[Number(tr.dataset.paymentRow)];
       tr.querySelector('[data-payment-part="vencimento"]').addEventListener("input", (e) => { p.vencimento = e.target.value; });
       tr.querySelector('[data-payment-part="valor"]').addEventListener("input", (e) => { p.valor = paymentNumber(e.target.value); refreshSum(); });
     });
-    panel.querySelector("[data-payment-split]").addEventListener("click", () => {
+    panel.querySelector("[data-payment-split]")?.addEventListener("click", () => {
       const n = Math.min(24, Math.max(1, parseInt(panel.querySelector('[data-payment-field="n"]').value, 10) || 1));
       const total = Number(d.total || 0), base = Math.floor((total / n) * 100) / 100;
       const start = d.parcelas[0]?.vencimento || paymentAddDays(new Date().toISOString().slice(0, 10), 30);
@@ -1450,13 +1505,14 @@
     panel.querySelector("[data-payment-cancel]")?.addEventListener("click", () => { state.paymentDraft = null; rerender(); });
     panel.querySelector("[data-payment-send]").addEventListener("click", async (e) => {
       const btn = e.currentTarget;
+      if (!d.competencia) { notify("Informe a competência da compra.", "error"); return; }
       if (!(Number(d.total) > 0)) { notify("Informe o total a pagar.", "error"); return; }
       if (d.parcelas.some((p) => !p.vencimento || !(Number(p.valor) > 0))) { notify("Cada parcela precisa de vencimento e valor.", "error"); return; }
-      if (Math.abs(d.parcelas.reduce((s, p) => s + Number(p.valor || 0), 0) - Number(d.total)) > 0.05) { notify("A soma das parcelas está diferente do total.", "error"); return; }
+      if (Math.abs(d.parcelas.reduce((s, p) => s + Number(p.valor || 0), 0) - Number(d.total)) > 0.009) { notify("A soma das parcelas está diferente do total.", "error"); return; }
       if (d.forma === "cartao" && (state.cartoes || []).length && !d.cartao) { notify("Escolha o cartão de crédito usado na compra.", "error"); return; }
       btn.disabled = true;
       try {
-        await window.AcervoComprasAPI.setPurchaseOrderPayment(o.id, d.forma, d.parcelas.map((p) => ({ vencimento: p.vencimento, valor: Number(p.valor) })), Number(d.total), d.cartao || null, d.compra || null);
+        await window.AcervoComprasAPI.setPurchaseOrderPayment(o.id, d.forma, d.parcelas.map((p) => ({ vencimento: p.vencimento, valor: Number(p.valor) })), Number(d.total), d.cartao || null, d.compra || null, d.competencia);
         notify(`${d.parcelas.length} parcela(s) enviada(s) ao Contas a Pagar.`);
         state.paymentDraft = null;
         await openOrderDetail(o.id);
@@ -1530,7 +1586,7 @@
     if (!motivo) return;
     try {
       await window.AcervoComprasAPI.cancelPurchaseOrderV2(o.id, motivo);
-      $("orderDetailDialog").close();
+      window.ComprasNavegacao.voltar("orders");
       await reloadAll();
       notify("Pedido cancelado.");
     } catch (e) { notify(e.message || "Não foi possível cancelar o pedido.", "error"); }
@@ -1564,7 +1620,7 @@
   }
 
   // ---------------------------------------------------------------- Empresa (CNPJ) da compra
-  // Cada necessidade vem com a empresa do pedido da OP (sem OP: empresa principal); Compras troca aqui.
+  // A demanda usa a empresa do pedido de locação ou, sem vínculo, a empresa principal.
   let billingCompanies = null;
   async function loadBillingCompanies() {
     if (billingCompanies) return billingCompanies;

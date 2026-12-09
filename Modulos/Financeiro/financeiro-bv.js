@@ -1,13 +1,5 @@
 (function () {
-  let cliente = '', inicio = '', fim = '', situacao = '', sequencia = 0;
-  function csv(linhas, nome) {
-    const texto = '\uFEFF' + linhas.map(l => l.map(v => {
-      const seguro = typeof v === 'string' && /^[\s]*[=+@-]/.test(v) ? "'" + v : v;
-      return '"' + String(seguro ?? '').replace(/"/g, '""') + '"';
-    }).join(';')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  let cliente = '', inicio = '', fim = '', situacao = '', sequencia = 0; const locaisPedido = {};
   window.FinanceiroBV = { async render(ctx) {
     const { S, rpc, brl, esc, dataBr } = ctx;
     const root = document.getElementById('finConteudo');
@@ -31,20 +23,32 @@
     const selecionado = decoradores.get(cliente);
     const saldoTotal = somar(dados.pedidos,'saldo') + saldoCredito;
     const extrato = window.montarExtratoDecorador(dados, S.pagar, saldoTotal);
+    // local de cada pedido (nov/2026): o extrato só traz o número, então lê os pedidos uma vez e guarda
+    const numeros=[...new Set(extrato.linhas.map(l=>l.pedido).filter(n=>n!=null && n!=='' && !(String(n) in locaisPedido)))].map(String);
+    if(numeros.length && window.supabaseClient){
+      try{
+        const {data}=await window.supabaseClient.from('separacoes_pedidos').select('numero_pedido,local_nome').eq('empresa_id',S.emp).in('numero_pedido',numeros);
+        numeros.forEach(n=>{locaisPedido[n]='';});
+        (data||[]).forEach(r=>{locaisPedido[String(r.numero_pedido)]=r.local_nome||'';});
+      }catch(_){}
+      if (vez !== sequencia || S.aba !== 'bv') return;
+    }
     const movimentos = extrato.linhas.filter(l=>noPeriodo(l.data) && (!situacao || l.situacao===situacao));
     const anteriores = inicio ? extrato.linhas.filter(l=>l.data && l.data<inicio) : [];
     const saldoAnterior = anteriores.length ? anteriores[anteriores.length-1].saldo : extrato.inicial;
     root.innerHTML = '<section class="fin-bv-conta" aria-label="Saldo da conta corrente"><div class="fin-bv-conta-pessoa">' + avatar(selecionado) +
-      '<div class="fin-conta-identidade"><span class="fin-bv-conta-legenda">Conta corrente do decorador</span>' +
-      '<div class="fin-conta-busca"><label class="fin-bv-rotulo-sr" for="contaDecoradorBusca">Pesquisar decorador</label><input id="contaDecoradorBusca" data-bv-cliente type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="contaDecoradorOpcoes" autocomplete="off" placeholder="Digite o nome do decorador" value="' + esc(selecionado?.nome_razao || 'Todos os decoradores') + '"><div id="contaDecoradorOpcoes" role="listbox" aria-label="Decoradores" hidden></div></div><p>' +
-      (selecionado ? 'BV, pagamentos a maior e outros créditos' : 'Visão consolidada das contas dos decoradores') + '</p></div></div>' +
-      '<div class="fin-bv-conta-saldo" title="Saldo total, independente dos filtros de período e situação"><span>Saldo a favor do decorador</span><strong data-bv-saldo-total>' + brl(saldoTotal) + '</strong><small>BV em aberto: ' + brl(somar(dados.pedidos,'saldo')) + ' · Outros créditos: ' + brl(saldoCredito) + '</small></div>' +
+      '<div class="fin-conta-identidade">' +
+      '<div class="fin-conta-busca"><label class="fin-bv-rotulo-sr" for="contaDecoradorBusca">Pesquisar decorador</label><input id="contaDecoradorBusca" data-bv-cliente type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="contaDecoradorOpcoes" autocomplete="off" placeholder="Digite o nome do decorador" value="' + esc(selecionado?.nome_razao || 'Todos os decoradores') + '"><div id="contaDecoradorOpcoes" role="listbox" aria-label="Decoradores" hidden></div></div></div></div>' +
+      // 29/11/2026: saldo separado em BV, crédito e total (são coisas diferentes)
+      '<div class="fin-bv-saldos fdg-sem-cor" title="Saldos atuais, independentes dos filtros de período e situação">' +
+      '<div class="fin-bv-scard is-bv"><span>Saldo de BV</span><strong data-bv-saldo-bv>' + brl(somar(dados.pedidos,'saldo')) + '</strong><small>comissões a pagar</small></div>' +
+      '<div class="fin-bv-scard is-cred"><span>Saldo de crédito</span><strong data-bv-saldo-credito>' + brl(saldoCredito) + '</strong><small>pagamentos a maior e outros</small></div>' +
+      '<div class="fin-bv-scard is-total"><span>Total a favor</span><strong data-bv-saldo-total>' + brl(saldoTotal) + '</strong><small>BV + crédito</small></div></div>' +
       '<div class="fin-bv-filtros fin-conta-filtros">' +
       '<label>De<input type="date" data-bv-inicio value="' + esc(inicio) + '"></label><label>Até<input type="date" data-bv-fim value="' + esc(fim) + '"></label>' +
       '<label>Situação<select data-bv-situacao>' + [['','Todas'],['aberto','Com saldo a pagar'],['pago','Quitados'],['cancelado','Cancelados'],['sem_registro','Sem BV registrado']].map(([v,t]) => '<option value="' + v + '"' + (situacao === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
-      (podePagar ? '<button type="button" class="fin-btn" data-cliente-credito>Registrar crédito</button>' : '') +
       '<button type="button" class="fin-bv-ajuda" aria-label="Sobre o saldo e o extrato" title="O saldo soma o BV e os demais créditos, descontando os pagamentos e devoluções. O período filtra pela data de cada lançamento. O saldo principal considera todos os movimentos.">ⓘ</button></div></section>' +
-      window.renderizarTabelaExtratoDecorador({movimentos,saldoAnterior,inicio,cliente,podePagar,brl,esc,dataBr});
+      window.renderizarTabelaExtratoDecorador({movimentos,saldoAnterior,inicio,cliente,podePagar,brl,esc,dataBr,locais:locaisPedido,avatar:(id,nome)=>avatar(decoradores.get(id) || {nome_razao:nome})});
     root.querySelectorAll('[data-bv-avatar] img').forEach(img => img.addEventListener('error',()=>img.remove(),{once:true}));
     const busca=root.querySelector('[data-bv-cliente]');
     const lista=root.querySelector('#contaDecoradorOpcoes');
@@ -89,7 +93,7 @@
     // sem o botão Atualizar). Os eventos já estão ligados acima, então mover os elementos não perde nada.
     const caixaBusca=root.querySelector('.fin-conta-busca'), filtros=root.querySelector('.fin-conta-filtros');
     if(caixaBusca && filtros){ const linha=document.createElement('div'); linha.className='fin-conta-linha'; caixaBusca.before(linha); linha.append(caixaBusca, filtros, ...['[data-cliente-credito]','.fin-bv-ajuda'].map(sel=>root.querySelector(sel)).filter(Boolean)); }
-    root.querySelector('[data-extrato-exportar]').onclick = () => csv([['Data','Descricao','Decorador','Observacao','Credito','Debito','Saldo'],['','Saldo anterior','','',0,0,saldoAnterior],...movimentos.map(l=>[l.data,l.descricao,l.cliente,l.obs,l.credito,l.debito,l.saldo])],'conta-decorador-extrato.csv');
+    // 29/11/2026: o botão Exportar extrato saiu da tela.
     } catch (erro) {
       if (vez === sequencia && S.aba === 'bv') {
         root.replaceChildren(); const mensagem = document.createElement('p');

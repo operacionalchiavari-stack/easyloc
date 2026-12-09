@@ -38,8 +38,24 @@
   // Fechamento mensal ou semanal (nov/2026). Semana: dia_semana 1 = segunda ... 7 = domingo (ISO).
   const DIAS_SEMANA = ["", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
   const periodoTexto = (f) => f.periodo === "semanal"
-    ? "Fechamento semanal" + (f.dia_semana ? " · toda " + DIAS_SEMANA[f.dia_semana] : "")
-    : "Fechamento mensal" + (f.fechamento_dia ? " · dia " + f.fechamento_dia : "");
+    ? "Semanal" + (f.dia_semana ? " · de " + DIAS_SEMANA[f.dia_semana % 7 + 1] + " a " + DIAS_SEMANA[f.dia_semana] : "")
+    : f.periodo === "quinzenal" ? "Quinzenal · 1 a 15 e 16 ao fim"
+    : "Mensal" + (f.fechamento_dia && f.fechamento_dia < 31 ? " · fecha dia " + f.fechamento_dia : " · mês inteiro");
+  // (28/11) períodos como o ciclo do cartão: rótulo, situação e escolha
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const dd = (iso) => String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7);
+  const rotuloPeriodo = (p) => {
+    const ini = new Date(p.ini + "T12:00:00"), fim = new Date(p.fim + "T12:00:00");
+    const mesInteiro = ini.getDate() === 1 && new Date(fim.getFullYear(), fim.getMonth() + 1, 0).getDate() === fim.getDate() && ini.getMonth() === fim.getMonth();
+    const ai = String(p.ini).slice(0, 4), af = String(p.fim).slice(0, 4);
+    return mesInteiro ? MESES[ini.getMonth()] + "/" + ini.getFullYear() : dd(p.ini) + (ai !== af ? "/" + ai : "") + " a " + dd(p.fim) + "/" + af;
+  };
+  const situacaoPeriodo = (p) => {
+    if (p.fechamento_status === "unificado") return Number(p.aberto) <= 0.005 && Number(p.total) > 0 ? ["pago", "Paga"] : ["parcial", "Pagamento programado"];
+    if (p.estado === "fechado") return ["vencido", "Fechada"];
+    return ["aberto", p.estado === "atual" ? "Aberta · atual" : "Aberta"];
+  };
+  const noPeriodo = (iso, p) => !p || (iso && String(iso).slice(0, 10) >= p.ini && String(iso).slice(0, 10) <= p.fim);
   const ddmm = (d) => String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
   function referenciaNova(forn, hoje = new Date()) {
     if (forn.periodo === "semanal") {
@@ -72,17 +88,21 @@
     const ini = (n) => String(n || "?").replace(/^TST\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
     const foto = (f) => '<span class="fe-av" aria-hidden="true">' + (f.logo_url ? '<img src="' + C.esc(f.logo_url) + '" alt="">' : C.esc(ini(f.nome))) + "</span>";
     const nDivForn = (id) => divDe((x) => x.fornecedor_id === id).abertas.length;
-    const nav = forns.map((f) => '<button type="button" class="bk-item fe-forn' + (f.id === T.forn ? " ativa" : "") + '" data-fe-forn="' + f.id + '">' + foto(f) + '<span class="bk-item-txt"><span class="bk-item-nome">' + C.esc(f.nome) + "</span>" +
-      (nDivForn(f.id) ? '<small class="fe-div-aviso"><b class="fe-div-n">' + nDivForn(f.id) + "</b> divergência" + (nDivForn(f.id) === 1 ? "" : "s") + " aguardando decisão</small>" : "") +
-      '<small class="fe-periodo">' + C.esc(periodoTexto(f)) + "</small>" +
-      "<small>" + (Number(f.aguardando_valor) > 0 ? C.brl(f.aguardando_valor) + " aguardando em " + f.aguardando_pedidos + " compra(s)" : "nada aguardando") + "</small>" +
-      (f.fechamentos.some((x) => x.status === "em_conferencia") ? '<small class="fe-em-conf">fechamento em conferência</small>' : "") + "</span></button>").join("");
+    // (28/11) cor do cartão pelo tipo de serviço: frete (freteiro ou transportadora), sublocação, Uber e outros fornecedores
+    const tipoCor = (f) => ({ Freteiro: "frete", Transporte: "frete", "Sublocação": "subloc", Uber: "uber" }[f.tipo] || "outro");
+    const tiposNaLista = [...new Set(forns.map(tipoCor))];
+    const legenda = tiposNaLista.length > 1 ? '<div class="fe-legenda">' + [["frete","Frete"],["subloc","Sublocação"],["uber","Uber"],["outro","Compras e outros"]].filter(([k])=>tiposNaLista.includes(k)).map(([k,r])=>'<span><i class="fe-tipo-'+k+'"></i>'+r+'</span>').join("") + "</div>" : "";
+    // (28/11) a lista da esquerda mostra só a foto e o nome do parceiro; divergências aguardando decisão viram a bolinha vermelha na foto
+    const nav = forns.map((f) => { const nd = nDivForn(f.id);
+      return '<button type="button" class="bk-item fe-forn fe-tipo-' + tipoCor(f) + (f.id === T.forn ? " ativa" : "") + '" data-fe-forn="' + f.id + '" title="' + C.esc((f.tipo || "Fornecedor") + " · " + periodoTexto(f)) + '">' +
+        '<span class="fe-av-caixa">' + foto(f) + (nd ? '<b class="fe-div-bolinha" title="' + nd + " divergência" + (nd === 1 ? "" : "s") + ' aguardando decisão">' + nd + "</b>" : "") + "</span>" +
+        '<span class="bk-item-txt"><span class="bk-item-nome">' + C.esc(f.nome) + '</span><small class="fe-tipo-rot">' + ({ frete: "Frete", subloc: "Sublocação", uber: "Uber", outro: "Compras" }[tipoCor(f)]) + "</small></span></button>"; }).join("");
     // As divergências de frete ficam nas próprias linhas; só o Uber, que não tem parceiro, fica à parte.
     const dUber = divDe((x) => x.origem === "uber");
     const nAb = dUber.abertas.length;
     const navDiv = dUber.abertas.length || dUber.resolvidas.length ? '<button type="button" class="bk-item fe-forn fe-div-item' + (T.forn === "__div" ? " ativa" : "") + '" data-fe-forn="__div"><span class="fe-av fe-av-div" aria-hidden="true">!</span><span class="bk-item-txt"><span class="bk-item-nome">Divergências · Uber</span><small>' + (nAb ? '<b class="fe-div-n">' + nAb + "</b> aguardando decisão" : "nenhuma em aberto") + "</small></span></button>" : "";
-    box.innerHTML = '<div class="bk-layout fe-layout"><nav class="bk-contas" aria-label="Parceiros com fechamento">' + navDiv + nav + '</nav><div class="bk-main" id="feMain"></div></div>';
-    box.querySelectorAll("[data-fe-forn]").forEach((b) => b.addEventListener("click", () => { T.forn = b.dataset.feForn; T.fech = null; T.periodo = null; T.abaForn = "aguardando"; zerar(); render(C); }));
+    box.innerHTML = '<div class="bk-layout fe-layout"><nav class="bk-contas" aria-label="Parceiros com fechamento">' + navDiv + nav + legenda + '</nav><div class="bk-main" id="feMain"></div></div>';
+    box.querySelectorAll("[data-fe-forn]").forEach((b) => b.addEventListener("click", () => { T.forn = b.dataset.feForn; T.fech = null; T.periodo = null; T.perSel = null; T.abaForn = "aguardando"; zerar(); render(C); }));
     if (T.forn === "__div") { await pintarDivergencias(); return; }
     const forn = forns.find((f) => f.id === T.forn);
     if (!T.fech) T.fech = (forn.fechamentos.find((x) => x.status === "em_conferencia") || {}).id || null;
@@ -119,24 +139,38 @@
     try { T.div = await C.rpc("divergencias_acompanhar", { p_empresa: C.S.emp, p_origens: ["frete", "uber"] }); await render(C); } catch (_) {}
   }, 30000);
 
-  // Fretes e contas primeiro, Pagos por último; o período é fechado pela ação do próprio parceiro.
+  // Lançamentos primeiro, Pagos por último; o período é fechado pela ação do próprio parceiro.
   const podeEditarFechamento = () => window.EasyLocPermissions?.hasPermission?.('financeiro.contas_pagar.editar') === true;
   function previaFechamento(forn,mov){
     const contas=(mov||[]).filter(x=>x.titulo_id&&x.situacao==='conta_fechamento');
-    return {fechamento:{id:null,referencia:referenciaNova(forn),status:'em_conferencia',fornecedor:forn.nome,fornecedor_id:forn.id,forma_padrao:forn.forma_padrao,condicao_padrao:forn.condicao_padrao},linhas:contas.map(x=>({id:x.titulo_id,titulo_id:x.titulo_id,valor:x.valor_final,nosso_valor:x.valor_final,situacao:'conferida'})),compras:[],parcelas:[]};
+    return {fechamento:{id:null,referencia:T.perAtual?dd(T.perAtual.ini)+' a '+dd(T.perAtual.fim)+'/'+T.perAtual.fim.slice(0,4):referenciaNova(forn),status:'em_conferencia',fornecedor:forn.nome,fornecedor_id:forn.id,forma_padrao:forn.forma_padrao,condicao_padrao:forn.condicao_padrao},linhas:contas.map(x=>({id:x.titulo_id,titulo_id:x.titulo_id,valor:x.valor_final,nosso_valor:x.valor_final,situacao:'conferida'})),compras:[],parcelas:[]};
   }
   async function garantirFechamento(f){
     if(f.id)return f.id;
     const forn=T.fornecedorAtual;if(!forn)throw Error('Selecione o parceiro novamente.');
-    f.id=await C.rpc('fin_fechamento_preparar',{p_empresa:C.S.emp,p_fornecedor:forn.id,p_referencia:f.referencia});T.fech=f.id;return f.id;
+    const per=T.perAtual;
+    f.id=await C.rpc('fin_fechamento_preparar',{p_empresa:C.S.emp,p_fornecedor:forn.id,p_referencia:f.referencia,p_ini:per?per.ini:null,p_fim:per?per.fim:null});T.fech=f.id;return f.id;
   }
   async function importarCobranca(arquivo,forn){
-    await window.FinanceiroImportarCobranca.abrir({C,forn,arquivo,referencia:referenciaNova(forn),concluido:async()=>{T.fech=null;T.abaForn='aguardando';zerar();await C.carregar();await render(C);}});
+    await window.FinanceiroImportarCobranca.abrir({C,forn,arquivo,periodo:T.perAtual,referencia:T.perAtual?dd(T.perAtual.ini)+' a '+dd(T.perAtual.fim)+'/'+T.perAtual.fim.slice(0,4):referenciaNova(forn),concluido:async()=>{T.fech=null;T.abaForn='aguardando';zerar();await C.carregar();await render(C);}});
   }
   const podeResolverDivergencia = () => window.EasyLocPermissions?.hasPermission?.('logistica.planejamento.editar') === true;
   function acoesDivergencia(x) {
     const d=x.caso, id=d?.referencia||d?.registro?.id;
     return d&&!d.resolvida&&id&&podeResolverDivergencia() ? '<div class="fe-div-acoes">'+[['aceitar','Aceitar valor'],['corrigir','Corrigir valor'],['recusar','Recusar']].map(([acao,nome])=>'<button type="button" class="fin-btn peq claro" data-fe-resolver="'+C.esc(id)+'" data-acao="'+acao+'">'+nome+'</button>').join('')+'</div>' : '';
+  }
+  // (28/11) justificativas viraram um ícone: do supervisor na coluna Sistema, do freteiro na coluna Cobrado
+  function justIcone(x, lado) {
+    const d=x.caso, r=d?.registro||{};
+    if (lado === 'freteiro') {
+      const t=String(d?.explicacao||x.explicacao||r.explicacao||'').trim();
+      return t ? '<span class="fe-just-ic is-freteiro" tabindex="0" role="img" aria-label="Justificativa do freteiro" data-fe-justificativa="freteiro" data-dica="Justificativa do freteiro" data-dica2="'+C.esc(t)+'">i</span>' : '';
+    }
+    const t=String(d?.motivo||x.decisao_motivo||r.decisao_motivo||'').trim();
+    if (!t) return '';
+    const quem=d?.tratado_por||x.decisao_por||r.decisao_por, em=d?.tratado_em||x.decisao_em||r.decisao_em;
+    const extra=[quem, em?new Date(em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):''].filter(Boolean).join(' · ');
+    return '<span class="fe-just-ic is-supervisor" tabindex="0" role="img" aria-label="Justificativa do supervisor" data-fe-justificativa="supervisor" data-dica="Justificativa do supervisor'+(extra?' · '+C.esc(extra):'')+'" data-dica2="'+C.esc(t)+'">i</span>';
   }
   function justificativasInline(x,lado) {
     const d=x.caso, r=d?.registro||{};
@@ -177,8 +211,13 @@
     T.formDirty=false;
     const el = $("feMain");
     const pedidoTela = T.pedidoTela = (T.pedidoTela || 0) + 1;
-    let mov = { aguardando: [], pagos: [] };
-    try { mov = (await C.rpc("fin_parceiro_movimentos", { p_empresa: C.S.emp, p_fornecedor: forn.id })) || mov; }
+    let mov = { aguardando: [], pagos: [] }, periodos = [], conferidas = {};
+    try {
+      [mov, periodos, conferidas] = await Promise.all([C.rpc("fin_parceiro_movimentos", { p_empresa: C.S.emp, p_fornecedor: forn.id }), C.rpc("fin_parceiro_periodos", { p_empresa: C.S.emp, p_fornecedor: forn.id }).catch(() => []),
+        C.rpc("fin_fech_conf_lista", { p_empresa: C.S.emp, p_fornecedor: forn.id }).catch(() => ({}))]);
+      conferidas = conferidas || {};
+      mov = mov || { aguardando: [], pagos: [] }; periodos = periodos || [];
+    }
     catch (e) {
       if (pedidoTela !== T.pedidoTela || T.forn !== forn.id) return;
       el.innerHTML = '<section class="fin-bloco"><p role="alert">Não foi possível carregar os lançamentos: ' + C.esc(e.message) + '</p><button type="button" class="fin-btn claro" data-fe-tentar>Tentar novamente</button></section>';
@@ -186,26 +225,56 @@
     }
     if (pedidoTela !== T.pedidoTela || T.forn !== forn.id) return;
     const dForn = divDe((x) => x.fornecedor_id === forn.id);
-    if (T.abaForn === 'divergencias' || T.abaForn === 'fechamentos') T.abaForn = 'aguardando';
+    // período escolhido: começa pelo período fechado mais antigo ainda a programar; senão o atual
+    if (!T.perSel || !periodos.some((p) => p.ini === T.perSel)) {
+      const pend = periodos.filter((p) => p.estado === "fechado" && p.fechamento_status !== "unificado" && Number(p.aguardando) > 0.005)[0];
+      T.perSel = (pend || periodos.find((p) => p.estado === "atual") || periodos[periodos.length - 1] || {}).ini || null;
+    }
+    const per = periodos.find((p) => p.ini === T.perSel) || null;
+    T.perAtual = per;
+    const faixaPer = periodos.length ? '<div class="bk-cab fe-per-cab"><div class="cc-fats" role="group" aria-label="Períodos de ' + C.esc(forn.nome) + '">' +
+      periodos.map((p) => { const [cls, rot] = situacaoPeriodo(p);
+        return '<button type="button" class="cc-fat' + (p.ini === T.perSel ? " ativa" : "") + '" aria-pressed="' + (p.ini === T.perSel) + '" data-fe-per="' + p.ini + '" title="' + C.esc(dd(p.ini) + " a " + dd(p.fim) + " · " + p.qtd + " lançamento(s)") + '"><b>' + C.esc(rotuloPeriodo(p)) + '</b><span>' + C.brl(p.total) + '</span><span class="fin-status ' + cls + '">' + rot + "</span></button>"; }).join("") +
+      "</div></div>" : "";
+    // (28/11) a aba Pagos saiu (pedido do usuário): o que já foi pago fica no período, com a situação "Paga"
+    if (T.abaForn === 'divergencias' || T.abaForn === 'fechamentos' || T.abaForn === 'pagos') T.abaForn = 'aguardando';
     const aba = T.abaForn || "aguardando";
     const porId = new Map([...dForn.resolvidas.map(d=>({...d,resolvida:true})), ...dForn.abertas].map(d=>[d.referencia||d.registro?.id,d]).filter(([id])=>!!id));
-    const movimentos = mov.aguardando.map(x=>({...x,caso:porId.get(x.frete_lancamento_id)}));
+    const movimentos = mov.aguardando.map(x=>({...x,caso:porId.get(x.frete_lancamento_id)})).filter(x=>noPeriodo(x.data,per));
     const presentes = new Set(movimentos.map(x=>x.frete_lancamento_id).filter(Boolean));
     // Uma divergência aberta nunca some por estar ausente da projeção de movimentos.
-    dForn.abertas.filter(d=>!presentes.has(d.referencia||d.registro?.id)).forEach(d=>{
+    dForn.abertas.filter(d=>!presentes.has(d.referencia||d.registro?.id)&&noPeriodo(d.data,per)).forEach(d=>{
       const r=d.registro||{},pedido=window.DivergenciasTabela?.pedidoDe(d);
       movimentos.push({tipo:'frete',frete_lancamento_id:d.referencia||r.id,pedido,cliente:window.DivergenciasTabela?.clienteDe(d),data:d.data,hora:d.hora,
         local:d.local||r.destino,caminhao:r.caminhao,direcao:d.direcao||r.direcao||r.sistema?.direcao,avulso_id:r.avulso_id,avulso:r.avulso?.motivo,valor_sistema:d.valor_previsto,valor_cobrado:d.valor_informado,divergencia:r.divergencia,
         fora_sistema:r.divergencia==='sem_frete',situacao:'divergencia',caso:d});
     });
-    const rotulo = movimentos.some((x) => x.tipo === 'frete' || x.tipo === 'transportadora' || x.tipo_servico === 'frete') ? 'Fretes e contas' : 'Contas e serviços';
-    const abas = '<div class="fe-parceiro-barra"><div class="fe-abas-forn" role="tablist" aria-label="Registros do parceiro">' + [
-      ['aguardando', rotulo, movimentos.length],
-      ['pagos', 'Pagos', mov.pagos.length]
-    ].map(([chave, nome, quantidade]) => '<button type="button" role="tab" aria-selected="' + (aba === chave) + '" class="' + (aba === chave ? 'ativa' : '') + '" data-fe-aba="' + chave + '">' + nome + '<span>' + quantidade + '</span></button>').join('') + '</div>' + (aba === 'aguardando' && podeEditarFechamento() ? '<div class="fe-periodo-acoes"><button type="button" class="fin-btn" data-fe-importar>Importar cobrança</button><input type="file" data-fe-importacao accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,.pdf" hidden></div>' : '') + '</div>';
+    // (28/11) sem abas (Pagos e Lançamentos saíram, pedido do usuário): só a faixa de períodos e "Importar cobrança"
+    const abas = (aba === 'aguardando' ? faixaPer : '') + (aba === 'aguardando' && podeEditarFechamento() ? '<section class="cl-envio fe-envio"><label class="cl-drop" data-fe-drop><input type="file" data-fe-importacao accept=".xlsx,.xls,.xlsm,.ods,.csv,.txt,.ofx,.pdf" hidden><b>Arraste o extrato aqui</b><span>ou clique para escolher · Excel, CSV, OFX ou PDF</span></label></section>' : '');
+    const contarConf = () => { const cab = el.querySelector('[data-fe-conf-cab]'); if (!cab) return; const tot = el.querySelectorAll('[data-fe-conf]').length, ok = el.querySelectorAll('[data-fe-conf].is-ok').length; cab.textContent = 'Conferido ' + ok + '/' + tot; cab.classList.toggle('is-tudo', tot > 0 && ok === tot); };
     const ligar = () => {
+      contarConf();
+      el.querySelectorAll('[data-fe-conf]').forEach((b) => b.addEventListener('click', async () => {
+        if (!podeEditarFechamento()) { (window.alerta || alert)('Sem permissão para conferir o fechamento.'); return; }
+        const tr = b.closest('tr'), ch = JSON.parse(tr.dataset.feChaves || '[]'), ok = !b.classList.contains('is-ok');
+        b.disabled = true; b.classList.toggle('is-ok', ok); tr.classList.toggle('is-conferida', ok); b.setAttribute('aria-pressed', ok); contarConf();
+        try {
+          await C.rpc('fin_fech_conf_marcar', { p_empresa: C.S.emp, p_fornecedor: forn.id, p_chaves: ch, p_ok: ok });
+          ch.forEach((k) => { if (ok) conferidas[k] = { em: new Date().toISOString(), por: '' }; else delete conferidas[k]; });
+          b.dataset.dica = ok ? 'Conferido' : 'Confirmar esta linha'; if (ok) b.dataset.dica2 = 'agora'; else delete b.dataset.dica2; if (b.matches(':hover')) window.EasyLocDica?.mostrar(b);
+        } catch (e) {
+          b.classList.toggle('is-ok', !ok); tr.classList.toggle('is-conferida', !ok); b.setAttribute('aria-pressed', !ok); contarConf();
+          (window.alerta || alert)('Não foi possível salvar a conferência: ' + e.message);
+        } finally { b.disabled = false; }
+      }));
       el.querySelectorAll("[data-fe-aba]").forEach((b) => b.addEventListener("click", () => { T.abaForn = b.dataset.feAba; T.fech=T.abaForn==='aguardando'?forn.fechamentos.find(f=>f.status==='em_conferencia')?.id||null:null;T.periodo = null; pintarFornecedor(forn); }));
-      el.querySelector('[data-fe-importar]')?.addEventListener('click',()=>el.querySelector('[data-fe-importacao]').click());
+      el.querySelectorAll('[data-fe-per]').forEach(b=>b.addEventListener('click',()=>{T.perSel=b.dataset.fePer;T.fech=null;zerar();pintarFornecedor(forn);}));
+      el.querySelector('.fe-per-cab .cc-fat.ativa')?.scrollIntoView({block:'nearest',inline:'center'});
+      // (28/11) área de arrastar no lugar do botão "Importar cobrança" (mesmo visual da conciliação)
+      const drop=el.querySelector('[data-fe-drop]');
+      if(drop){['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('is-sobre');}));
+        ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('is-sobre')));
+        drop.addEventListener('drop',e=>{e.preventDefault();const arquivo=e.dataTransfer?.files?.[0];if(arquivo)importarCobranca(arquivo,forn);});}
       el.querySelector('[data-fe-importacao]')?.addEventListener('change',e=>{const arquivo=e.target.files?.[0];e.target.value='';if(arquivo)importarCobranca(arquivo,forn);});
     };
     if (aba === "pagos") {
@@ -221,7 +290,7 @@
     movimentos.forEach(x=>{if(!x.cliente_foto&&x.pedido)x.cliente_foto=window.DivergenciasTabela?.fotoPedido?.(x.pedido);});
     const iniciais = (n) => String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
     const fotoCli = (x) => '<span class="fe-cli-foto">' + (x.cliente_foto ? '<img src="' + C.esc(x.cliente_foto) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + "<b>" + C.esc(iniciais(x.cliente)) + "</b></span>";
-    const fotoCaminhao = (k) => k.foto_url?'<img class="fe-caminhao-foto" src="'+C.esc(k.foto_url)+'" alt="Foto do caminhão '+C.esc(k.nome||'')+'" loading="lazy" onerror="this.remove()">':'<span class="fe-caminhao-miniatura" data-fe-foto-exemplo title="Foto ilustrativa para visualizar o layout"><img class="fe-caminhao-foto" src="../../assets/financeiro/caminhao-exemplo.png" alt="Foto ilustrativa de caminhão" loading="lazy" onerror="this.parentElement.remove()"><span>Ilustrativa</span></span>';
+    const fotoCaminhao = (k) => k.foto_url?'<img class="fe-caminhao-foto" src="'+C.esc(k.foto_url)+'" alt="Foto do caminhão '+C.esc(k.nome||'')+'" loading="lazy" onerror="this.remove()">':'';
     const caminhaoHtml = (x) => {
       const veiculos=Array.isArray(x.caminhoes)?x.caminhoes:[];
       if(!veiculos.length)return x.caminhao?'<div class="fe-caminhao">'+fotoCaminhao({})+'<span class="fe-cam">'+C.esc(x.caminhao)+'</span></div>':'<span class="fe-tr">—</span>';
@@ -234,6 +303,10 @@
       const valor=x.valor_final??x.caso?.registro?.valor_final;
       if(valor!=null)return Number(valor);
       return x.tipo==='conta'?Number(x.aberto??x.valor_cobrado??0):null;
+    };
+    const estadoMov = (x) => {
+      const h = statusMov(x), m = /is-(\w+)" title="([^"]*)"/.exec(h);
+      return { estado: m ? m[1] : 'pendente', detalhe: m ? m[2].replace(/&quot;/g,'"').replace(/&amp;/g,'&') : '' };
     };
     const statusMov = (x) => {
       const final=finalDe(x),cobrado=cobradoDe(x);
@@ -251,35 +324,85 @@
       }
       return '<span class="fe-status is-'+estado+'" title="'+C.esc(detalhe)+'">'+texto+'</span>';
     };
-    const linhaMov = (x) => "<tr><td>" + C.dataBr(x.data) + (x.hora ? '<small class="fe-hora">' + C.esc(x.hora) + "</small>" : "") +
-        '</td><td class="fe-status-col">'+statusMov(x)+
-        '</td><td class="fe-direcao">' + ({entrega:'Ida',coleta:'Volta'}[x.direcao]||'<span class="fe-tr">—</span>') +
-        "</td><td>" + caminhaoHtml(x) +
-        '</td><td class="num fe-valor-justificado">' + (x.valor_sistema != null ? '<span class="fe-val fe-val-sis">' + C.brl(x.valor_sistema) + "</span>" : '<span class="fe-tr">—</span>') + justificativasInline(x,'supervisor') +
-        '</td><td class="num fe-valor-justificado">' + (cobradoDe(x) != null ? '<span class="fe-val fe-val-cob">' + C.brl(cobradoDe(x)) + "</span>" : '<span class="fe-tr">—</span>') + justificativasInline(x,'freteiro') +
-        '</td><td class="num fe-final">' + (finalDe(x)!=null?'<span class="fe-val fe-val-final">'+C.brl(finalDe(x))+'</span>':'<span class="fe-tr">A definir</span>') + acoesDivergencia(x) + "</td></tr>";
-    const grupos = [], porChave = {};
-    movimentos.forEach((x) => {
-      const interna=!!(x.avulso_id||x.solicitacao_interna);
-      const tipo = interna ? 'interna' : !x.pedido&&(x.tipo==='frete'||x.tipo_servico==='frete') ? 'pendente' : x.tipo === 'conta' ? 'conta' : 'sem';
-      const k = JSON.stringify(interna?['interna',x.avulso_id||x.avulso]:x.pedido ? ['pedido', x.pedido] : x.cliente ? ['cliente', x.cliente, tipo] : [tipo]);
-      if (!porChave[k]) { porChave[k] = { k, tipo, itens: [], x }; grupos.push(porChave[k]); }
-      porChave[k].itens.push(x);
-    });
-    const NOMES = { interna: ["Solicitação interna", "Frete autorizado pelo supervisor na Logística"], conta: ["Contas a pagar", "Já lançadas, ainda não pagas"], pendente: ["Vínculo pendente", "Fretes antigos aguardando vínculo com pedido ou solicitação interna na Logística"], sem: ["Sem pedido", ""] };
-    const grupoMov = (g) => {
-      const x = g.x, nm = NOMES[g.tipo];
-      const cab = '<header class="pla-cab">' + (x.pedido ? '<span class="pla-pedido fe-pla-ped">' + C.esc(x.pedido) + "</span>" : '<span class="pla-pedido is-sem">' + (g.tipo === "conta" ? "Contas" : g.tipo === "interna" ? "Solicitação interna" : g.tipo === "pendente" ? "Vínculo pendente" : "Sem pedido") + "</span>") +
-        (x.cliente ? fotoCli(x).replace("fe-cli-foto", "fe-cli-foto fe-cli-foto-g") : "") +
-        '<div class="pla-cli"><strong>' + C.esc(x.cliente || (x.pedido ? 'Sem cliente' : g.tipo==='interna' ? x.avulso||'Frete interno' : nm[0])) + "</strong><small>" + C.esc(x.pedido ? x.local || "" : nm[1]) + "</small></div></header>";
-      return '<section class="pla-grupo">' + cab + '<div class="pla-tabela-caixa"><table class="pla-tabela fe-mov"><colgroup><col style="width:14%"><col style="width:10%"><col style="width:8%"><col style="width:18%"><col style="width:18%"><col style="width:18%"><col style="width:14%"></colgroup><thead><tr><th>Data e horário</th><th>Status</th><th>Ida/Volta</th><th>Caminhão</th><th class="pla-num">Valor do sistema</th><th class="pla-num">Cobrado</th><th class="pla-num fe-final">Valor final</th></tr></thead><tbody>' +
-        g.itens.map(linhaMov).join("") + "</tbody></table></div></section>";
+    // (28/11) linha a linha, numa tabela só (pedido do usuário, como a lista de pedidos): uma linha por frete e uma linha
+    // por item sublocado. Justificativas só aparecem, numa linha logo abaixo, quando há divergência.
+    const rotuloSem = (x) => x.avulso_id || x.solicitacao_interna ? 'Interna' : !x.pedido && (x.tipo === 'frete' || x.tipo_servico === 'frete') ? 'Pendente' : x.tipo === 'conta' ? 'Conta' : 'Sem pedido';
+    const nomeCli = (x) => x.cliente || (x.avulso_id || x.solicitacao_interna ? (x.avulso || 'Solicitação interna') : !x.pedido && (x.tipo === 'frete' || x.tipo_servico === 'frete') ? 'Vínculo pendente' : x.descricao || '—');
+    const servicoHtml = (x, i) => {
+      // (28/11) item sublocado: foto do item + nosso nome e o nome no fornecedor (a quantidade fica na coluna Qtd.)
+      if (i) return '<div class="fe-serv-item"><span class="fe-item-foto">' + (i.foto ? '<img src="' + C.esc(i.foto) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span><span class="fe-serv"><b>' + C.esc(i.nome || 'Item') + '</b>' + (i.nome_fornecedor ? '<small>No fornecedor: ' + C.esc(i.nome_fornecedor) + '</small>' : '') + '</span></div>';
+      const dir = { entrega: 'Ida', coleta: 'Volta' }[x.direcao];
+      const cam = (Array.isArray(x.caminhoes) && x.caminhoes[0]?.nome) || x.caminhao || '';
+      // (28/11) frete: foto do caminhão no mesmo quadro da foto do item sublocado (sem foto cadastrada, quadro vazio)
+      const camFoto = (Array.isArray(x.caminhoes) && x.caminhoes[0]?.foto_url) || x.caminhao_foto || '';
+      if (x.tipo === 'frete' || x.tipo_servico === 'frete' || x.tipo === 'transportadora') return '<div class="fe-serv-item"><span class="fe-item-foto fe-cam-foto' + (camFoto ? '' : ' is-vazia') + '" title="' + (camFoto ? C.esc(cam) : 'Caminhão sem foto cadastrada') + '">' + (camFoto ? '<img src="' + C.esc(camFoto) + '" alt="Foto do caminhão ' + C.esc(cam) + '" loading="lazy" onerror="this.remove()">' : '') + '</span><span class="fe-serv"><b class="fe-cam">' + C.esc(cam || '—') + '</b></span></div>';
+      return '<span class="fe-serv"><b>' + C.esc(x.descricao || '—') + '</b></span>';
     };
-    const tabMov = movimentos.length ? '<div class="fe-mov-grupos">' + grupos.map(grupoMov).join("") + "</div>" : '<section class="fin-bloco"><div class="fin-vazio">Nenhum frete ou conta pendente deste parceiro.</div></section>';
+    const valorCel = (v, cls) => v != null ? '<span class="fe-val ' + cls + '">' + C.brl(v) + '</span>' : '<span class="fe-tr">—</span>';
+    const linhasFlat = [];
+    movimentos.slice().sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')) || String(a.hora || '').localeCompare(String(b.hora || ''))).forEach((x) => {
+      const its = Array.isArray(x.itens_sub) ? x.itens_sub : [];
+      // (28/11) cada item sublocado é uma linha independente; cobrado e valor final do pedido são repartidos pelo valor de cada item
+      const soma = its.reduce((t, i) => t + Number(i.custo || 0) * Number(i.quantidade || 0), 0);
+      if (its.length) its.forEach((i, k) => linhasFlat.push({ x, i, soma, primeiro: true, ultimo: true, itemPrincipal: k === 0 }));
+      else linhasFlat.push({ x, primeiro: true, ultimo: true });
+    });
+    // (28/11) cada tipo de parceiro tem a sua tabela: Qtd. só existe na sublocação (frete, Uber e contas não têm quantidade)
+    const tipoForn = ({ Freteiro: "frete", Transporte: "frete", "Sublocação": "subloc", Uber: "uber" }[forn?.tipo] || "outro");
+    // (28/11) Ida/Volta do frete em coluna própria (só quando a tabela tem frete)
+    const comDir = movimentos.some((m) => m.tipo === "frete" || m.tipo_servico === "frete" || m.tipo === "transportadora");
+    const dirHtml = (x) => { const d = { entrega: "Ida", coleta: "Volta" }[x.direcao]; return d ? '<span class="fe-dir fe-dir-' + x.direcao + '">' + d + '</span>' : '<span class="fe-tr">—</span>'; };
+    const comQtd = movimentos.some((m) => Array.isArray(m.itens_sub) && m.itens_sub.length);
+    const ehFreteMov = (m) => m.tipo === "frete" || m.tipo_servico === "frete" || m.tipo === "transportadora";
+    const ehSubMov = (m) => Array.isArray(m.itens_sub) && m.itens_sub.length;
+    // o nome da coluna segue o que está na tabela: só fretes → Caminhão; só itens sublocados → Item; misturado → Serviço
+    const rotServ = movimentos.length && movimentos.every(ehFreteMov) ? "Caminhão" : movimentos.length && movimentos.every(ehSubMov) ? "Item" : tipoForn === "uber" ? "Corrida" : "Serviço";
+    // (28/11) última conferência linha a linha (no lugar da coluna Status): cada linha tem as chaves que a identificam
+    const confCel = (cf, diverge, detalhe) => {
+      if (diverge) return '<button type="button" class="fe-conf is-bloq" disabled title="Resolva a divergência antes de conferir: ' + C.esc(detalhe) + '" aria-label="Divergente, não dá para conferir"><span aria-hidden="true"></span></button>';
+      const quem = cf ? 'Conferido' + (cf.por ? ' por ' + cf.por : '') + (cf.em ? ' em ' + new Date(cf.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '') : 'Confirmar esta linha';
+      return '<button type="button" class="fe-conf' + (cf ? ' is-ok' : '') + '" data-fe-conf aria-pressed="' + !!cf + '" aria-label="' + C.esc(quem) + '" data-dica="' + (cf ? 'Conferido' : 'Confirmar esta linha') + '"' + (cf ? ' data-dica2="' + C.esc(quem.replace(/^Conferido ?/, '')) + '"' : '') + '><span aria-hidden="true"></span></button>';
+    };
+    const chavesDe = (x, i) => {
+      const base = [x.frete_lancamento_id && 'l:' + x.frete_lancamento_id, x.avulso_id && 'a:' + x.avulso_id, x.titulo_id && 't:' + x.titulo_id,
+        x.pedido && x.direcao ? 'f:' + x.pedido + ':' + x.direcao + ':' + (x.data || '') : '',
+        !x.frete_lancamento_id && !x.avulso_id && !x.titulo_id && !(x.pedido && x.direcao) ? 'x:' + [x.tipo, x.data, x.pedido, x.descricao, x.documento, cobradoDe(x), x.local].join('|') : ''].filter(Boolean);
+      return i ? base.map((k) => k + ':i:' + (i.terceirizado_id || i.nome || '')) : base;
+    };
+    const confDe = (ch) => ch.map((k) => conferidas[k]).find(Boolean) || null;
+    let zebra = 0;
+    const linhaFlat = ({ x, i, soma, primeiro, ultimo, itemPrincipal }) => {
+      if (primeiro) zebra++;
+      const tot = i ? Number(i.custo || 0) * Number(i.quantidade || 0) : null;
+      const parte = (v) => v == null ? null : soma > 0 ? Math.round(v * (tot / soma) * 100) / 100 : v;
+      const just = '';
+      const est = estadoMov(x), diverge = est.estado === 'divergente', ch = chavesDe(x, i), cf = diverge ? null : confDe(ch);
+      const bolinha = diverge ? '<span class="fin-venc-alerta vermelho fe-div-ponto" tabindex="0" role="img" aria-label="Divergente" data-dica="Divergente" data-dica-cor="vermelho" data-dica2="' + C.esc(est.detalhe) + '"><i></i></span>' : '';
+      return '<tr class="fe-linha' + (zebra % 2 ? '' : ' is-par') + (primeiro ? '' : ' is-cont') + (cf ? ' is-conferida' : '') + (diverge ? ' is-divergente' : '') + '" data-fe-titulo="' + C.esc(x.titulo_id || '') + '" data-fe-chaves="' + C.esc(JSON.stringify(ch)) + '">' +
+        '<td class="ff-data fe-data">' + bolinha + (primeiro ? C.dataBr(x.data) + (x.hora ? '<small class="fe-hora">' + C.esc(x.hora) + '</small>' : '') : '') + '</td>' +
+        '<td class="ff-ped">' + (primeiro ? (x.pedido ? '<span class="pla-pedido fe-pla-ped">' + C.esc(x.pedido) + '</span>' : '<span class="pla-pedido is-sem">' + rotuloSem(x) + '</span>') : '') + '</td>' +
+        '<td class="ff-cli">' + (primeiro ? '<div class="fe-cli-cel">' + (x.cliente ? fotoCli(x) : '') + '<span class="fe-cli-txt"><b>' + C.esc(nomeCli(x)) + '</b>' + (x.local ? '<small>' + C.esc(x.local) + '</small>' : '') + '</span></div>' : '') + '</td>' +
+        (comQtd ? '<td class="num fe-qtd">' + (i ? Number(i.quantidade || 0).toLocaleString('pt-BR') : '<span class="fe-tr">—</span>') + '</td>' : '') +
+        (comDir ? '<td class="ff-dir">' + (i ? '<span class="fe-tr">—</span>' : dirHtml(x)) + '</td>' : '') +
+        '<td>' + servicoHtml(x, i) + '</td>' +
+        '<td class="num ff-sis">' + (primeiro && (!i || itemPrincipal) ? justIcone(x, 'supervisor') : '') + (i ? valorCel(tot, 'fe-val-sis') : valorCel(x.valor_sistema, 'fe-val-sis')) + '</td>' +
+        '<td class="num ff-cob">' + (primeiro && (!i || itemPrincipal) ? justIcone(x, 'freteiro') : '') + valorCel(i ? parte(cobradoDe(x)) : cobradoDe(x), 'fe-val-cob') + '</td>' +
+        '<td class="num fe-final ff-fin">' + ((i ? parte(finalDe(x)) : finalDe(x)) != null ? '<span class="fe-val fe-val-final">' + C.brl(i ? parte(finalDe(x)) : finalDe(x)) + '</span>' : '<span class="fe-tr">A definir</span>') + (!i || itemPrincipal ? acoesDivergencia(x) : '') + '</td>' +
+        '<td class="fe-status-col ff-st">' + confCel(cf, diverge, est.detalhe) + '</td></tr>' +
+        (just ? '<tr class="fe-just' + (zebra % 2 ? '' : ' is-par') + '"><td colspan="9">' + just + '</td></tr>' : '');
+    };
+    const tabMov = movimentos.length ? '<div class="fe-mov-grupos"><section class="fe-lista"><table class="fe-flat fe-flat-' + tipoForn + '"><colgroup><col style="width:7%"><col style="width:6%"><col style="width:' + (comQtd ? 24 : 27) + '%">' + (comQtd ? '<col style="width:5%">' : '') + (comDir ? '<col style="width:7%">' : '') + '<col style="width:' + ((comQtd ? 24 : 26) - (comDir ? 7 : 0)) + '%"><col style="width:7%"><col style="width:7%"><col style="width:9%"><col style="width:' + (comQtd ? 9 : 11) + '%"></colgroup>' +
+      '<thead><tr><th>Data</th><th>Pedido</th><th>Cliente</th>' + (comQtd ? '<th class="pla-num">Qtd.</th>' : '') + (comDir ? '<th class="ff-dir">Ida/Volta</th>' : '') + '<th>' + rotServ + '</th><th class="pla-num ff-sis">Sistema</th><th class="pla-num ff-cob">Cobrado</th><th class="pla-num ff-fin">Valor final</th><th class="fe-th-status ff-st" data-fe-conf-cab>Conferido</th></tr></thead><tbody>' +
+      linhasFlat.map(linhaFlat).join("") + "</tbody></table></section></div>" : '<section class="fin-bloco"><div class="fin-vazio">Nenhum frete ou conta pendente deste parceiro.</div></section>';
     const historico = dForn.resolvidas.filter(d=>!presentes.has(d.referencia||d.registro?.id));
     el.innerHTML = abas + (T.divErro?'<p role="alert">Não foi possível consultar as divergências: '+C.esc(T.divErro)+' <button type="button" class="fin-btn peq claro" data-fe-div-atualizar>Tentar novamente</button></p>':'') + tabMov + (historico.length&&window.DivergenciasTabela ? '<details class="fin-bloco fe-div-historico"><summary>Divergências decididas · últimos 30 dias ('+historico.length+')</summary>'+window.DivergenciasTabela.html(historico,{resolvidas:true})+'</details>' : ''); ligar();
     el.insertAdjacentHTML('beforeend','<div id="feRodape"></div>');
-    await pintarFechamento($('feRodape'),{rodape:true,forn,mov:movimentos});
+    if (per && per.estado !== 'fechado' && per.fechamento_status !== 'unificado') {
+      // (28/11) o aviso "Período aberto" saiu (pedido do usuário): período aberto simplesmente não tem o rodapé de pagamento
+    } else {
+      if (per) T.fech = per.fechamento_id || null;
+      await pintarFechamento($('feRodape'),{rodape:true,forn,mov:movimentos});
+    }
     $('feRodape')?.addEventListener('input',()=>{T.formDirty=true;});
     $('feRodape')?.addEventListener('click',e=>{if(e.target.closest('[data-fe-addp],[data-fe-delp],[data-fe-gerar]'))T.formDirty=true;});
     el.querySelector('[data-fe-div-atualizar]')?.addEventListener('click',()=>render(C));
@@ -333,7 +456,10 @@
     const totalParc = r2((d.parcelas || []).reduce((s, p) => s + Number(p.valor), 0)), abertoParc = r2((d.parcelas || []).reduce((s, p) => s + Number(p.aberto), 0));
     const st = (rot, val, sub) => '<div class="fe-stat"><small>' + rot + "</small><b>" + val + "</b>" + (sub ? "<span>" + sub + "</span>" : "") + "</div>";
     const nfHtml = '<section class="fin-bloco fe-nf"><h3>Nota fiscal do fechamento <small>pode anexar a qualquer momento</small></h3><div class="fin-form fe-nf-form">' +
-      '<label>Número da NF<input name="nf_numero" value="' + C.esc(f.nf_numero || "") + '"></label><label>Arquivo (PDF ou foto)<input type="file" name="nf_arquivo" accept="application/pdf,image/*"></label>' +
+      '<div class="fe-nf-campo"><span class="fe-nf-rot">Arquivo da nota</span><label class="fe-nf-drop" data-fe-nf-drop>' +
+        '<input type="file" name="nf_arquivo" accept="application/pdf,image/*" hidden>' +
+        '<span class="fe-nf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg></span>' +
+        '<span class="fe-nf-txt"><b data-fe-nf-nome>' + (f.nf_arquivo_url ? "Trocar o arquivo · " + C.esc(f.nf_arquivo_nome || "nota") : "Arraste a nota aqui ou clique para escolher") + '</b><small data-fe-nf-dica>PDF ou foto, até 20 MB</small></span></label></div>' +
       '<div class="fe-nf-acoes">' + (f.nf_arquivo_url ? '<button type="button" class="fin-btn peq claro" data-fe-nf-ver>Ver ' + C.esc(f.nf_arquivo_nome || "nota") + "</button>" : "") + '<button type="button" class="fin-btn peq" data-fe-nf>Salvar nota</button></div></div></section>';
     el.innerHTML = (opcoes.rodape ? (pend.length?'<section class="fin-bloco"><h3>Conferir cobrança importada</h3><div id="feFiltrosSlot"></div><div id="feConc"></div></section>':'') :
       '<div class="fe-strip cc-strip"><div class="cc-strip-filtros" id="feFiltrosSlot"></div>' +
@@ -557,12 +683,24 @@
   }
 
   function ligarComum(el, f) {
+    // (28/11) campo do arquivo da nota: arrastar ou clicar, mostra o arquivo escolhido
+    const nfDrop = el.querySelector("[data-fe-nf-drop]");
+    if (nfDrop) {
+      const inp = nfDrop.querySelector("input[type=file]");
+      const mostrar = () => { const a = inp.files?.[0]; nfDrop.classList.toggle("tem-arquivo", !!a); if (a) { nfDrop.querySelector("[data-fe-nf-nome]").textContent = a.name; nfDrop.querySelector("[data-fe-nf-dica]").textContent = (a.size < 1048576 ? Math.max(1, Math.round(a.size / 1024)) + " KB" : (a.size / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " MB") + " · clique para trocar"; } };
+      inp.addEventListener("change", mostrar);
+      ["dragenter", "dragover"].forEach((t) => nfDrop.addEventListener(t, (ev) => { ev.preventDefault(); nfDrop.classList.add("arrastando"); }));
+      ["dragleave", "drop"].forEach((t) => nfDrop.addEventListener(t, () => nfDrop.classList.remove("arrastando")));
+      nfDrop.addEventListener("drop", (ev) => { ev.preventDefault(); const a = ev.dataTransfer?.files?.[0]; if (!a || inp.disabled) return; const dt = new DataTransfer(); dt.items.add(a); inp.files = dt.files; mostrar(); });
+    }
     el.querySelector("[data-fe-nf]")?.addEventListener("click", async (e) => {
-      const sec = e.target.closest(".fe-nf"), numero = sec.querySelector("[name=nf_numero]").value.trim(), arq = sec.querySelector("[name=nf_arquivo]").files?.[0];
+      const sec = e.target.closest(".fe-nf"), arq = sec.querySelector("[name=nf_arquivo]").files?.[0];
+      // (28/11) sem o número da NF: o arquivo da nota basta
+      if (!arq) { C.avisar("Escolha o arquivo da nota (PDF ou foto).", "Fechamentos", "aviso"); return; }
       e.target.disabled = true;
       try {
         await garantirFechamento(f);
-        const dados = { nf_numero: numero };
+        const dados = {};
         if (arq) {
           // bucket privado compras-documentos, pasta <empresa>/financeiro/fechamentos/… (abre por link assinado)
           const caminho = C.S.emp + "/financeiro/fechamentos/" + f.id + "/" + Date.now() + "-" + arq.name.replace(/[^\w.-]+/g, "_");
@@ -643,7 +781,7 @@
       if (Math.abs(s - conferido) > 0.01) return C.avisar("A soma das parcelas (" + C.brl(s) + ") precisa ser igual ao total conferido (" + C.brl(conferido) + ").", "Fechamentos");
       if (!(await C.confirmar("Unificar " + C.brl(conferido) + " em " + ps.length + " parcela(s) (" + $("feForma").selectedOptions[0].textContent + ") no contas a pagar? Cada parcela vira uma linha; clicando nela aparecem as compras que a compõem.", "Unificar"))) return;
       e.target.disabled = true;
-      try { await garantirFechamento(f);await C.rpc("fin_fechamento_unificar", { p_empresa: C.S.emp, p_id: f.id, p_parcelas: ps, p_forma: $("feForma").value }); T.abaForn='pagos';T.fech=f.id; C.avisar("Fechamento unificado no contas a pagar.", "Fechamentos", "sucesso"); await recarregar(); }
+      try { await garantirFechamento(f);await C.rpc("fin_fechamento_unificar", { p_empresa: C.S.emp, p_id: f.id, p_parcelas: ps, p_forma: $("feForma").value }); T.abaForn='aguardando';T.fech=f.id; C.avisar("Fechamento unificado no contas a pagar.", "Fechamentos", "sucesso"); await recarregar(); }
       catch (err) { e.target.disabled = false; C.avisar(err.message, "Fechamentos", "erro"); }
     });
   }
@@ -685,5 +823,5 @@
     window.FinRelatorioA4.previa(html, "Contestação · " + f.referencia);
   }
 
-  window.FinanceiroFechamentos = { render };
+  window.FinanceiroFechamentos = { render, focar: (forn) => { T.forn = forn; T.fech = null; T.perSel = null; T.abaForn = "aguardando"; } };
 })();

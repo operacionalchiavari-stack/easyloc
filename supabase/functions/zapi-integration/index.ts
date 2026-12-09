@@ -19,7 +19,8 @@ type Action =
   | "sync-status"
   | "disconnect"
   | "reconnect"
-  | "send-message";
+  | "send-message"
+  | "processar-fila";
 
 type RequestBody = {
   action?: Action;
@@ -34,6 +35,7 @@ type RequestBody = {
     caption?: string;
     fileUrl?: string;
     fileName?: string;
+    fileData?: string;
     origem?: string;
   };
 };
@@ -57,6 +59,118 @@ function normalizePhone(value = "") {
 function zapiBaseUrl() {
   return (Deno.env.get("ZAPI_BASE_URL") || "https://api.z-api.io").replace(/\/$/, "");
 }
+
+// ---------- Z-API Omni (nov/2026) ----------
+// Com o segredo ZAPI_OMNI_SECRET_KEY (chave do workspace, painel da Omni > Segurança) o sistema usa a Omni:
+// cada empresa tem um canal; o id e o token do canal ficam em zapi_credenciais (instance_id / instance_token)
+// e client_token = "omni" marca o modo. Quem usa o sistema nunca vê a conta da Z-API: só o QR Code.
+const OMNI_BASE = (Deno.env.get("ZAPI_OMNI_BASE_URL") || "https://api.omni.z-api.io").replace(/\/$/, "");
+function omniKey() { return (Deno.env.get("ZAPI_OMNI_SECRET_KEY") || "").trim(); }
+function ehOmni(cred?: Record<string, string> | null) { return String(cred?.client_token || "") === "omni"; }
+
+function omniErro(payload: any, status: number) {
+  const code = String(payload?.code || payload?.error?.code || payload?.error || "");
+  const msg = String(payload?.message || payload?.error?.message || "");
+  const t = (code + " " + msg).toUpperCase();
+  if (t.includes("NEED_SIGN")) return "O canal do WhatsApp está sem assinatura na Z-API (o período de teste acabou). Assine o canal no painel da Z-API para conectar.";
+  if (t.includes("CHANNEL_DISCONNECTED")) return "WhatsApp não conectado. Leia o QR Code para conectar.";
+  if (status === 401) return "A chave da Z-API (ZAPI_OMNI_SECRET_KEY) não foi aceita.";
+  if (status === 403 && t.includes("PLAN")) return "O plano da Z-API não permite esta ação.";
+  return msg || code || `Z-API HTTP ${status}`;
+}
+
+async function omniReq(path: string, options: RequestInit = {}) {
+  const key = omniKey();
+  if (!key) throw new Error("ZAPI_OMNI_SECRET_KEY não configurada.");
+  const headers = new Headers(options.headers || {});
+  headers.set("Authorization", `Bearer ${key}`);
+  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const r = await fetch(OMNI_BASE + path, { ...options, headers });
+  const ct = r.headers.get("content-type") || "";
+  const payload: any = ct.includes("json") ? await r.json().catch(() => ({})) : await r.text().catch(() => "");
+  if (!r.ok) throw new Error(omniErro(payload, r.status));
+  return payload;
+}
+
+async function omniFetch(cred: Record<string, string>, endpoint: string, options: RequestInit = {}) {
+  const ch = `/v1/channels/${encodeURIComponent(cred.instance_id)}`;
+  const ep = endpoint.replace(/^\//, "");
+  if (ep === "status") {
+    const st = await omniReq(ch + "/zapi/status", { method: "GET" });
+    let phone = null;
+    if (st?.connected) {
+      const dev = await omniReq(ch + "/zapi/device", { method: "GET" }).catch(() => null);
+      phone = dev?.phone || null;
+    }
+    return { ...(st || {}), connected: st?.connected === true, phone };
+  }
+  if (ep === "qr-code/image") {
+    const q = await omniReq(ch + "/zapi/qr-code/image", { method: "GET" });
+    if (q?.connected === true) return { connected: true };
+    return { value: q?.qrcode || q?.value || q?.image || "" };
+  }
+  if (ep === "disconnect") return await omniReq(ch + "/zapi/disconnect", { method: "POST" });
+  if (ep === "restart") return null;
+  if (ep === "send-text") {
+    const b = JSON.parse(String(options.body || "{}"));
+    const r = await omniReq(ch + "/messages", { method: "POST", body: JSON.stringify({
+      recipient: { identifier: normalizePhone(b.phone) },
+      content: { type: "TEXT", body: { message: String(b.message || "") } },
+    }) });
+    return { ...(r || {}), messageId: r?.messageId || r?.id || null };
+  }
+  if (ep === "send-image" || ep === "send-audio" || ep === "send-document") {
+    const b = JSON.parse(String(options.body || "{}"));
+    let content: Record<string, unknown>;
+    if (ep === "send-image") content = { type: "IMAGE", attachments: [{ url: b.image, ...(b.caption ? { caption: b.caption } : {}) }] };
+    else if (ep === "send-audio") content = { type: "AUDIO", attachments: [{ url: b.audio }] };
+    else {
+      const nome = String(b.fileName || "documento");
+      const m = nome.match(/^(.*)\.([a-z0-9]{1,8})$/i);
+      const ext = (m ? m[2] : (String(b.document || "").split("?")[0].match(/\.([a-z0-9]{1,8})$/i)?.[1] || "pdf")).toLowerCase();
+      content = { type: "DOCUMENT", attachments: [{ url: b.document, name: m ? m[1] : nome, extension: ext, ...(b.caption ? { caption: b.caption } : {}) }] };
+    }
+    const r = await omniReq(ch + "/messages", { method: "POST", body: JSON.stringify({ recipient: { identifier: normalizePhone(b.phone) }, content }) });
+    return { ...(r || {}), messageId: r?.messageId || r?.id || null };
+  }
+  return null;
+}
+
+async function omniCriarCanal(empresaId: string) {
+  const base = "Acervo " + empresaId.slice(0, 8);
+  for (let i = 0; i < 4; i++) {
+    const nome = i ? base + "-" + crypto.randomUUID().slice(0, 4) : base;
+    try {
+      const c = await omniReq("/v1/channels", { method: "POST", body: JSON.stringify({ name: nome, type: "Z_API_WHATSAPP" }) });
+      if (!c?.id || !c?.token) throw new Error("A Z-API não devolveu o id e o token do canal.");
+      return { instance_id: String(c.id), instance_token: String(c.token) };
+    } catch (e) {
+      if (!String(e instanceof Error ? e.message : e).toLowerCase().includes("in_use")) throw e;
+    }
+  }
+  throw new Error("Não foi possível criar o canal na Z-API.");
+}
+
+async function omniWebhook(cred: Record<string, string>) {
+  const base = Deno.env.get("ZAPI_WEBHOOK_URL");
+  if (!base) return { configured: false, reason: "ZAPI_WEBHOOK_URL não configurada" };
+  const url = new URL(base);
+  url.searchParams.set("secret", cred.webhook_secret);
+  url.searchParams.set("instanceId", cred.instance_id);
+  const ch = `/v1/channels/${encodeURIComponent(cred.instance_id)}`;
+  const lista = await omniReq(ch + "/webhooks", { method: "GET" }).catch(() => []);
+  const itens = Array.isArray(lista) ? lista : (lista?.data || lista?.items || []);
+  for (const w of itens) {
+    if (String(w?.url || "").startsWith(base.split("?")[0]) && w?.id) await omniReq(ch + "/webhooks/" + encodeURIComponent(w.id), { method: "DELETE" }).catch(() => null);
+  }
+  await omniReq(ch + "/webhooks", { method: "POST", body: JSON.stringify({
+    url: url.toString(),
+    events: ["MESSAGE_RECEIVED", "MESSAGE_STATUS", "MESSAGE_DELIVERY", "CONNECTED", "DISCONNECTED"],
+    payloadFormat: "Z_API",
+  }) });
+  return { configured: true };
+}
+// ---------- fim Z-API Omni ----------
 
 function requireEnv(name: string) {
   const value = Deno.env.get(name);
@@ -157,6 +271,12 @@ async function getCredentials(serviceClient: SupabaseService, empresaId: string)
 }
 
 function envCredentials(empresaId: string) {
+  const omniCanal = Deno.env.get("ZAPI_OMNI_CHANNEL_ID"), omniToken = Deno.env.get("ZAPI_OMNI_CHANNEL_TOKEN");
+  if (omniKey() && omniCanal && omniToken) {
+    return { empresa_id: empresaId, instance_id: omniCanal, instance_token: omniToken, client_token: "omni",
+      webhook_secret: Deno.env.get("ZAPI_WEBHOOK_SECRET") || crypto.randomUUID().replaceAll("-", "") };
+  }
+  if (omniKey()) return null;
   const instanceId = Deno.env.get("ZAPI_INSTANCE_ID");
   const instanceToken = Deno.env.get("ZAPI_INSTANCE_TOKEN");
   const clientToken = Deno.env.get("ZAPI_CLIENT_TOKEN");
@@ -177,7 +297,7 @@ async function getCredentialsOrEnv(serviceClient: SupabaseService, empresaId: st
   const fallback = envCredentials(empresaId);
 
   if (!saved) return fallback;
-  if (!fallback) return saved;
+  if (!fallback || ehOmni(saved) !== ehOmni(fallback)) return saved;
 
   return {
     ...saved,
@@ -232,6 +352,7 @@ async function zapiFetchOnce(credentials: Record<string, string>, endpoint: stri
 }
 
 async function zapiFetch(credentials: Record<string, string>, endpoint: string, options: RequestInit = {}) {
+  if (ehOmni(credentials)) return await omniFetch(credentials, endpoint, options);
   const firstAttempt = await zapiFetchOnce(credentials, endpoint, options, true);
   if (firstAttempt.response.ok) return firstAttempt.payload;
 
@@ -277,6 +398,7 @@ function connectedPhone(payload: Record<string, any> = {}) {
 }
 
 async function configureWebhooks(serviceClient: SupabaseService, credentials: Record<string, string>) {
+  if (ehOmni(credentials)) return await omniWebhook(credentials);
   const webhookBase = Deno.env.get("ZAPI_WEBHOOK_URL");
   if (!webhookBase) return { configured: false, reason: "ZAPI_WEBHOOK_URL nao configurada" };
 
@@ -369,6 +491,25 @@ async function createPartnerInstance(name: string, secret: string) {
   };
 }
 
+// Salva o canal da Omni na empresa (o salvo, o dos segredos ou um novo) e registra o webhook.
+async function vincularOmni(serviceClient: SupabaseService, empresaId: string, integracaoId: string) {
+  const salvo = await getCredentials(serviceClient, empresaId).catch(() => null);
+  const canal = ehOmni(salvo) && salvo?.instance_id && salvo?.instance_token
+    ? { instance_id: salvo.instance_id, instance_token: salvo.instance_token }
+    : (envCredentials(empresaId) || await omniCriarCanal(empresaId));
+  const segredo = (ehOmni(salvo) && salvo?.webhook_secret) || crypto.randomUUID().replaceAll("-", "");
+  const { data: gravado, error } = await serviceClient.from("zapi_credenciais").upsert(await fecharCredenciaisZapi({
+    empresa_id: empresaId, integracao_id: integracaoId, instance_id: canal.instance_id,
+    instance_token: canal.instance_token, client_token: "omni", webhook_secret: segredo, updated_at: new Date().toISOString(),
+  }, empresaId), { onConflict: "empresa_id" }).select("*").single();
+  if (error) throw error;
+  const cred: any = await abrirCredenciaisZapi(gravado);
+  await serviceClient.from("zapi_integracoes").update({ instancia_id_mascarado: maskInstance(canal.instance_id) }).eq("empresa_id", empresaId);
+  cred.__webhook = await configureWebhooks(serviceClient, cred).catch((e) => ({ configured: false, reason: e instanceof Error ? e.message : String(e) }));
+  if (!cred.__webhook?.configured) console.error("webhook omni", cred.__webhook);
+  return cred as Record<string, string>;
+}
+
 async function syncStatus(serviceClient: SupabaseService, empresaId: string, credentials: Record<string, string>) {
   try {
     const payload = await zapiFetch(credentials, "status", { method: "GET" });
@@ -413,6 +554,10 @@ async function getQr(serviceClient: SupabaseService, empresaId: string, credenti
   }
 
   const payload = await zapiFetch(credentials, "qr-code/image", { method: "GET" });
+  if (payload?.connected === true) {
+    const s2 = await syncStatus(serviceClient, empresaId, credentials);
+    return { qr: null, integration: s2.integration, connected: true };
+  }
   const image = payload?.value || payload?.image || payload?.qrcode || payload?.qrCode || payload;
   const qr = typeof image === "string" && image.startsWith("data:image")
     ? image
@@ -466,6 +611,46 @@ function bodyForMessage(message: NonNullable<RequestBody["message"]>) {
   };
 }
 
+// Mensagens automáticas (nov/2026): o banco chama esta ação (pg_net, cabeçalho x-app-push-segredo) para enviar a
+// fila wpp_fila. Respeita o limite do dia (wpp_fila_pegar) e espera um pouco entre as mensagens.
+async function processarFila(req: Request) {
+  const seg = Deno.env.get("APP_PUSH_SEGREDO") || "";
+  if (!seg || req.headers.get("x-app-push-segredo") !== seg) return jsonResponse({ erro: "Nao autorizado" }, 401);
+  const service = createClient<any>(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
+  const { data: itens, error } = await service.rpc("wpp_fila_pegar", { p_limite: 25 });
+  if (error) return jsonResponse({ erro: error.message }, 500);
+  const credPorEmpresa = new Map<string, Record<string, string> | null>();
+  let enviadas = 0, falhas = 0;
+  for (const item of (itens || []) as Record<string, any>[]) {
+    let cred = credPorEmpresa.get(item.empresa_id);
+    if (cred === undefined) { cred = await getCredentialsOrEnv(service, item.empresa_id).catch(() => null); credPorEmpresa.set(item.empresa_id, cred); }
+    const falhar = async (msg: string) => {
+      falhas++;
+      const t = Number(item.tentativas || 0) + 1;
+      await service.from("wpp_fila").update({ tentativas: t, erro: msg, enviar_apos: new Date(Date.now() + 10 * 60000 * t).toISOString() }).eq("id", item.id);
+    };
+    if (!cred?.instance_id || !cred?.instance_token) { await falhar("WhatsApp nao conectado"); continue; }
+    const payload = { phone: normalizePhone(item.telefone), message: item.texto };
+    const ins = await service.from("zapi_mensagens").insert({
+      empresa_id: item.empresa_id, usuario_id: null, usuario_nome: "Sistema", numero: payload.phone, tipo: "texto",
+      origem: "automatico:" + item.tipo, mensagem: item.texto, payload, status: "pendente",
+    }).select("id").single();
+    try {
+      const response = await zapiFetch(cred, "send-text", { method: "POST", body: JSON.stringify(payload) });
+      if (ins.data) await service.from("zapi_mensagens").update({ status: "enviado", response, zapi_message_id: response?.messageId || response?.id || null,
+        zapi_zaap_id: response?.zaapId || null, updated_at: new Date().toISOString() }).eq("id", ins.data.id);
+      await service.from("wpp_fila").update({ enviado_em: new Date().toISOString(), erro: null, zapi_mensagem_id: ins.data?.id || null }).eq("id", item.id);
+      enviadas++;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (ins.data) await service.from("zapi_mensagens").update({ status: "falha", erro: msg, updated_at: new Date().toISOString() }).eq("id", ins.data.id);
+      await falhar(msg);
+    }
+    await new Promise((r) => setTimeout(r, 1200 + Math.random() * 1300));
+  }
+  return jsonResponse({ ok: true, enviadas, falhas });
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -473,6 +658,7 @@ serve(async (req) => {
     if (req.method !== "POST") return jsonResponse({ erro: "Metodo nao permitido" }, 405);
 
     const body = await req.json().catch(() => null) as RequestBody | null;
+    if (body?.action === "processar-fila") return await processarFila(req);
     if (!body?.empresa_id || !body.action) return jsonResponse({ erro: "Payload invalido" }, 400);
     body.empresa_id = String(body.empresa_id).trim();
 
@@ -548,6 +734,12 @@ serve(async (req) => {
       return jsonResponse({ ok: true, instance: { id: maskInstance(instance.instance_id), due: instance.raw?.due || null }, webhook });
     }
 
+    if (body.action === "save-credentials" && omniKey() && !body.instance_id) {
+      const cred = await vincularOmni(serviceClient, body.empresa_id, integration.id);
+      const synced = await syncStatus(serviceClient, body.empresa_id, cred);
+      return jsonResponse({ ok: true, webhook: (cred as any).__webhook, ...synced });
+    }
+
     if (body.action === "save-credentials") {
       const fallback = envCredentials(body.empresa_id);
       const instanceId = body.instance_id?.trim() || fallback?.instance_id;
@@ -591,6 +783,11 @@ serve(async (req) => {
       return jsonResponse({ ok: true, webhook, ...synced });
     }
 
+    // Omni: se o canal ainda não foi salvo na empresa (ou está sem webhook), salva e registra agora
+    if (omniKey()) {
+      const salvo = await getCredentials(serviceClient, body.empresa_id).catch(() => null);
+      if (!ehOmni(salvo)) await vincularOmni(serviceClient, body.empresa_id, integration.id).catch((e) => console.error("vincularOmni", e));
+    }
     const credentials = await getCredentialsOrEnv(serviceClient, body.empresa_id);
     if (!credentials) return jsonResponse({ erro: "Credenciais Z-API nao configuradas" }, 400);
 
@@ -623,6 +820,19 @@ serve(async (req) => {
     if (body.action === "send-message") {
       if (!body.message) return jsonResponse({ erro: "Mensagem ausente" }, 400);
 
+      if (body.message.fileData) {
+        const m = String(body.message.fileData).match(/^data:([^;,]+);base64,(.+)$/);
+        if (!m) return jsonResponse({ erro: "Arquivo inválido" }, 400);
+        const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+        if (bytes.length > 15 * 1024 * 1024) return jsonResponse({ erro: "O arquivo passa de 15 MB." }, 400);
+        const nome = String(body.message.fileName || "arquivo");
+        const ext = (nome.match(/\.([a-z0-9]{1,8})$/i)?.[1] || m[1].split("/")[1] || "bin").toLowerCase();
+        const caminho = `${body.empresa_id}/whatsapp/${crypto.randomUUID()}.${ext}`;
+        const up = await serviceClient.storage.from("posvenda-midia").upload(caminho, bytes, { contentType: m[1], upsert: false });
+        if (up.error) throw up.error;
+        body.message.fileUrl = serviceClient.storage.from("posvenda-midia").getPublicUrl(caminho).data.publicUrl;
+        delete body.message.fileData;
+      }
       const msgType = body.message.type || "texto";
       const payload = bodyForMessage(body.message);
       const insert = await serviceClient

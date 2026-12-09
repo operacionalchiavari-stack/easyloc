@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
       await page.addInitScript(() => {
         localStorage.setItem('easyloc:limpeza-dados', '20261026-zerado');
         window.chamadas = [];
-        const etapa = { id: 'm1', pedido: '2178', cliente: 'Carolina Vieira', local: 'Pousada Bosque das Hortênsias', endereco: 'Rua das Hortênsias, 120 · Centro', particularidades: 'Entrada pela lateral. Proteger o piso de madeira.', observacao: 'Montar o lounge próximo ao jardim.', etapa: 'Montagem', operacao: 'montagem', horario: '09:00', dataISO: '2026-11-21', dataEvento: '21/11/2026', responsavel: 'Rodrigo Teixeira', equipe: ['Rodrigo Teixeira', 'Felipe Andrade', 'Ana Carolina de Oliveira Santos'], caminhao: 'Mercedes-Benz 710 · HMS0554', info: { escada: 'Não', baldeacao: 'Sim', caminhaoPerto: 'Não' }, free: { quantidade: 1, pessoas: [{ nome: 'Bruno Silva', miniatura: location.origin + '/assets/demo/equipe/integrante-03.jpg', checkinEm: '08:55', telefone: '(11) 99999-0000' }] }, trocas: [], outrasEtapas: [] };
+        const etapa = { id: 'm1', pedido: '2178', cliente: 'Carolina Vieira', local: 'Pousada Bosque das Hortênsias', endereco: 'Rua das Hortênsias, 120 · Centro', particularidades: 'Entrada pela lateral. Proteger o piso de madeira.', observacao: 'Montar o lounge próximo ao jardim.', etapa: 'Montagem', operacao: 'montagem', horario: '09:00', dataISO: '2026-11-21', dataEvento: '21/11/2026', responsavel: 'Rodrigo Teixeira', equipe: ['Rodrigo Teixeira', 'Felipe Andrade', 'Ana Carolina de Oliveira Santos'], caminhao: 'Mercedes-Benz 710 · HMS0554', info: { escada: 'Não', baldeacao: 'Sim', caminhaoPerto: 'Não' }, free: { quantidade: 1, pessoas: [{ nome: 'Bruno Silva', miniatura: location.origin + '/assets/agentes/marcos.jpg', checkinEm: '08:55', telefone: '(11) 99999-0000' }] }, trocas: [], outrasEtapas: [] };
         const apontamento = { id: 'a1', idEtapa: 'm1', status: 'ATIVO', inicio: new Date().toISOString() };
         const itens = ['Cadeira Empório Madeira Castanho Médio Claro', 'Cadeira Soleil em Madeira Natural com Assento em Linho', 'Mesa de Apoio Jardim em Madeira', 'Banco Cerimônia em Madeira Natural'].map((nome, i) => ({ chave: 'i' + i, nome, esperado: i === 0 ? 8 : 2, foto: i === 3 ? '' : location.origin + '/peca.svg', ambiente_id: 'jardim', ambiente: 'Jardim · cerimônia', ambiente_ordem: 1, kit_nome: i === 2 ? 'Composição do lounge' : '' }));
         function result(fn, args) {
@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
           if (fn === 'MONT_sincronizarCheckin') return apontamento;
           if (fn === 'MONT_entregaItens') return { itens, conferencia: {}, enviado: false };
           if (fn === 'MONT_entregaSalvar') { window.conferenciaSalva = args[2]; return { conferencia: args[2], enviado: true, autor: 'Rodrigo Teixeira' }; }
-          if (fn === 'MONT_fotosEtapa') return { pessoas: etapa.equipe.map((nome, i) => ({ nome, papel: i ? 'equipe' : 'responsavel', foto: location.origin + '/assets/demo/equipe/integrante-0' + (i + 1) + '.jpg' })), caminhoes: [], solicitante: { nome: etapa.cliente } };
+          if (fn === 'MONT_fotosEtapa') return { pessoas: etapa.equipe.map((nome, i) => ({ nome, papel: i ? 'equipe' : 'responsavel', foto: location.origin + '/assets/agentes/' + ['carla', 'clara', 'cora', 'helena', 'marcos', 'miguel'][i % 6] + '.jpg' })), caminhoes: [], solicitante: { nome: etapa.cliente } };
           if (fn === 'MONT_uberQr') return { vagas: [] };
           if (fn === 'MONT_freteQr') return { fretes: [] };
           return {};

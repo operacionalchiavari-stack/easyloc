@@ -18,7 +18,6 @@
 .compras-main .pv-panel .pv-table td small {
   margin-top:5px; color:#8290a3; font-size:var(--tw-font-xs, 12px); font-weight:400; line-height:1.5;
 }
-.compras-main .pv-panel .pv-table tr:hover td { background:#f7faff; }
 .compras-main .pv-panel .pv-table td:first-child { white-space:nowrap; }
 .compras-main .pv-panel .pv-orders-table td:nth-child(2) { min-width:180px; max-width:270px; white-space:normal; }
 .compras-main .pv-panel .pv-orders-table .pv-order-total { font-weight:600; font-variant-numeric:tabular-nums; color:#14243b; text-align:right; }
@@ -258,14 +257,13 @@ html:root dialog.pv-dialog-full>.dialog-card>header,html:root dialog.pv-dialog-f
 html:root dialog.pv-dialog-full :is(.pv-od-card,.pv-pay-section,.pv-od-kpi,.pv-od-steps){background:#fff!important}
 
 #quotationsBody tr.pv-row-clickable{cursor:pointer}
-#quotationsBody tr.pv-row-clickable:hover td{background:#f7f9fb}
 
 /* Listas com oito colunas: fonte normal, informações relacionadas juntas e sem rolagem horizontal. */
 .compras-page .compras-main,.compras-page .pv-panel{min-width:0;max-width:100%}
 .compras-page .compras-main .pv-panel :is(.pv-orders-table,.pv-quotations-table){width:100%;min-width:0;table-layout:fixed}
 .compras-page .compras-main .pv-panel :is(.pv-orders-table,.pv-quotations-table) :is(th,td){min-width:0;max-width:none;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
-.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(1){width:15%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(2){width:10%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(3){width:20%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(4){width:16%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(5){width:9%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(6){width:10%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(7){width:11%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(8){width:9%}
-.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(1){width:12%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(2){width:10%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(3){width:17%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(4){width:13%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(5){width:15%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(6){width:12%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(7){width:11%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(8){width:10%}
+.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(1){width:13%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(2){width:9%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(3){width:17%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(4){width:14%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(5){width:8%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(6){width:8%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(7){width:9%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(8){width:8%}.compras-page .compras-main .pv-panel .pv-orders-table th:nth-child(9){width:14%}
+.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(1){width:11%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(2){width:9%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(3){width:15%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(4){width:12%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(5){width:12%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(6){width:9%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(7){width:10%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(8){width:8%}.compras-page .compras-main .pv-panel .pv-quotations-table th:nth-child(9){width:14%}
 .compras-page .pv-list-item+.pv-list-item{margin-top:12px;padding-top:10px;border-top:1px solid #e9edf2}
 .compras-page .pv-list-nf{max-width:100%;border:1px solid #dce4ef;border-radius:6px;padding:6px 8px;font:500 13px Inter,Arial,sans-serif;cursor:pointer;text-align:left;white-space:normal;overflow-wrap:anywhere;background:#edf6f1;color:#327653}
 .compras-page .pv-list-nf.is-missing{background:#fff5e5;color:#976815;border-color:#eadbc0}
@@ -350,7 +348,6 @@ html:root:is(#cp#cp#cp#cp,html) body.compras-page .compras-main .pv-panel .pv-ce
 
 /* Cr?dito: edi??o em modal compacto, aberto pela linha. */
 #purchaseCreditsList tr.ccr-row-open{cursor:pointer}
-#purchaseCreditsList tr.ccr-row-open:hover>td{background:#f7faff}
 #purchaseCreditsList tr.ccr-row-open:focus-visible{outline:2px solid #759ee9;outline-offset:-2px}
 html:root dialog.ccr-use-dialog{box-sizing:border-box;width:min(550px,calc(100vw - 28px));max-width:550px;max-height:calc(100dvh - 32px);padding:0;border:1px solid #dce4ec;border-radius:14px;background:#fff;color:#24364e;box-shadow:0 20px 60px #152b4633;overflow:auto}
 .ccr-use-dialog::backdrop{background:#152b4670}
@@ -369,3 +366,5 @@ html:root dialog.ccr-use-dialog{box-sizing:border-box;width:min(550px,calc(100vw
 .ccr-use-form .ccr-erro:empty{display:none}
 .ccr-use-form .ccr-acoes{display:flex;justify-content:flex-end;gap:10px;padding-top:8px}
 .ccr-use-form .ccr-acoes .btn{min-height:40px;padding:8px 16px;font-size:14px}
+
+.compras-page :is(.pv-orders-table,.pv-quotations-table) .pv-plano-contas{min-width:0;max-width:none;overflow-wrap:anywhere}
