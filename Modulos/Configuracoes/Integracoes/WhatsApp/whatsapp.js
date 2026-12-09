@@ -1,4 +1,4 @@
-﻿(function(){
+(function(){
   const state = {
     supabase: null,
     empresaId: null,
@@ -603,7 +603,7 @@
     local: ["Local do evento", "Villa Bisutti"], data_evento: ["Data do evento", "sábado, 12/12"], data_entrega: ["Data da entrega", "sexta, 11/12"],
     data_coleta: ["Data da coleta", "domingo, 13/12"], hora_entrega: ["Horário da entrega", "às 08:00"], hora_coleta: ["Horário da coleta", "às 10:00"],
     hora_entrega_texto: ["Horário da entrega", "a partir das 08:00"], situacao: ["Situação", "pré-reserva até sexta, 04/12"],
-    validade: ["Validade", "sexta, 04/12"], link: ["Link do pedido", "https://easyloc-zeta.vercel.app/…/pagar.html?p=9f3a"],
+    validade: ["Validade", "sexta, 04/12"], link: ["Link do pedido", "https://sistema-chiavari.vercel.app/…/pagar.html?p=9f3a"],
     valor: ["Valor", "R$ 1.500,00"], vencimento: ["Vencimento", "sexta, 04/12"], falta_texto: ["Quanto falta", "Falta R$ 2.000,00."],
     nome: ["Primeiro nome", "Ana"], etapa: ["Etapa", "Montagem"], data: ["Data", "sábado, 12/12"], hora_texto: ["Horário", "às 08:00"],
     responsavel_texto: ["Responsável", "\nResponsável: João"], resumo: ["Resumo", "• Montagem: 3\n• Triagem: 2"], quantidade: ["Quantidade", "4"],

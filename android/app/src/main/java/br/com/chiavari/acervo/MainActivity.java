@@ -14,7 +14,7 @@ import java.util.Collections;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
- private static final String ORIGIN="https://easyloc-zeta.vercel.app";
+ static final String ORIGIN="https://sistema-chiavari.vercel.app";
  private WebView web;
  private NativePush push;
  private String pendingToken;

@@ -26,7 +26,7 @@ final class NativePush {
  private void event(String type,String message,JSONObject extras){
   activity.runOnUiThread(()->{
    Uri url=Uri.parse(web.getUrl()==null?"":web.getUrl());
-   if(!"https://easyloc-zeta.vercel.app".equals(url.getScheme()+"://"+url.getAuthority())||activity.isDestroyed())return;
+   if(!MainActivity.ORIGIN.equals(url.getScheme()+"://"+url.getAuthority())||activity.isDestroyed())return;
    try{JSONObject data=extras==null?new JSONObject():extras;data.put("type",type).put("message",message);web.evaluateJavascript("window.dispatchEvent(new CustomEvent('acervo:push',{detail:"+data+"}))",null);}catch(Exception ignored){}
   });
  }

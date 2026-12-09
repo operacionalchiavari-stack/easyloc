@@ -5,6 +5,15 @@
   "regions": [
     "gru1"
   ],
+  "redirects": [
+    {
+      "source": "/:path((?!api/|downloads/).*)",
+      "has": [{ "type": "host", "value": "easyloc-zeta.vercel.app" }],
+      "missing": [{ "type": "header", "key": "user-agent", "value": ".*; wv\\).*" }],
+      "destination": "https://sistema-chiavari.vercel.app/:path",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/:asset(.*\\.[a-f0-9]{16}\\.(?:js|mjs|css|woff|woff2))",
