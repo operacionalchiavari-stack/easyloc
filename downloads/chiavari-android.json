@@ -1,11 +1,11 @@
 {
   "ready": false,
-  "versionCode": 11,
-  "versionName": "1.1.8",
+  "versionCode": 12,
+  "versionName": "1.1.9",
   "apkUrl": "downloads/chiavari.apk",
   "notificationsReady": false,
   "message": "Baixe o aplicativo Chiavari e entre com a mesma conta do sistema. As notificações do aplicativo ainda estão sendo finalizadas.",
   "downloadReady": true,
-  "sha256": "19f074ebb80c25013182b4dea0f0a11b013ca4831525bb12f26977cb91fceee3",
+  "sha256": "34d181a3b36953844d160737a23c451e5b0ed61fb4a589dd13b14c5d62f1477a",
   "tamanho": "20 MB"
 }
