@@ -11,24 +11,6 @@
    - Histórico: todas as campanhas, o que cada pessoa recebeu e as fotos das entregas. */
 (function () {
   "use strict";
-  /* Velocidade (09/12/2026): no tema-chiavari.css as regras do "topo igual ao do Almoxarifado" usam *:has(...) e
-     div:first-child:has(...). A cada mudança na página (aprovar, trocar de aba) o navegador reconfere essas regras no
-     documento inteiro: ~200 ms por clique nesta tela. Aqui elas são tiradas só desta página (o topo dos Brindes tem
-     estilo próprio no brindes.css) e o único efeito que valia nesta tela (sem espaço em cima) é refeito com seletores
-     simples. Conferido por foto: as abas ficam iguais. ?temaCompleto=1 mantém as regras (para comparar). */
-  (function aliviarTemaTopo() {
-    if (new URLSearchParams(location.search).get("temaCompleto") === "1") return;
-    const folhas = [];
-    const andar = (ss) => { let rs; try { rs = ss.cssRules; } catch (_) { return; } folhas.push(ss); [...rs].forEach((r) => { if (r.styleSheet) andar(r.styleSheet); }); };
-    [...document.styleSheets].forEach(andar);
-    folhas.filter((ss) => /tema-chiavari\.css/.test(ss.href || "")).forEach((ss) => {
-      for (let i = ss.cssRules.length - 1; i >= 0; i--) {
-        const sel = ss.cssRules[i].selectorText || "";
-        if (/\*:has\(|first-child:has\(/.test(sel)) ss.deleteRule(i);
-      }
-      ss.insertRule("html:root, html:root body, html:root #bdPage, html:root #bdPage > .header-list.bd-topo { padding-top:0 !important; margin-top:0 !important; }", ss.cssRules.length);
-    });
-  })();
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const brl = (n) => (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

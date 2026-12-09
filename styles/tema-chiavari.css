@@ -419,10 +419,13 @@ html:root body:not(.portal-shell) :is(
 html:has(> body:not(.portal-shell)){ overflow-x:clip; }
 
 /* A faixa do topo tem só o título, como no Almoxarifado: sobretítulo
-   ("Estoque", "Financeiro"…) e frase de descrição ficam escondidos. */
+   ("Estoque", "Financeiro"…) e frase de descrição ficam escondidos.
+   Velocidade (09/12/2026): esta regra tinha também ".page-header/.page-top > div:first-child:has(> h1)".
+   Com o ":not(h1, h2)" valendo para qualquer elemento, esse ":has" deixava cada mudança na tela
+   (aprovar, trocar de aba, digitar) de 50 a 90 ms mais lenta em TODAS as telas. Nenhuma tela usa esse
+   formato com algo para esconder (Personalizações tem div.page-title só com o h1), então saiu.
+   Não voltar a pôr ":has" numa regra cujo elemento final é genérico (*, :not(...)). */
 html:root :is(body:not(.portal-shell), #main-content) :is(
-  .page-header > div:first-child:has(> :is(h1,h2)),
-  .page-top > div:first-child:has(> :is(h1,h2)),
   :is(.el-page-header, .separacao-header, .credits-heading, .cadastro-view > .section-head) > div:first-child,
   .el-page > :is(header, .zapi-header):first-child > div:first-child
 ) > :not(h1, h2){ display:none !important; }

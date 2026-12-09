@@ -13557,7 +13557,8 @@ Pedido do usuário: tirar o nome "easyloc" do link de forma definitiva. Projeto 
 Android (MainActivity.ORIGIN, 1.1.9 / código 12), os links do site e o wpp_config.site_url (links do WhatsApp) usam o
 endereço novo. easyloc-zeta.vercel.app continua no ar só para o app Android antigo (1.1.8 ou anterior, WebView com "; wv)"
 no navegador) e para /api/ e /downloads/; qualquer navegador que abrir o endereço antigo é levado ao novo pelo
-edirects do ercel.json (mesmo caminho e parâmetros). Quem entrava pelo endereço antigo precisa entrar de novo uma vez
+
+edirects do ercel.json (mesmo caminho e parâmetros). Quem entrava pelo endereço antigo precisa entrar de novo uma vez
 (a sessão do navegador é por endereço) e religar as notificações do navegador. **Ao publicar, informar sempre o
 endereço novo.** Quando todos tiverem o app 1.1.9, o redirecionamento pode valer também para o app.
 
@@ -13572,13 +13573,17 @@ endereço novo.** Quando todos tiverem o app 1.1.9, o redirecionamento pode vale
 
 ## Brindes mais rápido (09/12/2026)
 Reclamação: troca de abas e Aprovar/Desmarcar lentos (0,4–0,8 s por clique). Causas medidas no navegador:
-1. **Regras do tema-chiavari.css** *:has(...) e div:first-child:has(...) (topo igual ao do Almoxarifado): a cada mudança
-   na página o navegador reconfere essas regras no documento inteiro (~200 ms por clique). liviarTemaTopo() no começo de
-   rindes.js apaga essas regras **só nesta página** e refaz o "sem espaço em cima" com seletores simples (?temaCompleto=1
-   mantém as regras, para comparar). **As outras telas continuam com o mesmo custo**: mexer no tema-chiavari.css afeta o topo
-   de todas as telas e fica para uma revisão própria.
+1. **Regra do tema-chiavari.css que escondia o subtítulo do topo** (`... > :not(h1, h2){display:none}`) tinha
+   `.page-header/.page-top > div:first-child:has(> h1)`: um `:has` numa regra cujo elemento final é genérico deixava
+   cada mudança em QUALQUER tela 50–90 ms mais lenta. Essa parte saiu do `tema-chiavari.css` (vale para o sistema
+   todo); nenhuma tela usa esse formato com algo para esconder (conferido nas 100 telas). Medido com o arquivo real:
+   mudar uma linha dos Brindes de 74 para 19 ms. **Não pôr `:has` em regra com elemento final genérico (`*`,
+   `:not(...)`).** (Uma primeira versão apagava as regras pelo JS só nos Brindes procurando a folha pelo nome; não
+   funcionava no site publicado, que junta o CSS de cada tela num arquivo só — por isso foi substituída.)
 2. **Tabelas inteiras redesenhadas**: Candidatos e Escolhidos desenham 30 linhas e acrescentam as próximas ao rolar
    (linhasEmBlocos, linha 	r.bd-sentinela); Aprovar/Desmarcar/quantidade trocam só a linha (tualizarLinhaRank).
 3. A aba que se deixa fica guardada (DocumentFragment) e volta sem redesenhar se nada mudou (pintar(); os
    pintarX() diretos e pintarContadores() descartam o que estava guardado).
 Resultado: Aprovar/Desmarcar de ~250–550 ms para ~20–45 ms; trocas de aba de 2 a 5 vezes mais rápidas.
+O menu do dashboard NÃO é redesenhado ao trocar de tela (`shellNavigate` só troca o iframe; `portalRedesenharMenu`
+só redesenha quando o HTML do menu muda por permissão).
