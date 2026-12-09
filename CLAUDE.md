@@ -13569,3 +13569,16 @@ endereço novo.** Quando todos tiverem o app 1.1.9, o redirecionamento pode vale
   20261209000500; as RPCs do link aceitam o código curto ou o longo). O ercel.json reescreve /b/:codigo para
   endereco.html, que põe uma <base> apontando para a própria pasta (senão os arquivos não carregam) e lê o código do
   endereço. Só funciona na Vercel; o link antigo endereco.html?c=<código longo> continua valendo.
+
+## Brindes mais rápido (09/12/2026)
+Reclamação: troca de abas e Aprovar/Desmarcar lentos (0,4–0,8 s por clique). Causas medidas no navegador:
+1. **Regras do tema-chiavari.css** *:has(...) e div:first-child:has(...) (topo igual ao do Almoxarifado): a cada mudança
+   na página o navegador reconfere essas regras no documento inteiro (~200 ms por clique). liviarTemaTopo() no começo de
+   rindes.js apaga essas regras **só nesta página** e refaz o "sem espaço em cima" com seletores simples (?temaCompleto=1
+   mantém as regras, para comparar). **As outras telas continuam com o mesmo custo**: mexer no tema-chiavari.css afeta o topo
+   de todas as telas e fica para uma revisão própria.
+2. **Tabelas inteiras redesenhadas**: Candidatos e Escolhidos desenham 30 linhas e acrescentam as próximas ao rolar
+   (linhasEmBlocos, linha 	r.bd-sentinela); Aprovar/Desmarcar/quantidade trocam só a linha (tualizarLinhaRank).
+3. A aba que se deixa fica guardada (DocumentFragment) e volta sem redesenhar se nada mudou (pintar(); os
+   pintarX() diretos e pintarContadores() descartam o que estava guardado).
+Resultado: Aprovar/Desmarcar de ~250–550 ms para ~20–45 ms; trocas de aba de 2 a 5 vezes mais rápidas.

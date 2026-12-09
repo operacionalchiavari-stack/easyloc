@@ -171,16 +171,28 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     await pub.waitForSelector('#enForm:not([hidden])');
     await pub.screenshot({ path: path.join(FOTOS, '5-link-celular.png'), fullPage: true });
     // envio sem Google (endereço não escolhido) é recusado na tela
-    await pub.fill('[name="nome"]', 'Kelly Khawam Teste'); await pub.fill('[name="telefone"]', '24988326573'); await pub.fill('#enBusca', 'Rua Dr Nelson de Sá Earp 235');
+    await pub.fill('[name="nome"]', 'Kelly Khawam Teste');
+    // CPF inválido bloqueia o envio (09/12/2026)
+    await pub.fill('[name="cpf"]', '111.111.111-11'); await pub.click('#enEnviar');
+    assert.match(await pub.textContent('#enErro'), /CPF inválido/i, 'CPF inválido é recusado na tela');
+    assert.equal(await pub.inputValue('[name="cpf"]'), '111.111.111-11', 'CPF com máscara');
+    await pub.fill('[name="cpf"]', '52998224725');
+    assert.equal(await pub.inputValue('[name="cpf"]'), '529.982.247-25');
+    await pub.fill('[name="telefone"]', '24988326573'); await pub.fill('#enBusca', 'Rua Dr Nelson de Sá Earp 235');
     await pub.fill('[name="ausencia"]', 'Caseiro'); await pub.click('#enEnviar');
     assert.match(await pub.textContent('#enErro'), /escolha uma opção/i);
     // envio direto pela função pública
-    const r = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', bairro: 'Centro', cidade: 'Petrópolis', uf: 'RJ', lat: -22.4, lng: -43.2, complemento: 'Apto 1002', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
+    const r = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', bairro: 'Centro', cidade: 'Petrópolis', uf: 'RJ', lat: -22.4, lng: -43.2, complemento: 'Apto 1002', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
     assert.equal(r.ok, true);
     respostas = ok(await admin.from('brindes_respostas').select('id').eq('campanha_id', c26.id).eq('nome', 'Kelly Khawam Teste')).map((x) => x.id);
     const ruim = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Lis', telefone: '1', endereco: 'x' } }));
     assert.ok(ruim.erro);
-    const semRef = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1002', lat: -22.4, lng: -43.2, ausencia: 'Caseiro' } }));
+    const cpfRuim = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224724', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
+    assert.match(cpfRuim.erro || '', /CPF inválido/i, 'banco recusa CPF inválido');
+    const curto = ok(await admin.from('brindes_campanhas').select('link_curto').eq('id', c26.id).single()).link_curto;
+    const viaCurto = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_abrir', { p_slug: curto }));
+    assert.ok(!viaCurto.erro, 'link curto abre a campanha');
+    const semRef = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1002', lat: -22.4, lng: -43.2, ausencia: 'Caseiro' } }));
     assert.match(semRef.erro || '', /refer/i, 'ponto de referência obrigatório no link');
     assert.equal(await pub.locator('[name="numero"],[name="empresa_nome"],[name="observacoes"]').count(), 0, 'link só com as perguntas da tabela');
     await page.click('[data-aba="link"]'); await page.reload({ waitUntil: 'domcontentloaded' }); await page.click('[data-aba="link"]');

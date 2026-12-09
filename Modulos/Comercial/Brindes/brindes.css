@@ -675,3 +675,6 @@ html:root:is(#bdt#bdt#bdt#bdt,html) body .bd-rota-data b{font-size:20px;line-hei
 .bd-qr-txt h5{margin:14px 0 6px;font:600 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a8f96}
 .bd-qr-txt ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
 .bd-qr-ent{margin-top:14px;font-size:12.5px;color:#4f4f4f}
+
+/* Linha invisível que puxa o próximo bloco de linhas (09/12/2026) */
+html:root body tr.bd-sentinela td{padding:0!important;height:1px!important;border:0!important;background:transparent!important}

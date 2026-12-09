@@ -11,6 +11,24 @@
    - Histórico: todas as campanhas, o que cada pessoa recebeu e as fotos das entregas. */
 (function () {
   "use strict";
+  /* Velocidade (09/12/2026): no tema-chiavari.css as regras do "topo igual ao do Almoxarifado" usam *:has(...) e
+     div:first-child:has(...). A cada mudança na página (aprovar, trocar de aba) o navegador reconfere essas regras no
+     documento inteiro: ~200 ms por clique nesta tela. Aqui elas são tiradas só desta página (o topo dos Brindes tem
+     estilo próprio no brindes.css) e o único efeito que valia nesta tela (sem espaço em cima) é refeito com seletores
+     simples. Conferido por foto: as abas ficam iguais. ?temaCompleto=1 mantém as regras (para comparar). */
+  (function aliviarTemaTopo() {
+    if (new URLSearchParams(location.search).get("temaCompleto") === "1") return;
+    const folhas = [];
+    const andar = (ss) => { let rs; try { rs = ss.cssRules; } catch (_) { return; } folhas.push(ss); [...rs].forEach((r) => { if (r.styleSheet) andar(r.styleSheet); }); };
+    [...document.styleSheets].forEach(andar);
+    folhas.filter((ss) => /tema-chiavari\.css/.test(ss.href || "")).forEach((ss) => {
+      for (let i = ss.cssRules.length - 1; i >= 0; i--) {
+        const sel = ss.cssRules[i].selectorText || "";
+        if (/\*:has\(|first-child:has\(/.test(sel)) ss.deleteRule(i);
+      }
+      ss.insertRule("html:root, html:root body, html:root #bdPage, html:root #bdPage > .header-list.bd-topo { padding-top:0 !important; margin-top:0 !important; }", ss.cssRules.length);
+    });
+  })();
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const brl = (n) => (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -279,7 +297,8 @@
     $("bdCampanhas").innerHTML = S.campanhas.map((c) => '<button type="button" class="bd-camp' + (S.camp?.id === c.id ? " ativa" : "") + '" data-campanha="' + c.id + '" aria-pressed="' + (S.camp?.id === c.id) + '"><b>' + c.ano + "</b>" + (c.encerrada ? "<small>encerrada</small>" : "<small>em andamento</small>") + "</button>").join("")
       + (S.pode ? '<button type="button" class="bd-camp nova" data-acao="nova-campanha" title="Nova campanha">+ Campanha</button>' : "");
   }
-  function pintarContadores() {
+  function pintarContadores() { descartarGuardadas(); pintarContadores0(); }
+  function pintarContadores0() {
     const lista = S.pessoas.filter((p) => p.status === "lista");
     const setN = (id, n) => { const el = $(id); el.textContent = n ? n : ""; el.hidden = !n; };
     setN("bdNLista", lista.length); setN("bdNKits", S.kits.length);
@@ -303,19 +322,50 @@
       + card("Respostas do link", int(S.respostas.length), S.respostas.filter((r) => r.status === "nova").length + " aguardando ligar à lista")
       + card("Entregues", entregues + " de " + lista.length, pct(entregues, lista.length) + "% · " + lista.filter((p) => p.entrega_status === "nao_entregue").length + " não entregues", pct(entregues, lista.length), "#b88a3e");
   }
+  /* Linhas em blocos (09/12/2026): as tabelas grandes (Candidatos, Escolhidos) desenham 30 linhas e acrescentam as
+     próximas quando a pessoa chega perto do fim. Desenhar as ~150 linhas de uma vez deixava cada clique lento. */
+  function linhasEmBlocos(tbody, total, gerar, aoAcrescentar, bloco = 30) {
+    let feitos = 0, obs = null;
+    const sent = document.createElement("tr"); sent.className = "bd-sentinela";
+    const ncol = tbody.closest("table")?.querySelectorAll("colgroup col").length || tbody.closest("table")?.querySelector("thead tr")?.children.length || 1;
+    sent.innerHTML = '<td colspan="' + ncol + '"></td>';
+    tbody.appendChild(sent);
+    const mais = () => {
+      const fim = Math.min(total, feitos + bloco); let h = "";
+      for (let i = feitos; i < fim; i++) h += gerar(i);
+      const t = document.createElement("tbody"); t.innerHTML = h; const novos = [...t.children];
+      sent.before(...novos); feitos = fim; if (aoAcrescentar && novos.length) aoAcrescentar(novos);
+      if (feitos >= total) { obs?.disconnect(); sent.remove(); }
+    };
+    mais();
+    if (feitos < total) { obs = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) mais(); }, { rootMargin: "800px 0px" }); obs.observe(sent); }
+    return { tudo() { while (feitos < total) mais(); } };
+  }
+  /* Troca de aba sem redesenhar (09/12/2026): ao sair de uma aba, o conteúdo dela fica guardado fora da página
+     (DocumentFragment, sem ids repetidos) e volta na hora se nada mudou desde então. Qualquer redesenho feito por
+     mudança de dados (aprovar, salvar, carregar…) descarta o que estava guardado. Entregas não é guardada (mapa). */
+  let abaNaTela = null, geracao = 0, geracaoNaTela = -1; const guardadas = {};
+  const RENDER = { ranking: () => pintarRanking0(), lista: () => pintarLista0(), kits: () => pintarKits0(), link: () => pintarLink0(), entregas: () => pintarEntregas0(), historico: () => pintarHistorico0() };
+  function descartarGuardadas() { geracao++; Object.keys(guardadas).forEach((k) => delete guardadas[k]); }
   function pintar() {
     document.querySelectorAll(".bd-abas [data-aba]").forEach((b) => { const a = b.dataset.aba === S.aba; b.classList.toggle("active", a); b.setAttribute("aria-selected", a); });
     if (S.aba !== "entregas") { S.mapa = null; }
     if (!S.camp) return;
-    ({ ranking: pintarRanking, lista: pintarLista, kits: pintarKits, link: pintarLink, entregas: pintarEntregas, historico: pintarHistorico })[S.aba]();
+    const el = $("bdConteudo");
+    if (abaNaTela === S.aba) descartarGuardadas(); // redesenho da mesma aba = algo mudou
+    if (abaNaTela && abaNaTela !== S.aba && abaNaTela !== "entregas" && geracaoNaTela === geracao && el.firstChild) {
+      const f = document.createDocumentFragment(); while (el.firstChild) f.appendChild(el.firstChild);
+      guardadas[abaNaTela] = { f };
+    }
+    const g = abaNaTela !== S.aba ? guardadas[S.aba] : null;
+    if (g) { delete guardadas[S.aba]; el.replaceChildren(g.f); }
+    else RENDER[S.aba]();
+    abaNaTela = S.aba; geracaoNaTela = geracao;
     pintarFlutuante();
   }
 
-  function pintarRanking() {
-    const fonteTxt = S.camp.fonte === "sistema"
-      ? "Ranking calculado com os pedidos reservados do sistema, pela data do evento em " + S.camp.ano + "."
-      : (S.fat.length ? "Abastecido pela planilha de faturamento <b>" + esc(S.camp.faturamento_arquivo || "") + "</b>" + (S.camp.faturamento_em ? " · importada em " + dataHora(S.camp.faturamento_em) : "") + ". Como o sistema ainda está em implantação, este ano o ranking vem da planilha; a partir de 2027 ele é calculado pelos pedidos do sistema." : "Nenhuma planilha de faturamento importada ainda.");
-    const totalLiq = S.ranking.reduce((s, g) => s + g.liq, 0);
+  // Partes do ranking reaproveitadas para atualizar só a linha mexida (aprovar/desmarcar/quantidade), sem redesenhar a aba (09/12/2026).
+  function rankCtx() {
     const b = chave(S.busca);
     let lista = rankingOrdenado();
     const pos = new Map(lista.map((g, i) => [g.chave, i + 1]));
@@ -330,39 +380,29 @@
       for (let i = 0; i < lista.length; i++) { if (pessoaDoRanking(lista[i].chave)) continue; if (cabe <= 0) { idxCorte = i; break; } cabe--; }
       if (idxCorte >= 0) cortes.set(idxCorte, '<tr class="bd-corte"><td colspan="' + (S.pode ? 8 : 7) + '"><span>' + (est.sobram > 0 ? "Até aqui cabem os " + int(est.sobram) + " brindes que sobram" : "Os brindes acabaram: para incluir mais alguém, aumente a quantidade de um kit") + "</span></td></tr>");
     }
-    const pares = S.pode ? paresParecidos() : [];
-    const medalha = (n) => n <= 3 ? '<span class="bd-medalha m' + n + '">' + n + "</span>" : '<span class="bd-pos">' + n + "</span>";
-    const situacao = (g) => {
-      const p = pessoaDoRanking(g.chave);
+    return { b, lista, pos, max, cortes };
+  }
+  const medalha = (n) => n <= 3 ? '<span class="bd-medalha m' + n + '">' + n + "</span>" : '<span class="bd-pos">' + n + "</span>";
+  const situacao = (g) => {
+    const p = pessoaDoRanking(g.chave);
       if (p?.status === "lista") return '<button type="button" class="bd-pill ok" data-abrir-pessoa="' + p.id + '">✓ Na lista</button>';
       if (p?.status === "fora") return '<button type="button" class="bd-pill fora" data-abrir-pessoa="' + p.id + '" title="' + esc(p.fora_motivo) + '">Retirado</button>';
       return '<span class="bd-mudo">Fora da lista</span>';
     };
     // Quantos brindes a pessoa recebe (só para quem está na lista; quem não está mostra "—").
-    const qtdRank = (g) => {
-      const p = pessoaDoRanking(g.chave); if (p?.status !== "lista") return '<span class="bd-mudo">—</span>';
+  const qtdRank = (g) => {
+    const p = pessoaDoRanking(g.chave); if (p?.status !== "lista") return '<span class="bd-mudo">—</span>';
       if (!S.pode) return '<b>' + int(p.quantidade) + "</b>";
       return '<div class="bd-qtd-passo" role="group" aria-label="Brindes para ' + esc(g.nome) + '"><button type="button" data-qtd-rank="' + esc(g.chave) + '" data-d="-1"' + (p.quantidade <= 1 ? " disabled" : "") + ' aria-label="Menos um">−</button><b>' + int(p.quantidade) + '</b><button type="button" data-qtd-rank="' + esc(g.chave) + '" data-d="1"' + (p.quantidade >= 50 ? " disabled" : "") + ' aria-label="Mais um">+</button></div>';
     };
     // Ações da linha: aprovar (entra na lista) e desmarcar (sai da lista, com motivo). Substituem o menu "⋯" (pedido do usuário, 08/12).
-    const acoes = (g) => {
-      const p = pessoaDoRanking(g.chave); const naL = p?.status === "lista";
+  const acoes = (g) => {
+    const p = pessoaDoRanking(g.chave); const naL = p?.status === "lista";
       return '<div class="bd-acoes-rank"><button type="button" class="bd-ac aprovar" data-incluir-rank="' + esc(g.chave) + '"' + (naL ? " disabled" : "") + ' title="' + (naL ? "Já está na lista" : "Aprovar: colocar na lista de quem recebe") + '">✓ Aprovar</button>'
         + '<button type="button" class="bd-ac desmarcar" data-desmarcar-rank="' + esc(g.chave) + '"' + (naL ? "" : " disabled") + ' title="' + (naL ? "Desmarcar: tirar da lista (pede o motivo)" : "Não está na lista") + '">✕ Desmarcar</button></div>';
     };
-    $("bdConteudo").innerHTML =
-      '<div class="bd-faixa-fonte"><span class="bd-fonte-ic" aria-hidden="true">' + (S.camp.fonte === "sistema" ? "⚙" : "▦") + "</span><p>" + fonteTxt + "</p>"
-      + (S.pode && S.camp.fonte === "planilha" ? '<label class="bd-btn secundario">Importar planilha de faturamento<input type="file" id="bdImportar" accept=".xlsx,.xls,.csv" hidden></label>' : "") + "</div>"
-      + (pares.length ? '<details class="bd-cartao bd-pares"><summary><span class="bd-pares-n">' + pares.length + '</span> Nomes parecidos no faturamento <small>· podem ser a mesma pessoa escrita de jeitos diferentes</small></summary><div><ul>'
-        + pares.map(([a, c, id]) => '<li><span><b>' + esc(a.nome) + "</b> <small>" + a.eventos + " ev. · " + brl(a.liq) + '</small></span><span class="bd-pares-e">e</span><span><b>' + esc(c.nome) + "</b> <small>" + c.eventos + " ev. · " + brl(c.liq) + '</small></span><span class="bd-pares-acoes"><button type="button" class="bd-btn mini primario" data-juntar-par="' + esc(a.chave) + "|" + esc(c.chave) + '">Juntar</button><button type="button" class="bd-btn mini" data-par-ok="' + esc(id) + '">São pessoas diferentes</button></span></li>').join("") + "</ul></div></details>" : "")
-      + '<div class="bd-cand"><section class="bd-cand-dec" aria-label="Decoradores"><div class="bd-barra">'
-      + '<input type="search" class="bd-busca" id="bdBuscaRank" placeholder="Pesquisar decorador" value="' + esc(S.busca) + '" autocomplete="off">'
-      + '<label class="bd-ordenar"><span>Ordenar por</span><select id="bdOrdemRank" class="bd-select">' + Object.entries(ORDENS).map(([k, r]) => '<option value="' + k + '"' + (S.ordem === k ? " selected" : "") + ">" + r + "</option>").join("") + "</select></label>"
-      + '<div class="bd-seg" role="group" aria-label="Mostrar">' + [["todos", "Todos"], ["lista", "Na lista"], ["fora", "Fora da lista"]].map(([k, r]) => '<button type="button" data-filtro-rank="' + k + '" aria-pressed="' + (S.filtroRank === k) + '">' + r + "</button>").join("") + "</div>"
-      + (S.pode ? '<button type="button" class="bd-btn primario" data-acao="incluir-primeiros">Incluir os primeiros…</button>' : "")
-      + "</div>"
-      + '<div class="bd-cartao bd-tabela-wrap"><table class="bd-tabela bd-rank"><colgroup><col style="width:60px"><col><col style="width:74px"><col style="width:180px"><col style="width:132px"><col style="width:116px"><col style="width:112px">' + (S.pode ? '<col style="width:196px">' : "") + "</colgroup><thead><tr><th>Posição</th><th>Decorador</th><th class=\"num\">Eventos</th><th title=\"Valor de locação já com os descontos\">Locação líquida" + '</th><th class="num" title="Valor de locação antes dos descontos">Locação total</th><th class="num">Ticket médio</th><th class="bd-qtd-th">Brindes</th>' + (S.pode ? "<th>Ações</th>" : "") + "</tr></thead><tbody>"
-      + (lista.map((g, idx) => {
+  function linhaRank(g, idx, ctx) {
+    const { pos, max, cortes } = ctx;
         const n = pos.get(g.chave); const barra = Math.round((g[S.ordem] / max) * 100);
         const variantes = [...g.grafias.keys()].filter((x) => chave(x) !== chave(g.nome));
         const naLista = pessoaDoRanking(g.chave)?.status === "lista";
@@ -376,9 +416,34 @@
           + '<td class="bd-qtd-td">' + qtdRank(g) + "</td>"
           + (S.pode ? "<td>" + acoes(g) + "</td>" : "") + "</tr>"
           + (aberto ? '<tr class="bd-rank-det"><td colspan="' + (S.pode ? 8 : 7) + '">' + pedidosDoDecorador(g) + "</td></tr>" : "");
-      }).join("") || '<tr><td colspan="8" class="bd-vazio">Nenhum decorador encontrado.</td></tr>') + "</tbody></table></div>"
+  }
+
+  function pintarRanking() { descartarGuardadas(); pintarRanking0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
+  function pintarRanking0() {
+    const fonteTxt = S.camp.fonte === "sistema"
+      ? "Ranking calculado com os pedidos reservados do sistema, pela data do evento em " + S.camp.ano + "."
+      : (S.fat.length ? "Abastecido pela planilha de faturamento <b>" + esc(S.camp.faturamento_arquivo || "") + "</b>" + (S.camp.faturamento_em ? " · importada em " + dataHora(S.camp.faturamento_em) : "") + ". Como o sistema ainda está em implantação, este ano o ranking vem da planilha; a partir de 2027 ele é calculado pelos pedidos do sistema." : "Nenhuma planilha de faturamento importada ainda.");
+    const totalLiq = S.ranking.reduce((s, g) => s + g.liq, 0);
+    const ctx = rankCtx(); const { b, lista } = ctx;
+    const pares = S.pode ? paresParecidos() : [];
+    $("bdConteudo").innerHTML =
+      '<div class="bd-faixa-fonte"><span class="bd-fonte-ic" aria-hidden="true">' + (S.camp.fonte === "sistema" ? "⚙" : "▦") + "</span><p>" + fonteTxt + "</p>"
+      + (S.pode && S.camp.fonte === "planilha" ? '<label class="bd-btn secundario">Importar planilha de faturamento<input type="file" id="bdImportar" accept=".xlsx,.xls,.csv" hidden></label>' : "") + "</div>"
+      + (pares.length ? '<details class="bd-cartao bd-pares"><summary><span class="bd-pares-n">' + pares.length + '</span> Nomes parecidos no faturamento <small>· podem ser a mesma pessoa escrita de jeitos diferentes</small></summary><div><ul>'
+        + pares.map(([a, c, id]) => '<li><span><b>' + esc(a.nome) + "</b> <small>" + a.eventos + " ev. · " + brl(a.liq) + '</small></span><span class="bd-pares-e">e</span><span><b>' + esc(c.nome) + "</b> <small>" + c.eventos + " ev. · " + brl(c.liq) + '</small></span><span class="bd-pares-acoes"><button type="button" class="bd-btn mini primario" data-juntar-par="' + esc(a.chave) + "|" + esc(c.chave) + '">Juntar</button><button type="button" class="bd-btn mini" data-par-ok="' + esc(id) + '">São pessoas diferentes</button></span></li>').join("") + "</ul></div></details>" : "")
+      + '<div class="bd-cand"><section class="bd-cand-dec" aria-label="Decoradores"><div class="bd-barra">'
+      + '<input type="search" class="bd-busca" id="bdBuscaRank" placeholder="Pesquisar decorador" value="' + esc(S.busca) + '" autocomplete="off">'
+      + '<label class="bd-ordenar"><span>Ordenar por</span><select id="bdOrdemRank" class="bd-select">' + Object.entries(ORDENS).map(([k, r]) => '<option value="' + k + '"' + (S.ordem === k ? " selected" : "") + ">" + r + "</option>").join("") + "</select></label>"
+      + '<div class="bd-seg" role="group" aria-label="Mostrar">' + [["todos", "Todos"], ["lista", "Na lista"], ["fora", "Fora da lista"]].map(([k, r]) => '<button type="button" data-filtro-rank="' + k + '" aria-pressed="' + (S.filtroRank === k) + '">' + r + "</button>").join("") + "</div>"
+      + (S.pode ? '<button type="button" class="bd-btn primario" data-acao="incluir-primeiros">Incluir os primeiros…</button>' : "")
+      + "</div>"
+      + '<div class="bd-cartao bd-tabela-wrap"><table class="bd-tabela bd-rank"><colgroup><col style="width:60px"><col><col style="width:74px"><col style="width:180px"><col style="width:132px"><col style="width:116px"><col style="width:112px">' + (S.pode ? '<col style="width:196px">' : "") + "</colgroup><thead><tr><th>Posição</th><th>Decorador</th><th class=\"num\">Eventos</th><th title=\"Valor de locação já com os descontos\">Locação líquida" + '</th><th class="num" title="Valor de locação antes dos descontos">Locação total</th><th class="num">Ticket médio</th><th class="bd-qtd-th">Brindes</th>' + (S.pode ? "<th>Ações</th>" : "") + "</tr></thead><tbody>"
+      + (lista.length ? "" : '<tr><td colspan="8" class="bd-vazio">Nenhum decorador encontrado.</td></tr>') + "</tbody></table></div>"
       + (S.ignorados.length ? '<details class="bd-cartao bd-ignorados"><summary>' + S.ignorados.length + " nomes fora do ranking (não são decoradores)</summary><ul>" + S.ignorados.map((g) => "<li><span>" + esc(g.nome) + " <small>" + g.eventos + " ev. · " + brl(g.liq) + "</small></span>" + (S.pode ? '<button type="button" class="bd-btn mini" data-voltar-rank="' + esc(g.chave) + '">Voltar ao ranking</button>' : "") + "</li>").join("") + "</ul></details>" : "")
       + '</section><aside class="bd-cand-outros" aria-label="Outros" id="bdOutros">' + outrosHtml() + "</aside></div>";
+    S.rankCtx = ctx;
+    const tbR = document.querySelector("#bdConteudo .bd-rank tbody");
+    if (tbR && lista.length) linhasEmBlocos(tbR, lista.length, (i) => { const c = S.rankCtx; return c.lista[i] ? linhaRank(c.lista[i], i, c) : ""; });
     const imp = $("bdImportar"); if (imp) imp.addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) importarPlanilha(f); });
     const bb = $("bdBuscaRank"); bb.addEventListener("input", () => { S.busca = bb.value; const pos0 = bb.selectionStart; pintarRanking(); const n = $("bdBuscaRank"); n.focus(); n.setSelectionRange(pos0, pos0); });
   }
@@ -420,6 +485,7 @@
     el.innerHTML = outrosHtml();
     const lst = el.querySelector(".bd-out-lista"); if (lst) lst.scrollTop = rol;
     if (foco) { const n = $("bdBuscaOutros"); n.focus(); n.setSelectionRange(pos0, pos0); }
+    if (S.aba === "ranking" && abaNaTela === "ranking") geracaoNaTela = geracao;
   }
   async function aprovarOutro(k) {
     const x = outrosCandidatos().find((y) => y.chave === k); if (!x) return;
@@ -460,7 +526,24 @@
   }
 
   // Aprovar / desmarcar no ranking: a tela muda na hora e o banco grava por trás (pedido do usuário: "de forma rápida").
-  function atualizarDepoisDoRanking() { pintarContadores(); if (S.aba === "ranking") pintarRanking(); pintarFlutuante(); }
+  function atualizarDepoisDoRanking(k) { pintarContadores(); if (S.aba === "ranking" && !(k && atualizarLinhaRank(k))) pintarRanking(); pintarFlutuante(); }
+  // Troca só a linha do decorador e a linha de corte, sem redesenhar a aba inteira (o redesenho levava ~0,6 s; 09/12/2026).
+  function atualizarLinhaRank(k) {
+    if (S.filtroRank !== "todos") return false;
+    const tb = document.querySelector("#bdConteudo .bd-rank tbody"); if (!tb) return false;
+    const ctx = rankCtx(); const idx = ctx.lista.findIndex((g) => g.chave === k); if (idx < 0) return false;
+    S.rankCtx = ctx;
+    const velha = [...tb.querySelectorAll("tr[data-rank-linha]")].find((tr) => tr.dataset.rankLinha === k);
+    if (!velha) { tb.querySelectorAll("tr.bd-corte").forEach((tr) => tr.remove()); geracaoNaTela = geracao; return true; } // linha ainda não desenhada: sai certa quando chegar a vez dela
+    const t = document.createElement("tbody"); t.innerHTML = linhaRank(ctx.lista[idx], idx, Object.assign({}, ctx, { cortes: new Map() }));
+    const nova = t.querySelector("tr[data-rank-linha]"); if (!nova) return false;
+    velha.replaceWith(nova);
+    tb.querySelectorAll("tr.bd-corte").forEach((tr) => tr.remove());
+    const [[ic, html] = []] = ctx.cortes;
+    if (html != null) { const alvo = [...tb.querySelectorAll("tr[data-rank-linha]")].find((tr) => tr.dataset.rankLinha === ctx.lista[ic]?.chave); if (alvo) alvo.insertAdjacentHTML("beforebegin", html); }
+    geracaoNaTela = geracao; // a aba na tela continua certa: pode ser guardada ao trocar de aba
+    return true;
+  }
   async function incluirDoRanking(k, silencioso) {
     const g = S.ranking.find((x) => x.chave === k); if (!g) return;
     const ja = pessoaDoRanking(k);
@@ -468,9 +551,9 @@
       if (ja.status !== "fora") return;
       if (!silencioso && semBrinde(ja.quantidade)) return;
       const antes = { status: ja.status, fora_motivo: ja.fora_motivo };
-      ja.status = "lista"; if (!silencioso) atualizarDepoisDoRanking();
+      ja.status = "lista"; if (!silencioso) atualizarDepoisDoRanking(k);
       try { await q(S.sb.from("brindes_pessoas").update({ status: "lista" }).eq("id", ja.id)); }
-      catch (err) { Object.assign(ja, antes); if (!silencioso) atualizarDepoisDoRanking(); avisar(err.message, "erro"); }
+      catch (err) { Object.assign(ja, antes); if (!silencioso) atualizarDepoisDoRanking(k); avisar(err.message, "erro"); }
       return;
     }
     const ant = enderecoAnterior(g.nome);
@@ -478,14 +561,14 @@
     const reg = { empresa_id: S.emp, campanha_id: S.camp.id, categoria: "decorador", nome: g.nome, origem: "ranking", ranking_chave: k, quantidade: 1 };
     if (ant) Object.assign(reg, { telefone: ant.telefone || null, quantidade: ant.quantidade || 1, empresa_nome: ant.empresa_nome || null });
     const temp = Object.assign({ id: "tmp-" + k, status: "lista", entrega_status: "pendente", kit_id: null }, reg);
-    S.pessoas.push(temp); S.todas.push(temp); if (!silencioso) atualizarDepoisDoRanking();
+    S.pessoas.push(temp); S.todas.push(temp); if (!silencioso) atualizarDepoisDoRanking(k);
     try {
       const novo = await q(S.sb.from("brindes_pessoas").insert(reg).select().single());
       [S.pessoas, S.todas].forEach((arr) => { const i = arr.indexOf(temp); if (i >= 0) arr[i] = novo; });
-      if (!silencioso) atualizarDepoisDoRanking();
+      if (!silencioso) atualizarDepoisDoRanking(k);
     } catch (err) {
       [S.pessoas, S.todas].forEach((arr) => { const i = arr.indexOf(temp); if (i >= 0) arr.splice(i, 1); });
-      if (!silencioso) atualizarDepoisDoRanking(); avisar(err.message, "erro");
+      if (!silencioso) atualizarDepoisDoRanking(k); avisar(err.message, "erro");
     }
   }
   async function mudarQtdRanking(k, d) { return mudarQtdPessoa(pessoaDoRanking(k), d); }
@@ -493,7 +576,7 @@
     if (!p || p.status !== "lista" || String(p.id).startsWith("tmp-")) return;
     const nova = Math.min(50, Math.max(1, (p.quantidade || 1) + d)); if (nova === p.quantidade) return;
     if (d > 0 && semBrinde(nova - p.quantidade)) return;
-    const repinta = () => { if (p.categoria === "decorador") atualizarDepoisDoRanking(); else { pintarContadores(); pintarOutros(); pintarFlutuante(); } };
+    const repinta = () => { if (p.categoria === "decorador") atualizarDepoisDoRanking(p.ranking_chave); else { pintarContadores(); pintarOutros(); pintarFlutuante(); } };
     const antes = p.quantidade; p.quantidade = nova; repinta();
     try { await q(S.sb.from("brindes_pessoas").update({ quantidade: nova }).eq("id", p.id)); }
     catch (err) { p.quantidade = antes; repinta(); avisar(err.message, "erro"); }
@@ -502,9 +585,9 @@
     const p = pessoaDoRanking(k); if (!p || p.status !== "lista" || String(p.id).startsWith("tmp-")) return;
     const antes = { status: p.status, fora_motivo: p.fora_motivo, rota_id: p.rota_id, rota_ordem: p.rota_ordem };
     const mud = { status: "fora", fora_motivo: "Desmarcado no ranking", rota_id: null, rota_ordem: null };
-    Object.assign(p, mud); atualizarDepoisDoRanking();
+    Object.assign(p, mud); atualizarDepoisDoRanking(k);
     try { await q(S.sb.from("brindes_pessoas").update(mud).eq("id", p.id)); }
-    catch (err) { Object.assign(p, antes); atualizarDepoisDoRanking(); avisar(err.message, "erro"); }
+    catch (err) { Object.assign(p, antes); atualizarDepoisDoRanking(k); avisar(err.message, "erro"); }
   }
   const copiaEndereco = (p) => ({ endereco: p.endereco || null, numero: p.numero || null, complemento: p.complemento || null, bairro: p.bairro || null, cidade: p.cidade || null, uf: p.uf || null, cep: p.cep || null, lat: p.lat ?? null, lng: p.lng ?? null, place_id: p.place_id || null, referencia: p.referencia || null, ausencia: p.ausencia || null });
   // Melhor registro de outra campanha com o mesmo nome (ou nome que contém todas as palavras), com endereço.
@@ -653,15 +736,32 @@
     if (!S.pode) return '<span class="bd-mudo">Sem endereço</span>';
     return '<div class="bd-end-edit"><input type="text" class="bd-end-input" data-end-pessoa="' + p.id + '" placeholder="Buscar o endereço no Google" aria-label="Endereço de entrega de ' + esc(p.nome) + '"></div>';
   }
-  function ligarEnderecosTabela() {
-    document.querySelectorAll("#bdConteudo .bd-end-input").forEach((inp) => {
+  function ligarLinhaLista(tr) {
+    tr.querySelectorAll(".bd-end-input").forEach((inp) => {
       window.BrindesEndereco?.ligar(inp, { aoEscolher: (d) => salvarEnderecoTabela(inp.dataset.endPessoa, d) });
       // Trocando um endereço que já existia: Esc (ou sair do campo vazio) volta ao endereço de antes
       inp.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.endEditando === inp.dataset.endPessoa && !inp.value.trim()) { S.endEditando = null; pintarLista(); } });
       inp.addEventListener("blur", () => setTimeout(() => { if (S.endEditando === inp.dataset.endPessoa && !inp.value.trim() && document.activeElement !== inp) { S.endEditando = null; pintarLista(); } }, 250));
     });
-    const ed = S.endEditando && document.querySelector('#bdConteudo .bd-end-input[data-end-pessoa="' + S.endEditando + '"]'); if (ed) ed.focus({ preventScroll: true });
+    tr.querySelectorAll(".bd-tel-input").forEach((inp) => inp.addEventListener("change", async () => {
+      const p = S.pessoas.find((x) => x.id === inp.dataset.telPessoa); if (!p) return;
+      const d = inp.value.replace(/\D/g, "") || null;
+      if (d && (d.length < 10 || d.length > 13)) { avisar("Telefone incompleto: use DDD + número.", "aviso"); inp.value = p.telefone ? fone(p.telefone) : ""; return; }
+      if (d === (p.telefone || null)) { inp.value = d ? fone(d) : ""; return; }
+      const antes = p.telefone; p.telefone = d; inp.value = d ? fone(d) : "";
+      try { await q(S.sb.from("brindes_pessoas").update({ telefone: d }).eq("id", p.id)); inp.classList.add("salvo"); setTimeout(() => inp.classList.remove("salvo"), 1200); }
+      catch (err) { p.telefone = antes; inp.value = antes ? fone(antes) : ""; avisar(err.message, "erro"); }
+    }));
+    tr.querySelectorAll(".bd-ref-input").forEach((ta) => ta.addEventListener("change", async () => {
+      const p = S.pessoas.find((x) => x.id === ta.dataset.refPessoa); if (!p) return;
+      const campo = ta.dataset.campo === "ausencia" ? "ausencia" : "referencia";
+      const v = ta.value.trim() || null; if (v === (p[campo] || null)) return;
+      const antes = p[campo]; p[campo] = v;
+      try { await q(S.sb.from("brindes_pessoas").update({ [campo]: v }).eq("id", p.id)); ta.classList.add("salvo"); setTimeout(() => ta.classList.remove("salvo"), 1200); }
+      catch (err) { p[campo] = antes; ta.value = antes || ""; avisar(err.message, "erro"); }
+    }));
   }
+
   async function salvarEnderecoTabela(id, d) {
     const p = S.pessoas.find((x) => x.id === id); if (!p || d.lat == null) return avisar("Escolha o endereço na lista do Google.", "aviso");
     const up = { endereco: d.endereco, numero: d.numero || null, bairro: d.bairro || null, cidade: d.cidade || null, uf: d.uf || null, cep: d.cep || null, lat: d.lat, lng: d.lng, place_id: d.place_id || null, endereco_origem: "manual", endereco_confirmado: true };
@@ -672,7 +772,8 @@
   }
   const ENTREGA = { pendente: ["pend", "Aguardando"], em_rota: ["rota", "Em rota"], entregue: ["ok", "Entregue"], nao_entregue: ["nao", "Não entregue"] };
   function endCurto(p) { return [p.endereco, p.numero, p.complemento].filter(Boolean).join(", ") + (p.bairro || p.cidade ? " · " + [p.bairro, p.cidade].filter(Boolean).join(", ") : ""); }
-  function pintarLista() {
+  function pintarLista() { descartarGuardadas(); pintarLista0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
+  function pintarLista0() {
     fecharKitPop(); setTimeout(pintarFlutuante, 0);
     const b = chave(S.buscaLista);
     const naLista = S.pessoas.filter((p) => p.status === "lista");
@@ -712,7 +813,7 @@
       return '<tr data-pessoa="' + p.id + '">' + catCel + qtdCel + quemCel + telCel + kitCel + '<td class="bd-end-cel">' + enderecoCelula(p) + "</td>" + refCel + entCel
         + '<td class="bd-foto-cel">' + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt="Foto da entrega"></button>' : (S.pode ? '<button type="button" class="bd-ret-btn" data-retirar-linha="' + p.id + '" title="Retirar da lista" aria-label="Retirar ' + esc(p.nome) + ' da lista">✕</button>' : "")) + "</td></tr>";
     };
-    const grupos = vis.length ? "<tbody>" + vis.map(linha).join("") + "</tbody>" : "";
+    const grupos = vis.length ? "<tbody></tbody>" : "";
     const fora = S.pessoas.filter((p) => p.status === "fora" && p.fora_motivo !== "Candidato");
     const anterior = S.campanhas.find((c) => c.ano < S.camp.ano);
     $("bdConteudo").innerHTML =
@@ -730,24 +831,12 @@
         + fora.map((p) => '<tr><td><div class="bd-nome">' + avatar(p.nome, p.categoria) + "<span><b>" + esc(p.nome) + "</b><small>" + catNome(p.categoria) + "</small></span></div></td><td>" + esc(p.fora_motivo) + "</td><td>" + esc(p.fora_por || "") + "<small class=\"bd-end\">" + dataHora(p.fora_em) + "</small></td><td>" + (S.pode ? '<button type="button" class="bd-btn mini" data-devolver="' + p.id + '">Devolver à lista</button>' : "") + "</td></tr>").join("") + "</tbody></table></details>" : "");
     $("bdFiltroSit").value = S.filtroSit;
     $("bdFiltroSit").addEventListener("change", (e) => { S.filtroSit = e.target.value; pintarLista(); });
-    ligarEnderecosTabela();
-    document.querySelectorAll("#bdConteudo .bd-tel-input").forEach((inp) => inp.addEventListener("change", async () => {
-      const p = S.pessoas.find((x) => x.id === inp.dataset.telPessoa); if (!p) return;
-      const d = inp.value.replace(/\D/g, "") || null;
-      if (d && (d.length < 10 || d.length > 13)) { avisar("Telefone incompleto: use DDD + número.", "aviso"); inp.value = p.telefone ? fone(p.telefone) : ""; return; }
-      if (d === (p.telefone || null)) { inp.value = d ? fone(d) : ""; return; }
-      const antes = p.telefone; p.telefone = d; inp.value = d ? fone(d) : "";
-      try { await q(S.sb.from("brindes_pessoas").update({ telefone: d }).eq("id", p.id)); inp.classList.add("salvo"); setTimeout(() => inp.classList.remove("salvo"), 1200); }
-      catch (err) { p.telefone = antes; inp.value = antes ? fone(antes) : ""; avisar(err.message, "erro"); }
-    }));
-    document.querySelectorAll("#bdConteudo .bd-ref-input").forEach((ta) => ta.addEventListener("change", async () => {
-      const p = S.pessoas.find((x) => x.id === ta.dataset.refPessoa); if (!p) return;
-      const campo = ta.dataset.campo === "ausencia" ? "ausencia" : "referencia";
-      const v = ta.value.trim() || null; if (v === (p[campo] || null)) return;
-      const antes = p[campo]; p[campo] = v;
-      try { await q(S.sb.from("brindes_pessoas").update({ [campo]: v }).eq("id", p.id)); ta.classList.add("salvo"); setTimeout(() => ta.classList.remove("salvo"), 1200); }
-      catch (err) { p[campo] = antes; ta.value = antes || ""; avisar(err.message, "erro"); }
-    }));
+    const tbL = document.querySelector("#bdConteudo .bd-lista tbody");
+    if (tbL) {
+      const bl = linhasEmBlocos(tbL, vis.length, (i) => linha(vis[i]), (novos) => novos.forEach(ligarLinhaLista));
+      if (S.endEditando) bl.tudo();
+    }
+    const ed = S.endEditando && document.querySelector('#bdConteudo .bd-end-input[data-end-pessoa="' + S.endEditando + '"]'); if (ed) ed.focus({ preventScroll: true });
     const bb = $("bdBuscaLista"); bb.addEventListener("input", () => { S.buscaLista = bb.value; const p0 = bb.selectionStart; pintarLista(); const n = $("bdBuscaLista"); n.focus(); n.setSelectionRange(p0, p0); });
   }
   function camposPessoaHtml(p = {}) {
@@ -905,7 +994,8 @@
   function verFotosKit(id) { const k = S.todosKits.find((x) => x.id === id); if (k) abrirVisor((k.fotos || []).map((f) => ({ url: urlDe(f.path), legenda: k.nome }))); }
 
   /* ---------- Kits ---------- */
-  function pintarKits() {
+  function pintarKits() { descartarGuardadas(); pintarKits0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
+  function pintarKits0() {
     const lista = S.pessoas.filter((p) => p.status === "lista");
     const semKit = lista.filter((p) => !p.kit_id);
     $("bdConteudo").innerHTML =
@@ -996,7 +1086,8 @@
     await q(S.sb.from("brindes_respostas").update({ status: "vinculada", pessoa_id: p.id, tratada_em: new Date().toISOString(), tratada_por: S.quem }).eq("id", r.id));
     await carregar(); avisar("Endereço de " + p.nome + " atualizado pelo link.", "ok");
   }
-  function pintarLink() {
+  function pintarLink() { descartarGuardadas(); pintarLink0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
+  function pintarLink0() {
     const aberto = S.camp.link_ativo && !S.camp.encerrada && (!S.camp.link_prazo || S.camp.link_prazo >= new Date().toISOString().slice(0, 10));
     const contagem = { nova: 0, vinculada: 0, descartada: 0 }; S.respostas.forEach((r) => contagem[r.status]++);
     const lista = S.respostas.filter((r) => r.status === S.respAba);
@@ -1054,7 +1145,8 @@
     return links;
   }
   const paradasDe = (rid) => S.pessoas.filter((p) => p.rota_id === rid && p.status === "lista").sort((a, b) => (a.rota_ordem ?? 999) - (b.rota_ordem ?? 999) || a.nome.localeCompare(b.nome));
-  function pintarEntregas() {
+  function pintarEntregas() { descartarGuardadas(); pintarEntregas0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
+  function pintarEntregas0() {
     const lista = S.pessoas.filter((p) => p.status === "lista");
     const prontos = lista.filter((p) => !p.rota_id && p.lat != null && p.entrega_status !== "entregue");
     const semLoc = lista.filter((p) => !p.rota_id && p.endereco && p.lat == null);
@@ -1214,7 +1306,8 @@
   }
 
   /* ---------- Histórico ---------- */
-  function pintarHistorico() {
+  function pintarHistorico() { descartarGuardadas(); pintarHistorico0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
+  function pintarHistorico0() {
     const camps = S.campanhas.map((c) => { const ps = S.todas.filter((p) => p.campanha_id === c.id && p.status === "lista"); const ks = S.todosKits.filter((k) => k.campanha_id === c.id); return { c, ps, ks }; });
     const b = chave(S.buscaHist);
     const grupos = new Map();
