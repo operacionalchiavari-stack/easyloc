@@ -265,14 +265,15 @@ async function abrir(tipo,{staff=false}={}){
   assert.equal(await page.locator('dialog.cpj-modal[open] input[name="levarMoveis"]').isChecked(),true);
   // Ambiente rápido: um clique prepara um ambiente novo com o nome; num nome que já existe, escolhe o existente.
   const dlg=page.locator('dialog.cpj-modal[open]');
-  assert.deepEqual(await dlg.locator('[data-amb-rapido]').allTextContents(),['Mesa de bolo','Mesa da família','Mesa de convidados','Cerimônia','Lounge','Bar','Bistrôs','Recepção']);
+  assert.deepEqual(await dlg.locator('[data-amb-rapido]').allTextContents(),['Mesa de bolo','Mesa da família','Mesa de convidados','Cerimônia','Lounge','Bar','Bistrôs','Recepção','Itens']);
   const ambOriginal=await dlg.locator('select[name=ambiente]').inputValue();
   const nomeOriginal=await dlg.locator('select[name=ambiente] option:checked').textContent();
   await dlg.locator('[data-amb-rapido="Mesa de bolo"]').click();
   assert.equal(await dlg.locator('select[name=ambiente]').inputValue(),'__novo__');
   assert.equal(await dlg.locator('input[name=novoAmbiente]').inputValue(),'Mesa de bolo');
   assert.equal(await dlg.locator('[data-amb-rapido="Mesa de bolo"]').getAttribute('aria-pressed'),'true');
-  await dlg.locator('select[name=ambiente]').selectOption(ambOriginal);
+  await dlg.locator('[data-amb-id="'+ambOriginal+'"]').click();
+  assert.equal(await dlg.locator('select[name=ambiente]').inputValue(),ambOriginal);
   const semAcento=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
   const rapidos=await dlg.locator('[data-amb-rapido]').allTextContents();
   assert.equal(await dlg.locator('[data-amb-rapido][aria-pressed=true]').count(),rapidos.some(n=>semAcento(n)===semAcento(nomeOriginal))?1:0,'de volta ao ambiente existente, só marca o atalho de mesmo nome');
@@ -288,7 +289,7 @@ async function abrir(tipo,{staff=false}={}){
   await page.locator('dialog.cpj-modal[open] button[type="submit"]').click();
   await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('mockdb')).projetos[0].dados.ambientes[0].renders.length===4);
   const r=await page.evaluate(()=>{const rs=JSON.parse(sessionStorage.getItem('mockdb')).projetos[0].dados.ambientes[0].renders;return {print:rs[2],ia:rs[3],cenas:window.__cenas,ia0:window.__ia[0]};});
-  assert.equal(r.print.cena.tipo,'print');assert.equal(r.ia.cena.tipo,'ia');assert.equal(r.ia.origem,'Renderiza\u00e7\u00e3o IA');
+  assert.equal(r.print.cena.tipo,'print');assert.equal(r.ia.cena.tipo,'ia');assert.equal(r.ia.origem,'3D Livre');
   for(const x of [r.print,r.ia]) assert.deepEqual(r.cenas.find(c=>c.path===x.cena.path).cena.objects.map(o=>o.itemId),['2'],'Cena com o móvel do 3D Livre');
   assert.equal(r.ia0.name,'studio-ai-engine');assert.equal(r.ia0.body.scene.referencePolicy,'furniture_studio_catalog','Pedido da IA igual ao de antes');
   assert.match(r.ia0.body.prompt,/Lighting style/); // prompt da fotografia de estúdio (o resto vai no servidor)
