@@ -1,3 +1,5 @@
+import '../../../js/core/imagens.js';
+const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 /* =====================================================
    TABELA DE ITENS
 ===================================================== */
@@ -19,7 +21,7 @@ window.inserirItemNaTabela = function (item) {
   tr.dataset.id = item.id;
 
   // Mesmo formato da Disponibilidade de Itens: caixa de 100x80; sem foto, a caixa fica vazia.
-  const foto = `<div class="itens-foto-caixa">${item.foto_url ? `<img src="${item.foto_url}" class="itens-foto" alt="" loading="lazy" />` : ""}</div>`;
+  const foto = `<div class="itens-foto-caixa">${item.foto_url ? `<img src="${fotoLeve(item.foto_url)}" class="itens-foto" alt="" loading="lazy" />` : ""}</div>`;
 
   const tipoClasse = item.tipo === "Kit" ? "kit" : item.tipo === "Componente" ? "componente" : "item";
   const tipoBadge = item.tipo ? `<span class="tipo-badge ${tipoClasse}">${item.tipo}</span>` : "-";

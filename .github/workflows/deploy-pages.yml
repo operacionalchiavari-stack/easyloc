@@ -33,6 +33,9 @@ jobs:
       - run: node tests/catalogo-visitante-browser.cjs
       - run: node tests/catalogo-lista-transferir-browser.cjs
       - run: node tests/catalogo-editor-cena-browser.cjs
+      - run: node tests/fotos-originais-browser.cjs
+      - run: node tests/catalogo-editor-fotos-browser.cjs
+      - run: node tests/catalogo-zoom-foto-browser.cjs
       - run: node tests/compras-listas-browser.cjs
       - run: node tests/permissoes-instabilidade-browser.cjs
   deploy:

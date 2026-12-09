@@ -1,3 +1,5 @@
+import '../core/imagens.js';
+const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 import { colorirValor } from "./pedido.valores-ui.mjs";
 import { anoDoEvento, carregarPrecosEvento, exigirPrecoEvento, aplicarPrecosEvento } from './precos-evento.mjs?v=20261130-implantacao-comercial';
 import { parseCurrency, formatCurrency } from "./pedido.utils.mjs";
@@ -575,7 +577,7 @@ function calcularVolumeTotalPedido(){
       const badgeText = disponivel > 0 ? `${disponivelTexto} disponivel` : "Indisponivel";
       div.innerHTML = `
         <div class="item-autocomplete-thumb">
-          ${foto ? `<img src="${escapeHtml(foto)}" alt="${escapeHtml(nome)}">` : `<span>Sem foto</span>`}
+          ${foto ? `<img src="${escapeHtml(fotoLeve(foto))}" loading="lazy" decoding="async" alt="${escapeHtml(nome)}">` : `<span>Sem foto</span>`}
         </div>
         <div class="item-autocomplete-info">
           <div class="item-autocomplete-name">
@@ -621,7 +623,7 @@ function calcularVolumeTotalPedido(){
     const fotoBox = tr.querySelector(".foto-item");
     if(fotoBox){
       if(it.foto_url){
-        fotoBox.innerHTML = `<img src="${escapeHtml(it.foto_url)}" alt="">`;
+        fotoBox.innerHTML = `<img src="${escapeHtml(fotoLeve(it.foto_url))}" alt="">`;
       } else {
         fotoBox.innerHTML = "";
       }
@@ -801,7 +803,7 @@ function calcularVolumeTotalPedido(){
     try { itens=await anexarDisponibilidadeAosItens(await window.pedidoItensComPrecosEvento((data || []).slice(0,12), { exigir: false }),empresa); }
     catch(error){grade.textContent=error.message;return;}
     if(seq!==sequencia)return;
-    grade.innerHTML=itens.length?itens.map((it,index)=>'<article class="vitrine-produto"><div class="vitrine-foto">'+(it.foto_url?'<img loading="lazy" src="'+escapeHtml(it.foto_url)+'" alt="'+escapeHtml(it.produto || '')+'">':'<span>Sem foto</span>')+'<span class="vitrine-codigo">'+escapeHtml(it.codigo || '')+'</span></div><div class="vitrine-produto-info"><h3>'+escapeHtml(it.produto || it.descricao_total || 'Item')+'</h3><div class="vitrine-preco"><strong>'+(it.valor_locacao == null ? 'Preço não cadastrado' : formatCurrency(it.valor_locacao))+'</strong><small>'+formatarQuantidadeDisponivel(it.disponibilidade_busca || 0)+' disponíveis</small></div><div class="vitrine-selecionar"><input type="number" min="1" step="1" value="1" aria-label="Quantidade de '+escapeHtml(it.produto || 'item')+'"><button type="button" data-index="'+index+'">Adicionar</button></div></div></article>').join(''):'<p>Nenhum item encontrado para esta pesquisa.</p>';
+    grade.innerHTML=itens.length?itens.map((it,index)=>'<article class="vitrine-produto"><div class="vitrine-foto">'+(it.foto_url?'<img loading="lazy" src="'+escapeHtml(fotoLeve(it.foto_url))+'" alt="'+escapeHtml(it.produto || '')+'">':'<span>Sem foto</span>')+'<span class="vitrine-codigo">'+escapeHtml(it.codigo || '')+'</span></div><div class="vitrine-produto-info"><h3>'+escapeHtml(it.produto || it.descricao_total || 'Item')+'</h3><div class="vitrine-preco"><strong>'+(it.valor_locacao == null ? 'Preço não cadastrado' : formatCurrency(it.valor_locacao))+'</strong><small>'+formatarQuantidadeDisponivel(it.disponibilidade_busca || 0)+' disponíveis</small></div><div class="vitrine-selecionar"><input type="number" min="1" step="1" value="1" aria-label="Quantidade de '+escapeHtml(it.produto || 'item')+'"><button type="button" data-index="'+index+'">Adicionar</button></div></div></article>').join(''):'<p>Nenhum item encontrado para esta pesquisa.</p>';
     grade.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
       const it=itens[Number(button.dataset.index)],qtd=Number(button.previousElementSibling.value);
       if(!Number.isInteger(qtd)||qtd<1){button.previousElementSibling.reportValidity();return;}

@@ -175,10 +175,10 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  // O editor de recorte agora grava JPEG, não PNG sem compressão (bug real
  // corrigido: fotos chegavam a 8-16MB cada só por causa disso) — o
  // caminho de upload segue a extensão do blob de verdade, então vira .jpg.
- await page.waitForFunction(()=>window.testStorageUploaded.some(u=>u.path==='company/1/principal.jpg'&&u.type==='image/jpeg'));
+ await page.waitForFunction(()=>window.testStorageUploaded.some(u=>/company\/1\/principal\/fotos\/[^/]+\/enquadrada\.png$/.test(u.path)&&u.type==='image/png'));
  assert.ok(await page.evaluate(()=>window.testItemUpdates.some(u=>u.val==='1'&&'foto_url' in u.payload)),'itens.foto_url atualizado');
  await page.waitForFunction(()=>!document.querySelector('#produto-1 .catalog-inline-crop-overlay'),null,{timeout:5000});
- await page.waitForFunction(()=>document.querySelector('#produto-1 .product-main-image')?.src.includes('company/1/principal.jpg'));
+ await page.waitForFunction(()=>document.querySelector('#produto-1 .product-main-image')?.src.includes('/principal/fotos/'));
 
  // Navegar pelo carrossel: depois de aplicar a principal, o slide ativo
  // continua "principal" (preserveSlot) — avançar uma vez cai no Detalhe 1

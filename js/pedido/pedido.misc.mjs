@@ -1,3 +1,5 @@
+import '../core/imagens.js';
+const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 ﻿console.log("🔥 pedido.misc.mjs REAL carregado");
 export async function carregarLogoEmpresa() {
 
@@ -179,7 +181,7 @@ export function imprimirPedido() {
     return `
       <tr>
         <td class="print-qtd">${escapeHtml(item.qtd)}</td>
-        <td class="print-photo">${item.foto ? `<img src="${escapeHtml(item.foto)}" alt="">` : ""}</td>
+        <td class="print-photo">${item.foto ? `<img src="${escapeHtml(fotoLeve(item.foto, 320))}" alt="">` : ""}</td>
         <td class="print-item"><strong>${escapeHtml(item.nome)}</strong>${item.detalhes ? `<small>${escapeHtml(item.detalhes)}</small>` : ""}</td>
         <td>${escapeHtml(item.locacao)}</td>
         <td>${escapeHtml(item.desconto)}</td>

@@ -1,9 +1,9 @@
+import '../../../js/core/imagens.js';
 /* =====================================================
    FOTO DO ITEM - EASYLOC
    Preview + Zoom + Crop + Upload
 
-   A imagem final salva terá exatamente o tamanho
-   da caixa .foto-guia-container (240x240 no CSS)
+   A foto original é preservada; o enquadramento é uma cópia separada.
 
    Storage:
    itens/empresa_id/item_id/principal.<formato-original>
@@ -37,6 +37,7 @@ let zoomInterval = null;
 
 /* blob real da imagem */
 let fotoBlobOriginal = null;
+let fotoUrlExistente = null;
 
 /* =====================================================
    ELEMENTOS
@@ -87,7 +88,7 @@ function setSlotPreview(slot, url){
   const { preview } = getSlotEls(slot);
   if(!preview) return;
 
-  preview.src = url || preview.getAttribute("data-placeholder") || FOTO_PLACEHOLDER;
+  preview.src = globalThis.AcervoImagens.exibicao(url, 480, 82) || preview.getAttribute("data-placeholder") || FOTO_PLACEHOLDER;
 }
 
 function resetSlot(slot){
@@ -185,6 +186,7 @@ document.addEventListener("change", async function(e){
   if(!file) return;
 
   fotoBlobOriginal = file;
+  fotoUrlExistente = null;
 
   const { foto } = getEls();
   if(!foto) return;
@@ -217,6 +219,7 @@ window.itens_resetarFoto = function(){
   foto.src = placeholder;
 
   fotoBlobOriginal = null;
+  fotoUrlExistente = null;
 
   fotoScale = 1;
   fotoX = 0;
@@ -289,23 +292,6 @@ window.itens_gerarImagemFinal = async function(){
   let width = Math.max(1, Math.round(previewWidth * outputScale));
   let height = Math.max(1, Math.round(previewHeight * outputScale));
 
-  // Teto de resolução: sem isso, uma foto de celular de alta resolução
-  // saía do canvas quase no tamanho nativo (ex.: 4000x3000) e, gravada
-  // como PNG sem compressão logo abaixo, virava um arquivo de 8 a 16MB
-  // (achado real, direto no banco, investigando por que o catálogo
-  // demorava pra carregar fotos). outputScale encolhe pelo MESMO fator
-  // que width/height — ele também controla o deslocamento de
-  // arrastar (drawX/drawY mais abaixo), então precisa acompanhar pra
-  // manter o enquadramento idêntico ao que a pessoa ajustou na prévia.
-  const MAX_OUTPUT_DIMENSION = 2400;
-  const maiorLado = Math.max(width, height);
-  if(maiorLado > MAX_OUTPUT_DIMENSION){
-    const fator = MAX_OUTPUT_DIMENSION / maiorLado;
-    width = Math.max(1, Math.round(width * fator));
-    height = Math.max(1, Math.round(height * fator));
-    outputScale *= fator;
-  }
-
   const canvas = document.createElement("canvas");
 
   canvas.width = width;
@@ -314,9 +300,7 @@ window.itens_gerarImagemFinal = async function(){
 const ctx = canvas.getContext("2d", { alpha: true });
 ctx.imageSmoothingEnabled = true;
 ctx.imageSmoothingQuality = "high";
-// Fundo branco antes de desenhar: o resultado final vira JPEG (sem canal
-// alpha) — sem isso, qualquer sobra fora da foto no canvas viraria preto
-// em vez de branco.
+// Fundo branco apenas na copia enquadrada.
 ctx.fillStyle = "#ffffff";
 ctx.fillRect(0,0,width,height);
 
@@ -343,20 +327,7 @@ const drawY = (height - imgHeight) / 2 + (fotoY * outputScale);
 
   bitmap.close?.();
 
-  // JPEG em vez de PNG sem compressão nenhuma: mesma foto, mesma
-  // resolução, arquivo ordens de grandeza menor (fotografia de produto
-  // não precisa de compressão sem perdas). extensaoImagem()/uploadImagem()
-  // já derivam extensão e content-type do .type do blob, então não
-  // precisam de nenhum ajuste pra refletir essa troca.
-  return new Promise(resolve=>{
-
-    canvas.toBlob(blob=>{
-
-      resolve(blob);
-
-    },"image/jpeg", 0.9);
-
-  });
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Nao foi possivel gerar o enquadramento. O original foi preservado.')), 'image/png'));
 
 };
 
@@ -449,33 +420,21 @@ window.itens_processarFoto = async function(itemId){
 
   }
 
+  if(fotoUrlExistente && fotoScale===1 && fotoX===0 && fotoY===0) return fotoUrlExistente;
   const blobFinal =
     await window.itens_gerarImagemFinal();
 
   if(!blobFinal) return null;
 
-  const extensao = extensaoImagem(blobFinal.type);
-  const path =
-    `${empresaId}/${itemId}/principal.${extensao}`;
-
-  const uploaded = await uploadImagem(blobFinal, path);
-  if(!uploaded){
-    throw new Error("A foto principal não foi enviada. O item não será salvo com a imagem antiga.");
+  let arquivoOriginal = fotoBlobOriginal;
+  const fonte = globalThis.AcervoImagens.fonte(fotoUrlExistente);
+  if(fotoUrlExistente && fonte !== fotoUrlExistente){
+    const response = await fetch(fonte);
+    if(!response.ok) throw new Error('Nao foi possivel preservar a foto original.');
+    arquivoOriginal = await response.blob();
   }
-
-  // Limpe formatos antigos somente após o novo arquivo estar seguro.
-  const pathsAntigos = ["jpg", "jpeg", "png", "webp"]
-    .filter((ext) => ext !== extensao)
-    .map((ext) => `${empresaId}/${itemId}/principal.${ext}`);
-  await supabase.storage.from("itens").remove(pathsAntigos);
-
-  const { data } =
-    supabase
-      .storage
-      .from("itens")
-      .getPublicUrl(path);
-
-return data.publicUrl + "?v=" + Date.now();
+  const salvo = await globalThis.AcervoImagens.salvar(supabase.storage.from('itens'), empresaId+'/'+itemId+'/principal', arquivoOriginal, blobFinal);
+  return salvo.url;
 
 };
 
@@ -549,15 +508,8 @@ window.itens_salvarFotosAdicionais = async function(itemId, empresaId){
     if(!blob) return false;
 
     const mimeType = normalizarMimeImagem(blob.type);
-    const path = `${empresaId}/${itemId}/${clienteId || "geral"}/${config.arquivo}.${extensaoImagem(mimeType)}`;
-    const uploaded = await uploadImagem(blob, path);
-    if(!uploaded) return false;
-
-    if(state.path && state.path !== path){
-      await removerImagem(state.path);
-    }
-
-    const url = publicUrl(path);
+    const salvo = await globalThis.AcervoImagens.salvar(supabase.storage.from('itens'), empresaId+'/'+itemId+'/'+(clienteId || 'geral')+'/'+config.arquivo, state.file, blob);
+    const {path,url} = salvo;
 
     let existingQuery = supabase.from("itens_fotos").delete().eq("item_id", itemId).eq("slot", slot);
     existingQuery = clienteId ? existingQuery.eq("cliente_id", clienteId) : existingQuery.is("cliente_id", null);
@@ -615,7 +567,9 @@ window.itens_carregarFotoExistente = async function(url){
 
   if(!url || !foto) return;
 
-  const resp = await fetch(url);
+  fotoUrlExistente = globalThis.AcervoImagens.original(url);
+  const resp = await fetch(fotoUrlExistente);
+  if(!resp.ok) throw new Error('Nao foi possivel abrir a foto original.');
 
   const blob = await resp.blob();
 

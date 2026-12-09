@@ -592,7 +592,7 @@
       const st = normalize(p.status_comercial), foto = fotosClientes.get(chaveFoto(p)) || "";
       const rotulo = ["Pedido " + (p.numero_pedido || ""), p.cliente_nome].filter(Boolean).join(" · ");
       return '<th class="dispon-quantity-cell dispon-col-pedido' + (st === "pre_reserva" ? " is-pre" : "") + (i === 0 ? " dispon-divisao" : "") + '" tabindex="0" data-pedido-col="' + i + '" aria-label="' + escapeHtml(rotulo) + '">' +
-        '<span class="dispon-ped-cab"><span class="dispon-ped-foto" aria-hidden="true">' + (foto ? '<img src="' + escapeHtml(foto) + '" alt="" onerror="this.remove()">' : "") + "<span>" + escapeHtml(iniciaisCli(p.cliente_nome)) + "</span></span>" +
+        '<span class="dispon-ped-cab"><span class="dispon-ped-foto" aria-hidden="true">' + (foto ? '<img src="' + escapeHtml(window.AcervoImagens?.exibicao(foto,192) || foto) + '" alt="" onerror="this.remove()">' : "") + "<span>" + escapeHtml(iniciaisCli(p.cliente_nome)) + "</span></span>" +
         '<span class="dispon-ped-nome">' + escapeHtml(p.cliente_nome || "Pedido " + (p.numero_pedido || "")) + "</span></span></th>";
     };
     tr.innerHTML = '<th class="dispon-fixa dispon-fixa-1">Foto</th><th class="dispon-fixa dispon-fixa-2">Item</th><th>Categoria</th>' + '<th class="dispon-quantity-cell">Total</th>' +
@@ -702,7 +702,7 @@
           <td class="dispon-fixa dispon-fixa-1">
             <div class="dispon-photo">
               ${photo
-                ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(itemName)}" loading="lazy">`
+                ? `<img src="${escapeHtml(window.AcervoImagens?.exibicao(photo,192) || photo)}" alt="${escapeHtml(itemName)}" loading="lazy">`
                 : ""
               }
             </div>
@@ -760,7 +760,7 @@
     if (titulo) titulo.textContent = item.descricao_total || item.produto || "Reservas no período";
     $("#disponDetalheCodigo").textContent = [item.codigo, item.tipo || "Item", item.categoria].filter(Boolean).join(" / ");
     const foto = itemPhoto(item);
-    $("#disponDetalheFoto").innerHTML = foto ? '<img src="' + escapeHtml(foto) + '" alt="">' : "";
+    $("#disponDetalheFoto").innerHTML = foto ? '<img src="' + escapeHtml(window.AcervoImagens?.exibicao(foto,192) || foto) + '" alt="">' : "";
     $("#disponDetalheFoto").hidden = !foto;
 
     if (tbody) {

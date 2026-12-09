@@ -1,3 +1,5 @@
+import '../core/imagens.js';
+const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 import { iniciarLogisticaManual, restaurarLogisticaManual, validarObservacoesLogisticaManual } from './pedido.logistica-manual.mjs?v=20261118-descontos';
 import {instalarProtecaoSaida} from './pedido.saida.mjs?v=20261108-sair-sem-salvar';
 console.log("✅ pedido.mjs carregado");
@@ -474,7 +476,7 @@ async function setupPedidoWorkspace({ supabase }){
           item_id: itemId,
           item_nome: row.querySelector(".nome-item")?.innerText?.trim() || "Item",
           codigo_item: row.dataset.codigoItem || "",
-          foto_url: row.querySelector(".foto-item img")?.getAttribute("src") || "",
+          foto_url: globalThis.AcervoImagens.original(row.querySelector(".foto-item img")?.getAttribute("src")) || "",
           quantidade_solicitada: quantidade,
           valor_locacao: Number(row.dataset.valorUnitario || 0),
           valor_reposicao: Number(row.dataset.valorReposicao || 0),
@@ -2095,7 +2097,7 @@ function setupOndeEsta({ supabase }){
     if(itemCodigo) itemCodigo.textContent = `Codigo: ${codigo}`;
     if(itemFoto){
       itemFoto.innerHTML = foto
-        ? `<img src="${escapeHtml(foto)}" alt="${escapeHtml(nome)}">`
+        ? `<img src="${escapeHtml(fotoLeve(foto))}" loading="lazy" decoding="async" alt="${escapeHtml(nome)}">`
         : "Sem foto";
     }
   };

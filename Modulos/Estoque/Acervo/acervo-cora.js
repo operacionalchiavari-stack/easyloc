@@ -36,7 +36,7 @@
   }
   fecha();return html;
  }
- const foto=i=>i.foto?'<img src="'+escH(i.foto)+'" alt="" loading="lazy">':'<span class="cora-sem-foto" aria-hidden="true">📦</span>';
+ const foto=i=>i.foto?'<img src="'+escH(window.AcervoImagens?.exibicao(i.foto,192) || i.foto)+'" alt="" loading="lazy">':'<span class="cora-sem-foto" aria-hidden="true">📦</span>';
  const cartoes=itens=>!itens?.length?'':'<div class="cora-itens">'+itens.map(i=>{const s=SIT[i.situacao]||SIT.atencao;
   return '<figure class="cora-item s-'+s[1]+'"><div class="cora-foto">'+foto(i)+'<span class="cora-sit">'+s[0]+'</span></div><figcaption><b>'+escH(semMedida(i.nome))+'</b>'
    +'<small>'+escH([i.codigo,medida(i.nome)].filter(Boolean).join(' · '))+'</small>'+(i.foto_kit?'<small class="cora-kit">foto do kit '+escH(i.foto_kit)+'</small>':'')+'<p>'+escH(i.comentario)+'</p></figcaption></figure>';}).join('')+'</div>';
@@ -85,7 +85,7 @@
   const dt=new Date(rel.gerado_em||Date.now());
   const quando=dt.toLocaleDateString('pt-BR')+' às '+dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const logo=document.querySelector('#sidebarLogo,.catalog-brand-logo')?.src||window.top?.document?.getElementById?.('sidebarLogo')?.src||'';
-  const ficha=i=>{const s=SIT[i.situacao]||SIT.atencao;return '<div class="co-ficha"><div class="co-fi-foto">'+(i.foto?'<img src="'+escH(i.foto)+'" alt="">':'')+'</div><div class="co-fi-txt"><div class="co-fi-top"><b>'+escH(semMedida(i.nome))+'</b><span class="rr-pill '+s[1]+'">'+s[0]+'</span></div><small>'+escH([i.codigo,i.categoria,medida(i.nome)].filter(Boolean).join(' · '))+(i.foto_kit?' · foto do kit '+escH(i.foto_kit):'')+'</small><p>'+escH(i.comentario)+'</p></div></div>';};
+  const ficha=i=>{const s=SIT[i.situacao]||SIT.atencao;return '<div class="co-ficha"><div class="co-fi-foto">'+(i.foto?'<img src="'+escH(window.AcervoImagens?.exibicao(i.foto,192) || i.foto)+'" alt="">':'')+'</div><div class="co-fi-txt"><div class="co-fi-top"><b>'+escH(semMedida(i.nome))+'</b><span class="rr-pill '+s[1]+'">'+s[0]+'</span></div><small>'+escH([i.codigo,i.categoria,medida(i.nome)].filter(Boolean).join(' · '))+(i.foto_kit?' · foto do kit '+escH(i.foto_kit):'')+'</small><p>'+escH(i.comentario)+'</p></div></div>';};
   const html='<style>.co-fichas{display:grid;grid-template-columns:1fr 1fr;gap:8px}.co-ficha{display:grid;grid-template-columns:30mm 1fr;gap:8px;padding:6px;border:1px solid #e8ebef;border-radius:6px;break-inside:avoid}.co-fi-foto{height:30mm;border-radius:4px;background:#f6f7f9;overflow:hidden}.co-fi-foto img{width:100%;height:100%;object-fit:contain;display:block}.co-fi-top{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}.co-fi-top b{color:#04111f;font-size:8.5pt;line-height:1.25}.co-fi-txt small{display:block;color:#6b7789;font-size:6.8pt;margin-top:1px}.co-fi-txt p{margin:4px 0 0;font-size:8pt}.co-passos{margin:0;padding-left:18px}.co-passos li{margin:3px 0}</style>'
    +'<div class="rr-doc"><div class="rr-head"><div>'+(logo?'<img src="'+escH(logo)+'" alt="" style="filter:brightness(0)">':'<b>Chiavari</b>')+'<div class="rr-head-company">Gestão do acervo · '+escH(NOME)+', assistente do estoque</div></div><div class="rr-head-id"><strong>Relatório do estoque</strong>'+escH(quando)+((()=>{let n='';try{n=sessionStorage.getItem('usuario_nome')||'';}catch{}n=n||rel.por||'';return n&&!n.includes('@')?' · '+escH(n):'';})())+'</div></div>'
    +'<div class="rr-title"><div><span>Próximos '+(rel.periodo_dias||'')+' dias</span><h1>'+escH(rel.titulo)+'</h1></div></div>'

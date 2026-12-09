@@ -21,7 +21,7 @@
   return cache.get(chave);
  }
  function fotoItem(i,esc){
-  return /^https?:/i.test(i.foto_url||'')?'<img src="'+esc(i.foto_url)+'" alt="" loading="lazy">':'<span class="sa-res-sem-foto" aria-hidden="true"></span>';
+  return /^https?:/i.test(i.foto_url||'')?'<img src="'+esc(window.AcervoImagens?.exibicao(i.foto_url,192) || i.foto_url)+'" alt="" loading="lazy">':'<span class="sa-res-sem-foto" aria-hidden="true"></span>';
  }
  const quantidade=peds=>peds.reduce((s,p)=>s+n(p.quantidade),0);
  function avaliar(i,m,peds,sinais){

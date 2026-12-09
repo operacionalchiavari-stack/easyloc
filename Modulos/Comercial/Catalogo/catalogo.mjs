@@ -1,3 +1,4 @@
+import '../../../js/core/imagens.js';
 import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
 import { aplicarPrecosEvento } from '../../../js/pedido/precos-evento.mjs?v=20261130-implantacao-comercial';
 import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261029-mesma-conta";
@@ -98,19 +99,8 @@ const normalizeSearch = (value) => String(value || "").toLocaleLowerCase("pt-BR"
 
 // Cat\u00e1logo lento pra carregar fotos ao entrar numa categoria (pedido
 // expl\u00edcito do usu\u00e1rio: "busque formas do cat\u00e1logo abrir com mais
-// agilidade"). Investiga\u00e7\u00e3o confirmou 2 causas reais, corrigidas juntas:
-// (1) o Storage do Supabase deste projeto j\u00e1 tem transforma\u00e7\u00e3o de imagem
-// habilitada (plano Pro, testado direto: /storage/v1/render/image/...
-// responde 200 e devolve um JPEG bem menor, cacheado no CDN da pr\u00f3pria
-// Supabase) \u2014 s\u00f3 faltava o cat\u00e1logo pedir a vers\u00e3o certa pra cada
-// contexto em vez do arquivo original; (2) o editor de recorte (cadastro
-// de item E o ajuste inline dentro do cat\u00e1logo) gravava PNG sem
-// compress\u00e3o no tamanho quase nativo da foto original \u2014 fotos reais
-// encontradas no banco chegavam a 8-16MB CADA, s\u00f3 por causa desse bug
-// (ver corre\u00e7\u00e3o em cropSessionBlob() mais abaixo). otimizarFoto() ataca a
-// causa (1): pede ao Storage uma vers\u00e3o j\u00e1 redimensionada/recomprimida em
-// vez do arquivo cru, sem precisar reprocessar nada que j\u00e1 est\u00e1 salvo \u2014
-// resolve tanto fotos antigas (j\u00e1 gigantes) quanto novas de uma vez.
+// As fotos permanecem originais no Storage. Cada contexto pede uma copia
+// proporcional e cacheavel; somente a ampliacao busca o arquivo completo.
 const IMG_WIDTH = {
   hero: 1600,   // foto principal/ambientada em tela cheia (imersiva)
   gateway: 1920, // foto do Portal, full-bleed
@@ -119,20 +109,8 @@ const IMG_WIDTH = {
   thumb: 160,   // itens relacionados, miniaturas pequenas
   swatch: 110,  // c\u00edrculos de cor das variantes
   toast: 340,   // foto dentro da notifica\u00e7\u00e3o
-  zoom: 3200,   // visualizador de zoom (clique na foto) \u2014 perto do original, s\u00f3 sob demanda
 };
-// Qualidade um pouco mais alta s\u00f3 pras fotos GRANDES (tela cheia) \u2014 \u00e9
-// nelas que a pessoa realmente repara em detalhe/textura ("eu quero que
-// as fotos tenha uma qualidade boa"); miniaturas pequenas continuam na
-// qualidade padr\u00e3o de otimizarFoto() (74), onde a diferen\u00e7a visual n\u00e3o
-// se nota mas o peso do arquivo importa mais.
-const IMG_QUALITY_HERO = 82;
-// Qualidade do visualizador de zoom (clique na foto) — mais alta ainda
-// que IMG_QUALITY_HERO porque aqui a pessoa está deliberadamente
-// procurando ver detalhe/textura de perto; IMG_WIDTH.zoom (3200) já é
-// perto do original, então uma perda maior de qualidade seria óbvia
-// justo no lugar onde mais importa não ter.
-const IMG_QUALITY_ZOOM = 90;
+const IMG_QUALITY_HERO = 86;
 
 // Reescreve uma URL p\u00fablica do Storage pra pedir a vers\u00e3o transformada
 // (redimensionada + recomprimida, cacheada pelo CDN da Supabase) em vez
@@ -1835,27 +1813,10 @@ async function trocarCapaGateway(chave, file){
   }
   const empresaId = state.catalogSession.empresa_id;
   const clienteId = state.gatewayClienteId;
-  const path = `${empresaId}/_capas/${clienteId || "equipe"}/${chave}.${extensaoImagemGateway(file.type)}`;
-  const { error: uploadError } = await supabase.storage.from("biblioteca").upload(path, file, { contentType: file.type, upsert: true });
-  // Achado real (usuário reportou "o botão trocar foto não está
-  // funcionando"): antes disso não havia NENHUM aviso quando o upload
-  // falhava — só console.error, invisível pra quem não tem o DevTools
-  // aberto. A causa raiz de verdade era o bucket "biblioteca" não ter
-  // policy de UPDATE em storage.objects (só INSERT/SELECT/DELETE — ver
-  // migration 20260918000200_biblioteca_storage_update_policy.sql):
-  // a PRIMEIRA foto subia bem (cai na policy de INSERT), mas TROCAR uma
-  // foto que já existia no mesmo caminho (upsert:true reaproveitando o
-  // mesmo path por chave, de propósito) precisa de UPDATE e falhava
-  // silenciosamente. Corrigida a policy no banco; o aviso aqui fica
-  // como rede de segurança pra qualquer outra falha futura (rede, etc.)
-  // não voltar a ser invisível pro usuário.
-  if(uploadError){
-    console.error("Erro ao subir foto do portal:", uploadError);
-    notify({ title: "Não foi possível trocar a foto", message: "Tente novamente em instantes.", status: "error" });
-    return false;
-  }
-  const { data: urlData } = supabase.storage.from("biblioteca").getPublicUrl(path);
-  const url = `${urlData.publicUrl}?v=${Date.now()}`;
+  let salvo;
+  try { salvo = await globalThis.AcervoImagens.salvar(supabase.storage.from('biblioteca'), empresaId+'/_capas/'+(clienteId || 'equipe')+'/'+chave, await arquivoOriginalDaSessao(file), file); }
+  catch(error){ notify({title:'Nao foi possivel salvar a foto', message:error.message || 'Tente novamente.',status:'error'}); return false; }
+  const {path,url} = salvo;
   const { error: upsertError } = await supabase.from("catalogo_capas")
     .upsert({ empresa_id: empresaId, cliente_id: clienteId, chave, path, url }, { onConflict: "empresa_id,cliente_id,chave" });
   if(upsertError){
@@ -3241,7 +3202,9 @@ function showPhotoZoomPhoto(src, alt, previewSrc){
   const img = $("catalogPhotoZoomImage");
   clearPhotoZoomImage();
   const openId = photoZoomOpenId;
-  const full = otimizarFoto(src, IMG_WIDTH.zoom, IMG_QUALITY_ZOOM);
+  const full = globalThis.AcervoImagens.original(src);
+  const originalLink = $('catalogPhotoOriginalLink');
+  if(originalLink) originalLink.href = globalThis.AcervoImagens.fonte(src);
   const reveal = () => { if(openId === photoZoomOpenId) img.classList.add("is-ready"); };
   img.alt = alt || "";
   resetPhotoZoom();
@@ -3437,21 +3400,18 @@ function extensaoItemFoto(mime){
   return ({ "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg" })[normalizarMimeItemFoto(mime)];
 }
 
+async function arquivoOriginalDaSessao(file){
+  if(!cropSession?.fonteOriginal) return cropSession?.blob || file;
+  const response = await fetch(cropSession.fonteOriginal);
+  if(!response.ok) throw new Error('Nao foi possivel preservar a foto original. Tente novamente.');
+  return response.blob();
+}
+
 async function trocarFotoPrincipal(item, file){
   if(modoPedido) throw new Error('Edite o acervo pela area do catalogo.');
   const empresaId = state.catalogSession.empresa_id;
-  const mime = normalizarMimeItemFoto(file.type);
-  const ext = extensaoItemFoto(mime);
-  const path = `${empresaId}/${item.id}/principal.${ext}`;
-  const { error: uploadError } = await supabase.storage.from("itens").upload(path, file, { contentType: mime, upsert: true });
-  if(uploadError) throw uploadError;
-  // Mesma limpeza de itens_processarFoto (itens.foto.mjs): só depois do
-  // novo arquivo estar seguro no Storage, apaga variantes de extensão
-  // antigas pra não sobrar arquivo órfão.
-  const outras = ["jpg", "jpeg", "png", "webp"].filter((extensao) => extensao !== ext).map((extensao) => `${empresaId}/${item.id}/principal.${extensao}`);
-  await supabase.storage.from("itens").remove(outras);
-  const { data: urlData } = supabase.storage.from("itens").getPublicUrl(path);
-  const url = `${urlData.publicUrl}?v=${Date.now()}`;
+  const salvo = await globalThis.AcervoImagens.salvar(supabase.storage.from('itens'), empresaId+'/'+item.id+'/principal', await arquivoOriginalDaSessao(file), file);
+  const url = salvo.url;
   const { error: updateError } = await supabase.from("itens").update({ foto_url: url }).eq("id", item.id);
   if(updateError) throw updateError;
   item.photo = url;
@@ -3462,16 +3422,10 @@ async function trocarFotoSlot(item, slot, file){
   if(modoPedido) throw new Error('Edite o acervo pela area do catalogo.');
   const config = ITEM_PHOTO_SLOTS_CONFIG[slot];
   const empresaId = state.catalogSession.empresa_id;
-  const mime = normalizarMimeItemFoto(file.type);
-  const ext = extensaoItemFoto(mime);
-  const path = `${empresaId}/${item.id}/geral/${config.arquivo}.${ext}`;
-  const { error: uploadError } = await supabase.storage.from("itens").upload(path, file, { contentType: mime, upsert: true });
-  if(uploadError) throw uploadError;
-  const lista = config.tipo === "detalhe" ? item.details : item.events;
-  const existente = lista.find((foto) => foto.slot === slot);
-  const { data: urlData } = supabase.storage.from("itens").getPublicUrl(path);
-  const url = `${urlData.publicUrl}?v=${Date.now()}`;
-  if(existente?.path && existente.path !== path) await supabase.storage.from("itens").remove([existente.path]);
+  const mime = file.type;
+  const lista = config.tipo === 'detalhe' ? item.details : item.events;
+  const salvo = await globalThis.AcervoImagens.salvar(supabase.storage.from('itens'), empresaId+'/'+item.id+'/geral/'+config.arquivo, await arquivoOriginalDaSessao(file), file);
+  const {path,url} = salvo;
   const { error: deleteError } = await supabase.from("itens_fotos").delete().eq("item_id", item.id).eq("slot", slot).is("cliente_id", null);
   if(deleteError) throw deleteError;
   const { error: insertError } = await supabase.from("itens_fotos").insert({
@@ -3674,6 +3628,7 @@ function renderCropWorkspace(){
 }
 
 async function setCropSource(blobOrFile){
+  cropSession.fonteOriginal = null;
   const bitmap = await createImageBitmap(blobOrFile);
   cropSession.blob = blobOrFile;
   cropSession.naturalW = bitmap.width;
@@ -3696,6 +3651,8 @@ async function loadCropSourceOrEmptyPicker(existenteUrl, placeholder){
       const response = await fetch(existenteUrl);
       if(!response.ok) throw new Error(`status ${response.status}`);
       await setCropSource(await response.blob());
+      const fonte = globalThis.AcervoImagens.fonte(existenteUrl);
+      if(fonte !== existenteUrl) cropSession.fonteOriginal = fonte;
     }catch(error){
       console.error("Não foi possível carregar a foto atual pra ajustar:", error);
       placeholder.innerHTML = `<div class="catalog-inline-crop-error"><span>Não foi possível carregar essa foto.</span><button type="button" data-crop-cancel>Fechar</button></div>`;
@@ -3788,47 +3745,21 @@ function cancelInlineEdit(){
   cropSession = null;
 }
 
-// Mesmo cálculo de itens_gerarImagemFinal() (itens.foto.mjs), só que
-// parametrizado pela moldura REAL da página (frame.getBoundingClientRect())
-// em vez da caixa fixa de 240×240 daquele arquivo — o que está visível
-// dentro da moldura no momento do clique em "Aplicar" é exatamente o que
-// vira o arquivo final.
-// Teto de resolução do arquivo salvo pelo editor inline — sem isso, uma
-// foto de celular de alta resolução saía do canvas quase no tamanho
-// nativo (ex.: 4000x3000) e, gravada como PNG sem compressão, virava um
-// arquivo de 8 a 16MB (achado real, direto no banco, ao investigar por
-// que o catálogo demorava pra carregar). 2400px no lado maior já é mais
-// que suficiente pra tela cheia em qualquer monitor comum, e o Storage
-// ainda serve uma versão redimensionada em cima dessa pro catálogo (ver
-// otimizarFoto()) — não precisa guardar mais resolução que isso.
-const MAX_INLINE_CROP_DIMENSION = 2400;
-
+// O original e enviado sem alteracao; somente um enquadramento explicito gera copia.
 async function cropSessionBlob(){
   const { frame, blob, naturalW, naturalH, scale, x, y } = cropSession;
+  if(scale===1 && x===0 && y===0) return blob;
   const rect = frame.getBoundingClientRect();
   let outputScale = Math.max(naturalW / rect.width, naturalH / rect.height, 1);
   let width = Math.max(1, Math.round(rect.width * outputScale));
   let height = Math.max(1, Math.round(rect.height * outputScale));
-  const maiorLado = Math.max(width, height);
-  if(maiorLado > MAX_INLINE_CROP_DIMENSION){
-    // Reduz width/height E outputScale pelo MESMO fator — outputScale
-    // também controla o deslocamento de arrastar (drawX/drawY), então
-    // precisa encolher junto pra manter o enquadramento idêntico ao que
-    // a pessoa viu na tela, só que numa resolução final menor.
-    const fator = MAX_INLINE_CROP_DIMENSION / maiorLado;
-    width = Math.max(1, Math.round(width * fator));
-    height = Math.max(1, Math.round(height * fator));
-    outputScale *= fator;
-  }
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d", { alpha: true });
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  // Fundo branco antes de desenhar: o resultado final vira JPEG (sem
-  // canal alpha) — sem isso, qualquer sobra transparente no canvas
-  // (ex.: zoom < 1, se algum dia existir) viraria preto em vez de branco.
+// Fundo branco apenas na copia enquadrada.
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, width, height);
   const bitmap = await createImageBitmap(blob);
@@ -3840,11 +3771,8 @@ async function cropSessionBlob(){
   const drawY = (height - imgHeight) / 2 + y * outputScale;
   ctx.drawImage(bitmap, drawX, drawY, imgWidth, imgHeight);
   bitmap.close?.();
-  // JPEG em vez de PNG sem compressão nenhuma: mesma foto, mesma
-  // resolução, arquivo ordens de grandeza menor (fotografia de produto
-  // não precisa de compressão sem perdas). Ver MAX_INLINE_CROP_DIMENSION
-  // acima pro resto da correção deste bug.
-  return new Promise((resolve) => canvas.toBlob((result) => resolve(result), "image/jpeg", 0.9));
+  // O enquadramento e sem perdas e nao substitui o arquivo original.
+  return new Promise((resolve) => canvas.toBlob((result) => resolve(result), 'image/png'));
 }
 
 async function applyInlineEdit(){
@@ -3855,12 +3783,8 @@ async function applyInlineEdit(){
   try{
     const blob = await cropSessionBlob();
     if(!blob) throw new Error("Canvas não gerou a imagem final.");
-    // Nome/tipo do File seguem o blob de verdade (agora JPEG, ver
-    // cropSessionBlob) — antes vinham fixos em "image/png" independente
-    // do que o canvas realmente gerasse; trocarFotoPrincipal/trocarFotoSlot
-    // decidem extensão e content-type a partir desse .type, então um valor
-    // hardcoded errado geraria um arquivo .png com bytes de JPEG dentro.
-    const file = new File([blob], `foto.${extensaoItemFoto(blob.type)}`, { type: blob.type });
+    // Sem ajustes, envia o mesmo arquivo selecionado; o recorte e uma copia.
+    const file = blob;
     if(gatewayKey){
       // trocarCapaGateway() já mostra seu próprio notify() de erro (e,
       // em caso de sucesso, já re-renderiza o Portal via renderGateway()

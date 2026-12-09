@@ -1054,3 +1054,5 @@ html.catalogo-sem-valores :is(.catalog-rental-price,.cas-vit-preco,.pa-valor,.cp
 .pedido-estoque-tooltip.is-fixado::-webkit-scrollbar{display:none}
 .pedido-estoque-numeros>.pedido-estoque-reservas dd{color:#123f86;white-space:nowrap}
 .pedido-estoque-tooltip .pedido-estoque-aviso-bloqueio{margin:6px 0;padding:7px 10px;border-radius:8px;background:#fdecec;color:#b42318!important;font-weight:600}
+
+.catalog-photo-original{position:absolute;z-index:5;top:18px;left:18px;padding:10px 14px;border-radius:20px;background:rgba(255,255,255,.92);color:#242424;font-size:13px;text-decoration:none}

@@ -31,7 +31,7 @@
   }
   function itemHtml(r) {
     const [nome, med] = separarNome(r.nome);
-    return '<div class="sq-item"><span class="sq-foto">' + (/^https?:/.test(r.foto || "") ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : "") + "</span><div><b>" + esc(nome) + "</b>" + (med ? "<small>" + esc(med) + "</small>" : "") + "</div></div>";
+    return '<div class="sq-item"><span class="sq-foto">' + (/^https?:/.test(r.foto || "") ? '<img src="' + esc(window.AcervoImagens?.exibicao(r.foto,192) || r.foto) + '" alt="" loading="lazy">' : "") + "</span><div><b>" + esc(nome) + "</b>" + (med ? "<small>" + esc(med) + "</small>" : "") + "</div></div>";
   }
 
   async function carregar() {

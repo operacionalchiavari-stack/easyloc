@@ -14,7 +14,7 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 
 // ===== Cenário 1: decorador (externo) — também pode dar zoom (não é feature de edição) =====
 {
- const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1440,height:900}});const requests=[];page.on('request',r=>requests.push(r.url()));const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://**/*',r=>r.fulfill({body:'',contentType:'text/javascript'}));
  await page.route('https://fixture/**',r=>r.fulfill({contentType:'image/png',body:PNG_1X1}));
  await page.addInitScript(()=>{
@@ -41,6 +41,7 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  // já estava na tela (hero, width=1600).
  const telaSrc=await page.locator('.product-main-image').getAttribute('src');
  assert.match(telaSrc,/width=1600/,'Foto na tela usa a versão hero (1600), não a original');
+ assert.equal(requests.filter(u=>/\/object\/public\/itens\/sofa\.png/.test(u)).length,0,'Original nao e baixado antes de ampliar');
  await page.locator('.product-main-image').click();
  const dialog=page.locator('#catalogPhotoZoomDialog');
  await dialog.waitFor();
@@ -48,11 +49,12 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  // Decorador: item com só a foto principal (sem Detalhes) e 1 ambientada — nada pra passar: sem setas.
  assert.equal(await page.locator('#catalogPhotoZoomNext').isVisible()||await page.locator('#catalogPhotoZoomPrev').isVisible()||await page.locator('#catalogPhotoZoomCounter').isVisible(),false,'Foto única: sem setas nem contador');
  // A versão pequena que já está na tela aparece na hora; a grande a substitui quando decodifica.
- await page.waitForFunction(()=>/width=3200/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
+ await page.waitForFunction(()=>/\/object\/public\//.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
  const zoomSrc=await page.locator('#catalogPhotoZoomImage').getAttribute('src');
- assert.match(zoomSrc,/render\/image\/public/,'Pede a versão transformada do Storage, não o objeto cru');
- assert.match(zoomSrc,/width=3200/,'Largura do zoom é a maior de todas (IMG_WIDTH.zoom)');
- assert.match(zoomSrc,/resize=contain/,'resize=contain presente — sem isso a foto viria cortada/esticada (bug real já corrigido)');
+ assert.match(zoomSrc,/object\/public/,'Zoom busca a foto sem reducao');
+ assert.doesNotMatch(zoomSrc,/width=/,'Sem limite artificial de largura no zoom');
+ assert.doesNotMatch(zoomSrc,/resize=/,'O original nao recebe transformacoes');
+ assert.equal(await page.locator('#catalogPhotoOriginalLink').getAttribute('href'),zoomSrc,'Link permite abrir o original');
  assert.notEqual(zoomSrc,telaSrc,'URL do zoom é diferente da URL pequena que já estava na tela');
 
  // Arrastar move a imagem (translate reflete o deslocamento do mouse).
@@ -105,14 +107,14 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  // (3200px) terminar de carregar. Aqui a grande da ambientada FICA RETIDA (como numa rede lenta) enquanto
  // um gravador anota, a cada quadro, qual foto está sendo mostrada e se está visível.
  await page.locator('.product-main-image').click();           // 1ª abertura: a foto PRINCIPAL (sofa.png)
- await page.waitForFunction(()=>/sofa\.png.*width=3200/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
+ await page.waitForFunction(()=>/object\/public\/itens\/sofa\.png/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.getElementById('catalogPhotoZoomDialog').open);
  // O evento 'close' do <dialog> dispara numa tarefa DEPOIS de open virar false (era uma corrida: às vezes a leitura vinha antes) — espera o <img> esvaziar.
  await page.waitForFunction(()=>!document.getElementById('catalogPhotoZoomImage').hasAttribute('src'),null,{timeout:3000}).catch(()=>{});
  assert.equal(await page.evaluate(()=>document.getElementById('catalogPhotoZoomImage').hasAttribute('src')),false,'Fechar esvazia o <img> — nada da foto anterior sobra pra próxima abertura');
  let liberaGrande;const grandeRetida=new Promise(r=>{liberaGrande=r;});
- await page.route(u=>/gal-1\.png/.test(u.href)&&/width=3200/.test(u.href),async route=>{await grandeRetida;await route.fulfill({contentType:'image/png',body:PNG_1X1});});
+ await page.route(u=>/gal-1\.png/.test(u.href)&&/\/object\/public\//.test(u.href),async route=>{await grandeRetida;await route.fulfill({contentType:'image/png',body:PNG_1X1});});
  await page.evaluate(()=>{window.__frames=[];const img=document.getElementById('catalogPhotoZoomImage');const tick=()=>{window.__frames.push({src:img.getAttribute('src')||'',ready:img.classList.contains('is-ready'),op:+getComputedStyle(img).opacity});window.__raf=requestAnimationFrame(tick);};tick();});
  await page.locator('.product-event-image').click();           // 2ª abertura: OUTRA foto (gal-1.png), grande retida
  await page.waitForFunction(()=>window.__frames.some(fr=>/gal-1\.png/.test(fr.src)&&fr.ready&&fr.op>0.5));
@@ -121,9 +123,9 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  assert.equal(durante.filter(fr=>/sofa\.png/.test(fr.src)).length,0,'NUNCA aparece a foto da abertura anterior (sofa.png) — nem por um quadro');
  const primeiraVisivel=durante.find(fr=>fr.ready&&fr.op>0.5);
  assert.ok(primeiraVisivel&&/gal-1\.png/.test(primeiraVisivel.src),'A primeira coisa visível já é a foto CERTA (a versão pequena que estava na tela)');
- assert.ok(!/width=3200/.test(primeiraVisivel.src),'...e aparece antes de a versão grande chegar (o clique responde na hora, sem esperar 3200px)');
+ assert.ok(/width=1600/.test(primeiraVisivel.src),'...e aparece antes de a versão grande chegar (o clique responde na hora, sem esperar 3200px)');
  liberaGrande();
- await page.waitForFunction(()=>/gal-1\.png.*width=3200/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
+ await page.waitForFunction(()=>/object\/public\/itens\/gal-1\.png/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
  await page.waitForTimeout(300);
  const depois=await page.evaluate(()=>{cancelAnimationFrame(window.__raf);return window.__frames.slice();});
  assert.equal(depois.filter(fr=>/sofa\.png/.test(fr.src)).length,0,'Nenhum quadro, do começo ao fim, mostrou a foto anterior');
@@ -136,7 +138,7 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  // com a URL crua certa (não a mesma da foto principal).
  await page.locator('.product-event-image').click();
  await dialog.waitFor();
- await page.waitForFunction(()=>/gal-1\.png.*width=3200/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
+ await page.waitForFunction(()=>/object\/public\/itens\/gal-1\.png/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
  const zoomSrcEvento=await page.locator('#catalogPhotoZoomImage').getAttribute('src');
  assert.match(zoomSrcEvento,/gal-1\.png/,'Zoom da ambientada usa a foto certa (galeria_01), não a principal');
  await page.keyboard.press('Escape');
@@ -209,8 +211,8 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  // Clicar na própria foto (fora do lápis) abre o zoom normalmente.
  await page.locator('#produto-1 .product-main-image').click();
  await page.locator('#catalogPhotoZoomDialog[open]').waitFor();
- await page.waitForFunction(()=>/width=3200/.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
- assert.match(await page.locator('#catalogPhotoZoomImage').getAttribute('src'),/width=3200/);
+ await page.waitForFunction(()=>/\/object\/public\//.test(document.getElementById('catalogPhotoZoomImage').getAttribute('src')||''));
+ assert.match(await page.locator('#catalogPhotoZoomImage').getAttribute('src'),/object\/public/);
  // Pedido do usuário: "quero poder trocar as fotos pelo preview" — o item tem a principal + o Detalhe 1 (o
  // Detalhe 2 é um slot vazio, que a equipe vê no carrossel mas NÃO entra no visualizador): 2 fotos, setas e contador.
  assert.equal(await page.locator('#catalogPhotoZoomNext').isVisible(),true,'Item com principal + detalhe: o visualizador tem seta "próxima"');
@@ -242,5 +244,5 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  await page.close();
 }
 
-console.log('PASS: visualizador de zoom da foto — clique abre em resolução bem maior (width=3200, resize=contain), arrastar/roda/botões mudam o transform de verdade, redefinir volta ao estado inicial, fechar (botão ou Esc) reseta pra próxima abertura, foto ambientada usa a URL certa, não conflita com o lápis de edição nem abre pra um slot vazio, sem overflow mobile');
+console.log('PASS: visualizador de zoom da foto — clique carrega o original sob demanda, arrastar/roda/botões mudam o transform de verdade, redefinir volta ao estado inicial, fechar (botão ou Esc) reseta pra próxima abertura, foto ambientada usa a URL certa, não conflita com o lápis de edição nem abre pra um slot vazio, sem overflow mobile');
 }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,7 +1,9 @@
+import '../../../js/core/imagens.js';
+const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 import { buscarTodos } from '../../../js/core/buscarTodos.mjs?v=20261008';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dinheiro=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const foto=item=>'<span class="item-componentes-foto">'+(item.foto_url?'<img src="'+esc(item.foto_url)+'" alt="" loading="lazy">':'Sem foto')+'</span>';
+const foto=item=>'<span class="item-componentes-foto">'+(item.foto_url?'<img src="'+esc(fotoLeve(item.foto_url))+'" alt="" loading="lazy">':'Sem foto')+'</span>';
 const assinatura=lista=>JSON.stringify(lista.map(l=>[l.item_id,Number(l.quantidade)]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
 export function criarEditorComponentes({sb,empresaId,kitId,onAlterar}){
  let pronto=false,originais=[],catalogo=null,carregando=null;

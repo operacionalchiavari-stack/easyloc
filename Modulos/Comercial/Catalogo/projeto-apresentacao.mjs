@@ -1,3 +1,5 @@
+import '../../../js/core/imagens.js';
+const { exibicao: fotoExibicao } = globalThis.AcervoImagens;
 // Uma projeção dos dados existentes, compartilhada por Geral, apresentação e PDF.
 // As medidas saem do nome gerado ("... (L) 2.40 m (A) 0.75 m (P) 1.10 m") porque já aparecem na linha de baixo, com as siglas.
 import { textoParaHtml, CONTRATO_ESTILOS } from '../../../js/core/contracts.mjs';
@@ -138,11 +140,7 @@ function valoresTd(item, classe = 'pa-valor'){
 const valoresTh = (classe = 'pa-valor') => `<th scope="col" class="${classe}">Reposição (un.)</th><th scope="col" class="${classe}">Valor un.</th><th scope="col" class="${classe}">Total</th>`;
 const foto = (url, classe = '') => {
   if(!url) return '<span class="pa-sem-foto" aria-label="Sem foto">—</span>';
-  // Miniaturas seguem a transformação já usada pelo catálogo; a mídia original permanece intacta.
-  if(!classe && url.includes('/storage/v1/object/public/')){
-    url=url.replace('/storage/v1/object/public/','/storage/v1/render/image/public/');
-    url+=(url.includes('?')?'&':'?')+'width=160&quality=74&resize=contain';
-  }
+  url = fotoExibicao(url, classe ? 1600 : 256, classe ? 86 : 78);
   return `<img class="${classe}" src="${esc(url)}" alt="" loading="lazy" decoding="async">`;
 };
 // Escolha da personalização na linha do item (só itens com personalização cadastrada; só na edição do pedido).

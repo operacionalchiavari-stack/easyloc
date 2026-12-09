@@ -66,7 +66,7 @@
    const ICONE_HIST='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>';
    const linhasItem=g=>{
     const it=g.item||{},divs=abertas.filter(d=>d.item_id===g.item_id),{D,res,perdaSobrando}=sugestoes(g,divs);
-    const foto=/^https?:/.test(it.foto||'')?'<img src="'+esc(it.foto)+'" alt="">':'';
+    const foto=/^https?:/.test(it.foto||'')?'<img src="'+esc(window.AcervoImagens?.exibicao(it.foto,192) || it.foto)+'" alt="">':'';
     const span=Math.max(1,divs.length),contado=g.contado!=null;
     const itemTd='<td class="dv-c-item" rowspan="'+span+'"><div class="dv-item-id"><span class="dv-foto">'+foto+'</span><div><b class="dv-item-nome" title="'+esc(it.nome||'Item')+'">'+esc(it.nome||'Item')+'</b><small>'+esc(it.codigo||'')+'</small><span class="dv-status '+(contado?'contada':'pend')+'">'+(contado?'Contado · falta confirmar':(dados.bloqueia?'Bloqueado · aguardando contagem':'Aguardando contagem'))+'</span></div></div></td>';
     const contagemTd='<td class="dv-c-contagem" rowspan="'+span+'">'+(!contado
@@ -92,7 +92,7 @@
    const faltando=[...new Set(resolvidas.map(d=>d.item_id).filter(id=>id&&!itemDe.has(id)))];
    if(verResolvidas&&faltando.length){try{const {data}=await sb.from('itens').select('id,descricao_total,produto,codigo,foto_url').in('id',faltando);(data||[]).forEach(it=>itemDe.set(it.id,{nome:it.descricao_total||it.produto,codigo:it.codigo,foto:it.foto_url}));}catch{}}
    const linhaResolvida=d=>{const it=itemDe.get(d.item_id)||{},h=d.historico||{},volta=h.triagem??h.descarregamento;
-    const foto=/^https?:/.test(it.foto||'')?'<img src="'+esc(it.foto)+'" alt="">':'';
+    const foto=/^https?:/.test(it.foto||'')?'<img src="'+esc(window.AcervoImagens?.exibicao(it.foto,192) || it.foto)+'" alt="">':'';
     const hist='<details class="dv-hist-pop"><summary title="Histórico das contagens" aria-label="Ver o histórico das contagens do Pedido '+esc(d.pedido.numero)+'">'+ICONE_HIST+'<span>'+fmt(h.saiu)+' → '+fmt(volta)+'</span></summary><div class="dv-hist-box"><strong>Histórico das contagens · Pedido '+esc(d.pedido.numero)+'</strong>'+historico(d,esc)+'</div></details>';
     const g=it.contagem;
     return '<tr><td class="dv-c-item"><div class="dv-item-id"><span class="dv-foto">'+foto+'</span><div><b class="dv-item-nome" title="'+esc(it.nome||'Item')+'">'+esc(it.nome||'Item')+'</b><small>'+esc(it.codigo||'')+'</small></div></div></td>'

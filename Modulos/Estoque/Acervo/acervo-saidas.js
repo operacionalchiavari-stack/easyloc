@@ -163,7 +163,7 @@
  addEventListener('scroll',e=>{if(!cartaoEl?.contains(e.target))esconderCartao();},true);
  function linha(i,peds,esc,dia){
   const dn=numerosDia(i,dia),ss=sinais(i,dn,peds),nivel=nivelDe(ss);
-  const foto=/^https?:/i.test(i.foto_url||'')?'<img src="'+esc(i.foto_url)+'" alt="" loading="lazy">':'<span class="sa-sem-foto"></span>';
+  const foto=/^https?:/i.test(i.foto_url||'')?'<img src="'+esc(window.AcervoImagens?.exibicao(i.foto_url,192) || i.foto_url)+'" alt="" loading="lazy">':'<span class="sa-sem-foto"></span>';
   // (16/11/2026) sem o apagado de "já carregado"; cada pedido diz se está Reservado ou em Pré-reserva
   const tip=p=>esc(p.cliente||'')+' · '+(p.pre_reserva?'pré-reserva':'reservado');
   const pedidosClientes=peds.map(p=>'<div class="sa-pedido-cliente"><div class="sa-ped2" title="'+tip(p)+'">'+fotoCliente(p,esc)+'<span class="sa-ped2-cli">'+esc(p.cliente||'—')+'</span></div><div class="sa-pedido-meta'+(p.pre_reserva?' is-pre':'')+'"><span class="sa-ped2-num">Pedido '+esc(p.numero)+'</span><span class="sa-ped2-st">'+(p.pre_reserva?'Pré-reserva':'Reservado')+'</span></div></div>').join('');

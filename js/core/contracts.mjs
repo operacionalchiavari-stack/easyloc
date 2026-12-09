@@ -1,3 +1,5 @@
+import '../core/imagens.js';
+const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 export const CONTRATO_MODELO_INICIAL = `Contrato de Locação
 
 Cláusula 1 - Objeto:
@@ -223,7 +225,7 @@ export function blocoAssinaturasContrato(dados = {}){
 function tabelaItens(itens = []){
   if(!Array.isArray(itens) || !itens.length) return NAO_INFORMADO;
   return '<table class="contrato-itens"><thead><tr><th>Foto</th><th>Item</th><th>Qtd.</th><th>Valor unitário</th><th>Total</th></tr></thead><tbody>' + itens.map(item => {
-    const foto = /^https?:\/\//i.test(item.foto_url || '') ? `<img src="${escapeHtml(item.foto_url)}" alt="${escapeHtml(item.nome || 'Item')}">` : 'Sem foto';
+    const foto = /^https?:\/\//i.test(item.foto_url || '') ? `<img src="${escapeHtml(fotoLeve(item.foto_url, 320))}" alt="${escapeHtml(item.nome || 'Item')}">` : 'Sem foto';
     return `<tr><td>${foto}</td><td><strong>${escapeHtml(item.nome || 'Item')}</strong></td><td><strong>${Number(item.quantidade) || 1}</strong></td><td>${escapeHtml(item.valor_unitario || '—')}</td><td><strong>${escapeHtml(item.valor_total || '—')}</strong></td></tr>`;
   }).join('') + '</tbody></table>';
 }

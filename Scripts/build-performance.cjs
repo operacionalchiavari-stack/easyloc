@@ -106,6 +106,10 @@ for (const file of files) {
       const relative = path.posix.relative(path.posix.dirname(file), assets.get('js/core/performance.js'));
       data = data.replace(/(<head(?:\s[^>]*)?>)/i, '$1\n<script src="' + relative + '"></script>');
     }
+    if (file.endsWith('.html') && /<head(?:\s[^>]*)?>/i.test(data) && !/src=["'][^"']*core\/imagens\./.test(data)) {
+      const relative = path.posix.relative(path.posix.dirname(file), assets.get('js/core/imagens.js'));
+      data = data.replace(/(<head(?:\s[^>]*)?>)/i, '$1\n<script src="' + relative + '"></script>');
+    }
   }
   const target = path.join(out, file); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, data);
   if (assets.has(file)) fs.writeFileSync(path.join(out, assets.get(file)), data);

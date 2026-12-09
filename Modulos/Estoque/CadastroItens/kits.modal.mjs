@@ -1,3 +1,5 @@
+import '../../../js/core/imagens.js';
+const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 /* =====================================================
    KITS – MODAL
 ===================================================== */
@@ -518,29 +520,14 @@ const fileFoto = inputFoto?.files?.[0];
 
 if(fileFoto){
 
-  const filePath =
-  `${empresaId}/${kitId}/principal.png`;
-
-  const { error:uploadError } =
-  await supabase.storage
-  .from("itens")
-  .upload(filePath, fileFoto, { upsert:true });
-
-  if(uploadError){
-    console.error("Erro upload foto kit:", uploadError);
-  }else{
-
-    const { data } = supabase.storage
-    .from("itens")
-    .getPublicUrl(filePath);
-
-    const fotoUrl = data.publicUrl;
-
-    await supabase
-    .from("itens")
-    .update({ foto_url: fotoUrl })
-    .eq("id", kitId);
-
+  try {
+    const saved = await globalThis.AcervoImagens.salvar(supabase.storage.from('itens'), empresaId+'/'+kitId+'/principal', fileFoto);
+    const {error:fotoError} = await supabase.from('itens').update({foto_url:saved.url}).eq('id',kitId);
+    if(fotoError) throw fotoError;
+  } catch(error) {
+    console.error('Erro ao salvar foto do kit:',error);
+    alerta('O kit foi salvo, mas a foto original nao foi vinculada. Tente enviar a foto novamente.','Erro');
+    return;
   }
 
 }
@@ -837,7 +824,7 @@ if(error){
   const img = document.getElementById("kitFotoPreview");
 
   if(img){
-    img.src = kit.foto_url ||
+    img.src = fotoLeve(kit.foto_url, 480) ||
     "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNDAgMjQwIj48cmVjdCB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgZmlsbD0iI2YxZjJmNCIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2M3Y2JkMSIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjYwIiB5PSI2OCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI5MCIgcng9IjgiLz48Y2lyY2xlIGN4PSI5MCIgY3k9Ijk2IiByPSIxMCIvPjxwYXRoIGQ9Ik02MCAxNDMgTDEwMCAxMTMgTDEzMCAxMzggTDE1NSAxMTYgTDE4MCAxNDMiLz48L2c+PHRleHQgeD0iMTIwIiB5PSIxODIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2IiBmaWxsPSIjOWFhMGE4Ij5TZW0gZm90bzwvdGV4dD48L3N2Zz4=";
   }
 
