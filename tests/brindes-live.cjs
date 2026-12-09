@@ -154,9 +154,10 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     await page.hover('tr[data-pessoa="' + p1.id + '"]'); await page.click('[data-retirar-linha="' + p1.id + '"]'); await page.waitForSelector('#bdMotivo');
     await page.click('#bdDialogRodape .perigo'); assert.match(await page.textContent('#bdErro'), /motivo/i);
     await page.fill('#bdMotivo', 'Teste de retirada'); await page.click('#bdDialogRodape .perigo');
-    await page.waitForSelector('.bd-retirados');
+    await page.waitForSelector('.bd-retirados [data-devolver="' + p1.id + '"]', { state: 'attached' });
     assert.equal(ok(await admin.from('brindes_pessoas').select('status,fora_motivo').eq('id', p1.id).single()).status, 'fora');
-    await page.click('.bd-retirados summary'); await page.click('[data-devolver="' + p1.id + '"]'); await page.waitForTimeout(800);
+    await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
+    await page.click('.bd-retirados summary'); await page.waitForSelector('.bd-retirados[open]'); await page.click('[data-devolver="' + p1.id + '"]'); await page.waitForTimeout(800);
     console.log('ok 4 - retirar exige motivo; devolver volta para a lista');
 
     for (const aba of ['kits', 'link', 'entregas', 'historico']) {
@@ -178,21 +179,26 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     assert.equal(await pub.inputValue('[name="cpf"]'), '111.111.111-11', 'CPF com máscara');
     await pub.fill('[name="cpf"]', '52998224725');
     assert.equal(await pub.inputValue('[name="cpf"]'), '529.982.247-25');
+    await pub.fill('[name="email"]', 'kelly@'); await pub.click('#enEnviar');
+    assert.match(await pub.textContent('#enErro'), /e-mail válido/i, 'e-mail obrigatório e válido na tela');
+    await pub.fill('[name="email"]', 'kelly@exemplo.com');
     await pub.fill('[name="telefone"]', '24988326573'); await pub.fill('#enBusca', 'Rua Dr Nelson de Sá Earp 235');
     await pub.fill('[name="ausencia"]', 'Caseiro'); await pub.click('#enEnviar');
     assert.match(await pub.textContent('#enErro'), /escolha uma opção/i);
     // envio direto pela função pública
-    const r = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', bairro: 'Centro', cidade: 'Petrópolis', uf: 'RJ', lat: -22.4, lng: -43.2, complemento: 'Apto 1002', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
+    const r = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', email: 'kelly@exemplo.com', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', bairro: 'Centro', cidade: 'Petrópolis', uf: 'RJ', lat: -22.4, lng: -43.2, complemento: 'Apto 1002', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
     assert.equal(r.ok, true);
     respostas = ok(await admin.from('brindes_respostas').select('id').eq('campanha_id', c26.id).eq('nome', 'Kelly Khawam Teste')).map((x) => x.id);
     const ruim = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Lis', telefone: '1', endereco: 'x' } }));
     assert.ok(ruim.erro);
-    const cpfRuim = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224724', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
+    const cpfRuim = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224724', email: 'kelly@exemplo.com', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
     assert.match(cpfRuim.erro || '', /CPF inválido/i, 'banco recusa CPF inválido');
+    const semEmail = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1', referencia: 'Portão verde', ausencia: 'Caseiro' } }));
+    assert.match(semEmail.erro || '', /e-mail/i, 'banco recusa sem e-mail');
     const curto = ok(await admin.from('brindes_campanhas').select('link_curto').eq('id', c26.id).single()).link_curto;
     const viaCurto = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_abrir', { p_slug: curto }));
     assert.ok(!viaCurto.erro, 'link curto abre a campanha');
-    const semRef = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1002', lat: -22.4, lng: -43.2, ausencia: 'Caseiro' } }));
+    const semRef = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', email: 'kelly@exemplo.com', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1002', lat: -22.4, lng: -43.2, ausencia: 'Caseiro' } }));
     assert.match(semRef.erro || '', /refer/i, 'ponto de referência obrigatório no link');
     assert.equal(await pub.locator('[name="numero"],[name="empresa_nome"],[name="observacoes"]').count(), 0, 'link só com as perguntas da tabela');
     await page.click('[data-aba="link"]'); await page.reload({ waitUntil: 'domcontentloaded' }); await page.click('[data-aba="link"]');
