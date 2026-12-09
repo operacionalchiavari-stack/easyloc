@@ -140,7 +140,7 @@ function valoresTd(item, classe = 'pa-valor'){
 const valoresTh = (classe = 'pa-valor') => `<th scope="col" class="${classe}">Reposição (un.)</th><th scope="col" class="${classe}">Valor un.</th><th scope="col" class="${classe}">Total</th>`;
 const foto = (url, classe = '') => {
   if(!url) return '<span class="pa-sem-foto" aria-label="Sem foto">—</span>';
-  url = fotoExibicao(url, classe ? 1600 : 256, classe ? 86 : 78);
+  if(!classe) url = fotoExibicao(url, 256, 78);
   return `<img class="${classe}" src="${esc(url)}" alt="" loading="lazy" decoding="async">`;
 };
 // Escolha da personalização na linha do item (só itens com personalização cadastrada; só na edição do pedido).
