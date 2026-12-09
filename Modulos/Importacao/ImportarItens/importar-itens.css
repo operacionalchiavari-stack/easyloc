@@ -519,3 +519,82 @@
 .import-preview-actions{align-items:center}
 .import-qt-opcao{margin-right:auto;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#4f4f4f;cursor:pointer}
 .import-qt-opcao input{width:16px;height:16px;accent-color:#123f86}
+
+/* =====================================================================
+   ÁREA DE IMPORTAÇÃO (rascunho + tabela tipo Excel) — 09/12/2026
+===================================================================== */
+.import-dropzone.is-busy { opacity: .55; pointer-events: none; }
+.imp-lotes-tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+.imp-lotes-tabela th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #6b6b6b; padding: 8px 10px; border-bottom: 1px solid #e3e7ec; }
+.imp-lotes-tabela td { padding: 10px; border-bottom: 1px solid #eef0f3; vertical-align: middle; }
+.imp-lotes-tabela tbody tr { cursor: pointer; }
+.imp-lotes-tabela tbody tr:hover { background: #f6f8fb; }
+.imp-lotes-tabela td small { display: block; color: #6b6b6b; font-size: 12px; }
+.imp-lotes-acoes { text-align: right; white-space: nowrap; }
+.imp-selo { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef1f5; color: #4f4f4f; }
+.imp-selo.ok { background: #e6f4ea; color: #1f7a44; }
+.imp-selo.parcial { background: #fff3d6; color: #8a5a00; }
+
+.imp-grade-wrap { display: flex; flex-direction: column; gap: 8px; }
+.imp-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.imp-espaco { flex: 1; }
+.imp-nome { font-size: 17px; font-weight: 600; border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; min-width: 280px; background: transparent; }
+.imp-nome:hover, .imp-nome:focus { border-color: #dfe4ea; background: #fff; }
+.imp-salvo { font-size: 12px; color: #1f7a44; }
+.imp-salvo.salvando { color: #8a5a00; }
+.imp-filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+.imp-filtro { border: 1px solid #dfe4ea; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; color: #2b2b2b; }
+.imp-filtro b { font-weight: 700; }
+.imp-filtro.f-pendente b { color: #b42318; }
+.imp-filtro.f-pronta b { color: #1f7a44; }
+.imp-filtro.ativo { border-color: #123f86; background: #eaf0fa; }
+.imp-busca { height: 36px; border: 1px solid #dfe4ea; border-radius: 10px; padding: 0 12px; min-width: 260px; }
+.imp-progresso { position: relative; height: 26px; background: #eef1f5; border-radius: 8px; overflow: hidden; }
+.imp-progresso-barra { position: absolute; inset: 0 auto 0 0; width: 0; background: #123f86; transition: width .2s; }
+.imp-progresso span { position: relative; z-index: 1; font-size: 12px; line-height: 26px; padding-left: 10px; color: #fff; mix-blend-mode: difference; }
+
+.imp-grade { position: relative; overflow: auto; height: calc(100vh - 250px); min-height: 360px; border: 1px solid #dfe4ea; border-radius: 10px; background: #fff; outline: none; }
+.imp-grade:focus-visible { box-shadow: 0 0 0 2px #c9d6ec; }
+.imp-rodape { font-size: 13px; color: #4f4f4f; min-height: 22px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.imp-msg { padding: 2px 9px; border-radius: 999px; background: #eef1f5; font-size: 12px; }
+.imp-msg.erro { background: #fde2e4; color: #b42318; }
+.imp-msg.aviso { background: #fff6d6; color: #8a5a00; }
+.imp-atalhos { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; }
+.imp-atalhos code { background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+.imp-ex { padding: 0 6px; border-radius: 4px; }
+.imp-ex.erro { background: #fde2e4; } .imp-ex.aviso { background: #fff6d6; }
+.imp-resumo { margin: 6px 0 10px; padding-left: 18px; }
+body.imp-em-grade .import-page-header { margin-bottom: 4px; }
+
+/* Tabela aberta: tela só da tabela, barras compactas (o tema força campos de 100% e botões grandes) */
+html:root:is(#imp#imp#imp#imp, html) body.imp-em-grade .import-page-header,
+html:root:is(#imp#imp#imp#imp, html) body.imp-em-grade #dropSection { display: none !important; }
+html:root:is(#imp#imp#imp#imp, html) body.imp-em-grade .importar-itens-page { padding-top: 12px !important; gap: 8px !important; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra { flex-wrap: nowrap !important; gap: 8px !important; margin: 0 !important; min-height: 0 !important; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .btn,
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .btn-icon {
+  height: 34px !important; min-height: 34px !important; padding: 0 14px !important; font-size: 12.5px !important;
+  letter-spacing: .02em !important; text-transform: none !important; white-space: nowrap !important; flex: none !important; width: auto !important;
+  display: inline-flex !important; align-items: center !important; gap: 6px !important;
+}
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .btn-icon { width: 34px !important; padding: 0 !important; justify-content: center !important; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .btn svg { width: 15px; height: 15px; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-nome {
+  flex: 1 1 auto !important; width: auto !important; min-width: 220px !important; max-width: 640px !important; height: 34px !important; min-height: 34px !important;
+  font-size: 16px !important; font-weight: 600 !important; background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important;
+  padding: 0 10px !important; text-overflow: ellipsis;
+}
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-nome:hover,
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-nome:focus { background: #fff !important; border-color: #dfe4ea !important; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-salvo { flex: none; white-space: nowrap; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-busca {
+  flex: 0 1 280px !important; width: 280px !important; min-width: 180px !important; height: 34px !important; min-height: 34px !important;
+  margin: 0 !important; background: #fff !important; font-size: 13px !important;
+}
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-filtros { flex: none; flex-wrap: nowrap; gap: 4px; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-filtro { padding: 0 12px !important; height: 32px; border-bottom: 0 !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; border-radius: 999px !important; border: 1px solid #dfe4ea !important; background: #fff !important; }
+html:root:is(#imp#imp#imp#imp, html) .imp-barra .imp-filtro.ativo { border-color: #123f86 !important; background: #eaf0fa !important; color: #123f86 !important; }
+html:root:is(#imp#imp#imp#imp, html) body.imp-em-grade .imp-grade { height: calc(100vh - 150px); }
+@media (max-width: 1100px) {
+  html:root:is(#imp#imp#imp#imp, html) .imp-barra { flex-wrap: wrap !important; }
+}

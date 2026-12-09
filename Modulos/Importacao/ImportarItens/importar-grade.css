@@ -1,0 +1,32 @@
+/* Tabela tipo Excel da área de importação. Fica dentro de um Shadow DOM (ver importar-itens.mjs, raizGrade):
+   isolada do CSS geral do sistema, que deixava cada recálculo de estilo lento (~180 ms) e travava a digitação. */
+:host { font-family: Inter, system-ui, sans-serif; color: #1f2020; }
+.imp-vazio { padding: 24px; color: #6b6b6b; font-size: 14px; }
+.imp-tabela { border-collapse: separate; border-spacing: 0; font-size: 13px; table-layout: fixed; }
+.imp-tabela th, .imp-tabela td { border-right: 1px solid #e6e9ee; border-bottom: 1px solid #e6e9ee; padding: 5px 8px; height: 30px; box-sizing: border-box; }
+.imp-tabela thead th { position: sticky; top: 0; z-index: 3; background: #f4f6f9; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #4f4f4f; white-space: nowrap; text-align: left; }
+.imp-tabela thead th.obrig { color: #1f2020; }
+.imp-tabela thead th.preco { cursor: pointer; color: #123f86; }
+.imp-tabela .imp-n { position: sticky; left: 0; z-index: 2; width: 54px; min-width: 54px; background: #f4f6f9; color: #6b6b6b; font-weight: 500; text-align: right; cursor: pointer; user-select: none; }
+.imp-tabela .imp-s { position: sticky; left: 54px; z-index: 2; width: 150px; min-width: 150px; background: #fff; }
+.imp-tabela td[data-c="0"], .imp-tabela thead th[data-hc="0"] { position: sticky; left: 204px; z-index: 2; box-shadow: 1px 0 0 #cfd6df; }
+.imp-tabela td[data-c="0"] { background: #fff; }
+.imp-tabela thead .imp-n, .imp-tabela thead .imp-s, .imp-tabela thead th[data-hc="0"] { z-index: 4; background: #f4f6f9; }
+.imp-c { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: cell; }
+.imp-c.num { text-align: right; }
+.imp-tabela td.imp-c.erro { background: #fde2e4; }
+.imp-tabela td.imp-c.aviso { background: #fff6d6; }
+.imp-tabela td.imp-c.travada { color: #8a8f98; background: #f7f8fa; }
+.imp-tabela td.imp-c.faixa { background: #dfe8f7; }
+.imp-tabela td.imp-c.sel { outline: 2px solid #123f86; outline-offset: -2px; }
+.imp-kit-n { display: inline-block; margin-left: 6px; font-size: 11px; color: #123f86; background: #eaf0fa; border-radius: 999px; padding: 0 7px; }
+.imp-sit { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.imp-sit.pronta { background: #e6f4ea; color: #1f7a44; }
+.imp-sit.pendente { background: #fde2e4; color: #b42318; }
+.imp-sit.importada { background: #eef1f5; color: #6b6b6b; }
+.imp-errgrav { color: #b42318; font-weight: 700; }
+.imp-editor { position: absolute; z-index: 10; box-sizing: border-box; padding: 5px 8px; font: inherit; font-size: 13px; border: 2px solid #123f86; border-radius: 2px; resize: none; background: #fff; box-shadow: 0 6px 18px rgba(15,23,42,.18); overflow: hidden; white-space: pre-wrap; }
+.imp-editor.kit { white-space: pre; overflow: auto; }
+.imp-tabela tbody tr { height: 30px; }
+.imp-tabela tbody td, .imp-tabela tbody th { height: 30px; max-height: 30px; line-height: 18px; }
+.imp-tabela tr.imp-espaco-v td { padding: 0; border: 0; height: auto; max-height: none; }

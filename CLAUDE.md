@@ -6540,6 +6540,34 @@ rodapé — e se o elemento for localizado por seletor composto
 (`"#algo .classe-do-rodape .btn"`), trocar por um id estável antes de
 mover, pra não quebrar o JS.
 
+## Importar Itens: área de conferência tipo Excel antes de importar (09/12/2026)
+Pedido: antes de importar, a pessoa confere e completa o que falta numa tabela como a do Excel e só então importa.
+**Supera** a "prévia + confirmar" descrita nas duas seções abaixo (as regras de coluna, kit, preço e idempotência continuam valendo).
+- **Fluxo**: arrastar a planilha cria um **rascunho** no banco (nada entra no cadastro). A página lista as importações
+  (rascunho / importado); abrir uma mostra a tabela. "Importar linhas prontas" grava só as linhas sem pendência; as outras
+  ficam no rascunho para depois. Linha importada fica travada (cinza).
+- **Banco** (migration `20261209000200_itens_importacao_rascunho.sql`, aplicada e registrada): `itens_importacao_lotes`
+  (nome, arquivo, `colunas_preco` [{chave p0…, nomeTabela, ano}], status rascunho|importado|arquivado, criado_por, resultado) e
+  `itens_importacao_linhas` (lote, ordem, linha_origem, `dados` jsonb com as chaves de `CAMPOS_ITEM` + p0/p1…, situacao
+  pendente|importada|erro_gravacao, item_id). RLS: membro + `estoque.importacao.executar` + 2FA.
+- **Arquivos**: `importar-itens.mjs` (lista, tabela virtual com linhas de 30px, edição, colar/copiar do Excel, Ctrl+D, Ctrl+Z,
+  salvamento sozinho a cada 600 ms), `importar-itens-core.mjs` (`validarRascunho`, `linhaParaDados`, `chaveCodigo`,
+  `lerColagem/escreverColagem`), `importar-gravar.mjs` (gravação: itens, kits, preços, Qt), `importar-grade.css`.
+  **A tabela mora num shadow DOM** (`#grade`): com o CSS global cada mudança de estilo levava ~175 ms; dentro do shadow,
+  editar uma célula leva ~30 ms com 1.516 linhas. Testes acham as células por `#grade.shadowRoot`.
+- **Pendências**: célula vermelha impede importar (obrigatório vazio, valor inválido, código repetido, peça de kit que não
+  existe no rascunho nem no cadastro, kit cuja peça ainda tem pendência); amarela é só aviso (fornecedor não cadastrado,
+  KIT vazio, "Item e Componente"). O rodapé explica a célula escolhida.
+- **Peça do kit casa ignorando espaço e traço** (`chaveCodigo`: "SM012 ALM Ass" = "SM012-ALM Ass" = "sm012–alm ass"),
+  na validação e na gravação.
+- Leitura do arquivo limita a 150 colunas (a planilha real dizia ir até a coluna WXJ e travava a abertura).
+- **Rascunho carregado (09/12)**: "Cálculo Estoque - BASE PARA IMPORTAÇÃO - CORRIGIDA pelo sistema antigo" (1.516 linhas,
+  tabelas 2023–2027) para a Chiavari, em nome do Jonatan: 1.208 prontas e 308 com pendência (82 sem profundidade, 51 sem
+  categoria, 16 sem altura, 11 sem largura, 3 códigos repetidos — APA021, BANQ011-CAPA, S016-ALM Enc —, 11 peças de kit que não
+  existem — PUFF012… (as linhas usam PUF012), BAR038/039-TERRACOTA, "S016- E/D CORPO", "S010-CAPA ENTRE Acabamento" — e o resto
+  kits travados porque uma peça tem pendência). **Nada foi importado para `itens`.**
+- Testes: `tests/importar-rascunho.test.mjs`, `tests/importar-itens-core.test.mjs`, `tests/importar-rascunho-browser.cjs`.
+
 ## Importar Itens em massa (planilha)
 
 Pedido do usuário: importar uma leva grande de itens que já existiam numa

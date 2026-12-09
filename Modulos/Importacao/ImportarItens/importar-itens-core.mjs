@@ -471,3 +471,193 @@ export function casarFornecedor(nomeRaw, fornecedoresExistentes) {
   if (candidatos.length > 1) return { fornecedorId: null, status: "ambiguo" };
   return { fornecedorId: null, status: "nao_encontrado" };
 }
+
+/* =====================================================================
+   RASCUNHO DE IMPORTAÇÃO (09/12/2026)
+   O arquivo vira um rascunho salvo no banco (itens_importacao_linhas), que a
+   equipe completa numa tabela parecida com o Excel antes de importar. Cada
+   linha é guardada como objeto {chave: texto} — as chaves são as de
+   CAMPOS_ITEM + uma por coluna de preço ("p0", "p1"...).
+===================================================================== */
+
+// Chave para casar códigos: ignora maiúscula, acento, espaço e traço ("SM012 ALM Ass" = "SM012-ALM Ass" = "sm012–alm ass").
+export function chaveCodigo(ref) {
+  return normalizeMatch(ref).replace(/[\s\-–—_.]/g, "");
+}
+
+// Ordem das colunas na tabela da tela (o que mais se preenche primeiro).
+export const ORDEM_GRADE = [
+  "referencia", "produto_base", "produto", "kit_raw", "categoria", "subcategoria",
+  "material", "cor", "marca_modelo", "descricao_complementar_origem",
+  "largura", "altura", "profundidade", "estoque_total", "@precos",
+  "fornecedor_nome", "custo", "valor_reposicao", "familia", "grupo_separacao",
+  "ordem_exposicao_site", "exibir_no_site", "destaque_site", "locar_somente_kit", "ativo", "exclusivo",
+];
+
+export function campoPorChave(chave) { return CAMPOS_ITEM.find((c) => c.key === chave); }
+
+// Linha lida do arquivo -> objeto do rascunho.
+export function linhaParaDados(linhaArray, indices, colunasPreco) {
+  const dados = {};
+  for (const [chave, idx] of Object.entries(indices)) {
+    const v = linhaArray[idx];
+    if (v !== "" && v != null) dados[chave] = typeof v === "number" ? v : String(v);
+  }
+  colunasPreco.forEach((col, i) => {
+    const v = linhaArray[col.colIndex];
+    if (v !== "" && v != null) dados[`p${i}`] = typeof v === "number" ? v : String(v);
+  });
+  return dados;
+}
+
+// Objeto do rascunho -> o formato que validarLinha já entende (array + índices).
+export function montarValidacao(precosMeta) {
+  const indices = {};
+  CAMPOS_ITEM.forEach((c, i) => { indices[c.key] = i; });
+  const colunasPreco = precosMeta.map((p, j) => ({ colIndex: CAMPOS_ITEM.length + j, nomeTabela: p.nomeTabela || null, ano: p.ano || null, chave: p.chave }));
+  const paraArray = (dados) => [
+    ...CAMPOS_ITEM.map((c) => dados[c.key] ?? ""),
+    ...precosMeta.map((p) => dados[p.chave] ?? ""),
+  ];
+  return { indices, colunasPreco, paraArray };
+}
+
+// Em qual coluna cai cada mensagem de erro/pendência de validarLinha (para pintar a célula certa).
+const ERRO_PARA_CAMPO = [
+  [/^"C[oó]digo"/, "referencia"], [/^"KIT"/, "kit_raw"], [/^"ESPECIFICA/, "produto"], [/^"CATEGORIA"/, "categoria"],
+  [/^"LARGURA|^"largura"/, "largura"], [/^"ALTURA"|^"altura"/, "altura"], [/^"PROFUNDIDADE"|^"profundidade"/, "profundidade"],
+  [/^"custo"/, "custo"], [/^"valor_reposicao"/, "valor_reposicao"], [/^"Qt"/, "estoque_total"],
+  [/^"Ordem de Exposi/, "ordem_exposicao_site"], [/^"EXIBIR/, "exibir_no_site"], [/^"DESTAQUE/, "destaque_site"],
+  [/^"LOCAR/, "locar_somente_kit"], [/^"ATIVO/, "ativo"], [/^"EXCLUSIVO/, "exclusivo"],
+];
+export function campoDaMensagem(msg, precosMeta = []) {
+  for (const [re, chave] of ERRO_PARA_CAMPO) if (re.test(msg)) return chave;
+  const preco = msg.match(/^Preço inválido na coluna "(.*?)"/);
+  if (preco) {
+    const p = precosMeta.find((x) => (x.nomeTabela || "") === preco[1]);
+    if (p) return p.chave;
+  }
+  return null;
+}
+
+// Mensagens curtas para mostrar na célula (as do validarLinha são longas).
+function resumir(msg) {
+  if (/^"C[oó]digo" vazio/.test(msg)) return "Código obrigatório";
+  if (/é obrigat[óo]ri[ao]/.test(msg)) return "Obrigatório";
+  return msg.replace(/^"[^"]*":?\s*/, "").replace(/\s*\(precisa ser um número, 0 é aceito\)\.?/, "").trim() || msg;
+}
+
+/**
+ * Valida o rascunho inteiro. Além das regras de validarLinha, confere:
+ *  - código repetido no próprio rascunho;
+ *  - peça de kit que não existe nem no rascunho nem no cadastro;
+ *  - peça de kit que está no rascunho mas ainda tem pendência (o kit não pode entrar antes dela).
+ * contexto: { referenciasExistentes: Set, fornecedores: [], canonicalizadores? }
+ * Devolve uma lista na mesma ordem de `linhas`: {ok, celulas:{chave:[{msg, tipo:'erro'|'aviso'}]}, erros, pendencias, valores, precos, status}
+ */
+export function validarRascunho(linhas, precosMeta, contexto = {}) {
+  const { indices, colunasPreco, paraArray } = montarValidacao(precosMeta);
+  const can = {
+    categoria: criarCanonicalizador(), subcategoria: criarCanonicalizador(), familia: criarCanonicalizador(),
+    grupo_separacao: criarCanonicalizador(), estilo: criarCanonicalizador(),
+  };
+  const existentes = contexto.referenciasExistentes || new Set();
+  const fornecedores = contexto.fornecedores || [];
+
+  const base = linhas.map((l) => {
+    const r = validarLinha(paraArray(l.dados || {}), indices, colunasPreco, can);
+    return { ...r, importada: l.situacao === "importada" };
+  });
+
+  const contagem = new Map();
+  base.forEach((r) => {
+    const ref = chaveCodigo(r.valores.referencia);
+    if (ref) contagem.set(ref, (contagem.get(ref) || 0) + 1);
+  });
+  const porRef = new Map();
+  base.forEach((r, i) => { const ref = chaveCodigo(r.valores.referencia); if (ref && !porRef.has(ref)) porRef.set(ref, i); });
+  const existentesNorm = new Set([...existentes].map(chaveCodigo));
+
+  // 1ª passada: tudo menos a dependência entre kit e peça
+  const res = base.map((r) => {
+    const celulas = {};
+    const marcar = (chave, msg, tipo) => { if (!chave) return; (celulas[chave] ||= []).push({ msg, tipo }); };
+    const erros = [...r.erros];
+    const pendencias = [...r.pendencias];
+    r.erros.forEach((m) => marcar(campoDaMensagem(m, precosMeta), resumir(m), "erro"));
+    r.pendencias.forEach((m) => marcar(campoDaMensagem(m, precosMeta), resumir(m), "aviso"));
+    const ref = chaveCodigo(r.valores.referencia);
+    if (ref && contagem.get(ref) > 1) {
+      const m = "Código repetido no rascunho";
+      erros.push(`"Código" ${m}.`); marcar("referencia", m, "erro");
+    }
+    if (r.valores.tipo === "Kit") {
+      for (const comp of r.valores.componentesKit || []) {
+        const c = chaveCodigo(comp.referencia);
+        if (!porRef.has(c) && !existentesNorm.has(c)) {
+          const m = `Peça "${comp.referencia}" não existe no rascunho nem no cadastro`;
+          erros.push(`"KIT": ${m}.`); marcar("kit_raw", m, "erro");
+        }
+      }
+    }
+    let fornecedorMatch = { status: "vazio", fornecedorId: null };
+    if (r.valores.fornecedor_nome) {
+      fornecedorMatch = casarFornecedor(r.valores.fornecedor_nome, fornecedores);
+      if (fornecedorMatch.status !== "encontrado") {
+        const m = fornecedorMatch.status === "ambiguo" ? "Mais de um fornecedor com esse nome" : "Fornecedor não cadastrado (fica sem vínculo)";
+        pendencias.push(`Fornecedor: ${m}.`); marcar("fornecedor_nome", m, "aviso");
+      }
+    }
+    return { ...r, erros, pendencias, celulas, fornecedorMatch, jaExiste: !!ref && existentesNorm.has(ref) };
+  });
+
+  // 2ª passada: kit cujas peças do rascunho ainda têm pendência (repete até estabilizar: kit dentro de kit)
+  let mudou = true;
+  while (mudou) {
+    mudou = false;
+    res.forEach((r, i) => {
+      if (r.valores.tipo !== "Kit" || r.importada || r.erros.some((e) => e.startsWith('"KIT": Peça') && e.includes("ainda tem"))) return;
+      for (const comp of r.valores.componentesKit || []) {
+        const j = porRef.get(chaveCodigo(comp.referencia));
+        if (j == null || j === i) continue;
+        const peca = res[j];
+        if (!peca.importada && peca.erros.length && !existentesNorm.has(chaveCodigo(comp.referencia))) {
+          const m = `Peça "${comp.referencia}" ainda tem pendência (linha ${j + 1})`;
+          r.erros.push(`"KIT": ${m}.`); (r.celulas.kit_raw ||= []).push({ msg: m, tipo: "erro" });
+          mudou = true;
+          break;
+        }
+      }
+    });
+  }
+
+  return res.map((r) => ({ ...r, ok: r.erros.length === 0, status: r.importada ? "importada" : (r.erros.length ? "pendente" : "pronta") }));
+}
+
+// Texto colado do Excel (TSV, com aspas quando a célula tem quebra de linha ou tabulação) -> matriz.
+export function lerColagem(texto) {
+  const linhas = [];
+  let linha = [], campo = "", i = 0, aspas = false;
+  const t = String(texto ?? "").replace(/\r\n?/g, "\n");
+  while (i < t.length) {
+    const ch = t[i];
+    if (aspas) {
+      if (ch === '"' && t[i + 1] === '"') { campo += '"'; i += 2; continue; }
+      if (ch === '"') { aspas = false; i++; continue; }
+      campo += ch; i++; continue;
+    }
+    if (ch === '"' && campo === "") { aspas = true; i++; continue; }
+    if (ch === "\t") { linha.push(campo); campo = ""; i++; continue; }
+    if (ch === "\n") { linha.push(campo); linhas.push(linha); linha = []; campo = ""; i++; continue; }
+    campo += ch; i++;
+  }
+  if (campo !== "" || linha.length) { linha.push(campo); linhas.push(linha); }
+  return linhas;
+}
+
+export function escreverColagem(matriz) {
+  return matriz.map((l) => l.map((v) => {
+    const s = String(v ?? "");
+    return /[\t\n"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }).join("\t")).join("\n");
+}

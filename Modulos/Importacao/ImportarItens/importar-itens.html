@@ -11,7 +11,7 @@
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="importar-itens.css?v=20261115-qt">
+  <link rel="stylesheet" href="importar-itens.css?v=20261209-barras">
 </head>
 <body>
 <div class="el-page importar-itens-page" data-module-root>
@@ -30,23 +30,76 @@
   </header>
 
   <section class="import-card" id="dropSection">
-    <h3>Arquivo</h3>
-
+    <h3>Nova importação</h3>
     <label class="import-dropzone" id="dropzone" for="importFileInput">
       <i data-lucide="upload-cloud"></i>
       <strong>Arraste a planilha aqui</strong>
-      <span>ou clique para selecionar um arquivo .xlsx, .xls ou .csv</span>
+      <span>ou clique para escolher um arquivo .xlsx, .xls ou .csv. Ela vira um rascunho: nada entra no cadastro antes de você conferir e importar.</span>
       <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv" hidden>
     </label>
-
-    <div class="import-file-chip hidden" id="fileChip">
-      <i data-lucide="file-spreadsheet"></i>
-      <span id="fileChipName"></span>
-      <button type="button" class="btn-icon" id="btnTrocarArquivo" title="Escolher outro arquivo">
-        <i data-lucide="x"></i>
-      </button>
-    </div>
   </section>
+
+  <section class="import-card" id="listaSection">
+    <h3>Importações</h3>
+    <div id="listaLotes" class="imp-lotes"><p class="import-hint">Carregando…</p></div>
+  </section>
+
+  <!-- Rascunho aberto: tabela parecida com o Excel -->
+  <section class="imp-grade-wrap hidden" id="gradeSection">
+    <div class="imp-barra">
+      <button class="btn secondary" type="button" id="btnVoltarLista"><i data-lucide="arrow-left"></i> Importações</button>
+      <input class="imp-nome" id="loteNome" type="text" aria-label="Nome da importação">
+      <span class="imp-salvo" id="statusSalvo">Tudo salvo</span>
+      <span class="imp-espaco"></span>
+      <button class="btn secondary" type="button" id="btnBaixarRascunho"><i data-lucide="download"></i> Baixar planilha</button>
+      <button class="btn primary" type="button" id="btnImportarProntas">Importar linhas prontas</button>
+    </div>
+    <div class="imp-barra imp-barra-2">
+      <div class="imp-filtros" id="filtros" role="tablist"></div>
+      <input class="imp-busca" id="buscaGrade" type="search" placeholder="Pesquisar código ou nome" aria-label="Pesquisar">
+      <span class="imp-espaco"></span>
+      <button class="btn secondary" type="button" id="btnAddLinha"><i data-lucide="plus"></i> Linha</button>
+      <button class="btn secondary" type="button" id="btnExcluirLinhas"><i data-lucide="trash-2"></i> Excluir linhas</button>
+      <button class="btn-icon" type="button" id="btnAtalhosGrade" title="Como usar a tabela"><i data-lucide="keyboard"></i></button>
+    </div>
+    <div class="imp-progresso hidden" id="impProgresso"><div class="imp-progresso-barra" id="impProgressoBarra"></div><span id="impProgressoTexto"></span></div>
+    <div class="imp-grade" id="grade" tabindex="0" aria-label="Tabela de importação"></div>
+    <div class="imp-rodape" id="rodapeCelula">Clique numa célula para ver o que falta.</div>
+  </section>
+
+  <div class="el-modal" id="importarModal">
+    <div class="el-modal__box" data-modal-size="medium">
+      <div class="el-modal__header"><h3 class="el-modal__title">Importar linhas prontas</h3>
+        <button type="button" class="btn-icon" data-fechar-importar title="Fechar"><i data-lucide="x"></i></button></div>
+      <div class="el-modal__body">
+        <div id="importarResumo"></div>
+        <label class="import-qt-opcao" title="Use só na implantação. Depois disso, a quantidade entra por Compras.">
+          <input type="checkbox" id="chkAtualizarQt"> Atualizar a quantidade em estoque (coluna Qt) dos itens já cadastrados
+        </label>
+      </div>
+      <div class="el-modal__footer">
+        <button class="btn secondary" type="button" data-fechar-importar>Cancelar</button>
+        <button class="btn primary" type="button" id="btnConfirmarImportacao">Importar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="el-modal" id="atalhosModal">
+    <div class="el-modal__box" data-modal-size="medium">
+      <div class="el-modal__header"><h3 class="el-modal__title">Como usar a tabela</h3>
+        <button type="button" class="btn-icon" data-fechar-atalhos title="Fechar"><i data-lucide="x"></i></button></div>
+      <div class="el-modal__body"><ul class="imp-atalhos">
+        <li><b>Clique</b> numa célula e <b>digite</b> para trocar o valor. <b>Duplo clique</b> ou <b>F2</b> edita sem apagar.</li>
+        <li><b>Enter</b> confirma e desce; <b>Tab</b> confirma e vai para a direita; <b>Esc</b> desiste.</li>
+        <li>Na coluna KIT, <b>Shift+Enter</b> pula linha (cada peça numa linha: <code>2|COD-PECA</code>).</li>
+        <li><b>Setas</b> andam pela tabela. <b>Shift + setas</b> ou <b>Shift + clique</b> seleciona várias células.</li>
+        <li><b>Ctrl+C / Ctrl+V</b> copiam e colam do Excel. Colar um valor só numa seleção preenche todas as células.</li>
+        <li><b>Ctrl+D</b> preenche para baixo com o valor da primeira linha da seleção. <b>Delete</b> limpa.</li>
+        <li><b>Ctrl+Z</b> desfaz. Tudo é salvo sozinho.</li>
+        <li>Células <span class="imp-ex erro">vermelhas</span> impedem a importação da linha; <span class="imp-ex aviso">amarelas</span> são só avisos.</li>
+      </ul></div>
+    </div>
+  </div>
 
   <div class="el-modal" id="ajudaImportacaoModal">
     <div class="el-modal__box import-ajuda-box" data-modal-size="large">
@@ -60,8 +113,9 @@
         <ol class="import-steps">
           <li>Baixe o modelo de planilha (botão no topo da página).</li>
           <li>Preencha uma linha para cada item — a primeira linha (cabeçalho) não pode ser apagada.</li>
-          <li>Arraste o arquivo preenchido na área de envio.</li>
-          <li>Confira a prévia, corrija o que for necessário e confirme a importação.</li>
+          <li>Arraste o arquivo preenchido na área de envio. Ele vira um rascunho salvo no sistema.</li>
+          <li>Confira e complete o que falta na tabela (células vermelhas). Pode parar e continuar depois.</li>
+          <li>Clique em "Importar linhas prontas". As que ainda têm pendência ficam no rascunho.</li>
         </ol>
 
         <h4>Colunas do modelo</h4>
@@ -81,43 +135,6 @@
     </div>
   </div>
 
-  <section class="import-card hidden" id="previewSection">
-    <div class="import-preview-header">
-      <h3>Prévia</h3>
-      <div class="import-preview-summary" id="previewSummary"></div>
-    </div>
-
-    <div class="import-progress-label hidden" id="importProgressLabel"></div>
-    <div class="import-progress hidden" id="importProgress">
-      <div class="import-progress-bar" id="importProgressBar"></div>
-    </div>
-
-    <div class="import-preview-stats" id="previewDetalhes"></div>
-
-    <div class="import-preview-tabelas">
-      <strong>Tabelas de preço identificadas na planilha:</strong>
-      <div id="previewTabelasPreco"></div>
-    </div>
-
-    <div class="import-preview-scroll">
-      <table class="import-preview-table">
-        <thead id="previewThead"></thead>
-        <tbody id="previewTbody"></tbody>
-      </table>
-    </div>
-
-    <div class="import-preview-actions">
-      <!-- 15/11/2026: na implantação a coluna Qt grava a quantidade em estoque. Item novo sempre recebe; item que já
-           existe só recebe com esta opção marcada (depois da implantação a quantidade muda por Compras). -->
-      <label class="import-qt-opcao" title="Use só na implantação. Depois disso, a quantidade entra por Compras.">
-        <input type="checkbox" id="chkAtualizarQt">
-        Atualizar a quantidade em estoque (coluna Qt) dos itens já cadastrados
-      </label>
-      <button class="btn secondary" type="button" id="btnCancelarPreview">Cancelar</button>
-      <button class="btn primary" type="button" id="btnConfirmarImportacao">Importar itens válidos</button>
-    </div>
-  </section>
-
   <section class="import-card import-result-card hidden" id="resultSection">
     <div class="import-result-icon" id="resultIcon"><i data-lucide="check-circle-2"></i></div>
     <h3 id="resultTitle"></h3>
@@ -125,7 +142,7 @@
     <div class="import-orphans-warning hidden" id="resultOrfaos"></div>
     <div class="import-result-actions">
       <a class="btn secondary" href="../../Estoque/CadastroItens/cadastro-itens.html">Ver itens cadastrados</a>
-      <button class="btn primary" type="button" id="btnNovaImportacao">Importar outro arquivo</button>
+      <button class="btn primary" type="button" id="btnNovaImportacao">Voltar às importações</button>
     </div>
   </section>
 
@@ -137,7 +154,7 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/context.js?v=20261026-limpeza"></script>
 <script src="../../../js/core/permissions.js?v=20261019-painel-logistico"></script>
-<script type="module" src="importar-itens.mjs?v=20261115-qt"></script>
+<script type="module" src="importar-itens.mjs?v=20261209-rascunho"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>
