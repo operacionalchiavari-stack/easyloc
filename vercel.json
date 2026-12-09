@@ -5,6 +5,9 @@
   "regions": [
     "gru1"
   ],
+  "rewrites": [
+    { "source": "/b/:codigo", "destination": "/Modulos/Comercial/Brindes/endereco.html" }
+  ],
   "redirects": [
     {
       "source": "/:path((?!api/|downloads/).*)",

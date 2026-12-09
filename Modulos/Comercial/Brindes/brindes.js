@@ -968,7 +968,9 @@
   }
 
   /* ---------- Link de endereços ---------- */
-  const linkPublico = () => new URL("endereco.html?c=" + S.camp.link_slug, location.href).href;
+  const linkPublico = () => S.camp.link_curto
+    ? (/\.vercel\.app$/.test(location.hostname) ? location.origin : "https://sistema-chiavari.vercel.app") + "/b/" + S.camp.link_curto
+    : new URL("endereco.html?c=" + S.camp.link_slug, location.href).href;
   function mensagemPadrao() {
     return "Olá! Aqui é a Chiavari. 🎁\n\nNeste fim de ano queremos agradecer pela parceria com um presente especial. Para a entrega chegar certinho, você pode confirmar seu endereço neste link? Leva menos de um minuto:\n\n" + linkPublico() + "\n\nObrigada! 💛";
   }

@@ -4,7 +4,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const sb = window.supabaseClient;
-  const slug = new URLSearchParams(location.search).get("c") || "";
+  const slug = new URLSearchParams(location.search).get("c") || (location.pathname.match(/\/b\/([^/]+)\/?$/) || [])[1] || "";
   const form = $("enForm");
   let end = null;
   const digitos = (v) => String(v || "").replace(/\D/g, "");

@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <script>/* Link curto /b/<código> (09/12/2026): a página é servida fora da pasta dela, então os arquivos são lidos da pasta certa. */
+    if (/\/b\/[^/]+\/?$/.test(location.pathname)) document.write('<base href="' + location.pathname.replace(/\/b\/[^/]+\/?$/, "/Modulos/Comercial/Brindes/") + '">');</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex" />
   <meta name="theme-color" content="#5a5a55">
@@ -58,6 +60,6 @@
 <script src="../../../js/core/google.config.js"></script>
 <script src="../../../js/core/google.js"></script>
 <script src="brindes-endereco.js?v=20261208-endereco-google"></script>
-<script src="endereco.js?v=20261209-cpf"></script>
+<script src="endereco.js?v=20261209-link-curto"></script>
 </body>
 </html>
