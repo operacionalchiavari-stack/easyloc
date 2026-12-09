@@ -58,7 +58,7 @@ window.carregarNaMain = async function (
 
     const overrides = document.createElement("link");
     overrides.rel = "stylesheet";
-    overrides.href = "styles/module-overrides.css?v=" + Date.now();
+    overrides.href = "styles/module-overrides.css";
     overrides.id = "dynamic-module-overrides-css";
 
     document.head.appendChild(overrides);
@@ -66,7 +66,7 @@ window.carregarNaMain = async function (
     const dimensions = document.createElement("link");
     dimensions.id = "dynamic-design-system-css";
     dimensions.rel = "stylesheet";
-    dimensions.href = "styles/design-system.css?v=" + Date.now();
+    dimensions.href = "styles/design-system.css";
     document.head.appendChild(dimensions);
   }
 
@@ -211,7 +211,7 @@ delete window.__caminhoesEventosAtivos;
 
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = cssPath + "?v=" + Date.now();
+      link.href = cssPath;
       link.id = "dynamic-module-css";
 
       document.head.appendChild(link);
@@ -233,7 +233,7 @@ if (jsPath.endsWith(".mjs")) {
   script.type = "module";   // 🔥 ESSENCIAL PARA MJS
 }
 
-script.src = jsPath + "?v=" + Date.now();
+script.src = jsPath;
 script.id  = "dynamic-module-js";
 
 script.onload = () => {

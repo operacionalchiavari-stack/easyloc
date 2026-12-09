@@ -15,7 +15,7 @@
             if(operacao && /\/rest\/v1\/(rpc\/pedido_|rpc\/contrato|separacoes_pedidos|separacoes_itens|contratos_pedidos)/.test(url)){
               headers.set('x-comercial-operacao',operacao);
             }
-            return fetch(input,{...init,headers});
+            return (window.AcervoPerformance?.cachedFetch || fetch)(input,{...init,headers});
           }
         },
         auth:{

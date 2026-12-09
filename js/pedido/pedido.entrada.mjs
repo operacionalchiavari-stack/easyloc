@@ -296,7 +296,7 @@ export function iniciarEntradaComercial(vitrine){
   tela.addEventListener('input',atualizarPendenciasDados);
   tela.addEventListener('change',atualizarPendenciasDados);
   // Seleções de cliente/local e carregamento do pedido também preenchem valores por código.
-  const intervaloPendencias=setInterval(atualizarPendenciasDados,500);
+  const intervaloPendencias=setInterval(()=>{if(!document.hidden && tela.isConnected)atualizarPendenciasDados();},1500);
   window.addEventListener('pagehide',()=>clearInterval(intervaloPendencias),{once:true});
   atualizarPendenciasDados();
   clienteCampo.addEventListener('cliente-selecionado',e=>{

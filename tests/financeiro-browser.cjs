@@ -119,7 +119,7 @@ const mock = `(() => {
 })();`;
 
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge" });
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, timezoneId: "UTC" });
   const erros = [];
   page.on("pageerror", (e) => { if (!/lucide/.test(e.message)) erros.push(e.message); });
@@ -135,7 +135,7 @@ const mock = `(() => {
     return r.abort();
   });
   await page.addInitScript(() => { window.__pendBancos = 2; });
-  await page.goto(BASE + "Modulos/Financeiro/financeiro.html");
+  await page.goto(BASE + "Modulos/Financeiro/financeiro.html", { waitUntil: 'domcontentloaded' });
   // bolinha de Bancos e cartões já ao abrir (sem precisar clicar na aba)
   await page.waitForFunction(() => document.querySelector("[data-cont=bancos]")?.textContent.trim() === "2", null, { timeout: 15000 });
   await page.waitForSelector(".fin-geral-2col", { timeout: 15000 });
@@ -417,7 +417,7 @@ const mock = `(() => {
   await page.fill('tr[data-lim="k2"] [data-campo="entrada_max"]', "25.000,00");
   await page.fill('tr[data-lim="k1"] [data-campo="saida_max"]', "");
   await page.click("#fcnLimSalvar");
-  await page.waitForFunction(() => window.__rpc.some((r) => r.n === "fin_cnpj_limites_salvar" && r.a.p_mes === "2026-11-01" && r.a.p_itens.length === 1 && r.a.p_itens[0].cnpj_id === "k2" && r.a.p_itens[0].entrada_max === 25000));
+  await page.waitForFunction(() => window.__rpc.some((r) => r.n === "fin_cnpj_limites_salvar" && r.a.p_mes === new Date().toISOString().slice(0, 7) + '-01' && r.a.p_itens.length === 1 && r.a.p_itens[0].cnpj_id === "k2" && r.a.p_itens[0].entrada_max === 25000));
   await page.click(".fin-modal .fin-x, #alertaOk, .alerta-btn", { timeout: 2000 }).catch(() => {});
   await page.click('[data-fcn-tela="cnpjs"]');
   assert.equal(await page.locator("#fcnContas, [data-cfg]").count(), 0, "contas bancárias não ficam na aba CNPJs");

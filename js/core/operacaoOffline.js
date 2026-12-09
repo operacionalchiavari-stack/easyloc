@@ -76,7 +76,7 @@
   localStorage.setItem('acervo-contexto-offline',JSON.stringify(ctx));
   if(navigator.onLine&&window.EasyLocPermissions){const a=await window.EasyLocPermissions.load();if(a.active)await cache('acesso',{contexto:ctx,ativo:true,admin:a.legacyAdmin,permissoes:[...a.permissions],em:Date.now()});}
   window.addEventListener('online',sincronizar);window.addEventListener('offline',desenhar);await desenhar();
-  if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('sw-operacional.js',raizOperacao)).then(()=>navigator.serviceWorker.ready).then(r=>r.active?.postMessage({tipo:'preparar',urls:[location.href,...[...document.scripts].map(s=>s.src),...[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.href)].filter(Boolean)})).catch(()=>{});await sincronizar();return ctx;
+  if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('app-sw.js',raizOperacao)).then(()=>navigator.serviceWorker.ready).then(r=>r.active?.postMessage({tipo:'preparar',urls:[location.href,...[...document.scripts].map(s=>s.src),...[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.href)].filter(Boolean)})).catch(()=>{});await sincronizar();return ctx;
  }
  async function contextoLocal(cliente){const session=await sessao(cliente),c=JSON.parse(localStorage.getItem('acervo-contexto-offline')||'null');if(!c||c.usuario_id!==session?.user?.id)throw Error('Abra a operação com internet e entre novamente antes de trabalhar sem conexão');return c;}
  async function acessoLocal(cliente,empresa){

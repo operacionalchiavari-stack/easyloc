@@ -100,7 +100,9 @@ window.aguardarContexto = function (timeoutMs = 10000) {
     // Validação por empresa antes de liberar qualquer módulo para a sessão.
     // try/catch, não .catch(): o que o rpc devolve aceita await, mas não tem .catch.
     let res;
-    try { res = await window.supabaseClient.rpc("funcionario_contexto", { p_empresa_id: empresaId }); }
+    try { res = window.AcervoPerformance
+      ? await window.AcervoPerformance.access(window.supabaseClient, empresaId, user.id, session.access_token)
+      : await window.supabaseClient.rpc("funcionario_contexto", { p_empresa_id: empresaId }); }
     catch (e) { res = { data: null, error: e }; }
     acessoFuncionario = res.data;
     erroAcessoFuncionario = res.error || null;
@@ -130,6 +132,9 @@ window.aguardarContexto = function (timeoutMs = 10000) {
     usuario_id: user.id,   // ✅ ESSENCIAL
     usuario_nome: usuarioNome || "Usuário"
   };
+
+  // Let the active screen start after access validation; company name, logo and avatar are decorative.
+  window.dispatchEvent(new CustomEvent("easyloc:context-ready", { detail: window.__CONTEXT }));
 
   // ===== UI (não depende de funções) =====
   const elEmpresa = document.getElementById("empresaNome");
@@ -171,11 +176,5 @@ window.aguardarContexto = function (timeoutMs = 10000) {
   if (typeof atualizarAvatarSidebar === "function") {
     await atualizarAvatarSidebar();
   }
-
-  window.dispatchEvent(new CustomEvent("easyloc:context-ready", {
-    detail: window.__CONTEXT
-  }));
-
-  window.EasyLocPreload?.start?.(window.__CONTEXT);
 
 })();

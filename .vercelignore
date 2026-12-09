@@ -7,7 +7,8 @@ tests
 tmp-*
 CLAUDE.md
 server
-Scripts
+Scripts/*
+!Scripts/build-performance.cjs
 *.log
 # Artefatos de trabalho (prints, PDFs de teste, backups de dados) — nunca publicar
 outputs

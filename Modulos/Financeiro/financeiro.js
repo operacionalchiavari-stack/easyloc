@@ -27,6 +27,7 @@
   const S = {
     sb: null, emp: null, aba: "geral",
     contas: [], saldos: {}, cfg: {}, cats: [], ccs: [], receber: [], pagar: [], fornecedores: [], clientes: [], pedidos: {},
+    cartoes: [], faturas: [], fechParcelas: [], fotoFree: {},
     filtroR: { busca: "", status: "abertos", div: "", conta: "" }, filtroP: { busca: "", status: "abertos", cat: "", conta: "", prazo: "" },
     concConta: "", dre: { ini: null, fim: null }
   };
@@ -49,24 +50,61 @@
       if (error) throw error;
       out.push(...(data || []));
       if (!data || data.length < 1000) break;
+      await new Promise(resolve => setTimeout(resolve, 0));
     }
     return out;
   }
 
+  function periodoTitulos() {
+    return S.periodoTitulos || (S.periodoTitulos = new Date().toLocaleDateString('sv-SE').slice(0, 7));
+  }
+  function limitarHistorico(q) {
+    if (!q.or) return q;
+    const ini = periodoTitulos() + '-01', fim = mesFim(ini);
+    return q.or('and(status.neq.cancelado,aberto.gt.0.005),and(vencimento.gte.' + ini + ',vencimento.lte.' + fim + '),and(programado_para.gte.' + ini + ',programado_para.lte.' + fim + ')');
+  }
+  async function completarGrupos(receber) {
+    // A partial payment history must never change a group's total or remaining balance.
+    const pedidos = [...new Set(receber.map(t => t.pedido_id).filter(Boolean))];
+    const grupos = [...new Set(receber.filter(t => !t.pedido_id).map(t => t.grupo).filter(Boolean))];
+    const rows = new Map(receber.map(t => [t.id, t]));
+    for (const [field, ids] of [['pedido_id', pedidos], ['grupo', grupos]]) {
+      for (let i = 0; i < ids.length; i += 100) {
+        for (const row of await todos('fin_receber', '*', q => q.in(field, ids.slice(i, i + 100)).order('id'))) rows.set(row.id, row);
+      }
+    }
+    return [...rows.values()];
+  }
+  function mostrarPeriodoHistorico() {
+    const precisa = ['recebidos', 'pagos'].includes(S.aba) || S.aba === 'receber' && ['todos', 'cancelados'].includes(S.filtroR.status) || S.aba === 'pagar' && ['todos', 'cancelados'].includes(S.filtroP.status);
+    let bar = $('finPeriodoHistorico');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'finPeriodoHistorico'; bar.className = 'fin-barra-ferr';
+      bar.innerHTML = '<label>Histórico por vencimento <input type="month" id="finHistoricoMes"></label><small>Escolha o mês para consultar contas encerradas. Contas em aberto continuam disponíveis.</small>';
+      $('finConteudo').before(bar);
+      bar.querySelector('input').addEventListener('change', async e => { if (!/^\d{4}-\d{2}$/.test(e.target.value)) return; S.periodoTitulos = e.target.value; e.target.disabled = true; try { await recarregar(); } finally { e.target.disabled = false; } });
+    }
+    bar.hidden = !precisa;
+    bar.style.display = precisa ? '' : 'none';
+    if (bar.querySelector('input').value !== periodoTitulos()) bar.querySelector('input').value = periodoTitulos();
+  }
+
   // ---------------------------------------------------------------- dados
   async function carregar() {
+    S.carga = (S.carga || 0) + 1;
     await rpc("fin_preparar", { p_empresa: S.emp });
-    const [contas, cfg, cats, ccs, receber, pagar, saldos, forn, cli] = await Promise.all([
+    const [contas, cfg, cats, ccs, receberInicial, pagar, saldos, forn, cli] = await Promise.all([
       todos("fin_contas", "*", (q) => q.order("nome")),
       S.sb.from("fin_config").select("*").eq("empresa_id", S.emp).maybeSingle().then((r) => r.data || {}),
       todos("fin_categorias", "*", (q) => q.order("ordem")),
       todos("fin_centros_custo", "*", (q) => q.order("nome")),
-      todos("fin_receber", "*", (q) => q.order("vencimento")),
-      todos("fin_pagar", "*", (q) => q.order("vencimento")),
+      todos("fin_receber", "*", (q) => limitarHistorico(q).order("vencimento").order('id')),
+      todos("fin_pagar", "*", (q) => limitarHistorico(q).order("vencimento").order('id')),
       rpc("fin_saldos", { p_empresa: S.emp }),
       todos("fornecedores", "id,nome_razao_social,nome_fantasia,documento,foto_url", (q) => q.order("nome_razao_social")).catch(() => todos("fornecedores", "id,nome_razao_social,nome_fantasia,documento", (q) => q.order("nome_razao_social"))).catch(() => []),
       todos("clientes_empresas", "id,nome_razao,cpf_cnpj,catalogo_logo_url", (q) => q.order("nome_razao")).catch(() => todos("clientes_empresas", "id,nome_razao,cpf_cnpj", (q) => q.order("nome_razao"))).catch(() => [])
     ]);
+    const receber = await completarGrupos(receberInicial);
     S.contas = contas; S.cfg = cfg; S.cats = cats; S.ccs = ccs; S.receber = receber; S.pagar = pagar;
     // alterações de data pedidas pelo Comercial fora do limite (28/11/2026)
     S.reagPend = await todos("comercial_reagendamentos", "*", (q) => q.eq("status", "pendente").order("solicitado_em")).catch(() => []);
@@ -74,15 +112,13 @@
     S.baixaManual = await S.sb.from("empresa_financeiro").select("baixa_manual_receber,baixa_manual_pagar").eq("empresa_id", S.emp).maybeSingle().then((r) => r.data || {}).catch(() => ({}));
     S.fornecedores = forn; S.clientes = cli;
     // cartões de crédito e faturas (Conciliações → Cartões) e parcelas dos fechamentos de parceiros (aba Fechamentos)
-    S.cartoes = await todos("fin_cartoes", "*", (q) => q.order("nome")).catch(() => []);
-    S.faturas = await todos("fin_cartao_faturas", "id,cartao_id,vencimento,virada,conferida_em,valor_banco").catch(() => []);
-    { const [fps, fes] = await Promise.all([todos("fin_fechamento_parcelas", "id,numero,vencimento,valor,fechamento_id").catch(() => []), todos("fin_fechamentos", "id,referencia,nf_numero,nf_arquivo_url,status").catch(() => [])]);
-      S.fechParcelas = fps.map((p) => { const f = fes.find((x) => x.id === p.fechamento_id) || {}; return { ...p, referencia: f.referencia || "", nf_numero: f.nf_numero || "", nf_arquivo_url: f.nf_arquivo_url || "", total: fps.filter((x) => x.fechamento_id === p.fechamento_id).length }; }); }
+    S.complementosProntos = false;
     // recebimentos previstos (nov/2026): parcelas dos pedidos em pré-reserva e em orçamento (ainda não são contas a receber)
     S.prevLista = await rpc("fin_recebimentos_previstos", { p_empresa: S.emp }).catch(() => []) || [];
     S.saldos = {}; (saldos || []).forEach((s) => { S.saldos[s.conta_id] = Number(s.saldo) || 0; });
     S.recebidoEm = {};
-    const baixas = await todos("fin_baixas", "receber_id,data,estornado_em", (q) => q.not("receber_id", "is", null)).catch(() => []);
+    const baixas = [], receberIds = receber.map(t => t.id);
+    for (let i = 0; i < receberIds.length; i += 150) baixas.push(...await todos("fin_baixas", "receber_id,data,estornado_em", q => q.in('receber_id', receberIds.slice(i, i + 150))).catch(() => []));
     baixas.forEach((b) => { if (b.estornado_em || !b.receber_id) return; const d = String(b.data || "").slice(0, 10); if (d > (S.recebidoEm[b.receber_id] || "")) S.recebidoEm[b.receber_id] = d; });
     const ids = [...new Set(receber.map((r) => r.pedido_id).filter(Boolean))];
     S.pedidos = {};
@@ -98,15 +134,38 @@
     // bolinha de Conciliações (nov/2026): conta os lançamentos do extrato ainda sem conciliar já ao abrir o Financeiro,
     // não só quando a aba é aberta
     try { S.bancosPend = ((await rpc("fin_bancos_resumo", { p_empresa: S.emp })) || []).reduce((s, r) => s + Number(r.pendentes || 0), 0); } catch (e) { console.error(e); }
-    // fotos dos freelancers pagos pelo A pagar (nov/2026): conta (pagar_id) -> freelancer (free_id) -> foto do cadastro dele
-    S.fotoFree = {};
-    try {
-      const fech = await todos("logistica_fechamentos", "pagar_id,free_id", (q) => q.eq("tipo", "free").not("free_id", "is", null));
-      const ids = [...new Set(fech.map((x) => x.free_id))], fotos = {};
-      for (let i = 0; i < ids.length; i += 100) { const { data } = await S.sb.from("free_cadastros").select("id,foto_url").in("id", ids.slice(i, i + 100)); (data || []).forEach((x) => { fotos[x.id] = x.foto_url; }); }
-      fech.forEach((x) => { if (x.pagar_id && fotos[x.free_id]) S.fotoFree[x.pagar_id] = fotos[x.free_id]; });
-    } catch (e) { console.error(e); }
     contadores();
+  }
+
+
+  async function lerIds(tabela, colunas, campo, ids) {
+    const result=[]; ids=[...new Set(ids.filter(Boolean))];
+    for(let i=0;i<ids.length;i+=100)result.push(...await todos(tabela,colunas,q=>q.in(campo,ids.slice(i,i+100)).order('id')));
+    return result;
+  }
+  async function carregarComplementos(aba) {
+    if(!['pagar','pagos','fechamentos','bancos','contas','conciliacao','gateways'].includes(aba))return;
+    if(S.complementosProntos)return S.complementosProntos;
+    const generation = S.carga;
+    S.complementosProntos = (async()=>{
+      const [cartoes,faturas,seed,freelancers]=await Promise.all([
+        todos('fin_cartoes','*',q=>q.order('nome')).catch(()=>[]),
+        lerIds('fin_cartao_faturas','id,cartao_id,vencimento,virada,conferida_em,valor_banco','id',S.pagar.map(t=>t.fatura_id)).catch(()=>[]),
+        lerIds('fin_fechamento_parcelas','id,numero,vencimento,valor,fechamento_id','id',S.pagar.map(t=>t.fechamento_parcela_id)).catch(()=>[]),
+        lerIds('logistica_fechamentos','id,pagar_id,free_id','pagar_id',S.pagar.filter(t=>t.origem==='free').map(t=>t.id)).catch(()=>[])
+      ]);
+      const ids=seed.map(p=>p.fechamento_id);
+      const [parcelas,fechamentos,fotos]=await Promise.all([
+        lerIds('fin_fechamento_parcelas','id,numero,vencimento,valor,fechamento_id','fechamento_id',ids).catch(()=>[]),
+        lerIds('fin_fechamentos','id,referencia,nf_numero,nf_arquivo_url,status','id',ids).catch(()=>[]),
+        lerIds('free_cadastros','id,foto_url','id',freelancers.map(t=>t.free_id)).catch(()=>[])
+      ]);
+      if (generation !== S.carga) return;
+      const totals=new Map(),meta=new Map(fechamentos.map(f=>[f.id,f]));parcelas.forEach(p=>totals.set(p.fechamento_id,(totals.get(p.fechamento_id)||0)+1));
+      S.cartoes=cartoes;S.faturas=faturas;S.fechParcelas=parcelas.map(p=>({...p,...Object.fromEntries(['referencia','nf_numero','nf_arquivo_url'].map(k=>[k,meta.get(p.fechamento_id)?.[k]||''])),total:totals.get(p.fechamento_id)}));
+      const porPessoa=new Map(fotos.map(p=>[p.id,p.foto_url]));S.fotoFree=Object.fromEntries(freelancers.filter(f=>f.pagar_id&&porPessoa.has(f.free_id)).map(f=>[f.pagar_id,porPessoa.get(f.free_id)]));
+    })().catch(e=>{S.complementosProntos=false;throw e;});
+    return S.complementosProntos;
   }
 
   const conta = (id) => S.contas.find((c) => c.id === id);
@@ -248,8 +307,8 @@
   async function recarregar() {
     S.histMes = null; // o histórico de datas do dia é lido de novo
     try { await carregar(); } catch (e) { console.error(e); mostrarAviso("Não foi possível carregar o financeiro: " + (e.message || e)); return; }
-    try { await window.FinanceiroPosicaoFinal?.atualizarIndicador(S.sb,S.emp); } catch(e) { console.error('Pendências da posição final:',e); }
-    pintar();
+    Promise.resolve((window.FinanceiroPosicaoFinal?.atualizarIndicador || window.FinanceiroPendencias)?.(S.sb, S.emp)).catch(e => console.error('Pendências da posição final:', e));
+    await pintar();
   }
   function mostrarAviso(msg) { $("finAviso").hidden = !msg; $("finAviso").textContent = msg || ""; }
   // Abas que juntam duas telas (out/2026, para caber tudo numa linha): a aba é a primeira tela e as duas partes
@@ -269,13 +328,22 @@
     nav.innerHTML = (grupo && grupo.length > 1 ? grupo.map(([k, t]) => '<button type="button" data-subaba="' + k + '" class="' + (k === S.aba ? "ativa" : "") + '" aria-pressed="' + (k === S.aba) + '">' + t + "</button>").join("") : "") +
       (abaDoGrupo(S.aba) === "dre" ? '<a class="fin-btn claro fin-painel-cfo" id="finPainelCfo" href="painel-cfo.html?empresa=' + encodeURIComponent(S.emp || "") + '" target="_blank" rel="noopener">Painel gerencial ↗</a>' : "");
   }
-  function pintar() {
+  let pintura = 0;
+  async function pintar() {
+    const atual = ++pintura, aba = S.aba;
+    $('finConteudo').classList.toggle('fin-bv-extrato', S.aba === 'bv');
+    document.querySelectorAll("#finAbas [data-aba]").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === abaDoGrupo(S.aba)));
+    pintarSubAbas();
+    try { await Promise.all([window.FinanceiroRecursos?.(aba),carregarComplementos(aba)]); }
+    catch (e) { if (atual === pintura) mostrarAviso(e.message); return; }
+    if (atual !== pintura || aba !== S.aba) return;
+    mostrarPeriodoHistorico();
     $('finConteudo').classList.toggle('fin-bv-extrato', S.aba === 'bv');
     document.querySelectorAll("#finAbas [data-aba]").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === abaDoGrupo(S.aba)));
     pintarSubAbas();
     const ger = (modo) => window.FinanceiroGerencial.render({ S, esc, brl, dataBr, modal, fecharModal, avisar, rpc, modo, fotoCliente, irPara: (aba) => { S.aba = aba; pintar(); } });
     const f = { geral: pintarGeral, gerencial: () => { S.aba = "dre"; pintar(); } /* ?aba=gerencial antigo cai na DRE */, lucro: () => ger("lucro"), ponto: () => ger("ponto"), receber: () => { if (S.filtroR.status === "recebidos") S.filtroR = { ...S.filtroR, status: "abertos" }; return pintarReceber(); }, recebidos: () => { S.filtroR = { ...S.filtroR, status: "recebidos", prazo: "" }; return pintarReceber(); }, previstos: pintarPrevistos, pagar: () => { if (S.filtroP.status === "pagos") S.filtroP = { ...S.filtroP, status: "abertos" }; return pintarPagar(); }, pagos: () => { S.filtroP = { ...S.filtroP, status: "pagos", prazo: "" }; return pintarPagar(); }, fechamentos: () => window.FinanceiroFechamentos.render(ctxClara()), bv: () => window.FinanceiroBV.render({ S, rpc, brl, esc, dataBr, card, recarregar, registrarCredito }), resultados: () => window.FinanceiroGestao.resultados({ S, rpc, brl, esc, dataBr, recarregar }), posicao: () => window.FinanceiroPosicaoFinal.render({ S, rpc, brl, esc, dataBr, recarregar }), bancos: pintarConciliacao, cnpjs: () => window.FinanceiroCnpjs.render(ctxClara()), clara: () => window.FinanceiroClara.chat(ctxClara()), gateways: () => { window.FinanceiroClara?.irPara?.("gateways"); S.aba = "bancos"; return pintarConciliacao(); }, contas: pintarConciliacao, conciliacao: pintarConciliacao, dre: pintarDre, plano: pintarPlano }[S.aba];
-    Promise.resolve(f()).catch((e) => { console.error(e); $("finConteudo").innerHTML = '<div class="fin-vazio">Erro: ' + esc(e.message || e) + "</div>"; });
+    try { await f(); } catch (e) { if (atual === pintura) { console.error(e); $("finConteudo").innerHTML = '<div class="fin-vazio">Erro: ' + esc(e.message || e) + "</div>"; } }
   }
 
   // ---------------------------------------------------------------- recebimentos previstos
@@ -499,10 +567,12 @@
     const caixa = $("finCalDias"); if (!caixa) return;
     fecharDetalheDia();
     const ini = S.calMes, fim = mesFim(S.calMes);
+    if (periodoTitulos() !== ini.slice(0, 7)) { S.periodoTitulos = ini.slice(0, 7); await carregar(); if (S.calMes !== ini || S.aba !== 'geral') return; }
     $("finCalMes").textContent = mesNome(ini);
     let fluxo = [];
     try {
       const [fl, fx] = await Promise.all([rpc("fin_fluxo", { p_empresa: S.emp, p_ini: ini, p_fim: fim, p_conta: null }), rpc("fin_contas_fixas_previstas", { p_empresa: S.emp, p_ini: ini, p_fim: fim }).catch(() => [])]);
+      if (S.calMes !== ini || S.aba !== 'geral') return;
       fluxo = fl || []; S.calFixas = fx || [];
       if (S.calMes === ini) pintarAgendaDia();
     }
@@ -644,6 +714,7 @@
   function filtrarR() {
     const f = S.filtroR, b = f.busca.trim().toLowerCase();
     return S.receber.filter((t) => {
+      if (['recebidos', 'cancelados', 'todos'].includes(f.status) && ['recebido', 'cancelado'].includes(t.status) && String(t.vencimento || '').slice(0, 7) !== periodoTitulos()) return false;
       if (f.prazo && !noPrazo(t, f.prazo)) return false;
       if (f.status === "abertos" && !["aberto", "parcial"].includes(t.status)) return false;
       if (f.status === "vencidos" && !vencido(t)) return false;
@@ -708,17 +779,18 @@
       return { venc: t.vencimento, comp: t.competencia, valor: t.valor, nome: (p && p.cliente_nome) || t.cliente_nome, pedido: (p && p.numero_pedido) || t.pedido_numero }; });
     if (!linhas.length) return "";
     const total = linhas.reduce((s, t) => s + Number(t.valor), 0), aberto = linhas.reduce((s, t) => s + Number(t.aberto), 0);
+    const page = S.recPaginaData = window.FinanceiroOrdenar.pagina("receber-data", linhas, JSON.stringify([S.filtroR, periodoTitulos(), window.FinanceiroOrdenar.guardada("receber")]));
     return '<section class="fin-pedido fin-receber-data"><div class="fin-pedido-topo fin-pedido-linha"><strong>Por data</strong><small>' + linhas.length + " parcela(s)" +
       '</small><div class="fin-pedido-tot">Total <b>' + brl(total) + "</b><span>Em aberto <b>" + brl(aberto) + "</b></span></div></div>" +
       '<div class="fin-rolar"><table class="fin-tabela"><thead><tr><th class="fin-col-comp" aria-label="Observação e vencimento"></th><th>Vencimento</th><th>Pedido</th><th>Cliente</th><th>Local</th><th>Conta (CNPJ · PIX)</th><th class="num">Valor</th><th>Status</th><th class="num">Falta no pedido</th><th></th></tr></thead><tbody>' +
-      linhas.map((t) => {
+      page.rows.map((t) => {
         const [cls, rot] = statusR(t), ped = t.pedido_id ? S.pedidos[t.pedido_id] : null;
         const numPed = ped ? numeroPedidoCard(ped.numero_pedido || t.pedido_numero) : '<span class="fin-sem-pedido">' + esc(t.descricao || "Lançamento") + "</span>";
         const quem = esc((ped && ped.cliente_nome) || t.cliente_nome || "—") + (ped ? '<small class="fin-linha-meta">' + esc(metaPedido(ped).filter((x) => x !== ped.local_nome).join(" · ")) + "</small>" : "");
         // Nov/2026: parcela embaixo do vencimento e sem a coluna "Recebido" (linha mais fina, mais espaço para pedido · cliente).
         return '<tr class="fin-linha-click" data-r-linha="' + t.id + '" tabindex="0" title="Ver detalhes">' + "<td class=\"fin-col-comp\">" + '<div class="fin-icones">' + window.FinanceiroComentarios.botao(t, "receber") + alertaVenc(t) + "</div></td>" + "<td>" + "<b>" + dataBr(t.vencimento) + "</b>" + '<small class="fin-parcela-venc">' + esc(parcelaTxt(t)) + "</small>" + reagSinal(t) + "</td>" + '<td class="fin-num-ped">' + numPed + '</td><td class="fin-quem"><div class="fin-quem-foto">' + fotoCliente(ped, t, "peq") + "<div>" + quem + '</div></div></td><td class="fin-local">' + esc((ped && ped.local_nome) || "—") + '</td><td>' + contaHtml(t.conta_id) +
           '</td><td class="num">' + brl(t.valor) + (Number(t.recebido) > 0 && Number(t.recebido) < Number(t.valor) ? '<small class="fin-parcial">recebido ' + brl(t.recebido) + "</small>" : "") + "</td>" + '<td><span class="fin-status ' + cls + '">' + rot + "</span></td>" + faltaNoPedido(t) + acoesR(t) + "</tr>";
-      }).join("") + "</tbody></table></div></section>";
+      }).join("") + "</tbody></table></div></section>" + page.html;
   }
   /* Busca que filtra enquanto a pessoa digita (21/11/2026): a tela é redesenhada a cada filtro, então devolve o cursor ao campo
      novo no mesmo lugar. Enter e o "x" do campo continuam funcionando. */
@@ -746,7 +818,8 @@
       return { venc: ordemR === "venc_desc" ? vs[vs.length - 1] : vs[0], comp: ts.map((t) => String(t.competencia || "9999")).sort()[0], valor: ts.reduce((a, t) => a + Number(t.valor || 0), 0),
         nome: (p && p.cliente_nome) || ts[0].cliente_nome, pedido: (p && p.numero_pedido) || ts[0].pedido_numero };
     });
-    const html = porData ? receberPorData(lista) : gruposOrd.map((ts) => {
+    const pagina = window.FinanceiroOrdenar.pagina('receber', gruposOrd, JSON.stringify([f, porData, periodoTitulos(), ordemR]));
+    const html = porData ? receberPorData(lista) : pagina.rows.map((ts) => {
       ts.sort((a, b) => a.parcela - b.parcela || ["locacao", "frete", "montagem", "outro"].indexOf(a.componente) - ["locacao", "frete", "montagem", "outro"].indexOf(b.componente));
       const t0 = ts[0], ped = t0.pedido_id ? S.pedidos[t0.pedido_id] : null;
       const sit = situacaoPedido(t0.pedido_id || t0.grupo), todosDoGrupo = sit.ts, total = sit.total, aberto = sit.aberto;
@@ -778,6 +851,8 @@
       '<span class="fin-esp"></span><button type="button" class="fin-modo-btn" id="frModo" aria-pressed="' + porData + '" title="' + (porData ? "Agrupar por pedido" : "Ver por data, cada parcela numa linha") + '" aria-label="' + (porData ? "Agrupar por pedido" : "Ver por data, cada parcela numa linha") + '">' + (porData ? ICONE_GRUPO : ICONE_LISTA) + '</button>' +
       (S.aba === "recebidos" ? "" : '<button class="fin-btn" id="frNovo">+ Novo recebimento</button>') + '</div>' +
       (html || '<div class="fin-vazio">Nenhuma conta a receber com esses filtros. Pedido aprovado aparece aqui sozinho, dividido em locação, frete e montagem.</div>');
+    if (!porData && pagina.html) { $('finConteudo').insertAdjacentHTML('beforeend', pagina.html); pagina.bind($('finConteudo'), pintarReceber); }
+    if (porData && S.recPaginaData) S.recPaginaData.bind($('finConteudo'), pintarReceber);
     const at = () => { const status = $("frStatus")?.value || "recebidos"; S.filtroR = { busca: $("frBusca").value, status, div: "", conta: $("frConta").value, prazo: status === "abertos" ? S.filtroR.prazo : "" }; pintarReceber(); };
     // clicar de novo na aba escolhida volta a mostrar tudo em aberto
     $("finConteudo").querySelectorAll("[data-prazo]").forEach((b) => b.addEventListener("click", () => { S.filtroR = { ...S.filtroR, status: "abertos", prazo: S.filtroR.prazo === b.dataset.prazo ? "" : b.dataset.prazo }; pintarReceber(); }));
@@ -2033,7 +2108,7 @@
   let coloracaoAgendada = 0;
   function vigiarValores() {
     const raiz = $("finConteudo"); if (!raiz) return;
-    new MutationObserver(() => { cancelAnimationFrame(coloracaoAgendada); coloracaoAgendada = requestAnimationFrame(() => colorirValores(raiz)); })
+    new MutationObserver(() => { cancelAnimationFrame(coloracaoAgendada); coloracaoAgendada = requestAnimationFrame(() => { colorirValores(raiz); mostrarPeriodoHistorico(); }); })
       .observe(raiz, { childList: true, subtree: true, characterData: true });
     colorirValores(raiz);
   }

@@ -42,8 +42,10 @@
     const offline=window.__ACESSO_OPERACAO_OFFLINE;
     if(!navigator.onLine&&offline?.ativo&&offline.contexto.empresa_id===cache.empresaId&&offline.contexto.usuario_id===cache.usuarioId&&/\/Logistica\/PainelLogistico\//i.test(location.pathname))return {ativo:true,admin:offline.admin,permissoes:new Map(offline.permissoes)};
     // Garante um token válido antes da consulta (getSession renova o token vencido).
-    try { await supabase.auth?.getSession?.(); } catch (_) {}
-    const access = await supabase.rpc("funcionario_contexto", { p_empresa_id: cache.empresaId });
+    const session = (await supabase.auth?.getSession?.())?.data?.session;
+    const access = window.AcervoPerformance
+      ? await window.AcervoPerformance.access(supabase, cache.empresaId, cache.usuarioId, session?.access_token)
+      : await supabase.rpc("funcionario_contexto", { p_empresa_id: cache.empresaId });
     if (access.error) throw access.error;
     if (access.data?.ativo !== true) return { ativo: false, admin: false, permissoes: new Map() };
     const { data, error } = await supabase.rpc("get_permissoes_usuario_resolvidas", {
@@ -276,7 +278,7 @@
   // Revalida abas abertas para aplicar bloqueios e mudanças de permissão sem novo login.
   // A cada 30 s e ao voltar para a aba. Se a última tentativa falhou, tenta a cada 10 s até conseguir.
   async function revalidarEAplicar() {
-    if (!cache.loaded || cache.loading || document.hidden) return;
+    if (!cache.loaded || cache.loading || document.hidden || window.AcervoPerformance && !window.AcervoPerformance.visible()) return;
     if (await revalidar()) { applyVisibility(); guardPage(); }
   }
   setInterval(revalidarEAplicar, 30000);

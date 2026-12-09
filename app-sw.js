@@ -1,5 +1,7 @@
 /* Service worker do app da equipe (nov/2026): só notificações (Web Push). Recebe o aviso do servidor (Edge Function
    app-push) e mostra na barra do celular; tocar abre a tela do aviso (ex.: a etapa no App do Montador). */
+importScripts('sw-cache.js');
+self.AcervoStaticCache('acervo-operacao-estatica-');
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 

@@ -26,6 +26,7 @@ window.garantirSessao = async function(){
    LOGOUT
 ===================================================== */
 async function logout() {
+  window.AcervoPerformance?.invalidate();
   await window.supabaseClient.auth.signOut();
   location.href = "login.html";
 }

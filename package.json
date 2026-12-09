@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "build": "node Scripts/build-performance.cjs",
+    "test:performance": "node --test tests/performance.test.cjs tests/performance-build.test.cjs",
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "check": "node --check server/index.js",

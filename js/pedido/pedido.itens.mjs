@@ -1206,7 +1206,9 @@ select.addEventListener("change", function(){
   /* =====================================================
      SORTABLE
   ===================================================== */
-  if (window.Sortable && tbody) {
+  const iniciarOrdenacao = () => {
+  if (window.Sortable && tbody && !tbody.__sortable) {
+    tbody.__sortable = true;
     new Sortable(tbody, {
       animation: 150,
       filter: "button,input,select,textarea,[contenteditable='true'],.item-autocomplete-wrapper,.item-autocomplete-list,.acoes-linha",
@@ -1224,6 +1226,11 @@ select.addEventListener("change", function(){
       }
     });
   }
+  };
+  if (window.Sortable) iniciarOrdenacao();
+  else if (tbody && window.AcervoPerformance) tbody.addEventListener('pointerenter', () => {
+    window.AcervoPerformance.loadScript('https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js').then(iniciarOrdenacao).catch(console.warn);
+  }, { once: true });
 
 /* =====================================================
    START

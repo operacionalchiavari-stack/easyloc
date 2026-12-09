@@ -69,6 +69,10 @@
   }
 
   function activateFrame() {
+    if (typeof window.__activeModuleDestroy === 'function') {
+      try { window.__activeModuleDestroy(); } finally { delete window.__activeModuleDestroy; }
+    }
+    if (mainContent && !mainContent.classList.contains('hidden')) mainContent.replaceChildren();
     mainContent?.classList.add("hidden");
     frame.classList.remove("hidden");
   }
@@ -77,6 +81,8 @@
   // antigo em #main-content, garantindo que só um dos dois apareça.
   window.__activarMainContentLegado = function () {
     frame.classList.add("hidden");
+    // Release timers, subscriptions and WebGL contexts belonging to the previous document.
+    try { frame.contentWindow.location.replace('about:blank'); } catch (_) { frame.src = 'about:blank'; }
     mainContent?.classList.remove("hidden");
   };
 
@@ -137,6 +143,7 @@
       hideLoader();
       return;
     }
+    try { if (!frame.classList.contains('hidden') && safeModule(frame.contentWindow.location.href) === href) return; } catch (_) {}
     try { if(await frame.contentWindow.appBeforeLeave?.() === false) return; } catch { return; }
     showLoader();
     activateFrame();

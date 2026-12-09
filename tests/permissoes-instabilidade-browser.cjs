@@ -62,7 +62,7 @@ const estado = (page) => page.evaluate(() => ({
 }));
 
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge" });
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
 
   // 1) Falha passageira na revalidação: mantém o acesso.
   {

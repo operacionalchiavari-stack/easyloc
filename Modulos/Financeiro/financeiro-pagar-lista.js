@@ -18,7 +18,18 @@ window.FinanceiroOrdenar = (() => {
     }
   };
   const ordenar = (lista, ordem, chave) => lista.map((x) => [x, chave(x)]).sort((p, q) => comparar(ordem)(p[1], q[1])).map((p) => p[0]);
-  return { select, guardada, guardar, ordenar };
+  const pages = new Map();
+  function pagina(key, rows, signature) {
+    let state = pages.get(key);
+    if (!state || state.signature !== signature) { state = { signature, index: 0 }; pages.set(key, state); }
+    state.index = Math.max(0, Math.min(state.index, Math.ceil(rows.length / 40) - 1));
+    const start = state.index * 40, shown = rows.slice(start, start + 40);
+    return { rows: shown,
+      html: rows.length <= 40 ? '' : '<nav class="fin-barra-ferr" aria-label="Páginas da lista"><button type="button" class="fin-btn claro" data-fin-pagina="' + key + '" data-passo="-1" ' + (!start ? 'disabled' : '') + '>Anterior</button><span>' + (start + 1) + '–' + (start + shown.length) + ' de ' + rows.length + '</span><button type="button" class="fin-btn claro" data-fin-pagina="' + key + '" data-passo="1" ' + (start + 40 >= rows.length ? 'disabled' : '') + '>Próxima</button></nav>',
+      bind(host, render) { host.querySelectorAll('[data-fin-pagina="' + key + '"]').forEach(button => button.addEventListener('click', () => { state.index += Number(button.dataset.passo); render(); })); }
+    };
+  }
+  return { select, guardada, guardar, ordenar, pagina };
 })();
 (() => {
   'use strict';
@@ -29,6 +40,7 @@ window.FinanceiroOrdenar = (() => {
     const comBtn = t => window.FinanceiroComentarios?.botao(t, 'pagar') || '';
     const f = S.filtroP, b = f.busca.trim().toLowerCase();
     const lista = S.pagar.filter((t) => {
+      if (S.periodoTitulos && ['pagos', 'cancelados', 'todos'].includes(f.status) && ['pago', 'cancelado'].includes(t.status) && String(t.vencimento || '').slice(0, 7) !== S.periodoTitulos) return false;
       if (f.prazo && !noPrazoP(t, f.prazo)) return false;
       if (f.cat && t.categoria_id !== f.cat && !(t.rateio || []).some(r => r.categoria_id === f.cat)) return false;
       if (f.conta && t.conta_id !== f.conta) return false;
@@ -69,6 +81,7 @@ window.FinanceiroOrdenar = (() => {
       lista.length = 0; out.forEach((t) => lista.push(t));
       const ord = window.FinanceiroOrdenar.ordenar(lista, window.FinanceiroOrdenar.guardada("pagar"), (t) => ({ venc: t.programado_para || t.vencimento, comp: t.competencia || (t.comp && t.comp[0] && t.comp[0].competencia), valor: t.valor, nome: t.fornecedor_nome }));
       lista.length = 0; ord.forEach((t) => lista.push(t)); }
+    const page = window.FinanceiroOrdenar.pagina('pagar', lista, JSON.stringify([f, S.aba, S.periodoTitulos, window.FinanceiroOrdenar.guardada('pagar')]));
     const linhaAgrupada = (t) => {
       const [cls, rot] = statusP(t), fa = t.fa || {}, fp = t.fp || {};
       const sub = t.fatura ? t.comp.length + " compra(s)" + (fa.virada ? " · virou em " + dataBr(fa.virada) : "") + (fa.conferida_em ? " · conferida" : "")
@@ -88,7 +101,7 @@ window.FinanceiroOrdenar = (() => {
       '<span class="fin-esp"></span>' + (C.somenteConsulta ? '<button type="button" class="fin-recebidas-btn" id="fpPagas" aria-pressed="' + (f.status === "pagos") + '">Pagas</button>' : '') +
       (C.somenteConsulta || S.aba === "pagos" ? '' : '<button class="fin-btn" id="fpNovo">+ Novo pagamento</button>') + '</div>' +
       (lista.length ? '<section class="fin-bloco"><div class="fin-rolar"><table class="fin-tabela"><thead><tr><th class="fin-col-comp" aria-label="Observação e vencimento"></th><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>Conta</th><th class="num">Valor</th><th class="num">Em aberto</th><th>Status</th>' + (C.somenteConsulta ? '' : '<th></th>') + '<th>Plano de contas</th></tr></thead><tbody>' +
-        lista.map((t) => {
+        page.rows.map((t) => {
           if (t.sintetico) return linhaAgrupada(t);
           const [cls, rot] = statusP(t), c = Array.isArray(t.rateio) && t.rateio.length > 1 ? {nome:t.rateio.length + ' categorias · ver composição'} : cat(t.categoria_id);
           const bloqueadoServico = t.manutencao_confirmada === false;
@@ -122,6 +135,7 @@ window.FinanceiroOrdenar = (() => {
       if (alvos.length) { alvos.forEach((a) => a.classList.add("fin-fat-foco")); alvos[0].click(); requestAnimationFrame(() => alvos[0].scrollIntoView({ block: "center", behavior: "smooth" })); setTimeout(() => alvos.forEach((a) => a.classList.remove("fin-fat-foco")), 4000); }
     }
     $("finConteudo").querySelectorAll("[data-p-linha]").forEach((tr) => tr.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === tr) { e.preventDefault(); detalhesPagar(tr.dataset.pLinha); } }));
+    if (page.html) { $('finConteudo').insertAdjacentHTML('beforeend', page.html); page.bind($('finConteudo'), pintarPagar); }
     const at = () => { const status = $("fpStatus")?.value || (S.aba === "pagos" ? "pagos" : "abertos"); S.filtroP = { busca: $("fpBusca").value, status, cat: $("fpCat").value, conta: "", prazo: status === "abertos" ? S.filtroP.prazo : "" }; pintarPagar(); };
     buscaAoDigitar("fpBusca", at);
     ["fpStatus", "fpCat"].forEach((id) => $(id)?.addEventListener("change", at));

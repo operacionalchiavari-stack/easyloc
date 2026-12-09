@@ -27,6 +27,14 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: npm test
+      - run: npm run test:performance
+      - run: node tests/financeiro-browser.cjs
+      - run: node tests/catalogo-login-equipe-browser.cjs
+      - run: node tests/catalogo-visitante-browser.cjs
+      - run: node tests/catalogo-lista-transferir-browser.cjs
+      - run: node tests/catalogo-editor-cena-browser.cjs
+      - run: node tests/compras-listas-browser.cjs
+      - run: node tests/permissoes-instabilidade-browser.cjs
   deploy:
     needs: verificar
     environment:
@@ -40,6 +48,13 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build versioned static site
+        run: node Scripts/build-performance.cjs
+
       # (out/2026) O site só precisa das telas: código do servidor, banco, testes e anotações não vão ao ar
       - name: Remove server-only files
         run: |
@@ -49,7 +64,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
 
       - name: Deploy to GitHub Pages
         id: deployment

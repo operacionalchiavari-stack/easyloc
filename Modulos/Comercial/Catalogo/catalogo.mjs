@@ -2,12 +2,39 @@ import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
 import { aplicarPrecosEvento } from '../../../js/pedido/precos-evento.mjs?v=20261130-implantacao-comercial';
 import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261029-mesma-conta";
 import { iniciarVitrineLogin } from "./catalogo-login-vitrine.mjs?v=20260926-login-nomes";
-import { initCatalogStudio3D, cenaEditor } from "./catalogo-studio3d.mjs?v=20261121-formatos";
+import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs";
 import {prepararImagemPersonalizacao} from './catalogo-personalizacao-imagem.mjs?v=20261118-personalizacao';
-import { initCatalogAssistente } from "./catalogo-assistente.mjs?v=20261121-pedido-helena";
-import { initCatalogBiblioteca, openCatalogBiblioteca, backCatalogBiblioteca } from "./catalogo-biblioteca.mjs?v=20261021-subpastas";
-import { definirProjetoComercialPedido, sincronizarProjetoComercialPedido, initCatalogProjetos, escolherProjetoNaEntrada, openCatalogProjetos, closeCatalogProjetos, setProjetoDockVisible, projetoAddMarkup as projetoAddMarkupOriginal, atualizarBotoes as atualizarBotoesProjeto, backCatalogProjetos, beforeLeaveProjetos, personalizacoesDoItem, abrirPersonalizarItem, registrarPersonalizacaoGerada, adicionarPersonalizacaoAoProjeto, buscarPersonalizacoesGeradas } from "./catalogo-projetos.mjs?v=20261130-implantacao-comercial";
+
+
+
 import { chaveEscolha } from './catalogo-personalizacao-modal.mjs?v=20261118-reuso';
+
+
+let initCatalogAssistente = () => {};
+let initCatalogBiblioteca = () => {};
+let openCatalogBiblioteca = () => {};
+let backCatalogBiblioteca = () => {};
+let definirProjetoComercialPedido = () => {};
+let sincronizarProjetoComercialPedido = () => {};
+let initCatalogProjetos = () => {};
+let escolherProjetoNaEntrada = () => {};
+let openCatalogProjetos = () => {};
+let closeCatalogProjetos = () => {};
+let setProjetoDockVisible = () => {};
+let projetoAddMarkupOriginal = () => '';
+let atualizarBotoesProjeto = () => {};
+let backCatalogProjetos = async () => false;
+let beforeLeaveProjetos = async () => true;
+let personalizacoesDoItem = () => [];
+let abrirPersonalizarItem = () => {};
+let registrarPersonalizacaoGerada = () => {};
+let adicionarPersonalizacaoAoProjeto = () => {};
+let buscarPersonalizacoesGeradas = async () => [];
+async function carregarFerramentasCatalogo(visitante){
+  if (!visitante) { const m = await import("./catalogo-assistente.mjs?v=20261121-pedido-helena"); initCatalogAssistente = m.initCatalogAssistente; }
+  { const m = await import("./catalogo-biblioteca.mjs?v=20261021-subpastas"); initCatalogBiblioteca = m.initCatalogBiblioteca; openCatalogBiblioteca = m.openCatalogBiblioteca; backCatalogBiblioteca = m.backCatalogBiblioteca; }
+  if (!visitante) { const m = await import("./catalogo-projetos.mjs?v=20261130-implantacao-comercial"); definirProjetoComercialPedido = m.definirProjetoComercialPedido; sincronizarProjetoComercialPedido = m.sincronizarProjetoComercialPedido; initCatalogProjetos = m.initCatalogProjetos; escolherProjetoNaEntrada = m.escolherProjetoNaEntrada; openCatalogProjetos = m.openCatalogProjetos; closeCatalogProjetos = m.closeCatalogProjetos; setProjetoDockVisible = m.setProjetoDockVisible; projetoAddMarkupOriginal = m.projetoAddMarkup; atualizarBotoesProjeto = m.atualizarBotoes; backCatalogProjetos = m.backCatalogProjetos; beforeLeaveProjetos = m.beforeLeaveProjetos; personalizacoesDoItem = m.personalizacoesDoItem; abrirPersonalizarItem = m.abrirPersonalizarItem; registrarPersonalizacaoGerada = m.registrarPersonalizacaoGerada; adicionarPersonalizacaoAoProjeto = m.adicionarPersonalizacaoAoProjeto; buscarPersonalizacoesGeradas = m.buscarPersonalizacoesGeradas; }
+}
 
 const supabase = window.supabaseClient;
 const modoPedido = new URLSearchParams(location.search).get('comercial') === 'pedido' && window.parent !== window;
@@ -4361,6 +4388,7 @@ async function init(){
       }
     }
     const empresaId = state.catalogSession.empresa_id;
+    await carregarFerramentasCatalogo(ehVisitante());
     state.items = await carregarItens();
     iniciarToggleValores();
     window.CatalogCredits?.refresh().catch(() => {});

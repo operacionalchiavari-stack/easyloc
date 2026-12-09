@@ -201,7 +201,7 @@
     const alvo = document.getElementById("sidebarLogo");
     const r1 = img.getBoundingClientRect();
     const r2 = alvo && alvo.getAttribute("src") && alvo.offsetParent !== null ? alvo.getBoundingClientRect() : null;
-    const podeVoar = !reduzido && !fraco && !engasgando() && img.classList.contains("ver") && r1.width && r2 && r2.width && r2.top < innerHeight && r2.bottom > 0;
+    const podeVoar = !window.AcervoPerformance && !reduzido && !fraco && !engasgando() && img.classList.contains("ver") && r1.width && r2 && r2.width && r2.top < innerHeight && r2.bottom > 0;
     if (podeVoar && img.animate) {
       // (28/11) a logo não voa mais: ela some no lugar e um ponto de luz dourado, com um rastro fino, vai até a logo do
       // menu; lá abre uma onda dourada (o "piscar" que o usuário gostou) e a logo do menu aparece. Discreto, sem sombra.
@@ -241,7 +241,7 @@
       alvo.style.transition = "";
     } else {
       fim.classList.add("saindo");
-      await esperar(reduzido ? 200 : 780);
+      await esperar(window.AcervoPerformance ? 100 : reduzido ? 200 : 780);
     }
     fim.remove();
     if (el === fim) el = null;
@@ -253,8 +253,8 @@
     let veioDoLogin = false;
     try { veioDoLogin = sessionStorage.getItem("acervo_abertura") === "login"; sessionStorage.removeItem("acervo_abertura"); } catch (_) {}
     montar({ continua: veioDoLogin });
-    const minimo = reduzido ? 300 : (veioDoLogin ? 1500 : 1100);
-    const maximo = 9000;
+    const minimo = window.AcervoPerformance ? 0 : reduzido ? 300 : (veioDoLogin ? 1500 : 1100);
+    const maximo = window.AcervoPerformance ? 2000 : 9000;
     window.addEventListener("easyloc:themechange", e => {
       const logo = e.detail && e.detail.logo_url;
       if (logo && el && !el.querySelector(".ab-logo").dataset.url) {
@@ -269,6 +269,7 @@
       const logoOk = logo && logo.getAttribute("src") && logo.complete && logo.naturalWidth > 0;
       // Na Início, espera o mural ser montado por baixo (montar trava a página; voar ao mesmo tempo engasgava).
       const inicioOk = !document.body.classList.contains("portal-em-inicio") && new URLSearchParams(location.search).get("page") || window.__portalInicioPronto || performance.now() - inicio > 4000;
+      if (window.AcervoPerformance) return menuOk && Boolean(window.__CONTEXT?.empresa_id);
       return menuOk && logoOk && inicioOk && (logoPronta || !el?.querySelector(".ab-logo").dataset.url);
     };
     const conferir = async () => {
@@ -276,7 +277,7 @@
       const cm = corDoMenu(); if (cm) pintarCor(cm);
       if ((pronto() && t >= minimo) || t >= maximo) {
         // deixa a logo terminar de se desenhar antes de voar
-        if (!veioDoLogin && t < 1400 && !reduzido && logoPronta) await esperar(1400 - t);
+        if (!window.AcervoPerformance && !veioDoLogin && t < 1400 && !reduzido && logoPronta) await esperar(1400 - t);
         const vai = () => requestAnimationFrame(() => requestAnimationFrame(sair));
         if (window.requestIdleCallback) requestIdleCallback(vai, { timeout: 700 }); else setTimeout(vai, 60);
         return;
@@ -289,6 +290,7 @@
   // ---- No login: a faixa do topo cresce e vira a abertura; depois vai para o sistema ----
   async function doLogin() {
     try { sessionStorage.setItem("acervo_abertura", "login"); } catch (_) {}
+    if (window.AcervoPerformance) return;
     const barra = document.querySelector(".catalog-login-bar");
     const alt = barra ? barra.getBoundingClientRect().height : 76;
     montar({ continua: false });

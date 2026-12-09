@@ -168,7 +168,11 @@
   }
 
   async function makePdf(definitionFn, model) {
-    if (!window.pdfMake) throw new Error("Gerador de PDF indisponível.");
+    if (!window.pdfMake && window.AcervoPerformance) {
+      await window.AcervoPerformance.loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js');
+      await window.AcervoPerformance.loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js');
+    }
+    if (!window.pdfMake) throw new Error("Gerador de PDF indisponível. Tente novamente.");
     const [logo, isoSeal] = await Promise.all([
       (model.company?.logo ? imageData(model.company.logo) : Promise.resolve(null)),
       model.company?.isoSeal ? imageData(model.company.isoSeal) : Promise.resolve(null),
