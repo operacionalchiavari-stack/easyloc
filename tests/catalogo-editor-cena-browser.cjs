@@ -31,7 +31,9 @@ const seed=(tipo)=>({projetos:[{id:'proj-1',cliente_id:'client',noivos:'Ana e Br
 
 // Acha, na tela, um ponto que acerta o móvel (o modelo de teste é um triângulo) e clica de verdade no canvas.
 async function clicarNoMovel(page,itemId){
-  const pt=await page.evaluate((id)=>{const st=window.studioTest.studio;const {THREE}=st.three;const obj=st.objects.find(o=>String(o.userData.item.id)===id);
+  await page.locator('.cpj-cena-palco canvas').scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const pt=await page.evaluate((id)=>{const st=window.studioTest.studio;const {THREE}=st.three;st.camera.updateMatrixWorld();st.scene.updateMatrixWorld(true);const obj=st.objects.find(o=>String(o.userData.item.id)===id);
     const r=st.renderer.domElement.getBoundingClientRect();const box=new THREE.Box3().setFromObject(obj);const ray=new THREE.Raycaster();
     for(let fx=.1;fx<1;fx+=.1) for(let fy=.1;fy<1;fy+=.1){
       const p=new THREE.Vector3(box.min.x+(box.max.x-box.min.x)*fx,box.min.y+(box.max.y-box.min.y)*fy,(box.min.z+box.max.z)/2).project(st.camera);
@@ -45,16 +47,11 @@ async function clicarNoMovel(page,itemId){
 }
 
 async function legendaDaPlanta(page){
-  await page.locator('[data-cpj-worktab="plantas"]').click();
-  await page.locator('[data-cpj="planta-abrir"][data-planta="pl1"]').click();
+  if(!await page.locator('.cpj-planta-label[data-legenda="lg1"]').isVisible()) await page.locator('[data-cpj="planta-abrir"][data-planta="pl1"]').click();
   await page.locator('.cpj-planta-label[data-legenda="lg1"]').waitFor();
   const r=await page.evaluate(()=>{const l=document.querySelector('.cpj-planta-label[data-legenda="lg1"]');return {src:l.querySelector('img.cpj-planta-label-render')?.getAttribute('src')||'',itens:l.querySelector('.cpj-planta-label-itens')?.textContent||''};});
-  // Clique de verdade: com a planta aberta o 'Voltar' global some e não cobre mais o '← Plantas'.
-  assert.equal(await page.locator('#catalogGlobalBack').isVisible(),false,'Voltar global escondido com a planta aberta');
-  await page.locator('[data-cpj="plantas-voltar"]').click();
-  await page.locator('[data-cpj="planta-abrir"]').first().waitFor();
-  await page.locator('.cpj-amb-tab',{hasText:'Lounge'}).click();
-  await page.locator('[data-cpj-renders]').waitFor();
+  assert.equal(await page.locator('.cpj-planta-inline').isVisible(),true,'Editor da planta integrado a lista');
+  await page.locator('.cpj-render').first().waitFor();
   return r;
 }
 (async()=>{
@@ -80,8 +77,7 @@ async function abrir(tipo,{staff=false}={}){
   await page.goto('http://127.0.0.1:'+server.address().port+'/Modulos/Comercial/Catalogo/catalogo.html');
   await page.locator('[data-gateway-tile="projetos"]').click();
   await page.locator('[data-cpj-open]').first().click();
-  await page.locator('.cpj-amb-tab',{hasText:'Lounge'}).click();
-  await page.locator('[data-cpj-renders]').waitFor();
+  await page.locator('.cpj-render').first().waitFor();
   return {page,errors};
 }
 
@@ -189,7 +185,7 @@ async function abrir(tipo,{staff=false}={}){
   const fim=await page.evaluate(()=>{const db=JSON.parse(sessionStorage.getItem('mockdb'));const amb=db.projetos[0].dados.ambientes[0];
     return {itens:Object.fromEntries(amb.itens.map(i=>[i.item_id,i.quantidade])),r1:amb.renders[0],uploads:db.uploads.filter(u=>u.path.includes('/renders/')).length,removed:db.removed};});
   assert.deepEqual(fim.itens,{'1':1,'3':1,'2':1},'1 Sofá Um sai, 1 Sofá Dois entra');
-  assert.equal(fim.r1.cena.tipo,'ia','Continua sendo uma imagem de IA');assert.equal(fim.r1.origem,'3D Livre');
+  assert.equal(fim.r1.cena.tipo,'ia','Continua sendo uma imagem de IA');assert.equal(fim.r1.origem,'Renderiza\u00e7\u00e3o IA');
   assert.equal(fim.uploads,2,'Print provisório + imagem da IA');
   assert.ok(fim.removed.some(p=>/renders\/.+\.jpg$/.test(p)&&p!==ANTIGOS.render),'Print provisório removido quando a IA chegou');
   assert.deepEqual(errors,[]);
@@ -213,7 +209,7 @@ async function abrir(tipo,{staff=false}={}){
 // --- 5) Salvar um print no projeto guarda a cena junto ------------------------------------------------------------------
 {
   const {page,errors}=await abrir('print');
-  await page.evaluate(async()=>{const st=window.studioTest.studio;await window.studioTest.ensureScene();
+  await page.evaluate(async()=>{await (await import('/Modulos/Comercial/Catalogo/catalogo-studio-lazy.mjs')).carregarStudio();const st=window.studioTest.studio;await window.studioTest.ensureScene();
     const o=await window.studioTest.addItem(st.items.find(i=>String(i.id)==='3'));o.position.set(.7,o.position.y,-.4);o.rotation.y=.5;});
   const antes=await page.evaluate(()=>window.studioTest.studio.objects.map(o=>[String(o.userData.item.id),+o.position.x.toFixed(2),+o.rotation.y.toFixed(2)]));
   await page.locator('.cpj-render').nth(0).locator('img').click();
@@ -240,7 +236,7 @@ async function abrir(tipo,{staff=false}={}){
 // --- 6) 3D Livre de verdade: "Adicionar ao projeto" e "Renderizar com IA" registram a cena, e ela chega ao projeto -------------
 {
   const {page,errors}=await abrir('print',{staff:true});
-  await page.evaluate(async()=>{const st=window.studioTest.studio;await window.studioTest.ensureScene();await window.studioTest.addItem(st.items.find(i=>String(i.id)==='2'));});
+  await page.evaluate(async()=>{await (await import('/Modulos/Comercial/Catalogo/catalogo-studio-lazy.mjs')).carregarStudio();const st=window.studioTest.studio;await window.studioTest.ensureScene();await window.studioTest.addItem(st.items.find(i=>String(i.id)==='2'));});
   // Giro do móvel: ↺/↻ de 15° em 15°, ângulo digitado e Q/E no teclado (Shift = 90°).
   const estudioEscondido=await page.evaluate(()=>{const el=document.getElementById('catalogStudio');const h=el.classList.contains('hidden');el.classList.remove('hidden');const st=window.studioTest.studio;window.studioTest.selectObject(st.objects[0]);return h;});
   const ang=()=>page.evaluate(()=>({campo:document.getElementById('studioRotateAngle').value,y:window.studioTest.studio.objects[0].rotation.y}));
@@ -292,7 +288,7 @@ async function abrir(tipo,{staff=false}={}){
   await page.locator('dialog.cpj-modal[open] button[type="submit"]').click();
   await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('mockdb')).projetos[0].dados.ambientes[0].renders.length===4);
   const r=await page.evaluate(()=>{const rs=JSON.parse(sessionStorage.getItem('mockdb')).projetos[0].dados.ambientes[0].renders;return {print:rs[2],ia:rs[3],cenas:window.__cenas,ia0:window.__ia[0]};});
-  assert.equal(r.print.cena.tipo,'print');assert.equal(r.ia.cena.tipo,'ia');assert.equal(r.ia.origem,'3D Livre');
+  assert.equal(r.print.cena.tipo,'print');assert.equal(r.ia.cena.tipo,'ia');assert.equal(r.ia.origem,'Renderiza\u00e7\u00e3o IA');
   for(const x of [r.print,r.ia]) assert.deepEqual(r.cenas.find(c=>c.path===x.cena.path).cena.objects.map(o=>o.itemId),['2'],'Cena com o móvel do 3D Livre');
   assert.equal(r.ia0.name,'studio-ai-engine');assert.equal(r.ia0.body.scene.referencePolicy,'furniture_studio_catalog','Pedido da IA igual ao de antes');
   assert.match(r.ia0.body.prompt,/Lighting style/); // prompt da fotografia de estúdio (o resto vai no servidor)
