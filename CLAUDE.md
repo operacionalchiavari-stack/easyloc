@@ -13560,3 +13560,12 @@ no navegador) e para /api/ e /downloads/; qualquer navegador que abrir o endere�
 edirects do ercel.json (mesmo caminho e parâmetros). Quem entrava pelo endereço antigo precisa entrar de novo uma vez
 (a sessão do navegador é por endereço) e religar as notificações do navegador. **Ao publicar, informar sempre o
 endereço novo.** Quando todos tiverem o app 1.1.9, o redirecionamento pode valer também para o app.
+
+## Brindes: CPF e link curto no link de endereço (09/12/2026)
+- O link pede **CPF** (obrigatório, com máscara) e recusa CPF inválido na tela e no banco (rindes_link_enviar usa
+  ree_cpf_valido; migration 20261209000400). Fica em rindes_respostas.cpf (só números, em texto, sem o cofre) e vai
+  para rindes_pessoas.cpf quando a resposta é ligada à pessoa.
+- **Link curto**: https://sistema-chiavari.vercel.app/b/<código> (rindes_campanhas.link_curto, 6 letras, migration
+  20261209000500; as RPCs do link aceitam o código curto ou o longo). O ercel.json reescreve /b/:codigo para
+  endereco.html, que põe uma <base> apontando para a própria pasta (senão os arquivos não carregam) e lê o código do
+  endereço. Só funciona na Vercel; o link antigo endereco.html?c=<código longo> continua valendo.
