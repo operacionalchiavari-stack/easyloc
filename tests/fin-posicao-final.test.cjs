@@ -92,7 +92,11 @@ test('posição final: interface integrada, decisão, confirmação, pagamentos 
    else if(table==='logistica_evidencias')data=[{chave:'linha|'+item,etapa:'coleta',descricao:'danificado',path:'dano'},{chave:'linha|'+item,etapa:'coleta',descricao:'nao_encontrado',path:'falta'},{chave:'outro|item',etapa:'coleta',descricao:'danificado',path:'outra-foto'}];
    else if(fn==='pedido_fluxo_fila')data=(await db.query('select * from separacoes_pedidos where empresa_id=$1',[emp])).rows;
    else if(fn==='fin_posicao_final_base')data=(await db.query('select fin_posicao_final_base($1,$2) b',[args.p_empresa,args.p_pedido])).rows[0].b;
-   else if(fn==='fin_posicao_final_salvar')data=(await db.query('select fin_posicao_final_salvar($1,$2,$3,$4,$5,$6) b',[args.p_empresa,args.p_pedido,args.p_fonte,args.p_versao,JSON.stringify(args.p_decisoes),args.p_confirmar])).rows[0].b;
+   else if(fn==='fin_posicao_final_salvar_unificada'){
+    assert.equal(args.p_bv,null,'este cenario nao possui BV');
+    if(args.p_confirmar)assert.equal(args.p_vencimento,'2026-12-15');
+    data=(await db.query('select fin_posicao_final_salvar($1,$2,$3,$4,$5,$6) b',[args.p_empresa,args.p_pedido,args.p_fonte,args.p_versao,JSON.stringify(args.p_decisoes),args.p_confirmar])).rows[0].b;
+   }
    else throw new Error('Chamada inesperada');res.json({data,error:null});
   }catch(e){res.json({data:null,error:{message:e.message}});}});
   app.use(express.static(process.cwd()));server=app.listen(0,'127.0.0.1');await new Promise(r=>server.on('listening',r));
@@ -119,7 +123,7 @@ test('posição final: interface integrada, decisão, confirmação, pagamentos 
   await novo.locator('[data-ativo]').uncheck();await cadastro.waitForFunction(()=>document.querySelector('.pr-posicao-motivos [role=status]').textContent.includes('aparece mais'));await cadastro.close();
   assert.equal(await page.locator('[data-cont=posicao]').innerText(),'1');assert.ok(await page.locator('[data-cont=posicao]').evaluate(el=>el.getBoundingClientRect().top<el.parentElement.getBoundingClientRect().top),'contador acima da aba');assert.ok(await page.locator('[data-aba=posicao]').evaluate(el=>el.classList.contains('fin-posicao-pendente')));assert.equal(await page.locator('[data-cont=posicao]').evaluate(el=>getComputedStyle(el).animationName),'finPosicaoPiscar');
   await page.locator('.pf-pedido').click();await page.getByRole('heading',{name:'Pedido #2233'}).waitFor();
-  const avaria=page.locator('tr[data-linha]').filter({hasText:'Avaria encontrada no evento'}),falta=page.locator('tr[data-linha]').filter({hasText:'Não encontrado no evento'});
+  const avaria=page.locator('tr[data-linha][data-tipo=avaria]'),falta=page.locator('tr[data-linha][data-tipo=desaparecido]');
   assert.equal(await avaria.locator('.pf-evidencias-item img[alt=danificado]').count(),1);
   assert.equal(await avaria.locator('.pf-evidencias-item img[alt=nao_encontrado]').count(),0);
   assert.equal(await falta.locator('.pf-evidencias-item img[alt=nao_encontrado]').count(),1);
@@ -132,9 +136,13 @@ test('posição final: interface integrada, decisão, confirmação, pagamentos 
 
   assert.equal(await page.locator('#pfEvidencias').count(),0,'sem galeria separada');
   assert.equal(await page.locator('.pf-financeiro-unificado').count(),1);
+  assert.equal(await page.locator('#pfPagamentosPedido').isVisible(),false);
+  await page.locator('[data-pf-pagamentos]').click();
+  assert.equal(await page.locator('#pfPagamentosPedido').isVisible(),true);
   const financeiro=await page.locator('.pf-financeiro-unificado').innerText();
-  assert.match(financeiro,/PIX/);assert.match(financeiro,/100,00/);assert.match(financeiro,/900,00/);
+  assert.match(await page.locator('.pf-financeiro-unificado .pf-recebido').getAttribute('data-dica2'),/PIX/);assert.match(financeiro,/100,00/);assert.match(financeiro,/900,00/);
   const alturaPrincipal=(await avaria.boundingBox()).height;
+  await page.locator('tr[data-linha][data-tipo=credito]').getByRole('button',{name:'Sim',exact:true}).click();
   await avaria.getByRole('button',{name:'Não',exact:true}).click();await avaria.locator('xpath=following-sibling::tr[1]').locator('[data-justificativa]').selectOption('50000000-0000-0000-0000-000000000001');assert.ok(Math.abs((await avaria.boundingBox()).height-alturaPrincipal)<2,'motivo em linha independente sem alterar altura principal');assert.equal(await avaria.locator('xpath=following-sibling::tr[1]').locator('td').getAttribute('colspan'),'8');await falta.getByRole('button',{name:'Sim',exact:true}).click();
   const alturaAntesDesconto=(await falta.boundingBox()).height;
   await falta.locator('[data-desconto]').fill('10000');await page.locator('[data-motivo-desconto="'+await falta.getAttribute('data-linha')+'"]').fill('Acordo com a decoradora');
@@ -142,9 +150,9 @@ test('posição final: interface integrada, decisão, confirmação, pagamentos 
   assert.ok(Math.abs((await falta.boundingBox()).height-alturaAntesDesconto)<2,'motivo do desconto nao altera linha principal');assert.equal(await page.locator('[data-motivo-desconto-linha="'+await falta.getAttribute('data-linha')+'"] td').getAttribute('colspan'),'8');
   for(const width of [1906,1280,900,390]){await page.setViewportSize({width,height:1000});assert.ok(await page.locator('.pf-ocorrencias').evaluate(t=>{const wrap=t.parentElement;return wrap.scrollWidth<=wrap.clientWidth+1;}),'ocorrencias sem rolagem lateral em '+width);}
   await page.setViewportSize({width:1906,height:1000});
-  assert.match(await page.locator('.pf-resumo').innerText(),/1\.100,00/);
+  assert.match(await page.locator('.pf-saldo-final').innerText(),/1\.100,00/);
   await page.getByRole('button',{name:'Salvar análise'}).click();await page.waitForFunction(()=>document.querySelector('.pf-pedido').textContent.includes('Em análise'));
-  const faltaSalva=page.locator('tr[data-linha]').filter({hasText:'N\u00e3o encontrado no evento'});
+  const faltaSalva=page.locator('tr[data-linha][data-tipo=desaparecido]');
   assert.match(await faltaSalva.locator('[data-desconto]').inputValue(),/100,00/);
   await page.getByRole('button',{name:'Gerar documento'}).click();await page.locator('dialog.pf-documento-modal[open]').waitFor();
   let doc=page.frameLocator('dialog.pf-documento-modal iframe');await doc.getByRole('heading',{name:'Posi\u00e7\u00e3o final do evento'}).waitFor();
@@ -152,12 +160,13 @@ test('posição final: interface integrada, decisão, confirmação, pagamentos 
   await page.locator('dialog.pf-documento-modal [data-fechar]').click();
   await page.screenshot({path:'.tmp/posicao-final-desktop.png',fullPage:true});
   // nov/2026: confirmar pergunta antes (janela global ou confirm do navegador)
+  await page.locator('[data-pf-vencimento-receber]').fill('2026-12-15');
   page.once('dialog',d=>d.accept());
   await page.getByRole('button',{name:'Confirmar posição final'}).click();
   const conf=page.getByRole('button',{name:'Confirmar',exact:true});if(await conf.isVisible().catch(()=>false))await conf.click();
   await page.locator('.pf-status.ok').waitFor();
   assert.ok(await page.locator('[data-cont=posicao]').isHidden());assert.ok(await page.locator('[data-aba=posicao]').evaluate(el=>!el.classList.contains('fin-posicao-pendente')));
-  assert.match(await page.locator('.pf-resumo').innerText(),/1\.100,00/);assert.equal(await page.locator('[data-confirmar]').count(),0);
+  assert.match(await page.locator('.pf-saldo-final').innerText(),/1\.100,00/);assert.equal(await page.locator('[data-confirmar]').count(),0);
   await page.getByRole('button',{name:'Gerar documento'}).click();await page.locator('dialog.pf-documento-modal[open]').waitFor();
   doc=page.frameLocator('dialog.pf-documento-modal iframe');await doc.getByRole('heading',{name:'Posi\u00e7\u00e3o final do evento'}).waitFor();
   const documento=await doc.locator('body').innerText();assert.match(documento,/Confirmada em/);assert.match(documento,/Acordo com a decoradora/);assert.match(documento,/400,00/);assert.match(documento,/1\.100,00/);assert.equal(await doc.locator('.pfd-fotos img').count(),2);
