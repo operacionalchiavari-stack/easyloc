@@ -32,6 +32,11 @@ const assert = require('node:assert/strict');
     await page.evaluate(()=>import('/Modulos/Estoque/CadastroItens/itens.tabela.mjs'));
     const table=await page.evaluate(()=>{const url=location.origin+'/storage/v1/object/public/itens/empresa/item/original?v=1';const item={id:'1',foto_url:url,produto:'Sofa',tipo:'Item'};window.inserirItemNaTabela(item);return {src:document.querySelector('img').src,saved:item.foto_url,original:url};});
     assert.match(table.src,/render\/image\/public/);assert.match(table.src,/width=192/);assert.equal(table.saved,table.original);
+    await page.setContent('<div class="foto-guia-container" style="width:240px;height:240px"><img id="itensFotoPreview"></div>');
+    const requests=[];page.on('request',r=>requests.push(r.url()));
+    const existing=await page.evaluate(async()=>{const url=location.origin+'/storage/v1/object/public/itens/empresa/item/actual.jpg';await window.itens_carregarFotoExistente(url);const saved=await window.itens_processarFoto('item');return {url,saved,preview:document.getElementById('itensFotoPreview').src};});
+    assert.equal(existing.saved,existing.url);assert.match(existing.preview,/width=640/);
+    assert.equal(requests.filter(u=>u.includes('/object/public/itens/empresa/item/actual.jpg')).length,0,'Abrir e salvar cadastro sem editar a foto nao baixa o original');
     console.log('PASS: JPEG 4800x3200 preservado byte por byte, recorte separado sem reducao, tabela usa miniatura sem alterar o modelo.');
   }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

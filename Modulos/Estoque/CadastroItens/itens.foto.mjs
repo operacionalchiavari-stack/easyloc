@@ -265,6 +265,12 @@ window.itens_stopZoom = function(){
 
 window.itens_gerarImagemFinal = async function(){
 
+  // Opening the item uses a preview. Fetch the full file only to apply an edit.
+  if(!fotoBlobOriginal && fotoUrlExistente){
+    const response = await fetch(fotoUrlExistente);
+    if(!response.ok) throw new Error('Nao foi possivel abrir a foto original para editar.');
+    fotoBlobOriginal = await response.blob();
+  }
   if(!fotoBlobOriginal) return null;
 
   // Sem zoom ou reposicionamento, preserve o arquivo original byte por byte.
@@ -568,16 +574,8 @@ window.itens_carregarFotoExistente = async function(url){
   if(!url || !foto) return;
 
   fotoUrlExistente = globalThis.AcervoImagens.original(url);
-  const resp = await fetch(fotoUrlExistente);
-  if(!resp.ok) throw new Error('Nao foi possivel abrir a foto original.');
-
-  const blob = await resp.blob();
-
-  fotoBlobOriginal = blob;
-
-  const objectUrl = URL.createObjectURL(blob);
-
-  foto.src = objectUrl;
+  fotoBlobOriginal = null;
+  foto.src = globalThis.AcervoImagens.exibicao(fotoUrlExistente, 640, 86);
 
   fotoScale = 1;
   fotoX = 0;
