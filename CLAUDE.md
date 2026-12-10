@@ -13603,3 +13603,14 @@ grava nada; `TELAS=a,b` filtra, `DETALHE=1` lista cada consulta com o tempo, `SA
   e a bolinha dela usam uma consulta só (`epiData()`).
 - Hoje (sistema zerado) quase todas as listas têm 0–1 linha: o custo de mudar uma linha só pesa nos Brindes. Quando as
   listas crescerem, a receita dos Brindes (linhas em blocos, trocar só a linha) entra tela por tela.
+
+## Conta de demonstração: empresa "Acervo Demonstração" (10/12/2026)
+Pedido do usuário: uma empresa "matriz" para demonstração, como a For106 no sistema da Tecnoweld. Empresa
+`1844507d-b5d7-4693-bfef-f27df2a3c0f4` ("Acervo Demonstração", logo Acervo branca em `empresas-logos/<id>/identidade-logo.png`),
+assinatura ativa até 2099-12-31, login `demo@acervo.com.br` (administrador; **a senha foi entregue ao usuário e não fica
+no repositório**, que é público). Nasceu com os parâmetros da Chiavari copiados (categorias e centros de custo, motivos,
+setores/cargos do RH, etiquetas, condições de pagamento, regras de logística, frete, montagem, desempenho, modelo de contrato,
+cores), sem nenhum dado de cliente, pedido, item, integração (Mercado Pago, WhatsApp) nem usuários. **Atenção**: a vitrine do
+login e o catálogo do visitante escolhem a empresa sozinhos quando só UMA empresa tem móveis ativos
+(`catalogo_empresa_publica`); se a demo e a Chiavari tiverem itens ao mesmo tempo, o link sem `?empresa=<id>` para de
+mostrar a vitrine.
