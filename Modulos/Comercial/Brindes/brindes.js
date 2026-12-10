@@ -844,7 +844,8 @@
       const [se, te] = situacaoEndereco(p); const [sc, tc] = ENTREGA[p.entrega_status]; const g = p.ranking_chave ? posDe.get(p.ranking_chave) : null;
       const rota = S.rotas.find((r) => r.id === p.rota_id);
       const catCel = '<td><span class="bd-cat-pill ' + esc(p.categoria) + '"><span class="bd-cat-ponto ' + esc(p.categoria) + '"></span>' + catNome(p.categoria) + "</span></td>";
-      const qtdCel = '<td class="num"><span class="bd-qtd">' + p.quantidade + "</span></td>";
+      // Com vários endereços, a Qtd. da linha é a do 1º endereço (o total aparece ao passar o mouse).
+      const qtdCel = '<td class="num"><span class="bd-qtd"' + (p.extras.length ? ' title="Total: ' + p.quantidade + ' caixas"' : "") + ">" + (p.extras.length ? p.qtdEnt : p.quantidade) + "</span></td>";
       const quemCel = '<td><div class="bd-nome">' + avatar(p.nome, p.categoria) + "<span><b>" + esc(p.nome) + "</b><small>" + [p.empresa_nome, !g && p.origem === "manual" ? "incluído à mão" : ""].filter(Boolean).map(esc).join(" · ") + "</small></span></div></td>";
       const telCel = "<td>" + (S.pode ? '<input type="tel" class="bd-tel-input" data-tel-pessoa="' + p.id + '" value="' + esc(p.telefone ? fone(p.telefone) : "") + '" placeholder="(00) 00000-0000" inputmode="tel" aria-label="Telefone de ' + esc(p.nome) + '">' : (p.telefone ? '<span class="bd-tel">' + esc(fone(p.telefone)) + "</span>" : '<span class="bd-mudo">—</span>')) + "</td>";
       const kitCel = "<td>" + (S.kits.length ? kitOpc(p) : '<span class="bd-mudo">Cadastre os brindes</span>') + "</td>";

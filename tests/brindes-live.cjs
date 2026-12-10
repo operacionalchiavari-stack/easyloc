@@ -173,6 +173,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     assert.equal(ok(await admin.from('brindes_pessoas').select('quantidade').eq('id', filho.id).single()).quantidade, 2, 'caixas do 2º endereço');
     assert.ok(await page.locator('[data-qtd-end="' + filho.id + '"][data-d="1"]').isDisabled(), '1º endereço fica com pelo menos 1');
     assert.match(await page.textContent('tr[data-pessoa="' + p1.id + '"] .bd-end-n'), /1º endereço · 1 caixa/);
+    assert.equal((await page.textContent('tr[data-pessoa="' + p1.id + '"] .bd-qtd')).trim(), '1', 'Qtd. da linha da pessoa = caixas do 1º endereço');
     { const e1 = await admin.from('brindes_pessoas').update({ quantidade: 2 }).eq('id', p1.id); assert.ok(e1.error && /divididas/.test(e1.error.message), 'não diminui abaixo do que está dividido'); }
     { const e2 = await admin.from('brindes_pessoas').insert({ empresa_id: empresa, campanha_id: c26.id, principal_id: p1.id, nome: 'x', quantidade: 1 }); assert.ok(e2.error && /pelo menos 1/.test(e2.error.message), 'não passa das caixas da pessoa'); }
     ok(await admin.from('brindes_pessoas').update({ endereco: 'Rua do Imperador', numero: '100', cidade: 'Petrópolis', lat: -22.51, lng: -43.18, endereco_confirmado: true }).eq('id', filho.id));
