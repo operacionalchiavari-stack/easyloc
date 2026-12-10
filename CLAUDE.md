@@ -13563,6 +13563,7 @@ edirects do ercel.json (mesmo caminho e parâmetros). Quem entrava pelo endere�
 endereço novo.** Quando todos tiverem o app 1.1.9, o redirecionamento pode valer também para o app.
 
 ## Brindes: CPF e link curto no link de endereço (09/12/2026)
+- **"Recebemos o seu endereço" só aparece com a confirmação do banco** (10/12/2026): `brindes_link_enviar` devolve `{ok:true, id}` da resposta gravada (migration `20261210000100`) e `endereco.js` só mostra a mensagem com os dois; falha de internet ou resposta sem id mantém o formulário com "Não conseguimos confirmar o envio…".
 - O link pede **CPF** (obrigatório, com máscara) e **e-mail** (obrigatório, conferido na tela e no banco; `brindes_respostas.email`, copiado para `brindes_pessoas.email` ao ligar a resposta; migration `20261209000600`) e recusa CPF inválido na tela e no banco (rindes_link_enviar usa
   ree_cpf_valido; migration 20261209000400). Fica em rindes_respostas.cpf (só números, em texto, sem o cofre) e vai
   para rindes_pessoas.cpf quando a resposta é ligada à pessoa.

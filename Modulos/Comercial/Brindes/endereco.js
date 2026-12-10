@@ -53,9 +53,12 @@
     const btn = $("enEnviar"); btn.disabled = true; btn.textContent = "Enviando…";
     const dados = { nome, cpf: digitos(form.cpf.value), email, telefone: digitos(form.telefone.value), endereco: end.endereco, numero: end.numero, complemento: form.complemento.value.trim(),
       bairro: end.bairro, cidade: end.cidade, uf: end.uf, cep: end.cep, lat: end.lat, lng: end.lng, place_id: end.place_id, referencia: form.referencia.value.trim(), ausencia: form.ausencia.value.trim() };
-    const { data, error } = await sb.rpc("brindes_link_enviar", { p_slug: slug, p_dados: dados });
+    // Só mostra "Recebemos" quando o banco confirma que gravou (devolve ok + o id da resposta).
+    let data = null, error = null;
+    try { ({ data, error } = await sb.rpc("brindes_link_enviar", { p_slug: slug, p_dados: dados })); } catch (e) { error = e; }
     btn.disabled = false; btn.textContent = "Confirmar endereço";
-    if (error || data?.erro) return erro(data?.erro || "Não foi possível enviar agora. Tente de novo em instantes.");
+    if (data?.erro) return erro(data.erro);
+    if (error || data?.ok !== true || !data?.id) return erro("Não conseguimos confirmar o envio. Confira a sua internet e toque em Confirmar endereço de novo.");
     try { localStorage.setItem("brindes_eu", JSON.stringify({ nome, telefone: dados.telefone, email })); } catch (_) {}
     form.hidden = true; $("enMsg").hidden = true; $("enPronto").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" });
   });
