@@ -1536,3 +1536,8 @@ html:is(#cpj-render-menor,html) .cpj-order-paper.is-horizontal .cpj-order-amb.ha
 .cpj-order-table td.cpj-order-valor:has(+td.cpj-order-valor+td.pa-valor-total){color:#9a968c;font-size:.92em}
 /* 22/11/2026: regras formatadas (negrito/itálico/cor) */
 .cpj-order-regras div strong{font-weight:700;color:inherit}.cpj-order-regras div em{font-style:italic}.cpj-order-regras div div{white-space:inherit}
+
+/* 10/12/2026: situação do pedido embaixo do número, no canto direito do cabeçalho */
+.cpj-order-kind-bloco{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+html:is(#cpj-kind#cpj-kind#cpj-kind,html) .cpj-order-kind-bloco .cpj-order-status{padding:5px 12px;font-size:11px;gap:7px;border-width:1px}
+html:is(#cpj-kind#cpj-kind#cpj-kind,html) .cpj-order-kind-bloco .cpj-order-status i{width:8px;height:8px}

@@ -86,7 +86,7 @@
   }
 
   const SITUACAO = { pago: ["Pago", "ok"], vencido: ["Vencido", "venc"], parcial: ["Pago em parte", "parc"], aberto: ["Em aberto", "aberto"] };
-  const MODULO = "../Comercial/Catalogo/projeto-apresentacao.mjs?v=20261128-sem-divisao";
+  const MODULO = "../Comercial/Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero";
   let docMod = null;
 
   function marca() {

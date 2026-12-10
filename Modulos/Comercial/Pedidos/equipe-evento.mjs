@@ -11,7 +11,7 @@
    Fotos: funcionário = foto do Cadastro de Funcionários (bucket privado, link assinado), senão a da conta (avatares),
    senão as iniciais; freelancer = foto do cadastro dele; caminhão = foto do cadastro do caminhão.
 ===================================================== */
-import { imprimirDocumento } from "../Catalogo/projeto-apresentacao.mjs?v=20261130-implantacao-comercial";
+import { imprimirDocumento } from "../Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dataBr = (d) => (d ? new Date(String(d).slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "");

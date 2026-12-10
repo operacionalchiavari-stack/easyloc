@@ -25,7 +25,7 @@
   "posicao": [
     "financeiro-posicao-final.css?v=20261129-parcela-unica",
     "../../js/core/evidenciasOperacao.js?v=20261024",
-    "financeiro-posicao-final.js?v=20261129-vencimento-saldo"
+    "financeiro-posicao-final.js?v=20261210-status-numero"
   ],
   "bancos": [
     "financeiro-clara.css?v=20261114-cartoes",

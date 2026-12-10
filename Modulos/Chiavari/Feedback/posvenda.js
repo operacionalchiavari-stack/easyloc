@@ -52,7 +52,7 @@
   async function abrirPosicaoFinal(pedidoId) {
     try {
       const base = await rpc("posvenda_posicao_final", { p_empresa: S.emp, p_pedido: pedidoId });
-      const modulo = await import("../../Financeiro/financeiro-posicao-documento.mjs?v=20261128-sem-divisao");
+      const modulo = await import("../../Financeiro/financeiro-posicao-documento.mjs?v=20261210-status-numero");
       const { data: emp } = await S.sb.from("empresas").select("nome,logo_url").eq("id", S.emp);
       const p = base.pedido || {};
       let endereco = p.observacoes?.projeto_comercial?.dados?.evento?.endereco || "";

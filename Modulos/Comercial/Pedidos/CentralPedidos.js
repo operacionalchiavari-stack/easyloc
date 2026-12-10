@@ -939,7 +939,7 @@ function infoCadastro(rotulo, valor, icone){
   async function abrirPreviewPedido(pedidoId){
     if(!pedidoId || !state.supabase || !state.empresaId) return;
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261130-implantacao-comercial"); await carregarAvisosDocumento();
+      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero"); await carregarAvisosDocumento();
       const { data: pedido, error } = await state.supabase.from("separacoes_pedidos").select("*")
         .eq("empresa_id", state.empresaId).eq("id", pedidoId).single();
       if(error || !pedido) throw error || new Error("Pedido não encontrado.");
@@ -1098,7 +1098,7 @@ function infoCadastro(rotulo, valor, icone){
 
   async function abrirPreviewProjetoCatalogo(pedido){
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261130-implantacao-comercial"); await carregarAvisosDocumento();
+      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero"); await carregarAvisosDocumento();
       const { data: projeto, error } = await state.supabase.from("projetos").select("*")
         .eq("empresa_id", state.empresaId).eq("id", pedido.projetoId).single();
       if(error || !projeto) throw error || new Error("Projeto não encontrado.");
@@ -1784,7 +1784,7 @@ function infoCadastro(rotulo, valor, icone){
 
       // Equipe e veículos do evento (dez/2026): documento com fotos e placas, da escala do Painel Logístico
       if(action === "equipe-evento"){
-        import("./equipe-evento.mjs?v=20261202-bonito")
+        import("./equipe-evento.mjs?v=20261210-status-numero")
           .then(({ abrirEquipeEvento }) => abrirEquipeEvento({ sb: state.supabase, empresaId: state.empresaId, pedidoId }))
           .catch((e) => window.alerta ? window.alerta(e.message || String(e), "Equipe e veículos", "erro") : window.alert(e.message || e));
         return;

@@ -219,7 +219,7 @@
     let evidencias=atual.evidencias||[];
     if(window.EvidenciasOperacao){const ids=[...new Set([atual.pedido.id,...(atual.pedido.extras||[]).map(p=>p.id)].filter(Boolean))];evidencias=(await Promise.all(ids.map(id=>window.EvidenciasOperacao.carregar(S.sb,S.emp,id)))).flat();}
     const ocorrencias=itensDocumento.map(x=>({...x,evidencias:evidenciasDoItem(x,evidencias)}));
-    const modulo=await import('./financeiro-posicao-documento.mjs?v=20261129-parcela-unica');
+    const modulo=await import('./financeiro-posicao-documento.mjs?v=20261210-status-numero');
     const {data,error}=await S.sb.from('empresas').select('nome,logo_url').eq('id',S.emp);if(error)throw Error(error.message);
     let endereco=atual.pedido.observacoes?.projeto_comercial?.dados?.evento?.endereco||'';
     if(atual.pedido.local_id){const {data:locais,error}=await S.sb.from('locais_empresas').select('endereco,numero_endereco').eq('empresa_id',S.emp).eq('id',atual.pedido.local_id);if(error)throw Error(error.message);const local=locais?.[0];if(local?.endereco)endereco=[local.endereco,local.numero_endereco&&!local.endereco.includes(String(local.numero_endereco))?local.numero_endereco:''].filter(Boolean).join(', ');}
