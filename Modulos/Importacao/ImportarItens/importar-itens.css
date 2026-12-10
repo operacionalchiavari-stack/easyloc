@@ -598,3 +598,12 @@ html:root:is(#imp#imp#imp#imp, html) body.imp-em-grade .imp-grade { height: calc
 @media (max-width: 1100px) {
   html:root:is(#imp#imp#imp#imp, html) .imp-barra { flex-wrap: wrap !important; }
 }
+
+/* Botões do topo (Baixar modelo e ajuda) na mesma linha do título "Importar Itens", à direita */
+@media (min-width: 900px) {
+  html:root:is(#imp#imp#imp#imp, html) body:not(.imp-em-grade) .import-page-header { position: relative !important; }
+  html:root:is(#imp#imp#imp#imp, html) body:not(.imp-em-grade) .import-page-header > .import-header-actions {
+    position: absolute !important; right: 0 !important; top: 50% !important; transform: translateY(-50%) !important;
+    display: flex !important; flex-wrap: nowrap !important; margin: 0 !important; width: auto !important; z-index: 2;
+  }
+}
