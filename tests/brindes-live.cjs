@@ -160,6 +160,26 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     await page.click('.bd-retirados summary'); await page.waitForSelector('.bd-retirados[open]'); await page.click('[data-devolver="' + p1.id + '"]'); await page.waitForTimeout(800);
     console.log('ok 4 - retirar exige motivo; devolver volta para a lista');
 
+    // Vários endereços (10/12/2026): 3 caixas = até 3 endereços; o 1º fica com pelo menos 1
+    ok(await admin.from('brindes_kits').update({ quantidade: 100 }).eq('campanha_id', c26.id));
+    ok(await admin.from('brindes_pessoas').update({ quantidade: 3 }).eq('id', p1.id));
+    await page.reload({ waitUntil: 'domcontentloaded' }); await page.click('[data-aba="lista"]');
+    await page.waitForSelector('[data-end-novo="' + p1.id + '"]');
+    await page.click('[data-end-novo="' + p1.id + '"]');
+    await page.waitForSelector('tr.bd-sub-end .bd-end-input');
+    const filho = ok(await admin.from('brindes_pessoas').select('*').eq('principal_id', p1.id).single());
+    assert.equal(filho.quantidade, 1); assert.equal(filho.status, 'lista');
+    await page.click('[data-qtd-end="' + filho.id + '"][data-d="1"]'); await page.waitForTimeout(900);
+    assert.equal(ok(await admin.from('brindes_pessoas').select('quantidade').eq('id', filho.id).single()).quantidade, 2, 'caixas do 2º endereço');
+    assert.ok(await page.locator('[data-qtd-end="' + filho.id + '"][data-d="1"]').isDisabled(), '1º endereço fica com pelo menos 1');
+    assert.match(await page.textContent('tr[data-pessoa="' + p1.id + '"] .bd-end-n'), /1º endereço · 1 caixa/);
+    { const e1 = await admin.from('brindes_pessoas').update({ quantidade: 2 }).eq('id', p1.id); assert.ok(e1.error && /divididas/.test(e1.error.message), 'não diminui abaixo do que está dividido'); }
+    { const e2 = await admin.from('brindes_pessoas').insert({ empresa_id: empresa, campanha_id: c26.id, principal_id: p1.id, nome: 'x', quantidade: 1 }); assert.ok(e2.error && /pelo menos 1/.test(e2.error.message), 'não passa das caixas da pessoa'); }
+    ok(await admin.from('brindes_pessoas').update({ endereco: 'Rua do Imperador', numero: '100', cidade: 'Petrópolis', lat: -22.51, lng: -43.18, endereco_confirmado: true }).eq('id', filho.id));
+    await page.reload({ waitUntil: 'domcontentloaded' }); await page.click('[data-aba="lista"]'); await page.waitForSelector('tr.bd-sub-end');
+    await page.screenshot({ path: path.join(FOTOS, '4b-dois-enderecos.png') });
+    console.log('ok 4b - outro endereço com as caixas escolhidas; travas de quantidade no banco');
+
     for (const aba of ['kits', 'link', 'entregas', 'historico']) {
       await page.click('[data-aba="' + aba + '"]'); await page.waitForTimeout(aba === 'entregas' ? 2500 : 700);
       await page.screenshot({ path: path.join(FOTOS, '4-' + aba + '.png') });
@@ -213,6 +233,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     // Rota + app
     const rota = ok(await admin.from('brindes_rotas').insert({ empresa_id: empresa, campanha_id: c26.id, nome: 'Rota teste Petrópolis' }).select().single());
     ok(await admin.from('brindes_pessoas').update({ rota_id: rota.id, rota_ordem: 1 }).eq('id', p1.id));
+    ok(await admin.from('brindes_pessoas').update({ rota_id: rota.id, rota_ordem: 2 }).eq('principal_id', p1.id));
     await page.click('[data-aba="entregas"]'); await page.reload({ waitUntil: 'domcontentloaded' }); await page.click('[data-aba="entregas"]');
     await page.click('[data-aba-ent-btn="rotas"]'); await page.click('[data-abrir-rota="' + rota.id + '"]'); await page.waitForTimeout(3500);
     assert.equal(await page.locator('.bd-ent-fila [data-abrir-rota="' + rota.id + '"]').count(), 1, 'rota na coluna da esquerda, aba Rotas');
@@ -234,6 +255,9 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     await app.waitForSelector('.et-parada', { timeout: 8000 });
     assert.equal(ok(await admin.from('brindes_rotas').select('entregador_id').eq('id', rota.id).single()).entregador_id, u.id, 'ler o QR deixa a rota com quem leu');
     assert.ok(await app.locator('.et-levar li').count() >= 1, 'a rota mostra o que levar');
+    { const rr = ok(await cli.rpc('brindes_app_rotas', { p_empresa: empresa })).rotas.find((x) => x.id === rota.id);
+      assert.deepEqual(rr.paradas.map((x) => [x.quantidade, x.outro_endereco]), [[1, false], [2, true]], 'cada endereço leva só as caixas dele');
+      assert.equal(await app.locator('.et-parada').count(), 2, 'duas paradas'); }
     await app.goBack(); await app.waitForSelector('.et-rota'); await app.screenshot({ path: path.join(FOTOS, '8-app-rotas.png') });
     await app.click('.et-rota'); await app.waitForSelector('.et-parada'); await app.screenshot({ path: path.join(FOTOS, '9-app-rota.png') });
     await app.click('.et-parada'); await app.waitForSelector('[data-entregar]'); await app.screenshot({ path: path.join(FOTOS, '10-app-parada.png'), fullPage: true });

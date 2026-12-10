@@ -13628,3 +13628,16 @@ em `versao.json` e no `?v=` do `versao.js` no `dashboard.html` (os três iguais)
   a aba se ela estiver aberta e sem janela aberta.
 - "Parece ser" (sugestões + Escolher outra pessoa / Incluir como nova / Descartar) fica numa linha embaixo da resposta
   (`tr.bd-resp-sug-linha`); a coluna Observações saiu (o link não pergunta observações).
+
+## Brindes: mais de um endereço por pessoa (10/12/2026)
+Quem recebe N caixas pode ter até N endereços, escolhendo quantas caixas vão para cada um. Cada endereço a mais é uma linha
+de `brindes_pessoas` com `principal_id` = a pessoa (migration `20261210000300`). A pessoa guarda o TOTAL (`quantidade`);
+o endereço a mais guarda as caixas dele; o 1º endereço fica com o resto (sempre ≥ 1). Assim rotas, app, foto e "recebido por"
+valem por endereço sem mudar nada. Banco: `brindes_enderecos_conferir` (copia nome/categoria/kit da pessoa; não passa das
+caixas; a pessoa não diminui abaixo do que está dividido), `brindes_enderecos_acompanhar` (sair/voltar da lista, kit, nome e
+categoria acompanham), estoque ignora endereços a mais, `brindes_qtd_entrega(p)` e `brindes_app_rotas` (cada parada leva só
+as suas caixas, `outro_endereco`). Tela (brindes.js): `S.extras`/`p.extras`/`p.qtdEnt`/`S.destinos` (Entregas usa
+`S.destinos` e `qtdEnt`), `porId(id)` acha pessoa ou endereço; Escolhidos mostra "+ Outro endereço" e uma linha por endereço
+a mais (caixas −/+, telefone, endereço do Google, referência, na ausência, entrega, ✕ tira). Link: ao ligar a resposta a quem
+já tem endereço e caixas livres, pergunta "Trocar o endereço" ou "Usar como outro endereço". Teste: ok 4b de
+`tests/brindes-live.cjs`.

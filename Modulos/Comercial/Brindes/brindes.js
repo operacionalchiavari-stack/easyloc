@@ -118,7 +118,10 @@
       carregarFaturamento(),
     ]);
     S.nomes = new Map(nomes.map((n) => [n.chave, n]));
-    S.todas = todas; S.pessoas = todas.filter((p) => p.campanha_id === c);
+    // Endereços a mais (principal_id) ficam em S.extras e pendurados na pessoa (p.extras); S.todas/S.pessoas só têm as pessoas.
+    S.extras = todas.filter((p) => p.principal_id); const pessoas0 = todas.filter((p) => !p.principal_id);
+    S.todas = pessoas0; S.pessoas = pessoas0.filter((p) => p.campanha_id === c);
+    prepararEnderecos();
     S.todosKits = kits; S.kits = kits.filter((k) => k.campanha_id === c);
     S.respostas = resp; S.rotas = rotas; S.fat = fat;
     S.ranking = montarRanking();
@@ -147,6 +150,35 @@
     if (respCanal) { try { S.sb.removeChannel(respCanal); } catch (_) {} respCanal = null; }
     if (!S.camp || !S.sb.channel) return;
     respCanal = S.sb.channel("brindes-resp-" + S.camp.id).on("postgres_changes", { event: "*", schema: "public", table: "brindes_respostas", filter: "campanha_id=eq." + S.camp.id }, () => { clearTimeout(vigiarRespostas.t); vigiarRespostas.t = setTimeout(atualizarRespostas, 400); }).subscribe();
+  }
+  /* Vários endereços (10/12/2026): quem recebe mais de uma caixa pode dividir as caixas em até 1 endereço por caixa.
+     A pessoa guarda o total; cada endereço a mais (linha com principal_id) guarda as caixas dele; o 1º fica com o resto. */
+  function prepararEnderecos() {
+    const porMain = new Map(); (S.extras || []).forEach((x) => { const l = porMain.get(x.principal_id) || []; l.push(x); porMain.set(x.principal_id, l); });
+    S.todas.forEach((p) => {
+      p.extras = (porMain.get(p.id) || []).filter((x) => x.status === "lista").sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      p.qtdEnt = (p.quantidade || 1) - p.extras.reduce((a, x) => a + (x.quantidade || 1), 0);
+      p.extras.forEach((x, i) => { x.principal = p; x.ordemEnd = i + 2; x.qtdEnt = x.quantidade || 1; x.nome = p.nome + " · " + (i + 2) + "º endereço"; });
+    });
+    S.destinos = S.pessoas.filter((p) => p.status === "lista").flatMap((p) => [p, ...p.extras]);
+  }
+  const porId = (id) => S.pessoas.find((x) => x.id === id) || (S.extras || []).find((x) => x.id === id) || null;
+  async function novoEndereco(p) {
+    if (p.qtdEnt < 2) return avisar(p.nome + " recebe " + p.quantidade + (p.quantidade === 1 ? " caixa" : " caixas") + ": para outro endereço, aumente a quantidade na aba Candidatos.", "aviso");
+    const novo = await q(S.sb.from("brindes_pessoas").insert({ empresa_id: S.emp, campanha_id: S.camp.id, principal_id: p.id, nome: p.nome, categoria: p.categoria, quantidade: 1, telefone: p.telefone || null, origem: "manual", incluido_motivo: "Outro endereço de " + p.nome }).select().single());
+    S.endEditando = novo.id; await carregar(); return novo;
+  }
+  async function removerEndereco(x) {
+    const msg = x.entrega_status === "entregue" ? "Este endereço já foi entregue. Tirar mesmo assim? A entrega some da lista." : "Tirar o " + x.ordemEnd + "º endereço? As caixas dele voltam para o 1º endereço.";
+    if (!(await confirmar(msg, "Tirar endereço", "Tirar"))) return;
+    try { await q(S.sb.from("brindes_pessoas").delete().eq("id", x.id)); await carregar(); } catch (err) { avisar(err.message, "erro"); }
+  }
+  async function mudarCaixasEndereco(x, d) {
+    const nova = (x.quantidade || 1) + d; if (nova < 1) return;
+    if (d > 0 && x.principal.qtdEnt <= 1) return avisar("Todas as caixas de " + x.principal.nome + " já estão divididas (o 1º endereço fica com pelo menos 1). Aumente a quantidade na aba Candidatos.", "aviso");
+    const antes = x.quantidade; x.quantidade = nova; prepararEnderecos(); pintarLista();
+    try { await q(S.sb.from("brindes_pessoas").update({ quantidade: nova }).eq("id", x.id)); }
+    catch (err) { x.quantidade = antes; prepararEnderecos(); pintarLista(); avisar(err.message, "erro"); }
   }
   async function carregarTodas() {
     const lista = []; let de = 0;
@@ -194,7 +226,7 @@
   function abrirKitPop(btn) {
     const id = btn.dataset.kitAbrir; if (kitPop && kitPop.dataset.pessoa === id) return fecharKitPop();
     fecharKitPop();
-    const p = S.pessoas.find((x) => x.id === id); if (!p) return;
+    const p = porId(id); if (!p) return;
     const est = estoque();
     const item = (k) => {
       const x = k ? est.porKit.get(k.id) : null; const sob = x?.sobram;
@@ -219,7 +251,7 @@
     fecharKitPop();
     try {
       await q(S.sb.from("brindes_pessoas").update({ kit_id: kitId || null }).eq("id", pessoaId));
-      const p = S.pessoas.find((x) => x.id === pessoaId); if (p) p.kit_id = kitId || null;
+      const p = porId(pessoaId); if (p) p.kit_id = kitId || null;
       const x = kitId ? estoque().porKit.get(kitId) : null; if (x?.sobram != null && x.sobram < 0) avisar("Passou do que temos deste kit: faltam " + -x.sobram + ".");
       if (S.aba === "lista") pintarLista();
     } catch (err) { avisar(err.message, "erro"); }
@@ -585,9 +617,10 @@
     const nova = Math.min(50, Math.max(1, (p.quantidade || 1) + d)); if (nova === p.quantidade) return;
     if (d > 0 && semBrinde(nova - p.quantidade)) return;
     const repinta = () => { if (p.categoria === "decorador") atualizarDepoisDoRanking(p.ranking_chave); else { pintarContadores(); pintarOutros(); pintarFlutuante(); } };
-    const antes = p.quantidade; p.quantidade = nova; repinta();
+    if (d < 0 && p.extras?.length && p.qtdEnt + d < 1) return avisar("As caixas de " + p.nome + " estão divididas em " + (p.extras.length + 1) + " endereços. Tire um endereço (ou diminua as caixas dele) na aba Escolhidos antes de diminuir.", "aviso");
+    const antes = p.quantidade; p.quantidade = nova; prepararEnderecos(); repinta();
     try { await q(S.sb.from("brindes_pessoas").update({ quantidade: nova }).eq("id", p.id)); }
-    catch (err) { p.quantidade = antes; repinta(); avisar(err.message, "erro"); }
+    catch (err) { p.quantidade = antes; prepararEnderecos(); repinta(); avisar(err.message, "erro"); }
   }
   async function desmarcarDoRanking(k) {
     const p = pessoaDoRanking(k); if (!p || p.status !== "lista" || String(p.id).startsWith("tmp-")) return;
@@ -752,7 +785,7 @@
       inp.addEventListener("blur", () => setTimeout(() => { if (S.endEditando === inp.dataset.endPessoa && !inp.value.trim() && document.activeElement !== inp) { S.endEditando = null; pintarLista(); } }, 250));
     });
     tr.querySelectorAll(".bd-tel-input").forEach((inp) => inp.addEventListener("change", async () => {
-      const p = S.pessoas.find((x) => x.id === inp.dataset.telPessoa); if (!p) return;
+      const p = porId(inp.dataset.telPessoa); if (!p) return;
       const d = inp.value.replace(/\D/g, "") || null;
       if (d && (d.length < 10 || d.length > 13)) { avisar("Telefone incompleto: use DDD + número.", "aviso"); inp.value = p.telefone ? fone(p.telefone) : ""; return; }
       if (d === (p.telefone || null)) { inp.value = d ? fone(d) : ""; return; }
@@ -761,7 +794,7 @@
       catch (err) { p.telefone = antes; inp.value = antes ? fone(antes) : ""; avisar(err.message, "erro"); }
     }));
     tr.querySelectorAll(".bd-ref-input").forEach((ta) => ta.addEventListener("change", async () => {
-      const p = S.pessoas.find((x) => x.id === ta.dataset.refPessoa); if (!p) return;
+      const p = porId(ta.dataset.refPessoa); if (!p) return;
       const campo = ta.dataset.campo === "ausencia" ? "ausencia" : "referencia";
       const v = ta.value.trim() || null; if (v === (p[campo] || null)) return;
       const antes = p[campo]; p[campo] = v;
@@ -771,7 +804,7 @@
   }
 
   async function salvarEnderecoTabela(id, d) {
-    const p = S.pessoas.find((x) => x.id === id); if (!p || d.lat == null) return avisar("Escolha o endereço na lista do Google.", "aviso");
+    const p = porId(id); if (!p || d.lat == null) return avisar("Escolha o endereço na lista do Google.", "aviso");
     const up = { endereco: d.endereco, numero: d.numero || null, bairro: d.bairro || null, cidade: d.cidade || null, uf: d.uf || null, cep: d.cep || null, lat: d.lat, lng: d.lng, place_id: d.place_id || null, endereco_origem: "manual", endereco_confirmado: true };
     const antes = {}; Object.keys(up).forEach((k) => { antes[k] = p[k]; });
     Object.assign(p, up); S.endEditando = null; pintarLista();
@@ -818,8 +851,22 @@
       const campoTxt = (campo, ph, rot) => '<td class="bd-ref-cel">' + (S.pode ? '<textarea class="bd-ref-input" data-ref-pessoa="' + p.id + '" data-campo="' + campo + '" rows="2" placeholder="' + ph + '" aria-label="' + rot + " de " + esc(p.nome) + '">' + esc(p[campo] || "") + "</textarea>" : (p[campo] ? esc(p[campo]) : '<span class="bd-mudo">—</span>')) + "</td>";
       const refCel = campoTxt("referencia", "Ex.: portão verde, ao lado da padaria", "Ponto de referência") + campoTxt("ausencia", "Ex.: porteiro, a mãe Célia", "Na ausência, podemos entregar para");
       const entCel = '<td><span class="bd-pill ' + sc + '">' + tc + "</span>" + (rota && p.entrega_status !== "entregue" ? '<small class="bd-end">' + esc(rota.nome) + "</small>" : "") + (p.entrega_status === "entregue" && p.recebido_por ? '<small class="bd-end">Recebido por ' + esc(p.recebido_por) + "</small>" : "") + "</td>";
-      return '<tr data-pessoa="' + p.id + '">' + catCel + qtdCel + quemCel + telCel + kitCel + '<td class="bd-end-cel">' + enderecoCelula(p) + "</td>" + refCel + entCel
-        + '<td class="bd-foto-cel">' + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt="Foto da entrega"></button>' : (S.pode ? '<button type="button" class="bd-ret-btn" data-retirar-linha="' + p.id + '" title="Retirar da lista" aria-label="Retirar ' + esc(p.nome) + ' da lista">✕</button>' : "")) + "</td></tr>";
+      const dividido = p.extras.length > 0;
+      const endExtra = (dividido ? '<small class="bd-end-n">1º endereço · ' + p.qtdEnt + (p.qtdEnt === 1 ? " caixa" : " caixas") + "</small>" : "")
+        + (S.pode && p.qtdEnt > 1 ? '<button type="button" class="bd-end-novo" data-end-novo="' + p.id + '">+ Outro endereço</button>' : "");
+      const subs = p.extras.map((x) => {
+        const [sx, tx] = ENTREGA[x.entrega_status]; const rx = S.rotas.find((r) => r.id === x.rota_id);
+        const campoX = (campo, ph, rot) => '<td class="bd-ref-cel">' + (S.pode ? '<textarea class="bd-ref-input" data-ref-pessoa="' + x.id + '" data-campo="' + campo + '" rows="2" placeholder="' + ph + '" aria-label="' + rot + " do " + x.ordemEnd + 'º endereço">' + esc(x[campo] || "") + "</textarea>" : (x[campo] ? esc(x[campo]) : '<span class="bd-mudo">—</span>')) + "</td>";
+        const passo = S.pode ? '<span class="bd-qtd-passo mini" role="group" aria-label="Caixas do ' + x.ordemEnd + 'º endereço"><button type="button" data-qtd-end="' + x.id + '" data-d="-1"' + (x.quantidade <= 1 ? " disabled" : "") + ' aria-label="Uma caixa a menos">−</button><b>' + x.quantidade + '</b><button type="button" data-qtd-end="' + x.id + '" data-d="1"' + (p.qtdEnt <= 1 ? " disabled" : "") + ' aria-label="Uma caixa a mais">+</button></span>' : "<b>" + x.quantidade + "</b>";
+        return '<tr class="bd-sub-end" data-pessoa="' + x.id + '"><td></td><td class="num"><span class="bd-qtd">' + x.quantidade + "</span></td>"
+          + '<td><div class="bd-sub-nome"><span class="bd-sub-seta" aria-hidden="true">↳</span><span><b>' + x.ordemEnd + 'º endereço</b><span class="bd-sub-cx">' + passo + "<small>" + (x.quantidade === 1 ? "caixa" : "caixas") + "</small></span></span></div></td>"
+          + "<td>" + (S.pode ? '<input type="tel" class="bd-tel-input" data-tel-pessoa="' + x.id + '" value="' + esc(x.telefone ? fone(x.telefone) : "") + '" placeholder="(00) 00000-0000" inputmode="tel" aria-label="Telefone do ' + x.ordemEnd + 'º endereço">' : esc(fone(x.telefone) || "—")) + "</td>"
+          + '<td><span class="bd-mudo">Mesmo brinde</span></td><td class="bd-end-cel">' + enderecoCelula(x) + "</td>" + campoX("referencia", "Ex.: portão verde, ao lado da padaria", "Ponto de referência") + campoX("ausencia", "Ex.: porteiro, a mãe Célia", "Na ausência")
+          + '<td><span class="bd-pill ' + sx + '">' + tx + "</span>" + (rx && x.entrega_status !== "entregue" ? '<small class="bd-end">' + esc(rx.nome) + "</small>" : "") + (x.entrega_status === "entregue" && x.recebido_por ? '<small class="bd-end">Recebido por ' + esc(x.recebido_por) + "</small>" : "") + "</td>"
+          + '<td class="bd-foto-cel">' + (x.foto_path && urlDe(x.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + x.id + '"><img src="' + esc(urlDe(x.foto_path)) + '" alt="Foto da entrega"></button>' : (S.pode ? '<button type="button" class="bd-ret-btn" data-end-remover="' + x.id + '" title="Tirar este endereço" aria-label="Tirar o ' + x.ordemEnd + 'º endereço">✕</button>' : "")) + "</td></tr>";
+      }).join("");
+      return '<tr data-pessoa="' + p.id + '"' + (dividido ? ' class="bd-com-sub"' : "") + ">" + catCel + qtdCel + quemCel + telCel + kitCel + '<td class="bd-end-cel">' + enderecoCelula(p) + endExtra + "</td>" + refCel + entCel
+        + '<td class="bd-foto-cel">' + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt="Foto da entrega"></button>' : (S.pode ? '<button type="button" class="bd-ret-btn" data-retirar-linha="' + p.id + '" title="Retirar da lista" aria-label="Retirar ' + esc(p.nome) + ' da lista">✕</button>' : "")) + "</td></tr>" + subs;
     };
     const grupos = vis.length ? "<tbody></tbody>" : "";
     const fora = S.pessoas.filter((p) => p.status === "fora" && p.fora_motivo !== "Candidato");
@@ -899,8 +946,8 @@
   }
   async function exportarLista() {
     const X = await xlsx(); const kits = new Map(S.kits.map((k) => [k.id, k.nome]));
-    const linhas = S.pessoas.filter((p) => p.status === "lista").sort((a, b) => CATS.findIndex((c) => c[0] === a.categoria) - CATS.findIndex((c) => c[0] === b.categoria) || a.nome.localeCompare(b.nome)).map((p) => ({
-      Categoria: catNome(p.categoria), Nome: p.nome, "Empresa / escritório": p.empresa_nome || "", Quantidade: p.quantidade, Kit: kits.get(p.kit_id) || "", Telefone: fone(p.telefone),
+    const linhas = S.pessoas.filter((p) => p.status === "lista").sort((a, b) => CATS.findIndex((c) => c[0] === a.categoria) - CATS.findIndex((c) => c[0] === b.categoria) || a.nome.localeCompare(b.nome)).flatMap((p) => [p, ...(p.extras || [])]).map((p) => ({
+      Categoria: catNome(p.categoria), Nome: p.nome, "Empresa / escritório": p.empresa_nome || "", Quantidade: p.qtdEnt ?? p.quantidade, Kit: kits.get(p.kit_id) || "", Telefone: fone(p.telefone),
       Endereço: p.endereco || "", Número: p.numero || "", Complemento: p.complemento || "", Bairro: p.bairro || "", Cidade: p.cidade || "", UF: p.uf || "", CEP: p.cep || "",
       Referência: p.referencia || "", "Na ausência, entregar para": p.ausencia || "", Observações: p.observacoes || "", "Endereço": situacaoEndereco(p)[1], Entrega: ENTREGA[p.entrega_status][1], "Recebido por": p.recebido_por || "", "Entregue em": p.entregue_em ? dataHora(p.entregue_em) : "" }));
     const ws = X.utils.json_to_sheet(linhas); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Brindes " + S.camp.ano);
@@ -994,8 +1041,8 @@
       (corpo) => corpo.querySelector("#bdFotoEnt").addEventListener("change", (e) => { const fl = e.target.files?.[0]; if (!fl) return; arquivo = fl; corpo.querySelector("#bdFotoEntPrev").innerHTML = '<img src="' + URL.createObjectURL(fl) + '" alt="">'; }));
   }
   function verFotoPessoa(id) {
-    const lista = S.pessoas.filter((p) => p.foto_path && urlDe(p.foto_path)).map((p) => ({ id: p.id, url: urlDe(p.foto_path), legenda: p.nome + (p.recebido_por ? " · recebido por " + p.recebido_por : "") + (p.entregue_em ? " · " + dataHora(p.entregue_em) : "") }));
-    const unica = S.todas.find((p) => p.id === id);
+    const lista = (S.destinos || S.pessoas).filter((p) => p.foto_path && urlDe(p.foto_path)).map((p) => ({ id: p.id, url: urlDe(p.foto_path), legenda: p.nome + (p.recebido_por ? " · recebido por " + p.recebido_por : "") + (p.entregue_em ? " · " + dataHora(p.entregue_em) : "") }));
+    const unica = S.todas.find((p) => p.id === id) || porId(id);
     if (!lista.some((x) => x.id === id) && unica) return abrirVisor([{ url: urlDe(unica.foto_path), legenda: unica.nome }]);
     abrirVisor(lista, lista.findIndex((x) => x.id === id));
   }
@@ -1086,7 +1133,28 @@
     S.todas.filter((p) => p.campanha_id !== S.camp.id).forEach((p) => { const s = pontuar(r, p); if (s >= 3 && !cand.some((c) => c.tipo === "pessoa" && chave(c.p.nome) === chave(p.nome))) cand.push({ tipo: "anterior", p, s: s - 0.5 }); });
     return cand.filter((c) => c.s >= 1).sort((a, b) => b.s - a.s).slice(0, 3);
   }
+  // Quem já tem endereço e recebe mais de uma caixa: a resposta pode trocar o endereço ou virar outro endereço (10/12/2026).
+  function perguntarComoUsar(r, p) {
+    return new Promise((res) => {
+      const vazio = (p.extras || []).find((x) => !x.endereco);
+      const podeOutro = !!vazio || (p.qtdEnt || 1) >= 2;
+      const endR = [r.endereco, r.numero, r.complemento].filter(Boolean).join(", ");
+      dialogo("Como usar este endereço?",
+        '<p class="bd-ajuda"><b>' + esc(p.nome) + "</b> já tem endereço: " + esc(endCurto(p)) + ".</p><p class=\"bd-ajuda\">Endereço recebido: <b>" + esc(endR) + "</b>" + (r.nome ? " (enviado por " + esc(r.nome) + ")" : "") + ".</p>"
+        + (podeOutro ? "" : '<p class="bd-ajuda">' + esc(p.nome) + " recebe " + p.quantidade + (p.quantidade === 1 ? " caixa" : " caixas") + ": para usar como outro endereço, aumente a quantidade na aba Candidatos.</p>"),
+        [{ rotulo: "Cancelar", acao: () => { fecharDialogo(); res(null); } },
+         { rotulo: "Trocar o endereço", acao: () => { fecharDialogo(); res({ modo: "trocar" }); } },
+         ...(podeOutro ? [{ rotulo: "Usar como outro endereço", classe: "primario", acao: () => { fecharDialogo(); res({ modo: "outro", alvo: vazio || null }); } }] : [])], null, "min(560px,94vw)");
+    });
+  }
   async function vincularResposta(r, p) {
+    if (p.endereco && !p.principal_id && ((p.qtdEnt || 1) >= 2 || (p.extras || []).some((x) => !x.endereco))) {
+      const esc0 = await perguntarComoUsar(r, p); if (!esc0) return;
+      if (esc0.modo === "outro") {
+        const alvo = esc0.alvo || await q(S.sb.from("brindes_pessoas").insert({ empresa_id: S.emp, campanha_id: S.camp.id, principal_id: p.id, nome: p.nome, categoria: p.categoria, quantidade: 1, origem: "manual", incluido_motivo: "Outro endereço de " + p.nome + " (pelo link)" }).select().single());
+        p = alvo;
+      }
+    }
     const up = { endereco: r.endereco, numero: r.numero, complemento: r.complemento, bairro: r.bairro, cidade: r.cidade, uf: r.uf, cep: r.cep, lat: r.lat, lng: r.lng, place_id: r.place_id, referencia: r.referencia, ausencia: r.ausencia, endereco_origem: "link", endereco_confirmado: true, telefone: r.telefone || p.telefone, cpf: r.cpf || p.cpf || null, email: r.email || p.email || null };
     if (r.observacoes) up.observacoes = [p.observacoes, "Pelo link: " + r.observacoes].filter(Boolean).join("\n");
     if (!p.empresa_nome && r.empresa_nome) up.empresa_nome = r.empresa_nome;
@@ -1102,7 +1170,7 @@
     const colunas = ["Nome", "Telefone", "E-mail", "Endereço", "Na ausência, entregar para", "Recebido em", "Situação / ações"];
     const linha = (r) => {
       const sug = r.status === "nova" ? sugestoes(r) : [];
-      const p = r.pessoa_id ? S.todas.find((x) => x.id === r.pessoa_id) : null;
+      const p = r.pessoa_id ? (S.todas.find((x) => x.id === r.pessoa_id) || porId(r.pessoa_id)) : null;
       let coluna = 1;
       const celula = (valor, referencia) => '<td data-coluna="' + colunas[coluna++] + '">' + esc(valor || '—')
         + (referencia ? '<small class="bd-resp-referencia">Referência: ' + esc(referencia) + '</small>' : '') + '</td>';
@@ -1163,10 +1231,10 @@
     for (let i = 0; i < pts.length; i += 10) { const parte = pts.slice(i, i + 10); const dest = parte.pop(); const u = new URL("https://www.google.com/maps/dir/"); u.searchParams.set("api", "1"); u.searchParams.set("origin", origem); u.searchParams.set("destination", dest); if (parte.length) u.searchParams.set("waypoints", parte.join("|")); u.searchParams.set("travelmode", "driving"); links.push(u.href); origem = dest; }
     return links;
   }
-  const paradasDe = (rid) => S.pessoas.filter((p) => p.rota_id === rid && p.status === "lista").sort((a, b) => (a.rota_ordem ?? 999) - (b.rota_ordem ?? 999) || a.nome.localeCompare(b.nome));
+  const paradasDe = (rid) => S.destinos.filter((p) => p.rota_id === rid && p.status === "lista").sort((a, b) => (a.rota_ordem ?? 999) - (b.rota_ordem ?? 999) || a.nome.localeCompare(b.nome));
   function pintarEntregas() { descartarGuardadas(); pintarEntregas0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
   function pintarEntregas0() {
-    const lista = S.pessoas.filter((p) => p.status === "lista");
+    const lista = S.destinos.filter((p) => p.status === "lista");
     const prontos = lista.filter((p) => !p.rota_id && p.lat != null && p.entrega_status !== "entregue");
     const semLoc = lista.filter((p) => !p.rota_id && p.endereco && p.lat == null);
     const semEnd = lista.filter((p) => !p.endereco);
@@ -1179,7 +1247,7 @@
         return '<article class="bd-cartao bd-rota' + (aberta ? " aberta" : "") + '"><header data-abrir-rota="' + r.id + '"><div class="bd-rota-data"><small>rota</small><b>' + (S.rotas.indexOf(r) + 1) + '</b></div><div class="bd-rota-tit"><h4>' + esc(r.nome) + "</h4><p>" + (r.entregador_nome ? avatar(r.entregador_nome, "outro", "pequeno") + esc(r.entregador_nome) : '<span class="alerta">QR ainda não lido</span>') +  " · " + ps.length + (ps.length === 1 ? " parada · " : " paradas · ") + Math.round(kmRota(ps)) + ' km</p></div><div class="bd-rota-prog"><b>' + ent + "/" + ps.length + '</b><i><em style="width:' + (ps.length ? (ent / ps.length) * 100 : 0) + '%"></em></i></div><span class="bd-seta" aria-hidden="true">⌄</span></header>'
           + (aberta ? '<div class="bd-rota-corpo"><div class="bd-rota-acoes">' + (S.pode && !r.entregador_id ? '<button type="button" class="bd-btn mini" data-ordenar-rota="' + r.id + '">Ordenar pelo menor caminho</button>' : "") + '<button type="button" class="bd-btn mini primario" data-qr-rota="' + r.id + '">QR Code da rota</button><button type="button" class="bd-btn mini" data-imprimir-rota="' + r.id + '">Imprimir roteiro</button>' + (S.pode ? '<button type="button" class="bd-btn mini" data-editar-rota="' + r.id + '">Editar</button><button type="button" class="bd-btn mini perigo-texto" data-excluir-rota="' + r.id + '">Excluir rota</button>' : "") + "</div>"
             + (r.observacoes ? '<p class="bd-ajuda">' + esc(r.observacoes) + "</p>" : "")
-            + '<ol class="bd-paradas">' + ps.map((p, i) => { const [sc, tc] = ENTREGA[p.entrega_status]; const k = S.kits.find((x) => x.id === p.kit_id); return '<li class="' + p.entrega_status + '"><span class="bd-parada-n">' + (i + 1) + '</span><div class="bd-parada-txt" data-abrir-pessoa="' + p.id + '"><b>' + esc(p.nome) + (p.quantidade > 1 ? " <small>× " + p.quantidade + "</small>" : "") + "</b><small>" + esc(endCurto(p)) + "</small><small>" + esc(k?.nome || "Sem kit") + (p.ausencia ? " · ausência: " + esc(p.ausencia) : "") + "</small></div><span class=\"bd-pill " + sc + '">' + tc + "</span>" + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt=""></button>' : "<span></span>") + (S.pode ? '<span class="bd-parada-mov"><button type="button" data-mover="' + p.id + '" data-dir="-1" aria-label="Subir"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-mover="' + p.id + '" data-dir="1" aria-label="Descer"' + (i < ps.length - 1 ? "" : " disabled") + '>↓</button><button type="button" data-tirar-rota="' + p.id + '" aria-label="Tirar da rota">×</button></span>' : "") + "</li>"; }).join("") + "</ol>" + (!ps.length ? '<p class="bd-vazio">Rota sem paradas. Em "Prontos para rota", marque pessoas e use "Pôr numa rota".</p>' : "") + "</div>" : "")
+            + '<ol class="bd-paradas">' + ps.map((p, i) => { const [sc, tc] = ENTREGA[p.entrega_status]; const k = S.kits.find((x) => x.id === p.kit_id); return '<li class="' + p.entrega_status + '"><span class="bd-parada-n">' + (i + 1) + '</span><div class="bd-parada-txt" data-abrir-pessoa="' + p.id + '"><b>' + esc(p.nome) + (p.qtdEnt > 1 ? " <small>× " + p.qtdEnt + "</small>" : "") + "</b><small>" + esc(endCurto(p)) + "</small><small>" + esc(k?.nome || "Sem kit") + (p.ausencia ? " · ausência: " + esc(p.ausencia) : "") + "</small></div><span class=\"bd-pill " + sc + '">' + tc + "</span>" + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt=""></button>' : "<span></span>") + (S.pode ? '<span class="bd-parada-mov"><button type="button" data-mover="' + p.id + '" data-dir="-1" aria-label="Subir"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-mover="' + p.id + '" data-dir="1" aria-label="Descer"' + (i < ps.length - 1 ? "" : " disabled") + '>↓</button><button type="button" data-tirar-rota="' + p.id + '" aria-label="Tirar da rota">×</button></span>' : "") + "</li>"; }).join("") + "</ol>" + (!ps.length ? '<p class="bd-vazio">Rota sem paradas. Em "Prontos para rota", marque pessoas e use "Pôr numa rota".</p>' : "") + "</div>" : "")
           + "</article>";
       }).join("");
     $("bdConteudo").innerHTML =
@@ -1262,7 +1330,7 @@
   }
   // QR Code da rota: o entregador lê no app e a rota passa a ser dele (brindes_app_assumir_rota).
   const qrRota = (r) => "ACERVO:ROTA:" + r.id;
-  function totalLevar(ps) { const m = new Map(); ps.forEach((p) => { const k = S.kits.find((x) => x.id === p.kit_id); const n = k?.nome || "Sem brinde"; m.set(n, (m.get(n) || 0) + (p.quantidade || 1)); }); return [...m.entries()]; }
+  function totalLevar(ps) { const m = new Map(); ps.forEach((p) => { const k = S.kits.find((x) => x.id === p.kit_id); const n = k?.nome || "Sem brinde"; m.set(n, (m.get(n) || 0) + (p.qtdEnt || 1)); }); return [...m.entries()]; }
   function dialogoQrRota(r) {
     const ps = paradasDe(r.id); const levar = totalLevar(ps);
     dialogo("QR Code · " + r.nome,
@@ -1278,7 +1346,7 @@
     w.document.close();
   }
   async function porNaRota(rid, ids) {
-    const atuais = paradasDe(rid); const novas = S.pessoas.filter((p) => ids.includes(p.id));
+    const atuais = paradasDe(rid); const novas = S.destinos.filter((p) => ids.includes(p.id));
     const ordem = ordenarCaminho([...atuais, ...novas]);
     for (let i = 0; i < ordem.length; i++) await q(S.sb.from("brindes_pessoas").update({ rota_id: rid, rota_ordem: i + 1, ...(ordem[i].entrega_status === "nao_entregue" ? { entrega_status: "pendente" } : {}) }).eq("id", ordem[i].id));
   }
@@ -1298,7 +1366,7 @@
       const k = kits.get(p.kit_id); const tel = fone(p.telefone);
       const l1 = [p.endereco, p.numero].filter(Boolean).join(", ") + (p.complemento ? " · " + p.complemento : ""); const l2 = [p.bairro, [p.cidade, p.uf].filter(Boolean).join(" - ")].filter(Boolean).join(", ");
       return '<tr><td class="n"><span>' + (i + 1) + "</span></td><td><b>" + esc(p.nome) + "</b>" + (tel ? "<small>" + esc(tel) + "</small>" : "") + "</td>"
-        + '<td><div class="br">' + (fotosKit.get(p.kit_id) ? '<img src="' + esc(fotosKit.get(p.kit_id)) + '" alt="">' : "") + "<span><b>" + (p.quantidade > 1 ? p.quantidade + "× " : "") + esc(k?.nome || "Não definido") + "</b></span></div></td>"
+        + '<td><div class="br">' + (fotosKit.get(p.kit_id) ? '<img src="' + esc(fotosKit.get(p.kit_id)) + '" alt="">' : "") + "<span><b>" + (p.qtdEnt > 1 ? p.qtdEnt + "× " : "") + esc(k?.nome || "Não definido") + "</b></span></div></td>"
         + "<td>" + esc(l1 || "Sem endereço") + (l2 ? "<small>" + esc(l2) + "</small>" : "") + "</td><td>" + esc(p.referencia || "—") + "</td><td>" + esc(p.ausencia || "—") + '</td><td class="ass"></td></tr>';
     }).join("");
     const css = '@page{size:A4;margin:0 0 12mm}*{box-sizing:border-box}body{margin:0;font:12px Inter,Arial,sans-serif;color:#1f2020;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
@@ -1395,12 +1463,12 @@
       if (t.closest("[data-ir-semkit]")) { S.aba = "lista"; S.filtroSit = "semkit"; return pintar(); }
       if (t.closest("[data-ir-semend]")) { S.aba = "lista"; S.filtroSit = "semend"; return pintar(); }
       const ce = t.closest("[data-confirmar-end]"); if (ce) { await q(S.sb.from("brindes_pessoas").update({ endereco_confirmado: true }).eq("id", ce.dataset.confirmarEnd)); await carregar(); avisar("Endereço confirmado.", "ok"); return; }
-      const dv = t.closest("[data-devolver]"); if (dv) { if (semBrinde(S.pessoas.find((x) => x.id === dv.dataset.devolver)?.quantidade)) return; await q(S.sb.from("brindes_pessoas").update({ status: "lista" }).eq("id", dv.dataset.devolver)); return carregar(); }
+      const dv = t.closest("[data-devolver]"); if (dv) { if (semBrinde(porId(dv.dataset.devolver)?.quantidade)) return; await q(S.sb.from("brindes_pessoas").update({ status: "lista" }).eq("id", dv.dataset.devolver)); return carregar(); }
       const cp = t.closest("[data-copiar]"); if (cp) { await navigator.clipboard.writeText(cp.dataset.copiar === "link" ? linkPublico() : $("bdMsgWpp").value); avisar(cp.dataset.copiar === "link" ? "Link copiado." : "Mensagem copiada.", "ok"); return; }
       const ra = t.closest("[data-resp-aba]"); if (ra) { S.respAba = ra.dataset.respAba; return pintarLink(); }
       const vin = t.closest("[data-vincular]"); if (vin) {
         const r = S.respostas.find((x) => x.id === vin.dataset.vincular); let p;
-        if (vin.dataset.tipo === "pessoa") p = S.pessoas.find((x) => x.id === vin.dataset.alvo);
+        if (vin.dataset.tipo === "pessoa") p = porId(vin.dataset.alvo);
         else if (vin.dataset.tipo === "ranking") { await incluirDoRanking(vin.dataset.alvo, true); S.pessoas = (await carregarTodas()).filter((x) => x.campanha_id === S.camp.id); p = pessoaDoRanking(vin.dataset.alvo); }
         else { const a = S.todas.find((x) => x.id === vin.dataset.alvo); p = await q(S.sb.from("brindes_pessoas").insert({ empresa_id: S.emp, campanha_id: S.camp.id, nome: a.nome, categoria: a.categoria, empresa_nome: a.empresa_nome, quantidade: a.quantidade, origem: "manual", incluido_motivo: "Respondeu o link (recebeu em anos anteriores)" }).select().single()); }
         return vincularResposta(r, p);
@@ -1415,8 +1483,8 @@
       const ir = t.closest("[data-imprimir-rota]"); if (ir) return imprimirRota(S.rotas.find((r) => r.id === ir.dataset.imprimirRota));
       const er = t.closest("[data-editar-rota]"); if (er) return dialogoRota(S.rotas.find((r) => r.id === er.dataset.editarRota), []);
       const xr = t.closest("[data-excluir-rota]"); if (xr) { if (await confirmar("Excluir a rota? As pessoas voltam para \"prontos para rota\" (entregas já feitas continuam registradas).", "Excluir rota", "Excluir")) { await q(S.sb.from("brindes_pessoas").update({ rota_id: null, rota_ordem: null }).eq("rota_id", xr.dataset.excluirRota)); await q(S.sb.from("brindes_pessoas").update({ entrega_status: "pendente" }).eq("campanha_id", S.camp.id).eq("entrega_status", "em_rota").is("rota_id", null)); await q(S.sb.from("brindes_rotas").delete().eq("id", xr.dataset.excluirRota)); S.rotaAberta = null; await carregar(); } return; }
-      const mv = t.closest("[data-mover]"); if (mv) { const p = S.pessoas.find((x) => x.id === mv.dataset.mover); const ps = paradasDe(p.rota_id); const i = ps.indexOf(p), j = i + Number(mv.dataset.dir); [ps[i], ps[j]] = [ps[j], ps[i]]; for (let k = 0; k < ps.length; k++) if (ps[k].rota_ordem !== k + 1) await q(S.sb.from("brindes_pessoas").update({ rota_ordem: k + 1 }).eq("id", ps[k].id)); return carregar(); }
-      const tr = t.closest("[data-tirar-rota]"); if (tr) { const p = S.pessoas.find((x) => x.id === tr.dataset.tirarRota); await q(S.sb.from("brindes_pessoas").update({ rota_id: null, rota_ordem: null, ...(p.entrega_status === "em_rota" ? { entrega_status: "pendente" } : {}) }).eq("id", p.id)); return carregar(); }
+      const mv = t.closest("[data-mover]"); if (mv) { const p = porId(mv.dataset.mover); const ps = paradasDe(p.rota_id); const i = ps.indexOf(p), j = i + Number(mv.dataset.dir); [ps[i], ps[j]] = [ps[j], ps[i]]; for (let k = 0; k < ps.length; k++) if (ps[k].rota_ordem !== k + 1) await q(S.sb.from("brindes_pessoas").update({ rota_ordem: k + 1 }).eq("id", ps[k].id)); return carregar(); }
+      const tr = t.closest("[data-tirar-rota]"); if (tr) { const p = porId(tr.dataset.tirarRota); await q(S.sb.from("brindes_pessoas").update({ rota_id: null, rota_ordem: null, ...(p.entrega_status === "em_rota" ? { entrega_status: "pendente" } : {}) }).eq("id", p.id)); return carregar(); }
       const en = t.closest("[data-encerrar]"); if (en) { const c = S.campanhas.find((x) => x.id === en.dataset.encerrar); await q(S.sb.from("brindes_campanhas").update({ encerrada: !c.encerrada }).eq("id", c.id)); await carregarCampanhas(); S.camp = S.campanhas.find((x) => x.id === S.camp.id); return carregar(); }
       const rl = t.closest("tr[data-rank-linha]"); if (rl && !t.closest("button,select,input,a")) { S.rankAberto = S.rankAberto === rl.dataset.rankLinha ? null : rl.dataset.rankLinha; return pintarRanking(); }
       // A ficha da pessoa (gaveta) saiu a pedido (08/12): tudo é editado direto na linha da tabela.
@@ -1430,9 +1498,12 @@
     const es = e.target.closest("[data-kit-escolher]"); if (es && kitPop) { e.preventDefault(); return escolherKit(kitPop.dataset.pessoa, es.dataset.kitEscolher); }
     const qrb = e.target.closest("[data-qr-rota]"); if (qrb) { e.stopPropagation(); const rr = S.rotas.find((x) => x.id === qrb.dataset.qrRota); if (rr) dialogoQrRota(rr); return; }
     const ae = e.target.closest("[data-aba-ent-btn]"); if (ae) { e.stopPropagation(); S.abaEnt = ae.dataset.abaEntBtn; if (S.abaEnt === "prontos") S.rotaAberta = null; pintarEntregas(); return; }
-    const rl2 = e.target.closest("[data-retirar-linha]"); if (rl2) { e.stopPropagation(); e.preventDefault(); const pp = S.pessoas.find((x) => x.id === rl2.dataset.retirarLinha); if (pp) dialogoRetirar(pp); return; }
+    const rl2 = e.target.closest("[data-retirar-linha]"); if (rl2) { e.stopPropagation(); e.preventDefault(); const pp = porId(rl2.dataset.retirarLinha); if (pp) dialogoRetirar(pp); return; }
+    const en = e.target.closest("[data-end-novo]"); if (en) { e.stopPropagation(); e.preventDefault(); const pp = porId(en.dataset.endNovo); if (pp) novoEndereco(pp).catch((err) => avisar(err.message, "erro")); return; }
+    const er = e.target.closest("[data-end-remover]"); if (er) { e.stopPropagation(); e.preventDefault(); const xx = porId(er.dataset.endRemover); if (xx) removerEndereco(xx); return; }
+    const qe = e.target.closest("[data-qtd-end]"); if (qe) { e.stopPropagation(); e.preventDefault(); const xx = porId(qe.dataset.qtdEnd); if (xx && !qe.disabled) mudarCaixasEndereco(xx, Number(qe.dataset.d)); return; }
     const ea = e.target.closest("[data-end-alterar]"); if (ea) { e.stopPropagation(); e.preventDefault(); S.endEditando = ea.dataset.endAlterar; pintarLista(); return; }
-    const qp = e.target.closest("[data-qtd-pessoa]"); if (qp) { e.stopPropagation(); e.preventDefault(); if (!qp.disabled) mudarQtdPessoa(S.pessoas.find((x) => x.id === qp.dataset.qtdPessoa), Number(qp.dataset.d)); return; }
+    const qp = e.target.closest("[data-qtd-pessoa]"); if (qp) { e.stopPropagation(); e.preventDefault(); if (!qp.disabled) mudarQtdPessoa(porId(qp.dataset.qtdPessoa), Number(qp.dataset.d)); return; }
     const qr = e.target.closest("[data-qtd-rank]"); if (qr) { e.stopPropagation(); e.preventDefault(); if (!qr.disabled) mudarQtdRanking(qr.dataset.qtdRank, Number(qr.dataset.d)); return; }
     const vf = e.target.closest("#bdFlutua [data-ver-kit]"); if (vf) { e.preventDefault(); e.stopPropagation(); const k = S.todosKits.find((x) => x.id === vf.dataset.verKit) || S.kits.find((x) => x.id === vf.dataset.verKit); if (k) abrirVisor((k.fotos || []).map((f) => ({ url: urlDe(f.path), legenda: k.nome }))); return; }
     const fl = e.target.closest("[data-flutua-alternar]"); if (fl) { const f = !document.getElementById("bdFlutua").classList.contains("fechado"); try { localStorage.setItem("brindes_flutua_fechado", f ? "1" : "0"); } catch (_) {} return pintarFlutuante(); }

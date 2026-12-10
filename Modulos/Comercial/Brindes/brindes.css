@@ -700,3 +700,13 @@ html:root body .bd-respostas-tabela .bd-resp-sug-linha .bd-sug-item{flex-wrap:no
 .bd-resp-sug-linha .bd-resp-acoes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 0 auto}
 html:root body .bd-respostas-tabela .bd-resp-sug-linha .bd-btn{white-space:nowrap}
 .bd-resp-status.nova{color:#9a6a00}
+/* Vários endereços por pessoa (10/12/2026) */
+html:root:is(#bdt#bdt#bdt,html) body table.bd-lista tr.bd-com-sub > td{border-bottom-color:transparent!important}
+html:root:is(#bdt#bdt#bdt,html) body table.bd-lista tr.bd-sub-end > td{background:#f8fafc;padding-top:6px!important;padding-bottom:8px!important}
+html:root:is(#bdt#bdt#bdt,html) body table.bd-lista tr.bd-sub-end > td:nth-child(3){position:relative}
+.bd-sub-nome{display:flex;align-items:center;gap:8px;padding-left:6px}.bd-sub-seta{color:#9aa3ad;font-size:16px;pointer-events:none}.bd-sub-cx{display:flex;align-items:center;gap:6px;margin-top:3px}
+.bd-sub-nome b{display:block;font-weight:600;font-size:12.5px}.bd-sub-cx small{color:#6b7280;font-size:11px}
+.bd-end-n{display:block;margin-top:4px;color:#6b7280;font-size:11px}
+.bd-end-novo{margin-top:6px;padding:3px 10px;border:1px dashed #9db4d8;border-radius:999px;background:#fff;color:#123f86;font:600 11.5px Inter,sans-serif;cursor:pointer}
+.bd-end-novo:hover{background:#eaf0fa}
+html:root:is(#bdt#bdt#bdt#bdt#bdt,html) body .bd-qtd-passo.mini button{width:22px;height:22px;font-size:13px}
