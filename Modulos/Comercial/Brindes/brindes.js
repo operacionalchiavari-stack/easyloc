@@ -467,7 +467,7 @@
     el.innerHTML = outrosHtml();
     const lst = el.querySelector(".bd-out-lista"); if (lst) lst.scrollTop = rol;
     if (foco) { const n = $("bdBuscaOutros"); n.focus(); n.setSelectionRange(pos0, pos0); }
-    if (S.aba === "ranking" && abaNaTela === "ranking") geracaoNaTela = geracao;
+    if (S.aba === "ranking" && abaNaTela === "ranking") atualizarCorteRank();
   }
   async function aprovarOutro(k) {
     const x = outrosCandidatos().find((y) => y.chave === k); if (!x) return;
@@ -509,6 +509,15 @@
 
   // Aprovar / desmarcar no ranking: a tela muda na hora e o banco grava por trás (pedido do usuário: "de forma rápida").
   function atualizarDepoisDoRanking(k) { pintarContadores(); if (S.aba === "ranking" && !(k && atualizarLinhaRank(k))) pintarRanking(); pintarFlutuante(); }
+  // Outros também reserva brindes: atualiza o corte e o contexto usado pelas próximas linhas em blocos.
+  function atualizarCorteRank(ctx = rankCtx()) {
+    const tb = document.querySelector("#bdConteudo .bd-rank tbody"); if (!tb) return;
+    S.rankCtx = ctx;
+    tb.querySelectorAll("tr.bd-corte").forEach((tr) => tr.remove());
+    const [[ic, html] = []] = ctx.cortes;
+    if (html != null) { const alvo = [...tb.querySelectorAll("tr[data-rank-linha]")].find((tr) => tr.dataset.rankLinha === ctx.lista[ic]?.chave); if (alvo) alvo.insertAdjacentHTML("beforebegin", html); }
+    geracaoNaTela = geracao;
+  }
   // Troca só a linha do decorador e a linha de corte, sem redesenhar a aba inteira (o redesenho levava ~0,6 s; 09/12/2026).
   function atualizarLinhaRank(k) {
     if (S.filtroRank !== "todos") return false;
@@ -520,9 +529,7 @@
     const t = document.createElement("tbody"); t.innerHTML = linhaRank(ctx.lista[idx], idx, Object.assign({}, ctx, { cortes: new Map() }));
     const nova = t.querySelector("tr[data-rank-linha]"); if (!nova) return false;
     velha.replaceWith(nova);
-    tb.querySelectorAll("tr.bd-corte").forEach((tr) => tr.remove());
-    const [[ic, html] = []] = ctx.cortes;
-    if (html != null) { const alvo = [...tb.querySelectorAll("tr[data-rank-linha]")].find((tr) => tr.dataset.rankLinha === ctx.lista[ic]?.chave); if (alvo) alvo.insertAdjacentHTML("beforebegin", html); }
+    atualizarCorteRank(ctx);
     geracaoNaTela = geracao; // a aba na tela continua certa: pode ser guardada ao trocar de aba
     return true;
   }
@@ -1073,25 +1080,36 @@
     const aberto = S.camp.link_ativo && !S.camp.encerrada && (!S.camp.link_prazo || S.camp.link_prazo >= new Date().toISOString().slice(0, 10));
     const contagem = { nova: 0, vinculada: 0, descartada: 0 }; S.respostas.forEach((r) => contagem[r.status]++);
     const lista = S.respostas.filter((r) => r.status === S.respAba);
-    const card = (r) => {
+    const colunas = ["Nome", "Telefone", "E-mail", "Endereço", "Na ausência, entregar para", "Observações", "Recebido em", "Situação / ações"];
+    const linha = (r) => {
       const sug = r.status === "nova" ? sugestoes(r) : [];
       const p = r.pessoa_id ? S.todas.find((x) => x.id === r.pessoa_id) : null;
-      return '<article class="bd-resp"><header>' + avatar(r.nome, "decorador") + "<div><b>" + esc(r.nome) + "</b>" + (r.empresa_nome ? "<small>" + esc(r.empresa_nome) + "</small>" : "") + '</div><time>' + dataHora(r.created_at) + "</time></header>"
-        + '<dl>' + (r.cpf ? '<div><dt>CPF</dt><dd>' + esc(String(r.cpf).replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4")) + '</dd></div>' : '') + '<div><dt>Telefone</dt><dd>' + esc(fone(r.telefone)) + '</dd></div>' + (r.email ? '<div><dt>E-mail</dt><dd>' + esc(r.email) + '</dd></div>' : '') + '<div class="larga"><dt>Endereço</dt><dd>' + esc([r.endereco, r.numero, r.complemento].filter(Boolean).join(", ")) + (r.bairro || r.cidade ? "<br><small>" + esc([r.bairro, r.cidade, r.uf].filter(Boolean).join(", ")) + "</small>" : "") + "</dd></div>"
-        + (r.referencia ? '<div class="larga"><dt>Referência</dt><dd>' + esc(r.referencia) + "</dd></div>" : "") + '<div class="larga"><dt>Na ausência, entregar para</dt><dd>' + esc(r.ausencia) + "</dd></div>" + (r.observacoes ? '<div class="larga"><dt>Observações</dt><dd>' + esc(r.observacoes) + "</dd></div>" : "") + "</dl>"
+      let coluna = 1;
+      const celula = (valor, referencia) => '<td data-coluna="' + colunas[coluna++] + '">' + esc(valor || '—')
+        + (referencia ? '<small class="bd-resp-referencia">Referência: ' + esc(referencia) + '</small>' : '') + '</td>';
+      const cpf = String(r.cpf || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+      return '<tr><td data-coluna="Nome">' + esc(r.nome || '—')
+        + (cpf ? '<small class="bd-resp-cpf">CPF: ' + esc(cpf) + '</small>' : '') + '</td>'
+        + celula(fone(r.telefone)) + celula(r.email)
+        + celula([r.endereco, r.numero, r.complemento, r.bairro, r.cidade, r.uf, r.cep].filter(Boolean).join(', '), r.referencia)
+        + celula(r.ausencia) + celula(r.observacoes)
+        + '<td data-coluna="Recebido em"><time>' + dataHora(r.created_at) + '</time></td><td data-coluna="Situação / ações">'
         + (r.status === "nova" ? '<div class="bd-resp-sug"><h5>' + (sug.length ? "Parece ser" : "Não encontramos ninguém parecido na lista") + "</h5>"
           + sug.map((c) => { const nome = c.p?.nome || c.g.nome; const sub = c.tipo === "pessoa" ? catNome(c.p.categoria) + " · na lista" : c.tipo === "ranking" ? "No ranking (" + c.g.posLiq + "º) · ainda fora da lista" : "Recebeu em anos anteriores · fora da lista"; return '<button type="button" class="bd-sug-item" data-vincular="' + r.id + '" data-tipo="' + c.tipo + '" data-alvo="' + esc(c.p?.id || c.g.chave) + '"' + (S.pode ? "" : " disabled") + ">" + avatar(nome, c.p?.categoria || "decorador") + "<span><b>" + esc(nome) + "</b><small>" + sub + '</small></span><em>É esta pessoa</em></button>'; }).join("")
           + (S.pode ? '<div class="bd-resp-acoes"><button type="button" class="bd-btn mini" data-outra="' + r.id + '">Escolher outra pessoa…</button><button type="button" class="bd-btn mini" data-nova-da-resp="' + r.id + '">Incluir como nova pessoa</button><button type="button" class="bd-btn mini perigo-texto" data-descartar="' + r.id + '">Descartar</button></div>' : "") + "</div>"
           : '<p class="bd-resp-status ' + r.status + '">' + (r.status === "vinculada" ? "Ligada a <button type=\"button\" class=\"bd-link\" data-abrir-pessoa=\"" + (p?.id || "") + '">' + esc(p?.nome || "—") + "</button>" : "Descartada") + (r.tratada_por ? " · " + esc(r.tratada_por) : "") + (r.status === "descartada" && S.pode ? ' <button type="button" class="bd-link" data-reabrir="' + r.id + '">Voltar para novas</button>' : "") + "</p>")
-        + "</article>";
+        + "</td></tr>";
     };
-    $("bdConteudo").innerHTML = '<div class="bd-link-grade"><div class="bd-cartao bd-link-card"><div class="bd-link-topo"><span class="bd-link-ic" aria-hidden="true">🔗</span><div><h3>Link para confirmar o endereço</h3><p>Um link só para todos. A pessoa escreve o nome completo, o telefone e escolhe o endereço na busca do Google. A resposta aparece aqui ao lado para ligar à pessoa certa da lista.</p></div></div>'
+    $("bdConteudo").innerHTML = '<div class="bd-link-grade"><div class="bd-cartao bd-link-card"><div class="bd-link-topo"><span class="bd-link-ic" aria-hidden="true">🔗</span><div><h3>Link para confirmar o endereço</h3></div></div>'
       + '<div class="bd-link-url"><input type="text" readonly value="' + esc(linkPublico()) + '" id="bdLinkUrl"><button type="button" class="bd-btn secundario" data-copiar="link">Copiar link</button><a class="bd-btn secundario" href="' + esc(linkPublico()) + '" target="_blank" rel="noopener">Abrir</a></div>'
       + '<p class="bd-link-estado ' + (aberto ? "ok" : "fechado") + '">' + (aberto ? "● Recebendo respostas" : "● Fechado para respostas") + (S.camp.link_prazo ? " · até " + dataBr(S.camp.link_prazo) : "") + "</p>"
       + (S.pode ? '<div class="bd-campos"><label class="bd-check larga"><input type="checkbox" id="bdLinkAtivo"' + (S.camp.link_ativo ? " checked" : "") + '> Link recebendo respostas</label><label>Prazo para responder <small>(opcional)</small><input type="date" id="bdLinkPrazo" value="' + esc(S.camp.link_prazo || "") + '"></label><label class="larga">Recado no topo da página<textarea id="bdLinkMsg" rows="3">' + esc(S.camp.link_mensagem || "") + '</textarea></label></div><button type="button" class="bd-btn primario" data-acao="salvar-link">Salvar</button>' : "")
       + "</div>"
       + '<div class="bd-respostas"><div class="bd-seg grande" role="group" aria-label="Respostas">' + [["nova", "Aguardando"], ["vinculada", "Ligadas à lista"], ["descartada", "Descartadas"]].map(([k, r]) => '<button type="button" data-resp-aba="' + k + '" aria-pressed="' + (S.respAba === k) + '">' + r + " <b>" + contagem[k] + "</b></button>").join("") + "</div>"
-      + (lista.map(card).join("") || '<div class="bd-vazio"><p>' + (S.respAba === "nova" ? "Nenhuma resposta aguardando." : "Nada por aqui.") + "</p></div>") + "</div></div>";
+      + (lista.length ? '<div class="bd-cartao bd-tabela-wrap bd-respostas-wrap"><table class="bd-tabela bd-respostas-tabela" aria-label="Respostas de endereços"><colgroup>'
+        + [14, 13, 11, 27, 10, 8, 7, 10].map((largura) => '<col style="width:' + largura + '%">').join('') + '</colgroup><thead><tr>'
+        + colunas.map((titulo) => '<th scope="col">' + titulo + '</th>').join('')
+        + '</tr></thead><tbody>' + lista.map(linha).join('') + '</tbody></table></div>' : '<div class="bd-vazio"><p>' + (S.respAba === "nova" ? "Nenhuma resposta aguardando." : "Nada por aqui.") + "</p></div>") + "</div></div>";
   }
   function dialogoEscolherPessoa(r) {
     const lista = S.pessoas.filter((p) => p.status === "lista");

@@ -163,11 +163,30 @@ async function carregarFornecedores() {
 // 15/11/2026: pesquisa na linha do título (nome, fantasia, documento, telefone, e-mail, contato, categoria)
 let fornecedoresLista = [];
 const semAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const CATEGORIAS_FORNECEDOR = {
+  "madeira": "Madeira",
+  "metal": "Metal",
+  "tecidos": "Tecidos",
+  "servicos": "Serviços",
+  "limpeza": "Limpeza",
+  "locacao_moveis": "Locação de móveis",
+  "tintas": "Tintas e pintura",
+  "construcao": "Material de construção",
+  "embalagens": "Embalagens e stretch",
+  "ferramentas": "Ferramentas e ferragens",
+  "compressores": "Compressores",
+  "lavanderia": "Lavanderia"
+};
 function filtrarFornecedores() {
   const q = semAcento(document.getElementById("filtroTexto")?.value).trim();
   const digitos = q.replace(/\D/g, "");
-  const lista = !q ? fornecedoresLista : fornecedoresLista.filter((f) => {
-    const texto = semAcento([f.nome_razao_social, f.nome_fantasia, f.email, f.contato, f.categoria, f.tipo, f.cidade].join(" "));
+  const tipo = document.getElementById("filtroTipo")?.value || "";
+  const categoria = document.getElementById("filtroCategoria")?.value || "";
+  const lista = fornecedoresLista.filter((f) => {
+    if (tipo && f.tipo !== tipo) return false;
+    if (categoria && f.categoria !== categoria) return false;
+    if (!q) return true;
+    const texto = semAcento([f.nome_razao_social, f.nome_fantasia, f.email, f.contato_responsavel, f.categoria, CATEGORIAS_FORNECEDOR[f.categoria], f.tipo, f.cidade, f.observacoes].join(" "));
     if (texto.includes(q)) return true;
     return digitos.length >= 3 && String(f.documento || "").replace(/\D/g, "").concat(" ", String(f.telefone || "").replace(/\D/g, "")).includes(digitos);
   });
@@ -175,6 +194,9 @@ function filtrarFornecedores() {
   renderizarTabela(lista);
 }
 document.addEventListener("input", (e) => { if (e.target?.id === "filtroTexto") filtrarFornecedores(); });
+document.addEventListener("change", (e) => {
+  if (["filtroTipo", "filtroCategoria"].includes(e.target?.id)) filtrarFornecedores();
+});
 
 function Fornecedores_renderizarStats(lista) {
   const set = (id, valor) => {
@@ -221,11 +243,11 @@ function renderizarTabela(lista) {
 
     tr.innerHTML = `
       <td><span class="forn-nome-linha"><span class="forn-foto forn-foto-mini">${esc(String(f.nome_fantasia || f.nome_razao_social || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase())}${f.foto_url ? `<img src="${esc(f.foto_url)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>${esc(f.nome_razao_social || "-")}</span></td>
-      <td>${esc(f.documento || "-")}</td>
+      <td>${esc(formatarDocumentoFornecedor(f.documento) || "-")}</td>
       <td>${esc(f.telefone || "-")}</td>
       <td>${esc(f.email || "-")}</td>
       <td><span class="badge tipo">${esc(f.tipo || "-")}</span></td>
-      <td><span class="badge categoria">${esc(f.categoria === "locacao_moveis" ? "Locação de móveis" : (f.categoria || "-"))}</span></td>
+      <td><span class="badge categoria">${esc(CATEGORIAS_FORNECEDOR[f.categoria] || f.categoria || "-")}</span></td>
       <td>
         <span class="badge ${esc(f.status || "")}">
           ${f.status === "ativo" ? "Ativo" : "Inativo"}
@@ -242,6 +264,13 @@ function renderizarTabela(lista) {
     lista,
     renderizarTabela
   );
+}
+
+function formatarDocumentoFornecedor(valor) {
+  const digitos = String(valor || "").replace(/\D/g, "");
+  if (digitos.length === 14) return digitos.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+  if (digitos.length === 11) return digitos.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+  return String(valor || "");
 }
 
 function esc(v) {
@@ -299,7 +328,7 @@ window.fecharModalFornecedor = fecharModalFornecedor;
 
 function limparFormulario() {
 
-  const campos = document.querySelectorAll("#modalFornecedor input, #modalFornecedor select");
+  const campos = document.querySelectorAll("#modalFornecedor input, #modalFornecedor select, #modalFornecedor textarea");
   campos.forEach(c => c.value = "");
 
   document.querySelectorAll(".tag.selected")
@@ -530,6 +559,7 @@ if (existente && existente.id !== fornecedorSelecionado?.id) {
     telefone,
     email,
     contato_responsavel: document.getElementById("fContato").value,
+    observacoes: document.getElementById("fObservacoes").value.trim(),
     endereco_google: endereco,
     logradouro: document.getElementById("endLogradouro").value,
     numero: document.getElementById("endNumero").value,
@@ -703,7 +733,7 @@ function preencherFormularioFornecedor(f) {
 
   document.getElementById("fNome").value = f.nome_razao_social || "";
   document.getElementById("fFantasia").value = f.nome_fantasia || "";
-  document.getElementById("fDocumento").value = f.documento || "";
+  document.getElementById("fDocumento").value = formatarDocumentoFornecedor(f.documento);
   document.getElementById("fTipo").value = f.tipo || "";
   document.getElementById("fCategoria").value = f.categoria || "";
   fotoForn.arquivo = null; fotoForn.removida = false; pintarFotoFornecedor(f.foto_url || null);
@@ -718,6 +748,7 @@ function preencherFormularioFornecedor(f) {
   document.getElementById("fTelefone").value = f.telefone || "";
   document.getElementById("fEmail").value = f.email || "";
   document.getElementById("fContato").value = f.contato_responsavel || "";
+  document.getElementById("fObservacoes").value = f.observacoes || "";
 
   document.getElementById("enderecoGoogle").value = f.endereco_google || "";
   document.getElementById("endLogradouro").value = f.logradouro || "";
@@ -757,7 +788,7 @@ function preencherFormularioFornecedor(f) {
 function bloquearFormularioFornecedor(bloquear) {
 
   document
-    .querySelectorAll("#modalFornecedor input, #modalFornecedor select")
+    .querySelectorAll("#modalFornecedor input, #modalFornecedor select, #modalFornecedor textarea")
     .forEach(el => el.disabled = bloquear);
 
   document.querySelectorAll(".tag").forEach(tag => {

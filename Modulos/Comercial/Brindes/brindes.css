@@ -263,28 +263,39 @@ html:root body .bd-kit-foto button{position:absolute;top:6px;right:6px;width:26p
 .bd-kit-foto.novo{outline:2px solid var(--bd-ouro);outline-offset:-2px}
 
 /* ---- Link ---- */
-.bd-link-grade{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);gap:20px;align-items:start}
+.bd-link-grade{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:1100px){.bd-link-grade{grid-template-columns:1fr}}
-.bd-link-card{position:sticky;top:12px}
+.bd-link-card{position:sticky;top:12px;min-width:0;padding:16px}
 .bd-link-topo{display:flex;gap:14px;margin-bottom:16px}
 .bd-link-topo h3{margin:0 0 6px;font:500 23px "Cormorant Garamond",Georgia,serif!important;letter-spacing:.02em!important;text-transform:none!important;color:var(--bd-texto)!important}
-.bd-link-topo p{margin:0;font-size:13px;color:var(--bd-sub);line-height:1.5}
 .bd-link-ic{width:46px;height:46px;border-radius:14px;background:var(--bd-ouro-claro);display:grid;place-items:center;font-size:20px;flex:0 0 auto}
-.bd-link-url{display:flex;gap:6px;margin-bottom:8px}
+.bd-link-url{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px}
+.bd-link-url input{grid-column:1/-1}
 .bd-link-url input{flex:1;min-width:0;min-height:38px;border:1px solid #dfe4ea;border-radius:10px;padding:0 10px;font:12.5px Inter,sans-serif;background:#fafbfc;color:#4f4f4f}
 .bd-link-estado{margin:0 0 16px;font-size:12.5px;font-weight:600}.bd-link-estado.ok{color:#1d6b43}.bd-link-estado.fechado{color:#a42a21}
-.bd-link-card .bd-campos{margin-bottom:12px}
+.bd-link-card .bd-campos{margin-bottom:12px;grid-template-columns:minmax(0,1fr)}
 .bd-msg{width:100%;box-sizing:border-box;border:1px solid #efe4d1;border-radius:12px;padding:12px;font:13px/1.5 Inter,sans-serif;background:#fffcf6;color:#3d4248;margin-bottom:10px;resize:vertical}
-.bd-respostas{display:flex;flex-direction:column;gap:14px}
-.bd-resp{background:#fff;border-radius:18px;box-shadow:var(--bd-sombra);padding:18px 20px}
-.bd-resp header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.bd-resp header div{flex:1;display:flex;flex-direction:column}
-.bd-resp header b{font-size:15px}.bd-resp header small{color:var(--bd-sub);font-size:12.5px}
-.bd-resp time{font-size:12px;color:#9aa0a6}
-.bd-resp dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:0 0 14px}
-.bd-resp dl .larga{grid-column:1/-1}
-.bd-resp dt{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--bd-sub);font-weight:600}
-.bd-resp dd{margin:2px 0 0;font-size:13.5px;color:var(--bd-texto)}.bd-resp dd small{color:var(--bd-sub)}
+.bd-respostas{display:flex;flex-direction:column;gap:14px;min-width:0}
+.bd-respostas-wrap{max-width:100%;min-width:0;overflow:visible}
+.bd-respostas > .bd-seg{flex-wrap:wrap}
+html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela{table-layout:fixed;width:100%;min-width:0;font-size:12px}
+html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela :is(th,td){white-space:normal;overflow-wrap:anywhere;padding:10px 6px!important}
+html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela thead th{font-size:10px!important;letter-spacing:.02em}
+html:root body .bd-respostas-tabela .bd-sug-item{flex-wrap:wrap;gap:6px;padding:6px!important}
+.bd-respostas-tabela .bd-sug-item span{min-width:0}
+.bd-respostas-tabela .bd-sug-item em{white-space:normal}
+html:root body .bd-respostas-tabela :is(.bd-btn,.bd-link){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.bd-respostas-tabela .bd-resp-sug{border:0;padding:0}
+.bd-respostas-tabela time{font-size:12px;color:var(--bd-sub)}
+.bd-respostas-tabela :is(.bd-resp-cpf,.bd-resp-referencia){display:block;margin-top:4px;font-size:11px;color:var(--bd-sub)}
+@media(max-width:640px){
+  html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela :is(colgroup,thead){display:none}
+  html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela tbody{display:block}
+  html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--bd-linha)}
+  html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela td{display:block;min-width:0;border-bottom:0!important}
+  .bd-respostas-tabela td::before{content:attr(data-coluna);display:block;margin-bottom:4px;font-size:10px;font-weight:600;color:var(--bd-sub)}
+  .bd-respostas-tabela td:last-child{grid-column:1/-1}
+}
 .bd-resp-sug{border-top:1px solid #f1f3f6;padding-top:12px}
 .bd-resp-sug h5{margin:0 0 8px;font:600 12px Inter,sans-serif;color:#4f4f4f}
 html:root body .bd-sug-item{display:flex!important;align-items:center;gap:12px;width:100%;margin-bottom:6px;border:1px solid #efe4d1!important;background:#fffcf6!important;border-radius:14px!important;padding:8px 12px!important;min-height:0!important;cursor:pointer;text-align:left;font:400 13px Inter,sans-serif!important;color:#2b3036!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;justify-content:flex-start}

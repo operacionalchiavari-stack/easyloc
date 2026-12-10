@@ -1,5 +1,6 @@
 // Reinicializacao autorizada: descarta rascunhos e filas anteriores sem apagar o login.
 (function(){
+ if(window.FreeDemo){window.__limpezaDadosPronta=Promise.resolve();return;}
  const versao='20261026-zerado',chave='easyloc:limpeza-dados';
  window.__limpezaDadosPronta=(async()=>{
   if(localStorage.getItem(chave)===versao)return;

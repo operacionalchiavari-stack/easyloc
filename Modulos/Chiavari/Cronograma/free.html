@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="free-demo.js?v=20261209-interativo"></script>
 <link rel="stylesheet" href="../../../styles/tokens.css?v=20261019-globais">
-<script src="../../../js/core/limpezaDados.js?v=20261026"></script><script src="../../../js/core/systemZoom.js?v=20261108"></script>
+<script src="../../../js/core/limpezaDados.js?v=20261209-demo-isolada"></script><script src="../../../js/core/systemZoom.js?v=20261108"></script>
 <script src="../../../js/core/themePrepaint.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
@@ -14,9 +15,6 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Vagas Free</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     /* =========================================================
@@ -234,7 +232,7 @@
     .rota-btn{
       border:0; cursor:pointer; font-family:inherit;
       display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:7px 12px; border-radius:999px;
-      background:var(--escuro); color:#fff !important; text-decoration:none !important; font-size:13px; font-weight:600;
+      background:var(--escuro); color:#fff; text-decoration:none; font-size:13px; font-weight:600;
     }
     .rota-btn svg{ width:14px; height:14px; }
 
@@ -334,8 +332,9 @@
 <link rel="stylesheet" href="../../../styles/theme-compat.css?v=20261019-globais">
   <meta name="theme-color" content="#5a5a55">
   <link rel="stylesheet" href="../apps-equipe.css?v=20261031-catalogo">
+  <link rel="stylesheet" href="free-app.css?v=20261210-conta">
 </head>
-<body class="chiavari-equipe-app" data-app-equipe="free">
+<body class="chiavari-equipe-app free-app" data-app-equipe="free">
 
   <!-- CARREGANDO -->
   <section class="tela ativa" id="telaCarregando">
@@ -354,6 +353,7 @@
       <div class="erro" id="erroLogin"></div>
       <label class="campo"><span>CPF</span><input id="loginCpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" oninput="mascaraCpf(this)" required></label>
       <label class="campo"><span>Senha</span><input id="loginSenha" type="password" autocomplete="current-password" placeholder="Sua senha" required></label>
+      <button class="free-senha" type="button" onclick="alternarSenha(this)" aria-controls="loginSenha" aria-pressed="false">Mostrar senha</button>
       <button class="btn" id="btnEntrar" type="submit">Entrar</button>
     </form>
 
@@ -362,6 +362,7 @@
 
   <!-- CADASTRO -->
   <section class="tela" id="telaCadastro">
+    <button class="free-voltar" type="button" onclick="mostrarTela('telaLogin')">← Voltar</button>
     <div class="marca" style="margin-top:8px;">
       <h1>Cadastro</h1>
       <p>Preencha uma vez. Depois é só entrar com CPF e senha.</p>
@@ -409,16 +410,17 @@
   <!-- APP -->
   <section class="tela" id="telaApp">
     <header class="topo">
+      <span class="free-topo-titulo">Vagas Free</span>
       <div class="avatar" id="appAvatar"></div>
+      <button class="nota-btn" id="appNota" type="button" onclick="abrirNota()" aria-label="Ver análise de desempenho" style="display:none;"></button>
       <div class="topo-texto">
         <small>Olá,</small>
         <strong id="appNome">-</strong>
-        <button class="nota-btn" id="appNota" type="button" onclick="abrirNota()" style="display:none;"></button>
       </div>
       <button class="icone-btn" id="btnAtualizar" type="button" onclick="carregar(true)" aria-label="Atualizar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       </button>
-      <button class="icone-btn" type="button" onclick="perguntarSair()" aria-label="Sair">
+      <button class="icone-btn free-sair-topo" type="button" onclick="perguntarSair()" aria-label="Sair">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
       </button>
     </header>
@@ -428,21 +430,26 @@
       <button class="btn btn-ok" type="button" onclick="pedirPix()">Cadastrar</button>
     </div>
 
-    <nav class="abas">
+    <nav class="abas" aria-label="Contadores das vagas" hidden>
       <button class="aba ativa" id="abaVagas" type="button" onclick="trocarAba('vagas')">Vagas abertas <span class="contador" id="contVagas">0</span></button>
       <button class="aba" id="abaMinhas" type="button" onclick="trocarAba('minhas')">Minhas vagas <span class="contador" id="contMinhas">0</span></button>
       <button class="aba" id="abaDiv" type="button" onclick="trocarAba('div')">Divergências <span class="contador zero" id="contDiv">0</span></button>
     </nav>
 
-    <main id="conteudo"></main>
+    <section class="free-filtros" id="freeFiltros" aria-label="Filtrar vagas">
+      <label class="free-busca"><span class="free-sr">Buscar local, etapa ou líder</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="freeBusca" type="search" placeholder="Buscar local, etapa ou líder" autocomplete="off"></label>
+      <div class="free-filtro-resultado"><span id="freeResultados" role="status"></span><button type="button" id="freeLimpar" hidden onclick="limparFiltrosFree()">Limpar filtros</button></div>
+    </section>
+
+    <main id="conteudo" tabindex="-1"></main>
   </section>
 
   <!-- FOLHA DE CONFIRMAÇÃO -->
   <div class="folha-fundo" id="folha" onclick="if(event.target === this) fecharFolha()">
-    <div class="folha" id="folhaConteudo"></div>
+    <div class="folha" id="folhaConteudo" role="dialog" aria-modal="true" aria-label="Detalhes da vaga" tabindex="-1"></div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
   /* =========================================================
@@ -480,11 +487,13 @@
      UTILITÁRIOS
   ========================================================= */
   function lerToken(){
+    if(window.FreeDemo){ return "demonstracao-free"; }
     try{ return localStorage.getItem(CHAVE_TOKEN) || ""; }catch(e){ return ""; }
   }
 
   function salvarToken(token){
     estado.token = token || "";
+    if(window.FreeDemo){ return; }
     try{
       if(token){ localStorage.setItem(CHAVE_TOKEN, token); }
       else{ localStorage.removeItem(CHAVE_TOKEN); }
@@ -499,6 +508,7 @@
 
   function chamar(funcao){
     const args = Array.prototype.slice.call(arguments, 1);
+    if(window.FreeDemo){ return window.FreeDemo.chamar.apply(null,[funcao].concat(args)); }
     return new Promise(function(resolve, reject){
       google.script.run
         .withSuccessHandler(resolve)
@@ -520,7 +530,16 @@
 
   function mostrarTela(id){
     document.querySelectorAll(".tela").forEach(function(t){ t.classList.toggle("ativa", t.id === id); });
+    document.body.classList.toggle("free-autenticado", id === "telaApp");
     window.scrollTo(0, 0);
+  }
+
+  function alternarSenha(botao){
+    const input = document.getElementById("loginSenha");
+    const mostrar = input.type === "password";
+    input.type = mostrar ? "text" : "password";
+    botao.textContent = mostrar ? "Ocultar senha" : "Mostrar senha";
+    botao.setAttribute("aria-pressed", String(mostrar));
   }
 
   function mostrarErro(id, texto){
@@ -632,24 +651,26 @@
   }
 
   function abrirNota(){
+    trocarAba("desempenho");
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+
+  function obterContaFree(){
+    const perfil = estado.dados && estado.dados.perfil || {};
+    return {nome:perfil.nome || "",pix:perfil.pix || "",status:perfil.status || "",nota:estado.desempenho ? formatarNota(estado.desempenho.nota) : ""};
+  }
+
+  function htmlDesempenho(){
     const p = estado.desempenho;
-    if(!p){ return; }
+    if(!p){ return vazio(ICONES.relogio, "Carregando sua pontuação", "Sua nota e as alterações de pontuação aparecem aqui."); }
 
     const historico = (p.historico || []).map(function(h){
-      return '<div><span>' + esc(h.motivo) + '<br><small style="color:var(--muted)">' + esc(h.observacao || new Date(h.data).toLocaleDateString("pt-BR")) + '</small></span>' +
+      return '<div><span><strong>' + esc(h.motivo) + '</strong><br><small>' + esc(h.data ? new Date(h.data).toLocaleDateString("pt-BR") : "") + '</small>' + (h.observacao ? '<p>' + esc(h.observacao) + '</p>' : "") + '</span>' +
         '<span class="menos">−' + formatarNota(h.pontos) + '</span></div>';
     }).join("");
 
-    abrirFolha(
-      '<div class="nota-grande"><strong>' + formatarNota(p.nota) + '</strong><small>de 10</small></div>' +
-      '<ul class="regras">' +
-        '<li>A nota começa em <strong>10</strong>.</li>' +
-        '<li>As ocorrências registradas pela Logística ou pela Luísa descontam os pesos definidos pela empresa.</li>' +
-      '</ul>' +
-      (historico ? '<div class="historico">' + historico + '</div>' : "") +
-      '<div class="acoes"><button class="btn" type="button" onclick="fecharFolha()">Fechar</button></div>'
-    );
-    document.getElementById("folhaConteudo").classList.add("grande");
+    return '<section class="free-desempenho" aria-label="Análise de desempenho">' +
+      '<h2>Alterações na pontuação</h2>' + (historico ? '<div class="historico">' + historico + '</div>' : '<p class="free-nota-sem-ocorrencias">Nenhuma alteração na sua pontuação.</p>') + '</section>';
   }
 
   function temCoordenadas(v){
@@ -672,7 +693,7 @@
       '<div class="acoes">' +
         '<button class="btn btn-ok" id="btnRotaAqui" type="button" onclick="tracarRota(\'' + esc(id) + '\')">' + ICONES.rota + 'Mostrar rota daqui</button>' +
         '<a class="btn btn-claro" style="text-decoration:none;" href="' + linkRota(v) + '" target="_blank" rel="noopener">Navegar pelo Google Maps</a>' +
-        '<button class="btn btn-texto" type="button" onclick="fecharFolha()">Fechar</button>' +
+        '<button class="btn btn-texto" type="button" onclick="abrirDetalhesVaga(\'' + esc(id) + '\')">Voltar à vaga</button>' +
       '</div>'
     );
     document.getElementById("folhaConteudo").classList.add("grande");
@@ -820,6 +841,11 @@
     fecharFolha();
     salvarToken("");
     estado.dados = null;
+    estado.desempenho = null;
+    estado.div = [];
+    estado.aba = "vagas";
+    estado.abaEscolhida = false;
+    ["freeBusca"].forEach(function(id){ document.getElementById(id).value = ""; });
     mostrarTela("telaLogin");
     if(token){ chamar("FREE_appSair", token).catch(function(){}); }
   }
@@ -836,7 +862,7 @@
     const botao = document.getElementById("btnAtualizar");
     if(manual){ botao.classList.add("girando"); }
 
-    chamar("FREE_appDivergencias", estado.token).then(function(d){ estado.div = d || []; if(estado.dados){ renderizar(); } }).catch(function(){});
+    chamar("FREE_appDivergencias", estado.token).then(function(d){ estado.div = Array.isArray(d) ? d : []; if(estado.dados){ renderizar(); } }).catch(function(){});
     return chamar("FREE_appCarregar", estado.token)
       .then(function(dados){
         aplicarDados(dados);
@@ -849,6 +875,9 @@
   function tratarErro(erro){
     if(sessaoExpirou(erro)){
       salvarToken("");
+      estado.dados = null;
+      estado.desempenho = null;
+      estado.div = [];
       mostrarTela("telaLogin");
       mostrarErro("erroLogin", "Sua sessão expirou. Entre de novo.");
       return;
@@ -880,10 +909,14 @@
     const botaoNota = document.getElementById("appNota");
     if(nota){
       botaoNota.style.display = "";
-      botaoNota.innerHTML = "★ " + formatarNota(nota.nota) + " · ver minha nota";
+      botaoNota.innerHTML = '<span aria-hidden="true">★</span> ' + formatarNota(nota.nota);
     }
 
-    if(estado.token && !estado.desempenho){
+    if(window.FreeDemo && !estado.desempenho){
+      estado.desempenho = window.FreeDemo.desempenho();
+      botaoNota.style.display = "";
+      botaoNota.innerHTML = '<span aria-hidden="true">★</span> ' + formatarNota(estado.desempenho.nota);
+    }else if(estado.token && !estado.desempenho){
       window.supabaseClient.rpc('logistica_desempenho_app',{p_token:estado.token,p_tipo:'free'}).then(function(r){
         if(!r.error){ estado.desempenho=r.data; aplicarDados(estado.dados); }
       });
@@ -914,6 +947,7 @@
      RENDERIZAÇÃO
   ========================================================= */
   function trocarAba(aba){
+    if(["vagas", "minhas", "div", "desempenho"].indexOf(aba) < 0){ return; }
     estado.aba = aba;
     estado.abaEscolhida = true;
     renderizar();
@@ -938,7 +972,44 @@
     return m ? m[3] + "-" + m[2] + "-" + m[1] : "";
   }
 
+  function textoBuscaFree(valor){
+    return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  function filtrarVagasFree(lista){
+    const busca = textoBuscaFree(document.getElementById("freeBusca").value).trim();
+    return lista.filter(function(v){
+      if(busca && textoBuscaFree([v.etapa,v.pontoEncontro,v.lider,v.observacao].join(" ")).indexOf(busca) < 0){ return false; }
+      return true;
+    }).slice().sort(function(a,b){
+      return String(a.dataISO || "9999").localeCompare(String(b.dataISO || "9999")) || String(a.horario || "").localeCompare(String(b.horario || ""));
+    });
+  }
+
+  function limparFiltrosFree(){
+    ["freeBusca"].forEach(function(id){ document.getElementById(id).value = ""; });
+    renderizar();
+  }
+
+  ["freeBusca"].forEach(function(id){
+    document.getElementById(id).addEventListener(id === "freeBusca" ? "input" : "change", function(){ if(estado.dados){ renderizar(); } });
+  });
+
+  function cabecalhoFree(total, exibidas){
+    const pendencias = (estado.div || []).filter(function(d){ return !d.resolvida && !d.explicacao; }).length;
+    const titulos = {vagas:"",minhas:"Minhas vagas",div:"Pendências",desempenho:"Desempenho"};
+    const titulo = titulos[estado.aba];
+    document.getElementById("conteudo").setAttribute("aria-label", titulo || "Disponíveis");
+    document.getElementById("freeFiltros").hidden = estado.aba === "div" || estado.aba === "desempenho";
+    const filtrando = ["freeBusca"].some(function(id){ return !!document.getElementById(id).value; });
+    document.getElementById("freeLimpar").hidden = !filtrando;
+    document.getElementById("freeResultados").textContent = estado.aba === "div" ? "" : filtrando ? exibidas + " de " + total + " vagas" : total + (total === 1 ? " vaga" : " vagas");
+    document.getElementById("abaDiv").setAttribute("aria-label", pendencias + " pendências sem explicação");
+    window.dispatchEvent(new Event("free:render"));
+  }
+
   function renderizar(){
+    document.getElementById("telaApp").dataset.freeAba = estado.aba;
     const vagas = estado.dados.vagas || [];
     const ativas = minhasAtivas();
 
@@ -959,24 +1030,26 @@
 
     const conteudo = document.getElementById("conteudo");
 
-    if(estado.aba === "div"){ conteudo.innerHTML = htmlDivergencias(); return; }
+    if(estado.aba === "desempenho"){ cabecalhoFree(0,0); conteudo.innerHTML = htmlDesempenho(); return; }
+    if(estado.aba === "div"){ cabecalhoFree(0,0); conteudo.innerHTML = htmlDivergencias(); return; }
     if(estado.aba === "vagas"){
-      conteudo.innerHTML = vagas.length
-        ? '<div class="lista">' + vagas.map(cartaoVaga).join("") + '</div>'
+      const filtradas = filtrarVagasFree(vagas);
+      cabecalhoFree(vagas.length,filtradas.length);
+      conteudo.innerHTML = filtradas.length
+        ? '<div class="lista">' + filtradas.map(cartaoVaga).join("") + '</div>'
+        : vagas.length ? vazio(ICONES.busca, "Nenhuma vaga com esses filtros", "Tente outro local, serviço ou período.")
         : vazio(ICONES.busca, "Nenhuma vaga aberta agora", "Quando surgir uma montagem precisando de gente, ela aparece aqui.");
       return;
     }
 
-    const historico = (estado.dados.minhas || []).filter(function(v){ return ativas.indexOf(v) < 0; }).reverse();
+    const ativasFiltradas = filtrarVagasFree(ativas);
+    cabecalhoFree(ativas.length,ativasFiltradas.length);
 
     let html = "";
-    if(ativas.length){
-      html += '<div class="secao-titulo">Confirmadas</div><div class="lista">' + ativas.map(cartaoVaga).join("") + '</div>';
+    if(ativasFiltradas.length){
+      html += '<div class="lista">' + ativasFiltradas.map(cartaoVaga).join("") + '</div>';
     }
-    if(historico.length){
-      html += '<div class="secao-titulo">Histórico</div><div class="lista">' + historico.map(cartaoVaga).join("") + '</div>';
-    }
-    conteudo.innerHTML = html || vazio(ICONES.calendario, "Você ainda não confirmou nenhuma vaga", "Escolha uma vaga na aba Vagas abertas.");
+    conteudo.innerHTML = html || (ativas.length ? vazio(ICONES.busca, "Nenhuma vaga com esses filtros", "Tente outro local, serviço ou período.") : vazio(ICONES.calendario, "Você não tem serviços agendados", "Escolha uma vaga em Disponíveis."));
   }
 
   /* Nov/2026: divergências (falta de check-in/check-out, ajuste na diária…). O free explica; a Logística decide. */
@@ -1035,7 +1108,7 @@
     return '<span class="chip aviso">' + v.restantes + ' vagas</span>';
   }
 
-  function cartaoVaga(v){
+  function cartaoVaga(v, completa){
     const confirmada = v.minhaStatus === "CONFIRMADO";
     const ativa = confirmada && v.status !== "CANCELADA" && FASES_ATIVAS.indexOf(v.fase) >= 0;
     const inativa = !ativa && (v.status === "CANCELADA" || v.minhaStatus === "CANCELADO" || v.minhaStatus === "REMOVIDO" || v.passou || confirmada);
@@ -1063,8 +1136,18 @@
       acao = '<button class="btn btn-claro" type="button" onclick="pedirConfirmacao(\'' + id + '\')">Quero ir de novo</button>';
     }
 
+    if(completa !== true){
+      const acoes = acao.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").trim();
+      return '<button type="button" class="vaga free-card-resumo' + (ativa ? " confirmada" : "") + (inativa ? " inativa" : "") + '" data-vaga="' + id + '" data-acoes="' + esc(acoes) + '" data-servico="' + esc(textoBuscaFree(v.etapa || "montagem")) + '" onclick="abrirDetalhesVaga(\'' + id + '\')" aria-label="Abrir vaga: ' + esc(v.etapa || "Montagem") + ', ' + esc(v.pontoEncontro || "Local a definir") + ', ' + esc(dataLonga(v.dataISO)) + '">' +
+        '<div class="vaga-topo"><span class="chip">' + esc(v.etapa || "Montagem") + '</span>' + chipStatus(v) + '</div>' +
+        '<div class="free-vaga-resumo"><div><div class="vaga-data">' + esc(dataLonga(v.dataISO)) + '</div><div class="vaga-hora">' + ICONES.relogio + esc(v.horario || "-") + '</div></div>' +
+        (v.valor ? '<div class="vaga-valor">' + esc(moeda(v.valor)) + '<small>por diária</small></div>' : "") + '</div>' +
+        '<div class="free-card-local">' + ICONES.local + '<span>' + esc(v.pontoEncontro || "Ponto de encontro a definir") + '</span><span class="free-card-seta" aria-hidden="true">›</span></div>' +
+      '</button>';
+    }
+
     return (
-      '<article class="vaga' + (ativa ? " confirmada" : "") + (inativa ? " inativa" : "") + '">' +
+      '<article class="vaga free-vaga-completa' + (ativa ? " confirmada" : "") + (inativa ? " inativa" : "") + '" data-servico="' + esc(textoBuscaFree(v.etapa || "montagem")) + '">' +
         '<div class="vaga-topo">' +
           '<span class="chip">' + esc(v.etapa || "Montagem") + '</span>' +
           chipStatus(v) +
@@ -1072,24 +1155,15 @@
 
         (ativa && v.mudanca ? avisoMudanca(v.mudanca) : "") +
 
-        '<div class="vaga-data">' + esc(dataLonga(v.dataISO)) + '</div>' +
-        '<div class="vaga-hora">' + ICONES.relogio + 'Encontro às ' + esc(v.horario || "-") + '</div>' +
-        (v.valor ? '<div class="vaga-valor">' + esc(moeda(v.valor)) + ' <small>diária</small></div>' : "") +
-
-        '<div class="vaga-info">' +
-          '<div class="info"><div class="info-icone">' + ICONES.local + '</div><div><small>Ponto de encontro</small><strong><a href="#" onclick="abrirMapa(\'' + id + '\'); return false;">' + esc(v.pontoEncontro || "-") + '</a></strong>' +
-            (!inativa && v.pontoEncontro ? '<button class="rota-btn" type="button" onclick="abrirMapa(\'' + id + '\')">' + ICONES.rota + 'Ver mapa e rota</button>' : "") +
-          '</div></div>' +
-          '<div class="info"><div class="info-icone">' + ICONES.lider + '</div><div><small>Líder da equipe</small><strong>' + esc(v.lider || "-") + '</strong></div></div>' +
+        '<div class="free-vaga-resumo"><div class="free-vaga-quando">' +
+          '<div class="vaga-data">' + esc(dataLonga(v.dataISO)) + '</div>' +
+          '<div class="vaga-hora">' + ICONES.relogio + 'Encontro às ' + esc(v.horario || "-") + '</div>' +
         '</div>' +
+        (v.valor ? '<div class="vaga-valor">' + esc(moeda(v.valor)) + '<small>por diária</small></div>' : "") + '</div>' +
 
-        (v.observacao && !inativa ? '<div class="vaga-obs">' + esc(v.observacao) + '</div>' : "") +
-
-        (!inativa && !confirmada
-          ? '<div class="vaga-lugares"><div class="barra"><i style="width:' + ocupacao + '%"></i></div>' +
-              '<div class="lugares-texto"><span><strong>' + v.confirmados + '</strong> de ' + v.quantidade + ' confirmados</span>' +
-              '<span>' + (v.restantes > 0 ? v.restantes + (v.restantes === 1 ? " vaga restante" : " vagas restantes") : "Equipe completa") + '</span></div></div>'
-          : "") +
+        '<div class="free-local-compacto">' +
+          (v.pontoEncontro ? '<button class="rota-btn" type="button" aria-label="Ver mapa e rota: ' + esc(v.pontoEncontro) + '" onclick="abrirMapa(\'' + id + '\')">' + ICONES.local + '<span>' + esc(v.pontoEncontro) + '</span>' + ICONES.rota + '</button>' : '<span>Ponto de encontro a definir</span>') +
+        '</div>' +
 
         (confirmada ? blocoPresenca(v) : "") +
 
@@ -1099,7 +1173,12 @@
           ? '<div class="reserva">' + ICONES.relogio + '<span>Reservada para você até <strong>' + esc(quandoReserva(v.reservaAte)) + '</strong>. Depois disso, a vaga é liberada para outros free.</span></div>'
           : "") +
 
-        (acao ? '<div class="vaga-acao">' + acao + '</div>' : "") +
+        '<div class="free-card-rodape"><section class="free-card-detalhes"><h3>Informações do serviço</h3><div class="free-card-detalhes-conteudo">' +
+          '<div class="info"><div class="info-icone">' + ICONES.lider + '</div><div><small>Líder da equipe</small><strong>' + esc(v.lider || "-") + '</strong></div></div>' +
+          (v.observacao && !inativa ? '<p class="free-card-observacao">' + esc(v.observacao) + '</p>' : "") +
+          (!inativa && !confirmada ? '<div class="vaga-lugares"><div class="barra"><i style="width:' + ocupacao + '%"></i></div><div class="lugares-texto"><span><strong>' + v.confirmados + '</strong> de ' + v.quantidade + ' confirmados</span><span>' + (v.restantes > 0 ? v.restantes + (v.restantes === 1 ? " vaga restante" : " vagas restantes") : "Equipe completa") + '</span></div></div>' : "") +
+        '</div></section>' +
+        (acao ? '<div class="vaga-acao">' + acao + '</div>' : "") + '</div>' +
       '</article>'
     );
   }
@@ -1158,15 +1237,46 @@
     return todas.filter(function(v){ return v.idVaga === id; })[0];
   }
 
+  let focoAntesFolha = null;
   function abrirFolha(html){
+    if(!document.getElementById("folha").classList.contains("ver")){ focoAntesFolha = document.activeElement; }
     document.getElementById("folhaConteudo").innerHTML = html;
     document.getElementById("folha").classList.add("ver");
+    document.body.classList.add("free-folha-aberta");
+    document.querySelectorAll(".tela,.equipe-navegacao").forEach(function(el){ el.inert = true; });
+    queueMicrotask(function(){
+      const folha = document.getElementById("folhaConteudo");
+      const primeiro = folha.querySelector("input:not([type=hidden]),textarea,button:not(:disabled),a[href]");
+      (primeiro || folha).focus({preventScroll:true});
+    });
   }
 
   function fecharFolha(){
     document.getElementById("folha").classList.remove("ver");
     document.getElementById("folhaConteudo").classList.remove("grande");
+    document.body.classList.remove("free-folha-aberta");
+    document.querySelectorAll(".tela,.equipe-navegacao").forEach(function(el){ el.inert = false; });
+    if(focoAntesFolha && focoAntesFolha.isConnected){ focoAntesFolha.focus({preventScroll:true}); }
+    focoAntesFolha = null;
   }
+
+  function abrirDetalhesVaga(id){
+    const v = acharVaga(id);
+    if(!v){ return; }
+    abrirFolha('<div class="free-detalhe-vaga"><header class="free-detalhe-topo"><button type="button" class="free-voltar-vaga" onclick="fecharFolha()" aria-label="Voltar para as vagas">←</button><h2>Detalhes da vaga</h2></header>' + cartaoVaga(v, true) + '</div>');
+    document.getElementById("folhaConteudo").classList.add("grande");
+  }
+
+  document.addEventListener("keydown", function(evento){
+    if(!document.getElementById("folha").classList.contains("ver")){ return; }
+    if(evento.key === "Escape"){ evento.preventDefault(); fecharFolha(); return; }
+    if(evento.key !== "Tab"){ return; }
+    const itens = Array.from(document.getElementById("folhaConteudo").querySelectorAll("button:not(:disabled),input:not([type=hidden]):not(:disabled),textarea:not(:disabled),a[href]")).filter(function(el){ return el.getClientRects().length; });
+    if(!itens.length){ evento.preventDefault(); return; }
+    const primeiro = itens[0], ultimo = itens[itens.length - 1];
+    if(evento.shiftKey && (document.activeElement === primeiro || itens.indexOf(document.activeElement) < 0)){ evento.preventDefault(); ultimo.focus(); }
+    else if(!evento.shiftKey && document.activeElement === ultimo){ evento.preventDefault(); primeiro.focus(); }
+  });
 
   function pedirConfirmacao(id){
     const v = acharVaga(id);
@@ -1261,6 +1371,7 @@
 
   // Localização ajuda a conferir; se o celular negar, segue sem ela
   function obterGps(){
+    if(window.FreeDemo){ return Promise.resolve({}); }
     return new Promise(function(resolve){
       if(!navigator.geolocation){ resolve({}); return; }
       let pronto = false;
@@ -1461,6 +1572,6 @@
     if(document.visibilityState === "visible" && estado.dados){ carregar(); }
   });
 </script>
-<script src="../apps-equipe.js?v=20261031-catalogo"></script>
+<script src="../apps-equipe.js?v=20261210-conta"></script>
 </body>
 </html>

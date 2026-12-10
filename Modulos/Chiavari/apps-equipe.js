@@ -14,6 +14,8 @@
   conta:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   extrato:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8m-8 4h5"/>',
   premios:'<path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3Zm0 0h4a3 3 0 1 0-3-3Z"/>',
+  desempenho:'<path d="M4 3v17h17M8 15l4-5 4 2 5-7m-5 0h5v5"/>',
+  pix:'<path d="m12 3 9 9-9 9-9-9Z"/><path d="m7 8 4 4-4 4m10-8-4 4 4 4"/>',
   bonus:'<path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3Zm0 0h4a3 3 0 1 0-3-3Z"/>',
   sair:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9"/>',
   fechar:'<path d="m6 6 12 12M6 18 18 6"/>'
@@ -37,11 +39,6 @@
    const conteudo=document.createElement("div");while(cabecalho.firstChild)conteudo.append(cabecalho.firstChild);
    cabecalho.append(introIcone("agenda"),conteudo);
   }
-  if(tipo==="free"){
-   const intro=document.createElement("div");intro.className="equipe-intro";
-   intro.innerHTML='<div><h1>Vagas Free</h1><p>Encontre seu próximo evento e acompanhe suas confirmações.</p></div>';
-   intro.prepend(introIcone("equipe"));document.querySelector("#telaApp .topo").after(intro);
-  }
  }
  function introIcone(nome){const el=document.createElement("span");el.className="equipe-intro-icone";el.innerHTML=svg(nome);return el;}
  function marcar(botao,ativo){if(ativo){botao.setAttribute("aria-current","page");}else{botao.removeAttribute("aria-current");}}
@@ -59,7 +56,7 @@
  }else{
   navegacao=document.createElement("nav");navegacao.className="equipe-navegacao equipe-navegacao-"+tipo;
   navegacao.setAttribute("aria-label","Navegação principal");navegacao.hidden=true;
-  const itens=tipo==="free"?[["vagas","inicio","Início"],["minhas","agenda","Minhas vagas"],["conta","conta","Conta"]]
+  const itens=tipo==="free"?[["vagas","agenda","Disponíveis"],["minhas","agenda","Minhas vagas"],["div","avarias","Pendências"],["desempenho","desempenho","Desempenho"],["conta","conta","Conta"]]
    :[["inicio","inicio","Início"],["extrato","extrato","Extrato"],["premios","premios","Prêmios"],["conta","conta","Conta"]];
   itens.forEach(([id,icone,titulo])=>{
    const b=document.createElement("button");b.type="button";b.dataset.equipeAba=id;b.innerHTML=svg(icone);
@@ -78,19 +75,31 @@
    navegacao.hidden=!visivel;
    if(!visivel&&conta.open)conta.close();
    if(tipo==="free"){
-    const aba=document.getElementById("abaMinhas").classList.contains("ativa")?"minhas":"vagas";
-    navegacao.querySelectorAll("button").forEach(b=>marcar(b,b.dataset.equipeAba===aba));
+    const aba=tela.dataset.freeAba || "vagas";
+    navegacao.querySelectorAll("button").forEach(b=>{
+     marcar(b,b.dataset.equipeAba===aba);
+     if(["conta","desempenho"].includes(b.dataset.equipeAba))return;
+     const numero=document.getElementById(({vagas:"contVagas",minhas:"contMinhas",div:"contDiv"})[b.dataset.equipeAba])?.textContent||"0";
+     let badge=b.querySelector(".free-nav-contador");
+     if(!badge){badge=document.createElement("i");badge.className="free-nav-contador";badge.setAttribute("aria-hidden","true");b.append(badge);}
+     badge.textContent=numero;badge.hidden=numero==="0";
+    });
    }else if(visivel)requestAnimationFrame(atualizarBonus);
   };
   const observador=new MutationObserver(sincronizar);
   observador.observe(tela,{attributes:true,attributeFilter:["class"]});
-  if(tipo==="free")observador.observe(document.getElementById("abaMinhas"),{attributes:true,attributeFilter:["class"]});
+  if(tipo==="free"){
+   ["abaVagas","abaMinhas","abaDiv"].forEach(id=>observador.observe(document.getElementById(id),{attributes:true,attributeFilter:["class"]}));
+   window.addEventListener("free:render",sincronizar);
+  }
   // Aguarda a criação da folha de conta antes da primeira sincronização.
   queueMicrotask(sincronizar);
  }
 
  const conta=document.createElement("dialog");conta.className="equipe-conta";conta.setAttribute("aria-labelledby","equipeContaTitulo");
- conta.innerHTML='<button type="button" class="equipe-conta-fechar" aria-label="Fechar minha conta">'+svg("fechar")+'</button><div class="avatar" data-conta-avatar></div><h2 id="equipeContaTitulo"></h2><p data-conta-descricao></p><div class="equipe-conta-acoes"></div>';
+ conta.innerHTML=tipo==="free"
+  ? '<header class="free-conta-topo"><button type="button" class="equipe-conta-fechar" aria-label="Fechar minha conta">←</button><strong>Minha conta</strong></header><div class="free-conta-perfil"><div class="avatar" data-conta-avatar></div><h2 id="equipeContaTitulo"></h2><p data-conta-descricao></p><div class="free-conta-nota" hidden><span aria-hidden="true">★</span><strong data-conta-nota></strong><small>de 10</small></div></div><div class="equipe-conta-acoes"></div>'
+  : '<button type="button" class="equipe-conta-fechar" aria-label="Fechar minha conta">'+svg("fechar")+'</button><div class="avatar" data-conta-avatar></div><h2 id="equipeContaTitulo"></h2><p data-conta-descricao></p><div class="equipe-conta-acoes"></div>';
  corpo.append(conta);conta.querySelector("button").addEventListener("click",()=>conta.close());
  if(tipo!=="montagem"){
   const anterior=document.getElementById(tipo==="free"?"appAvatar":"avatar");
@@ -100,6 +109,7 @@
  }
  conta.addEventListener("click",e=>{if(e.target===conta){const r=conta.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right)conta.close();}});
  function abrirConta(){
+  const perfilFree=tipo==="free"&&window.obterContaFree?window.obterContaFree():{};
   const avatar=document.getElementById(tipo==="free"?"appAvatar":"avatar");
   conta.querySelector("[data-conta-avatar]").replaceChildren(...Array.from(avatar.childNodes,n=>n.cloneNode(true)));
   conta.querySelector("h2").textContent=document.getElementById(tipo==="free"?"appNome":"nome").textContent;
@@ -110,10 +120,25 @@
    b.addEventListener("click",()=>{conta.close();fn();});acoes.append(b);
   }
   if(tipo==="free"){
-   if(document.getElementById("appNota").style.display!=="none")acao("Ver minha avaliação",()=>window.abrirNota());
-   acao("Minha chave PIX",()=>window.pedirPix());
+   conta.querySelector("h2").textContent=perfilFree.nome||conta.querySelector("h2").textContent;
+   conta.querySelector("[data-conta-descricao]").textContent=perfilFree.status==="APROVADO"?"Free · Perfil aprovado":"Free";
+   conta.querySelector(".free-conta-nota").hidden=!perfilFree.nota;
+   conta.querySelector("[data-conta-nota]").textContent=perfilFree.nota||"";
+   function grupo(titulo){const h=document.createElement("h3");h.className="free-conta-secao";h.textContent=titulo;acoes.append(h);}
+   function opcao(titulo,descricao,icone,fn,classe){
+    const b=document.createElement("button");b.type="button";b.className="free-conta-opcao "+(classe||"");b.setAttribute("aria-label",titulo);
+    b.innerHTML='<span class="free-conta-opcao-icone">'+svg(icone)+'</span><span class="free-conta-opcao-texto"><strong></strong><small></small></span><span class="free-conta-seta" aria-hidden="true">›</span>';
+    b.querySelector("strong").textContent=titulo;b.querySelector("small").textContent=descricao;
+    b.addEventListener("click",()=>{conta.close();fn();});acoes.append(b);
+   }
+   grupo("Pagamentos");
+   opcao("Minha chave PIX",perfilFree.pix||"Cadastre sua chave para receber as diárias","pix",()=>window.pedirPix());
+   grupo("Atividade");
+   opcao("Ver minha avaliação","Consulte as alterações na sua pontuação","desempenho",()=>window.abrirNota());
+   opcao("Sair da conta","Encerrar sua sessão neste aparelho","sair",()=>window.perguntarSair(),"free-conta-sair");
+  }else{
+   acao("Sair da conta",()=>window.sair(),"btn-perigo");
   }
-  acao("Sair da conta",()=>tipo==="free"?window.perguntarSair():window.sair(),"btn-perigo");
   if(!conta.open)conta.showModal();
  }
  function movimentoReduzido(){return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}
@@ -148,6 +173,10 @@
   });
  }
  async function identidade(){
+  if(tipo==="free"&&window.FreeDemo){
+   corpo.style.setProperty("--equipe-capa","url("+JSON.stringify(new URL("slide2.jpg",raiz).href)+")");
+   return;
+  }
   try{
    // Montagem e Free inicializam o cliente durante a leitura da sessão.
    await new Promise(r=>setTimeout(r,300));

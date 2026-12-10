@@ -1,3 +1,4 @@
+const {clicarAcaoVaga}=require('./free-vaga-actions.cjs');
 /* Fluxos reais da interface com backend isolado: nenhuma gravação na empresa. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -65,26 +66,27 @@ async function main(){
     const nav=page.getByRole('navigation',{name:'Navegação principal'});
     await nav.waitFor({state:'visible'});
     if(tipo==='free'){
-     const abas=await page.locator('#telaApp .aba').evaluateAll(els=>els.map(el=>({top:el.getBoundingClientRect().top,raio:getComputedStyle(el).borderRadius})));
-     assert.equal(abas[0].top,abas[1].top);assert.equal(abas[0].raio,'12px');
+     assert.equal(await page.locator('#telaApp .abas').isVisible(),false,'sem navegação duplicada');
+     assert.equal(await nav.getByRole('button').count(),5);
+     assert.equal(await page.locator('#freeBusca').isVisible(),true);
     }else await page.waitForFunction(()=>document.querySelector('[data-equipe-aba="inicio"]').getAttribute('aria-current')==='page');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${tipo} ${width}: largura`);
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(244, 241, 236)');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),tipo==='free'?'rgb(255, 255, 255)':'rgb(244, 241, 236)');
     await page.screenshot({path:path.join(os.tmpdir(),`app-${tipo}-inicio-${width}.png`),fullPage:true});
     if(tipo==='free'){
-     assert.equal(await nav.locator('[aria-current="page"]').textContent(),'Início');
-     await page.getByRole('button',{name:'Confirmar presença',exact:true}).click();
+     assert.equal(await nav.locator('[aria-current="page"] > span').textContent(),'Disponíveis');
+     await clicarAcaoVaga(page,"Confirmar presença");
      await page.getByRole('button',{name:'Sim, eu vou',exact:true}).click();
      await page.waitForFunction(()=>document.getElementById('abaMinhas').classList.contains('ativa'));
      assert.equal(await page.locator('#contMinhas').textContent(),'1');
-     assert.equal(await nav.locator('[aria-current="page"]').textContent(),'Minhas vagas');
+     assert.equal(await nav.locator('[aria-current="page"] > span').textContent(),'Minhas vagas');
      assert.equal(await page.evaluate(()=>chamadas.find(c=>c.fn==='FREE_appConfirmar').args.join('|')),'sessao-free|vaga-1');
      await nav.getByRole('button',{name:'Conta',exact:true}).click();
      await page.getByRole('button',{name:'Minha chave PIX',exact:true}).click();
      await page.locator('#pixNovo').fill('novo@example.test');await page.getByRole('button',{name:'Salvar chave PIX',exact:true}).click();
      await page.waitForFunction(()=>chamadas.some(c=>c.fn==='FREE_appSalvarPix'));
      assert.equal(await page.locator('.equipe-conta').isVisible(),false);
-     await nav.getByRole('button',{name:'Início',exact:true}).click();
+     await nav.getByRole('button',{name:'Disponíveis',exact:true}).click();
      await page.getByText('Nenhuma vaga aberta agora',{exact:true}).waitFor();
     }else{
      assert.match(await page.locator('#valorTotal').textContent(),/750/);

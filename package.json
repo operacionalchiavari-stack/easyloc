@@ -11,7 +11,7 @@
     "check": "node --check server/index.js",
     "test": "npm run test:producao",
     "test:produtividade": "node --test tests/produtividade-comercial.test.cjs && node tests/produtividade-comercial-browser.cjs",
-    "test:apps-equipe": "node tests/apps-equipe-browser.cjs && node tests/montador-chegada-browser.cjs && node --test tests/montador-apontamento.test.cjs tests/montador-equipe-fotos.test.cjs",
+    "test:apps-equipe": "node tests/apps-equipe-browser.cjs && node tests/free-app-browser.cjs && node tests/montador-chegada-browser.cjs && node --test tests/montador-cpf-checkin.test.cjs && node --test tests/montador-fotos-etapa.test.cjs",
     "test:montador": "node --test tests/montador-integrado.test.cjs tests/montador-fotos-etapa.test.cjs tests/montador-entrega.test.cjs tests/montador-cpf-checkin.test.cjs tests/montador-apontamento.test.cjs tests/montador-equipe-fotos.test.cjs && node tests/montador-evento-browser.cjs && node tests/montador-chegada-browser.cjs",
     "test:complexidade": "node --test tests/complexidade.test.cjs tests/complexidade-db.test.cjs && node tests/complexidade-browser.cjs && node tests/cadastro-etiquetas-browser.cjs",
     "prepare:pdf": "node Scripts/copiar-pdfjs.cjs",
