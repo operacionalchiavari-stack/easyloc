@@ -202,10 +202,10 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     assert.match(semRef.erro || '', /refer/i, 'ponto de referência obrigatório no link');
     assert.equal(await pub.locator('[name="numero"],[name="empresa_nome"],[name="observacoes"]').count(), 0, 'link só com as perguntas da tabela');
     await page.click('[data-aba="link"]'); await page.reload({ waitUntil: 'domcontentloaded' }); await page.click('[data-aba="link"]');
-    await page.waitForSelector('.bd-resp .bd-sug-item');
-    const sug = await page.textContent('.bd-resp .bd-sug-item b'); assert.equal(sug, 'Kelly Khawam', 'sugere a pessoa certa');
+    await page.waitForSelector('.bd-respostas-tabela .bd-sug-item');
+    const sug = await page.textContent('.bd-respostas-tabela .bd-sug-item b'); assert.equal(sug, 'Kelly Khawam', 'sugere a pessoa certa');
     await page.screenshot({ path: path.join(FOTOS, '6-respostas.png') });
-    await page.click('.bd-resp .bd-sug-item'); await page.waitForTimeout(1200);
+    await page.click('.bd-respostas-tabela .bd-sug-item'); await page.waitForTimeout(1200);
     const kel = ok(await admin.from('brindes_pessoas').select('*').eq('id', p1.id).single());
     assert.equal(kel.endereco_origem, 'link'); assert.equal(kel.endereco_confirmado, true); assert.equal(kel.ausencia, 'Caseiro');
     console.log('ok 5 - link público valida; resposta sugere a pessoa e atualiza o endereço');

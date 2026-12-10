@@ -128,6 +128,25 @@
     todas.forEach((p) => fotos.push(p.foto_path));
     await urls(fotos);
     pintarCampanhas(); pintarResumo(); pintarContadores(); pintar();
+    if (vigiarRespostas.camp !== c) { vigiarRespostas.camp = c; vigiarRespostas(); } else respAssinatura = assinaturaResp(S.respostas);
+  }
+  /* Respostas novas do link entram sozinhas (10/12/2026): Realtime em brindes_respostas + conferência a cada 30 s com a aba visível. */
+  let respAssinatura = "", respTimer = null, respCanal = null;
+  const assinaturaResp = (l) => l.map((r) => r.id + ":" + r.status + ":" + (r.pessoa_id || "")).join("|");
+  async function atualizarRespostas() {
+    if (!S.camp || document.hidden) return;
+    let resp; try { resp = await q(S.sb.from("brindes_respostas").select("*").eq("campanha_id", S.camp.id).order("created_at", { ascending: false })); } catch (_) { return; }
+    const ass = assinaturaResp(resp); if (ass === respAssinatura) return;
+    S.respostas = resp; respAssinatura = ass;
+    pintarContadores();
+    if (S.aba === "link" && !$("bdDialog").open) pintar();
+  }
+  function vigiarRespostas() {
+    respAssinatura = assinaturaResp(S.respostas || []);
+    if (!respTimer) { respTimer = setInterval(atualizarRespostas, 30000); document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizarRespostas(); }); }
+    if (respCanal) { try { S.sb.removeChannel(respCanal); } catch (_) {} respCanal = null; }
+    if (!S.camp || !S.sb.channel) return;
+    respCanal = S.sb.channel("brindes-resp-" + S.camp.id).on("postgres_changes", { event: "*", schema: "public", table: "brindes_respostas", filter: "campanha_id=eq." + S.camp.id }, () => { clearTimeout(vigiarRespostas.t); vigiarRespostas.t = setTimeout(atualizarRespostas, 400); }).subscribe();
   }
   async function carregarTodas() {
     const lista = []; let de = 0;
@@ -1080,7 +1099,7 @@
     const aberto = S.camp.link_ativo && !S.camp.encerrada && (!S.camp.link_prazo || S.camp.link_prazo >= new Date().toISOString().slice(0, 10));
     const contagem = { nova: 0, vinculada: 0, descartada: 0 }; S.respostas.forEach((r) => contagem[r.status]++);
     const lista = S.respostas.filter((r) => r.status === S.respAba);
-    const colunas = ["Nome", "Telefone", "E-mail", "Endereço", "Na ausência, entregar para", "Observações", "Recebido em", "Situação / ações"];
+    const colunas = ["Nome", "Telefone", "E-mail", "Endereço", "Na ausência, entregar para", "Recebido em", "Situação / ações"];
     const linha = (r) => {
       const sug = r.status === "nova" ? sugestoes(r) : [];
       const p = r.pessoa_id ? S.todas.find((x) => x.id === r.pessoa_id) : null;
@@ -1088,13 +1107,13 @@
       const celula = (valor, referencia) => '<td data-coluna="' + colunas[coluna++] + '">' + esc(valor || '—')
         + (referencia ? '<small class="bd-resp-referencia">Referência: ' + esc(referencia) + '</small>' : '') + '</td>';
       const cpf = String(r.cpf || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
-      return '<tr><td data-coluna="Nome">' + esc(r.nome || '—')
+      return '<tr' + (r.status === "nova" ? ' class="bd-resp-com-sug"' : '') + '><td data-coluna="Nome">' + esc(r.nome || '—')
         + (cpf ? '<small class="bd-resp-cpf">CPF: ' + esc(cpf) + '</small>' : '') + '</td>'
         + celula(fone(r.telefone)) + celula(r.email)
         + celula([r.endereco, r.numero, r.complemento, r.bairro, r.cidade, r.uf, r.cep].filter(Boolean).join(', '), r.referencia)
-        + celula(r.ausencia) + celula(r.observacoes)
+        + celula(r.ausencia)
         + '<td data-coluna="Recebido em"><time>' + dataHora(r.created_at) + '</time></td><td data-coluna="Situação / ações">'
-        + (r.status === "nova" ? '<div class="bd-resp-sug"><h5>' + (sug.length ? "Parece ser" : "Não encontramos ninguém parecido na lista") + "</h5>"
+        + (r.status === "nova" ? '<p class="bd-resp-status nova">Aguardando ligar à lista</p></td></tr><tr class="bd-resp-sug-linha"><td colspan="7"><div class="bd-resp-sug"><h5>' + (sug.length ? "Parece ser" : "Não encontramos ninguém parecido na lista") + "</h5>"
           + sug.map((c) => { const nome = c.p?.nome || c.g.nome; const sub = c.tipo === "pessoa" ? catNome(c.p.categoria) + " · na lista" : c.tipo === "ranking" ? "No ranking (" + c.g.posLiq + "º) · ainda fora da lista" : "Recebeu em anos anteriores · fora da lista"; return '<button type="button" class="bd-sug-item" data-vincular="' + r.id + '" data-tipo="' + c.tipo + '" data-alvo="' + esc(c.p?.id || c.g.chave) + '"' + (S.pode ? "" : " disabled") + ">" + avatar(nome, c.p?.categoria || "decorador") + "<span><b>" + esc(nome) + "</b><small>" + sub + '</small></span><em>É esta pessoa</em></button>'; }).join("")
           + (S.pode ? '<div class="bd-resp-acoes"><button type="button" class="bd-btn mini" data-outra="' + r.id + '">Escolher outra pessoa…</button><button type="button" class="bd-btn mini" data-nova-da-resp="' + r.id + '">Incluir como nova pessoa</button><button type="button" class="bd-btn mini perigo-texto" data-descartar="' + r.id + '">Descartar</button></div>' : "") + "</div>"
           : '<p class="bd-resp-status ' + r.status + '">' + (r.status === "vinculada" ? "Ligada a <button type=\"button\" class=\"bd-link\" data-abrir-pessoa=\"" + (p?.id || "") + '">' + esc(p?.nome || "—") + "</button>" : "Descartada") + (r.tratada_por ? " · " + esc(r.tratada_por) : "") + (r.status === "descartada" && S.pode ? ' <button type="button" class="bd-link" data-reabrir="' + r.id + '">Voltar para novas</button>' : "") + "</p>")
@@ -1107,7 +1126,7 @@
       + "</div>"
       + '<div class="bd-respostas"><div class="bd-seg grande" role="group" aria-label="Respostas">' + [["nova", "Aguardando"], ["vinculada", "Ligadas à lista"], ["descartada", "Descartadas"]].map(([k, r]) => '<button type="button" data-resp-aba="' + k + '" aria-pressed="' + (S.respAba === k) + '">' + r + " <b>" + contagem[k] + "</b></button>").join("") + "</div>"
       + (lista.length ? '<div class="bd-cartao bd-tabela-wrap bd-respostas-wrap"><table class="bd-tabela bd-respostas-tabela" aria-label="Respostas de endereços"><colgroup>'
-        + [14, 13, 11, 27, 10, 8, 7, 10].map((largura) => '<col style="width:' + largura + '%">').join('') + '</colgroup><thead><tr>'
+        + [15, 12, 15, 29, 12, 8, 9].map((largura) => '<col style="width:' + largura + '%">').join('') + '</colgroup><thead><tr>'
         + colunas.map((titulo) => '<th scope="col">' + titulo + '</th>').join('')
         + '</tr></thead><tbody>' + lista.map(linha).join('') + '</tbody></table></div>' : '<div class="bd-vazio"><p>' + (S.respAba === "nova" ? "Nenhuma resposta aguardando." : "Nada por aqui.") + "</p></div>") + "</div></div>";
   }

@@ -689,3 +689,14 @@ html:root:is(#bdt#bdt#bdt#bdt,html) body .bd-rota-data b{font-size:20px;line-hei
 
 /* Linha invisível que puxa o próximo bloco de linhas (09/12/2026) */
 html:root body tr.bd-sentinela td{padding:0!important;height:1px!important;border:0!important;background:transparent!important}
+
+/* Respostas do link: sugestões "Parece ser" numa linha embaixo da resposta (10/12/2026) */
+html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela tr.bd-resp-com-sug > td{border-bottom:0!important}
+html:root:is(#bdt#bdt#bdt,html) body table.bd-respostas-tabela tr.bd-resp-sug-linha > td{padding:0 10px 14px!important}
+.bd-resp-sug-linha .bd-resp-sug{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fafbfc;border:1px solid #e3e7ec;border-radius:12px;padding:10px 12px}
+.bd-resp-sug-linha .bd-resp-sug h5{margin:0 6px 0 0;flex:none}
+html:root body .bd-respostas-tabela .bd-resp-sug-linha .bd-sug-item{flex-wrap:nowrap;width:auto;min-width:0;max-width:280px;margin:0;align-items:center}
+.bd-resp-sug-linha .bd-sug-item em{white-space:nowrap;margin-left:4px}
+.bd-resp-sug-linha .bd-resp-acoes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 0 auto}
+html:root body .bd-respostas-tabela .bd-resp-sug-linha .bd-btn{white-space:nowrap}
+.bd-resp-status.nova{color:#9a6a00}

@@ -26,7 +26,7 @@
   st.textContent = ".dica-card{position:fixed;z-index:2147483000;display:none;pointer-events:none;background:#fff;color:#1f2020;border-radius:10px;padding:8px 12px;" +
     "box-shadow:0 8px 24px rgba(15,23,42,.16),0 0 0 1px rgba(15,23,42,.06);font:500 13px/1.35 Inter,system-ui,sans-serif;max-width:320px}" +
     ".dica-card b{display:flex;align-items:center;gap:7px;font-weight:600}.dica-card small{display:block;margin-top:2px;color:#6b6b6b;font-size:12px;font-weight:400;white-space:pre-wrap}" +
-    ".dica-card-cor{width:8px;height:8px;border-radius:50%;flex:none}.dica-card-cor.vermelho{background:#e60012}.dica-card-cor.amarelo{background:#f0b400}";
+    ".dica-card-cor{width:8px;height:8px;border-radius:50%;flex:none}.dica-card-cor.vermelho{background:#e60012}.dica-card-cor.amarelo{background:#f0b400}.dica-card-cor.verde{background:#1f9d63}";
   document.head.appendChild(st);
   window.EasyLocDica = { mostrar, esconder };
 })();

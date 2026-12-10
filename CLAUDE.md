@@ -13615,3 +13615,16 @@ cores), sem nenhum dado de cliente, pedido, item, integração (Mercado Pago, Wh
 login e o catálogo do visitante escolhem a empresa sozinhos quando só UMA empresa tem móveis ativos
 (`catalogo_empresa_publica`); se a demo e a Chiavari tiverem itens ao mesmo tempo, o link sem `?empresa=<id>` para de
 mostrar a vitrine.
+
+## Versão do sistema na logo do menu (10/12/2026)
+Passar o mouse na logo do menu (dashboard) mostra "Versão AAAA.MM.DD-N" e se a página está atualizada (compara com
+`/versao.json`, lido sem cache; vermelho = recarregar com Ctrl+F5) e, no app Android, a versão do app.
+`js/core/versao.js` (usa o cartão de `js/ui/dica-card.js`). **A cada publicação: subir a versão em `js/core/versao.js`,
+em `versao.json` e no `?v=` do `versao.js` no `dashboard.html` (os três iguais).**
+
+## Brindes › Link de endereços (10/12/2026)
+- Respostas novas entram sozinhas: `brindes_respostas` na publicação do Realtime (migration `20261210000200`) +
+  conferência a cada 30 s e ao voltar para a aba (`atualizarRespostas`/`vigiarRespostas` em brindes.js); só redesenha
+  a aba se ela estiver aberta e sem janela aberta.
+- "Parece ser" (sugestões + Escolher outra pessoa / Incluir como nova / Descartar) fica numa linha embaixo da resposta
+  (`tr.bd-resp-sug-linha`); a coluna Observações saiu (o link não pergunta observações).
