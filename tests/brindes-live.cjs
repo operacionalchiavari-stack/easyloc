@@ -222,14 +222,23 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     const semRef = ok(await createClient(url, process.env.SUPABASE_ANON_KEY).rpc('brindes_link_enviar', { p_slug: c26.link_slug, p_dados: { nome: 'Kelly Khawam Teste', cpf: '52998224725', email: 'kelly@exemplo.com', telefone: '24988326573', endereco: 'Rua Dr. Nelson de Sá Earp', numero: '235', complemento: 'Apto 1002', lat: -22.4, lng: -43.2, ausencia: 'Caseiro' } }));
     assert.match(semRef.erro || '', /refer/i, 'ponto de referência obrigatório no link');
     assert.equal(await pub.locator('[name="numero"],[name="empresa_nome"],[name="observacoes"]').count(), 0, 'link só com as perguntas da tabela');
+    // 2º endereço volta a 1 caixa: sobram 2 no 1º, então a resposta pode virar outro endereço
+    ok(await admin.from('brindes_pessoas').update({ quantidade: 1 }).eq('principal_id', p1.id));
     await page.click('[data-aba="link"]'); await page.reload({ waitUntil: 'domcontentloaded' }); await page.click('[data-aba="link"]');
     await page.waitForSelector('.bd-respostas-tabela .bd-sug-item');
     const sug = await page.textContent('.bd-respostas-tabela .bd-sug-item b'); assert.equal(sug, 'Kelly Khawam', 'sugere a pessoa certa');
     await page.screenshot({ path: path.join(FOTOS, '6-respostas.png') });
-    await page.click('.bd-respostas-tabela .bd-sug-item'); await page.waitForTimeout(1200);
-    const kel = ok(await admin.from('brindes_pessoas').select('*').eq('id', p1.id).single());
-    assert.equal(kel.endereco_origem, 'link'); assert.equal(kel.endereco_confirmado, true); assert.equal(kel.ausencia, 'Caseiro');
-    console.log('ok 5 - link público valida; resposta sugere a pessoa e atualiza o endereço');
+    await page.click('.bd-respostas-tabela .bd-sug-item');
+    await page.waitForSelector('#bdDialogRodape button:has-text("Usar como outro endereço")');
+    assert.equal(await page.locator('#bdDialogRodape button:has-text("Trocar o endereço")').count(), 1, 'quem já tem endereço: pergunta trocar ou outro');
+    await page.screenshot({ path: path.join(FOTOS, '6b-como-usar.png') });
+    await page.click('#bdDialogRodape button:has-text("Usar como outro endereço")'); await page.waitForTimeout(1500);
+    const ends = ok(await admin.from('brindes_pessoas').select('*').eq('principal_id', p1.id).order('created_at'));
+    assert.equal(ends.length, 2, 'resposta virou o 3º endereço');
+    const n3 = ends[1]; assert.equal(n3.endereco_origem, 'link'); assert.equal(n3.endereco_confirmado, true); assert.equal(n3.ausencia, 'Caseiro'); assert.equal(n3.quantidade, 1);
+    assert.equal(ok(await admin.from('brindes_respostas').select('pessoa_id').eq('campanha_id', c26.id).eq('status', 'vinculada').single()).pessoa_id, n3.id);
+    assert.equal(ok(await admin.from('brindes_pessoas').select('endereco_origem').eq('id', p1.id).single()).endereco_origem !== 'link', true, '1º endereço não foi trocado');
+    console.log('ok 5 - link público valida; resposta sugere a pessoa e vira outro endereço dela');
 
     // Rota + app
     const rota = ok(await admin.from('brindes_rotas').insert({ empresa_id: empresa, campanha_id: c26.id, nome: 'Rota teste Petrópolis' }).select().single());
@@ -257,8 +266,8 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     assert.equal(ok(await admin.from('brindes_rotas').select('entregador_id').eq('id', rota.id).single()).entregador_id, u.id, 'ler o QR deixa a rota com quem leu');
     assert.ok(await app.locator('.et-levar li').count() >= 1, 'a rota mostra o que levar');
     { const rr = ok(await cli.rpc('brindes_app_rotas', { p_empresa: empresa })).rotas.find((x) => x.id === rota.id);
-      assert.deepEqual(rr.paradas.map((x) => [x.quantidade, x.outro_endereco]), [[1, false], [2, true]], 'cada endereço leva só as caixas dele');
-      assert.equal(await app.locator('.et-parada').count(), 2, 'duas paradas'); }
+      assert.deepEqual(rr.paradas.map((x) => [x.quantidade, x.outro_endereco]), [[1, false], [1, true], [1, true]], 'cada endereço leva só as caixas dele');
+      assert.equal(await app.locator('.et-parada').count(), 3, 'uma parada por endereço'); }
     await app.goBack(); await app.waitForSelector('.et-rota'); await app.screenshot({ path: path.join(FOTOS, '8-app-rotas.png') });
     await app.click('.et-rota'); await app.waitForSelector('.et-parada'); await app.screenshot({ path: path.join(FOTOS, '9-app-rota.png') });
     await app.click('.et-parada'); await app.waitForSelector('[data-entregar]'); await app.screenshot({ path: path.join(FOTOS, '10-app-parada.png'), fullPage: true });

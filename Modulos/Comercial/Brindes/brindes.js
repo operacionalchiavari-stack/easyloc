@@ -1149,7 +1149,8 @@
     });
   }
   async function vincularResposta(r, p) {
-    if (p.endereco && !p.principal_id && ((p.qtdEnt || 1) >= 2 || (p.extras || []).some((x) => !x.endereco))) {
+    // Já tem endereço: sempre pergunta (antes, sem caixa livre, o endereço era trocado sem aviso).
+    if (p.endereco && !p.principal_id) {
       const esc0 = await perguntarComoUsar(r, p); if (!esc0) return;
       if (esc0.modo === "outro") {
         const alvo = esc0.alvo || await q(S.sb.from("brindes_pessoas").insert({ empresa_id: S.emp, campanha_id: S.camp.id, principal_id: p.id, nome: p.nome, categoria: p.categoria, quantidade: 1, origem: "manual", incluido_motivo: "Outro endereço de " + p.nome + " (pelo link)" }).select().single());
