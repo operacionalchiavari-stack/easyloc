@@ -234,18 +234,41 @@ export function detectarColunasDePreco(headerRow, groupRow) {
   return colunas;
 }
 
-export function mapearColunas(headerRow) {
-  const normalizada = headerRow.map(normalizeMatch);
+// Compara nomes de coluna sem acento, maiúscula, espaço nem pontuação ("MARCA/ MODELO" = "MARCA/MODELO",
+// "Ordem de Exposição no Site:" = "Ordem de Exposição no Site", "(+ 100%)" = "(+100%)").
+function chaveCabecalho(v) { return normalizeMatch(v).replace(/[^a-z0-9%]/g, ""); }
+
+// Outros nomes aceitos para a mesma coluna (planilhas antigas do cliente).
+const NOMES_ALTERNATIVOS = {
+  categoria: ["LINHA (CATEGORIA) NOVA"],
+  subcategoria: ["SUBCATEGORIA", "GRUPO (CHAR 30) FAMÍLIAS SITE"],
+  exclusivo: ["EXLUSIVO (S/N)"],
+  ordem_exposicao_site: ["Ordem de Exposição"],
+};
+
+// Ordem de procura de cada campo: 1) o nome da coluna; 2) o rótulo da linha de cima (planilha com
+// cabeçalho de duas linhas, ex.: "CATEGORIA" em cima de "LINHA (CATEGORIA) NOVA"); 3) nomes alternativos.
+// Uma coluna nunca é usada por dois campos.
+export function mapearColunas(headerRow, groupRow) {
+  const cab = headerRow.map(chaveCabecalho);
+  const grp = (groupRow || []).map(chaveCabecalho);
+  const usadas = new Set();
   const indices = {};
   const faltando = [];
-  CAMPOS_ITEM.forEach((campo) => {
-    const idx = normalizada.indexOf(normalizeMatch(campo.header));
-    if (idx === -1) {
-      if (campo.required) faltando.push(campo.header);
-      return;
-    }
-    indices[campo.key] = idx;
-  });
+  const achar = (lista, alvo) => lista.findIndex((c, i) => c && c === alvo && !usadas.has(i));
+  const passos = [
+    (campo) => achar(cab, chaveCabecalho(campo.header)),
+    (campo) => achar(grp, chaveCabecalho(campo.header)),
+    (campo) => { for (const n of NOMES_ALTERNATIVOS[campo.key] || []) { const i = achar(cab, chaveCabecalho(n)); if (i >= 0) return i; } return -1; },
+  ];
+  for (const passo of passos) {
+    CAMPOS_ITEM.forEach((campo) => {
+      if (indices[campo.key] != null) return;
+      const idx = passo(campo);
+      if (idx >= 0) { indices[campo.key] = idx; usadas.add(idx); }
+    });
+  }
+  CAMPOS_ITEM.forEach((campo) => { if (indices[campo.key] == null && campo.required) faltando.push(campo.header); });
   return { indices, faltando };
 }
 

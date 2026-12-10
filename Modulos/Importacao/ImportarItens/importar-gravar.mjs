@@ -7,7 +7,7 @@
    maiúscula/acento (igual à validação do rascunho).
 ===================================================================== */
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs?v=20261008";
-import { construirPayloadItem, chaveCodigo } from "./importar-itens-core.mjs?v=20261209-rascunho";
+import { construirPayloadItem, chaveCodigo } from "./importar-itens-core.mjs?v=20261210-colunas";
 
 const supabase = window.supabaseClient;
 

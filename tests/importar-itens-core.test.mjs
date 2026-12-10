@@ -494,3 +494,20 @@ test("validarLinha: Qt vira estoque_total (inteiro a partir de 0); vazio fica se
   }
   assert.ok(!("estoque_total" in construirPayloadItem(ok.valores, "e", "APA001", null)), "o payload comum não leva a quantidade (vai só na criação ou pela função de implantação)");
 });
+
+test("cabeçalho em duas linhas e nomes escritos diferente (planilha antiga do cliente)", () => {
+  const grupo = ["", "", "", "", "", "", "", "CATEGORIA ", "SUB-CATEGORIA", ""];
+  const cab = ["Código", "KIT", "ESPECIFICAÇÃO", "MARCA/ MODELO", "Valor de Reposição (+ 100%)", "Ordem de Exposição no Site:", "EXLUSIVO (S/N)",
+    "LINHA (CATEGORIA) NOVA", "GRUPO (CHAR 30) FAMÍLIAS SITE", "FAMILIA"];
+  const { indices } = mapearColunas(cab, grupo);
+  assert.equal(indices.categoria, 7);
+  assert.equal(indices.subcategoria, 8);
+  assert.equal(indices.marca_modelo, 3);
+  assert.equal(indices.valor_reposicao, 4);
+  assert.equal(indices.ordem_exposicao_site, 5);
+  assert.equal(indices.exclusivo, 6);
+  assert.equal(indices.familia, 9);
+  // Coluna "CATEGORIA" própria tem prioridade sobre "LINHA (CATEGORIA) NOVA"
+  const r2 = mapearColunas(["Código", "LINHA (CATEGORIA) NOVA", "CATEGORIA"], null);
+  assert.equal(r2.indices.categoria, 2);
+});

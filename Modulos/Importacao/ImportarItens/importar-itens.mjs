@@ -14,7 +14,7 @@ import {
   detectarLinhaCabecalho, detectarColunasDePreco, mapearColunas,
   linhaParaDados, validarRascunho, montarValidacao, campoPorChave,
   lerColagem, escreverColagem, parseNumeroBR, normalizeMatch,
-} from "./importar-itens-core.mjs?v=20261209-rascunho";
+} from "./importar-itens-core.mjs?v=20261210-colunas";
 import {
   carregarReferenciasExistentes, carregarFornecedores, gravarLinhas, encontrarComponentesOrfaos,
 } from "./importar-gravar.mjs?v=20261209-rascunho";
@@ -163,7 +163,7 @@ async function criarRascunho(file) {
   const h = detectarLinhaCabecalho(brutas);
   const header = brutas[h];
   const grupo = h > 0 ? brutas[h - 1] : null;
-  const { indices, faltando } = mapearColunas(header);
+  const { indices, faltando } = mapearColunas(header, grupo);
   if (indices.referencia == null && indices.produto == null) {
     return avisar('Não achei as colunas "Código" nem "ESPECIFICAÇÃO" no cabeçalho. Baixe o modelo para ver os nomes das colunas.', "erro");
   }
