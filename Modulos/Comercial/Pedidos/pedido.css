@@ -7412,3 +7412,11 @@ html:root:is(#pcli#pcli#pcli#pcli,html) .cliente-novo-icone{flex:0 0 54px!import
 .pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-grupo-nome{font-size:10.5px}
 .pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-item{width:72px;height:54px}
 .pedido-screen .pedido-observacao-card .pedido-obs-midia .lm-play{width:24px;height:24px;font-size:10px}
+
+/* 10/12/2026: busca de cliente mais compacta — foto 36px centralizada com o nome, "Cadastrar novo cliente" pequeno */
+html:root:is(#pcli#pcli#pcli#pcli#pcli,html) .cliente-busca-retrato{flex:0 0 36px!important;width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border-radius:50%!important;overflow:hidden!important;font-size:14px!important;font-weight:600!important;line-height:1!important;background:#eef1f5!important;color:#4b5563!important;position:relative!important;margin:0!important}
+html:root:is(#pcli#pcli#pcli#pcli#pcli,html) .cliente-busca-retrato img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
+html:root:is(#pcli#pcli#pcli#pcli#pcli,html) .autocomplete-item{display:flex!important;align-items:center!important;gap:10px!important;padding-top:6px!important;padding-bottom:6px!important;min-height:0!important}
+html:root:is(#pcli#pcli#pcli#pcli#pcli,html) .cliente-busca-nome{font-size:13px!important;line-height:1.3!important}
+html:root:is(#pcli#pcli#pcli#pcli#pcli,html) .cliente-novo-icone{flex:0 0 26px!important;width:26px!important;height:26px!important;font-size:18px!important;box-shadow:none!important;padding:0!important;margin:0!important}
+html:root:is(#pcli#pcli#pcli#pcli#pcli,html) .autocomplete-novo-cliente .cliente-novo-texto strong{font-size:13px!important;font-weight:600!important}
