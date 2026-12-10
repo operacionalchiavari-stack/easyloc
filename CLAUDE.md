@@ -13587,3 +13587,19 @@ Reclamação: troca de abas e Aprovar/Desmarcar lentos (0,4–0,8 s por clique).
 Resultado: Aprovar/Desmarcar de ~250–550 ms para ~20–45 ms; trocas de aba de 2 a 5 vezes mais rápidas.
 O menu do dashboard NÃO é redesenhado ao trocar de tela (`shellNavigate` só troca o iframe; `portalRedesenharMenu`
 só redesenha quando o HTML do menu muda por permissão).
+
+## Sistema mais rápido ao abrir as telas (09/12/2026)
+Medição de todas as telas do menu: `RUN_PERF_LIVE=1 node tests/perf-telas-live.cjs` (usuário admin temporário, não
+grava nada; `TELAS=a,b` filtra, `DETALHE=1` lista cada consulta com o tempo, `SAIDA=arquivo.json`). Achados e correções:
+- **Conferência de acesso em dobro em todas as telas**: `context.js` e `permissions.js` chamavam `funcionario_contexto`
+  cada um. `window.__acessoAcervo` (no topo dos dois arquivos) usa o `AcervoPerformance` da página ou do painel
+  (iframe), senão o `__acessoAcervo` da página-mãe (telas embutidas, ex.: Gestão de Pessoas), senão uma memória de 3 s.
+  Central de Pedidos: 13 → 5 consultas ao abrir.
+- **Painel Logístico** buscava os dias em 2 blocos de 14 e cada bloco repetia regras, fila de pedidos, detalhes,
+  locais, caminhões e pessoas; o volume de cada pedido ia um por vez. `operacao-sem-motor.js`: `memo(chave, ms, fn)`
+  (junta pedidos iguais e guarda por alguns segundos; `esquecerMemos()` ao salvar/preencher a escala) e
+  `emParalelo(lista, fn, 6)`. 30 → 22 consultas (as que sobram são de cada bloco, com datas diferentes).
+- **Almoxarifado**: `cached()` de `almox-api.js` guarda a promessa (pedidos iguais ao mesmo tempo viram um) e a aba EPI
+  e a bolinha dela usam uma consulta só (`epiData()`).
+- Hoje (sistema zerado) quase todas as listas têm 0–1 linha: o custo de mudar uma linha só pesa nos Brindes. Quando as
+  listas crescerem, a receita dos Brindes (linhas em blocos, trocar só a linha) entra tela por tela.

@@ -1,3 +1,20 @@
+/* Velocidade (09/12/2026): context.js e permissions.js fazem a mesma conferência de acesso (funcionario_contexto)
+   ao abrir cada tela. Quando a tela não tem o js/core/performance.js, usa o do painel (iframe) ou uma memória de
+   3 s da própria página, para a pergunta ir ao banco uma vez só. */
+window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usuario, token) {
+  let perf = window.AcervoPerformance;
+  let pai = null;
+  try { if (window.parent !== window && window.parent.location.origin === location.origin) pai = window.parent; } catch (_) {}
+  if (!perf && pai) perf = pai.AcervoPerformance;
+  if (perf && perf.access) return perf.access(client, empresa, usuario, token);
+  if (pai && typeof pai.__acessoAcervo === 'function' && pai.__acessoAcervo !== window.__acessoAcervo) return pai.__acessoAcervo(client, empresa, usuario, token);
+  const chave = [empresa, usuario, token || ''].join('|'), m = window.__acessoAcervoMemo;
+  if (m && m.chave === chave && m.ate > Date.now()) return m.p;
+  const p = Promise.resolve(client.rpc('funcionario_contexto', { p_empresa_id: empresa }));
+  window.__acessoAcervoMemo = { chave, p, ate: Date.now() + 3000 };
+  p.then((r) => { if (r?.error || !r?.data?.ativo) window.__acessoAcervoMemo = null; }, () => { window.__acessoAcervoMemo = null; });
+  return p;
+};
 (function () {
   const cache = {
     loaded: false,
@@ -43,9 +60,7 @@
     if(!navigator.onLine&&offline?.ativo&&offline.contexto.empresa_id===cache.empresaId&&offline.contexto.usuario_id===cache.usuarioId&&/\/Logistica\/PainelLogistico\//i.test(location.pathname))return {ativo:true,admin:offline.admin,permissoes:new Map(offline.permissoes)};
     // Garante um token válido antes da consulta (getSession renova o token vencido).
     const session = (await supabase.auth?.getSession?.())?.data?.session;
-    const access = window.AcervoPerformance
-      ? await window.AcervoPerformance.access(supabase, cache.empresaId, cache.usuarioId, session?.access_token)
-      : await supabase.rpc("funcionario_contexto", { p_empresa_id: cache.empresaId });
+    const access = await window.__acessoAcervo(supabase, cache.empresaId, cache.usuarioId, session?.access_token);
     if (access.error) throw access.error;
     if (access.data?.ativo !== true) return { ativo: false, admin: false, permissoes: new Map() };
     const { data, error } = await supabase.rpc("get_permissoes_usuario_resolvidas", {

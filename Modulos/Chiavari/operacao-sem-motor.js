@@ -50,6 +50,25 @@
     return r.data;
   }
   async function rpc(nome, args) { var c = await sb(); return q(c.rpc(nome, args || {})); }
+  /* Velocidade (09/12/2026): o Painel Logístico pede os dias em blocos de 14 e cada bloco buscava de novo as mesmas
+     listas (regras, fila de pedidos, caminhões, pessoas). memo() junta pedidos iguais feitos ao mesmo tempo e guarda
+     o resultado por alguns segundos; erro não fica guardado. */
+  var memos = new Map();
+  function memo(chave, ms, fn) {
+    var m = memos.get(chave);
+    if (m && m.ate > Date.now()) return m.p;
+    var p = Promise.resolve().then(fn);
+    memos.set(chave, { p: p, ate: Date.now() + ms });
+    p.catch(function () { if (memos.get(chave) && memos.get(chave).p === p) memos.delete(chave); });
+    return p;
+  }
+  function esquecerMemos() { memos.clear(); }
+  // Consultas de cada item em paralelo (no máximo 6 ao mesmo tempo), em vez de uma esperando a outra.
+  async function emParalelo(lista, fn, max) {
+    var saida = new Array(lista.length), i = 0;
+    await Promise.all(Array.from({ length: Math.min(max || 6, lista.length) }, async function () { while (i < lista.length) { var k = i++; saida[k] = await fn(lista[k]); } }));
+    return saida;
+  }
   // CPF e PIX dos Free ficam no cofre: cadastro, login e troca de PIX passam pela Edge Function free-protegido.
   async function funcaoFree(body) {
     var c = await sb(), r = await c.functions.invoke("free-protegido", { body: body }), msg = r.data && r.data.error;
@@ -80,13 +99,14 @@
   var cache = { empresa: null, perms: null, permsEm: 0, nome: null };
   async function empresa() {
     if (cache.empresa) { return cache.empresa; }
-    var id = await rpc("operacao_empresa");
+    var id = await memo("empresa", 60000, function () { return rpc("operacao_empresa"); });
     if (!id) { throw new Error("Entre no sistema para usar esta tela."); }
     return (cache.empresa = id);
   }
   async function permissoes() {
     if (cache.perms && Date.now() - cache.permsEm < 60000) { return cache.perms; }
-    cache.perms = (await rpc("operacao_minhas_permissoes")) || {}; cache.permsEm = Date.now();
+    var p = (await memo("perms", 60000, function () { return rpc("operacao_minhas_permissoes"); })) || {};
+    cache.perms = p; cache.permsEm = Date.now();
     return cache.perms;
   }
   async function pode(chave) { return !!(await permissoes())[chave]; }
@@ -512,7 +532,7 @@
       if (!id && !String(e.responsavel || "").trim().replace(/^-$/, "") && !eq.length && !cams.length) { novasSemEscala.push(et.id); continue; }
       if (!id || respAntes !== (e.responsavel || "") || eqAntes !== eq.join("|") || camAntes !== cams.join(",")) {
         reg(et, "Responsável", respAntes, e.responsavel || ""); reg(et, "Equipe", eqAntes, eq.join("|")); reg(et, "Caminhão", camAntes, cams.join(","));
-        await rpc("operacao_escala_salvar", { p_etapa: et.id, p_responsavel: e.responsavel || "", p_equipe: eq, p_caminhoes: cams, p_forcar: true });
+        esquecerMemos(); await rpc("operacao_escala_salvar", { p_etapa: et.id, p_responsavel: e.responsavel || "", p_equipe: eq, p_caminhoes: cams, p_forcar: true });
       }
     }
     for (var x of antes) { if (!manter[x.id]) {
@@ -594,19 +614,23 @@
     if (!(await pode("logistica.planejamento.visualizar")) && !(await pode("logistica.cronograma.visualizar"))) { throw new Error("Sem permissão para o Painel Logístico."); }
     inicio = isoDeQualquer(inicio) || hojeISO(); dias = Math.max(1, Math.min(14, Number(dias) || 7));
     var fim = somarDias(inicio, dias - 1), preenchidas = 0;
-    if (preencher) { preenchidas = await rpc("operacao_escala_preencher_periodo", { p_empresa_id: emp, p_inicio: inicio, p_fim: fim }); }
-    var regras = await rpc("operacao_regras_escala", { p_empresa: emp });
-    var controleEscala=await q(c.from('empresa_escala_controle').select('automatica').eq('empresa_id',emp));
+    if (preencher) { esquecerMemos(); preenchidas = await rpc("operacao_escala_preencher_periodo", { p_empresa_id: emp, p_inicio: inicio, p_fim: fim }); }
+    var base = await memo("painel-base:" + emp + ":" + !!preencher + ":" + preenchidas, 4000, async function () {
+      var regras = await rpc("operacao_regras_escala", { p_empresa: emp });
+      var controleEscala=await q(c.from('empresa_escala_controle').select('automatica').eq('empresa_id',emp));
     regras.automatica=!(controleEscala && controleEscala[0] && controleEscala[0].automatica===false);
-    var fila = [];
+      var fila = [];
     for(var de=0;;de+=500){
-      var lote=await rpc('pedido_fluxo_fila',{p_empresa:emp,p_setor:'montagem_equipe',p_de:de,p_limite:500});
+        var lote=await rpc('pedido_fluxo_fila',{p_empresa:emp,p_setor:'montagem_equipe',p_de:de,p_limite:500});
       fila=fila.concat(lote||[]);if(!lote||lote.length<500)break;
     }
-    var planejamento=Object.fromEntries(fila.map(function(p){return [p.id,p];}));
-    var detalhesPainel = await emLote(fila.map(function(p){return p.id;}), function(b){return c.from('separacoes_pedidos').select('id,local_id,local_nome,data_entrega,data_coleta,data_evento,observacoes').eq('empresa_id',emp).in('id',b);});
-    var locaisPainel = await emLote(detalhesPainel.map(function(p){return p.local_id;}), function(b){return c.from('locais_empresas').select('id,endereco,numero_endereco,ponto_referencia,particularidades,midia_acesso').eq('empresa_id',emp).in('id',b);});
-    var acessosPainel = await emLote(fila.map(function(p){return p.id;}), function(b){return c.from('operacao_pedidos_info').select('pedido_id,baldeacao,escada,caminhao_perto,horario_limite,lona').eq('empresa_id',emp).in('pedido_id',b);});
+      var planejamento=Object.fromEntries(fila.map(function(p){return [p.id,p];}));
+      var detalhesPainel = await emLote(fila.map(function(p){return p.id;}), function(b){return c.from('separacoes_pedidos').select('id,local_id,local_nome,data_entrega,data_coleta,data_evento,observacoes').eq('empresa_id',emp).in('id',b);});
+      var locaisPainel = await emLote(detalhesPainel.map(function(p){return p.local_id;}), function(b){return c.from('locais_empresas').select('id,endereco,numero_endereco,ponto_referencia,particularidades,midia_acesso').eq('empresa_id',emp).in('id',b);});
+      var acessosPainel = await emLote(fila.map(function(p){return p.id;}), function(b){return c.from('operacao_pedidos_info').select('pedido_id,baldeacao,escada,caminhao_perto,horario_limite,lona').eq('empresa_id',emp).in('pedido_id',b);});
+      return { regras: regras, fila: fila, planejamento: planejamento, detalhesPainel: detalhesPainel, locaisPainel: locaisPainel, acessosPainel: acessosPainel };
+    });
+    var regras = base.regras, fila = base.fila, planejamento = base.planejamento, detalhesPainel = base.detalhesPainel, locaisPainel = base.locaisPainel, acessosPainel = base.acessosPainel;
     var detalhesPorId = Object.fromEntries(detalhesPainel.map(function(p){return [p.id,p];}));
     var locaisPorId = Object.fromEntries(locaisPainel.map(function(l){return [l.id,l];}));
     var acessosPorId = Object.fromEntries(acessosPainel.map(function(i){return [i.pedido_id,i];}));
@@ -636,10 +660,12 @@
     }
     var vagas = await emLote(etapas.filter(function(e){return !planejamento[e.pedido_id]?.somente_consulta;}).map(function (e) { return e.id; }), function (b) { return c.from("free_vagas").select("id,etapa_id").in("etapa_id", b).neq("status", "CANCELADA"); });
     var insc = await emLote(vagas.map(function (v) { return v.id; }), function (b) { return c.from("free_inscricoes").select("vaga_id,nome,status").in("vaga_id", b).eq("status", "CONFIRMADO"); });
-    var vols = {}; for (var pid of Array.from(new Set(etapas.map(function (e) { return e.pedido_id; }).filter(Boolean)))) { vols[pid] = await rpc("operacao_volume_pedido", { p_pedido: pid }); }
+    var vols = {}; var pidsVol = Array.from(new Set(etapas.map(function (e) { return e.pedido_id; }).filter(Boolean)));
+    (await emParalelo(pidsVol, function (pid) { return memo("vol:" + pid, 4000, function () { return rpc("operacao_volume_pedido", { p_pedido: pid }); }); })).forEach(function (v, k) { vols[pidsVol[k]] = v; });
     // pedido extra (out/2026): da coleta em diante o volume é o do principal + extras
-    var volsGrupo = {}; for (var pidv of Array.from(new Set(etapas.filter(function (e) { return ["desmontagem", "descarregamento", "triagem_volta"].indexOf(e.tipo) >= 0; }).map(function (e) { return e.pedido_id; }).filter(Boolean)))) { volsGrupo[pidv] = await rpc("operacao_volume_pedido", { p_pedido: pidv, p_grupo: true }); }
-    var cams = await caminhoesLista(), pess = await pessoas();
+    var volsGrupo = {}; var pidsGrupo = Array.from(new Set(etapas.filter(function (e) { return ["desmontagem", "descarregamento", "triagem_volta"].indexOf(e.tipo) >= 0; }).map(function (e) { return e.pedido_id; }).filter(Boolean)));
+    (await emParalelo(pidsGrupo, function (pidv) { return memo("volg:" + pidv, 4000, function () { return rpc("operacao_volume_pedido", { p_pedido: pidv, p_grupo: true }); }); })).forEach(function (v, k) { volsGrupo[pidsGrupo[k]] = v; });
+    var listas = await Promise.all([memo("cams:" + emp, 4000, caminhoesLista), memo("pess:" + emp, 4000, pessoas)]), cams = listas[0], pess = listas[1];
     var hoje = hojeISO(), mConf = {}; (conflitos || []).forEach(function (x) { (mConf[x.etapa_id] = mConf[x.etapa_id] || []).push(x.mensagem); });
     var vagaDe = {}; vagas.forEach(function (v) { vagaDe[v.etapa_id] = v.id; });
     return { inicio: inicio, fim: fim, hoje: hoje, preenchidas: preenchidas || 0, regras: regras,
@@ -677,7 +703,7 @@
   };
   L.ESC_salvarEtapa = async function (id, dados, forcar) {
     try {
-      var r = await rpc("operacao_escala_salvar", { p_etapa: id, p_responsavel: (dados && dados.responsavel) || "", p_equipe: (dados && dados.equipe) || [], p_caminhoes: (dados && dados.caminhoes) || [], p_forcar: !!forcar });
+      esquecerMemos(); var r = await rpc("operacao_escala_salvar", { p_etapa: id, p_responsavel: (dados && dados.responsavel) || "", p_equipe: (dados && dados.equipe) || [], p_caminhoes: (dados && dados.caminhoes) || [], p_forcar: !!forcar });
       return { ok: true, conflitos: r.conflitos || [] };
     } catch (e) {
       var m = String(e.message || "").match(/CONFLITO:(\[.*\])/);

@@ -18,9 +18,12 @@
   }
   async function q(build) { await ready; const { data, error } = await build(db()); if (error) throw err(error); return data; }
   async function rpc(name, args) { return q((c) => c.rpc(name, args || {})); }
-  async function cached(key, ms, fn) {
+  // Guarda a promessa (não só o valor): pedidos iguais feitos ao mesmo tempo viram uma consulta só (09/12/2026).
+  function cached(key, ms, fn) {
     const hit = cache.get(key); if (hit && hit.until > Date.now()) return hit.value;
-    const value = await fn(); cache.set(key, { value, until: Date.now() + ms }); return value;
+    const value = Promise.resolve().then(fn); cache.set(key, { value, until: Date.now() + ms });
+    value.catch(() => { if (cache.get(key)?.value === value) cache.delete(key); });
+    return value;
   }
   const clear = () => cache.clear();
 

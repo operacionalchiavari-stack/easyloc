@@ -17,11 +17,14 @@
   const ok = (m) => window.TecnoAlert?.success?.(m);
   const fail = (e, m) => window.TecnoAlert?.error?.(`${m} ${e?.message || ""}`.trim());
 
+  // Uma consulta só quando a aba e a bolinha pedem os dados ao mesmo tempo (09/12/2026).
+  let epiPend = null;
+  function epiData() { if (!epiPend) { epiPend = Promise.resolve(db().rpc("almox_epi_data")); epiPend.finally(() => setTimeout(() => { epiPend = null; }, 2000)); } return epiPend; }
   async function load() {
     const host = panel(); if (!host || !db()) return;
     if (!st.data) host.innerHTML = '<div class="gp-card"><div class="gp-empty">Carregando…</div></div>';
     try {
-      const { data, error } = await db().rpc("almox_epi_data");
+      const { data, error } = await epiData();
       if (error) throw error;
       const people = await window.TecnoweldAPI.listEmployees().catch(() => []);
       st.data = { ...data, colaboradores: (data?.colaboradores || []).map(c => ({ ...c, foto_url: c.foto_url || people.find(p => p.id === c.id)?.foto_url })) };
@@ -171,7 +174,7 @@
   // bolinha na aba EPI: trocas atrasadas ou nos proximos 7 dias
   async function paintBadge() {
     const tab = document.querySelector('.almox-tabs [data-tab="epi"]'); if (!tab || !db()) return;
-    if (!st.data) { const { data } = await db().rpc("almox_epi_data").then((r) => r, () => ({})); if (!data) return; st.data = data; }
+    if (!st.data) { const { data } = await epiData().then((r) => r, () => ({})); if (!data) return; st.data = data; }
     const n = trocas().length, b = tab.querySelector(".almox-tab-badge");
     if (b) { b.textContent = n; b.hidden = !n; }
   }
