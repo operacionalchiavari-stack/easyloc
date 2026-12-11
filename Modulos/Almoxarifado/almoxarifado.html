@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="almox-recebimento.css?v=20261116-almox">
   <link rel="stylesheet" href="../Producao/materiais-triagem.css?v=20261122-foto-cliente">
   <link rel="stylesheet" href="almox-acervo.css?v=20261116-almox">
-  <link rel="stylesheet" href="almox-layout.css?v=20261116-acoes-apos-historico">
+  <link rel="stylesheet" href="almox-layout.css?v=20261211-pesquisa-produto">
   <link rel="stylesheet" href="almox-operacoes-ui.css?v=20261116-aviso-saldo">
 </head>
 <body>
@@ -63,7 +63,7 @@
         <section class="almox-stock-layout">
           <div class="almox-left-column">
             <section class="tw-card almox-table-card almox-reference-panel">
-              <div class="almox-material-toolbar"><div class="almox-th-search"><input id="globalSearch" class="tw-field" type="search" placeholder="Buscar material, código ou localização..." aria-label="Buscar material"></div>
+              <div class="almox-material-toolbar">
         <div class="almox-tab-actions almox-tab-actions-end" aria-label="Recebimento e cadastro">
           <button id="manageAddressesBtn" class="btn btn-secondary" type="button" aria-expanded="false" aria-controls="almoxAddressManagement">Gerenciar endereços</button>
           <button id="topMaterialRegistrationBtn" class="btn btn-primary" type="button" data-permission="Editar material">Cadastro de insumos</button>
@@ -82,7 +82,7 @@
                   <thead>
                     <tr>
                       <th>Código</th>
-                      <th>Produto</th>
+                      <th class="stock-material-heading"><label class="history-material-search almox-th-search"><span>Produto</span><input id="globalSearch" class="tw-field" type="search" placeholder="Buscar material, código ou localização..." aria-label="Buscar material"></label></th>
                       <th>Categoria</th>
                       <th>Endereço</th>
                       <th>Disponível</th>

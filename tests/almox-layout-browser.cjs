@@ -41,6 +41,15 @@ const BASE='http://localhost:5640/';
   assert.equal(await page.locator('[data-tab=stock]').innerText(),'Insumos');
   assert.equal(await page.locator('[data-tab=supplier-links]').innerText(),'Vínculos de insumos');
   assert.equal(await page.locator('#stockTab .almox-material-toolbar #topMaterialRegistrationBtn').count(),1);
+  // Pesquisa na mesma linha do cabeçalho, dentro da coluna Produto
+  assert.equal(await page.locator('#stockTab th.stock-material-heading #globalSearch').count(),1,'pesquisa no cabeçalho Produto');
+  const ths=await page.evaluate(()=>{const s=document.querySelector('#globalSearch').getBoundingClientRect(),h=document.querySelector('#stockTab th.stock-material-heading').getBoundingClientRect();return {dentro:s.top>=h.top-1&&s.bottom<=h.bottom+1};});
+  if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
+  assert.ok(ths.dentro,'pesquisa dentro da linha do cabeçalho');
+  if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
+  await page.fill('#globalSearch','linho');await page.waitForTimeout(400);
+  assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#stockTab tbody tr')].filter(r=>r.offsetParent).every(r=>/linho/i.test(r.textContent))),'pesquisa filtra');
+  await page.fill('#globalSearch','');await page.waitForTimeout(300);
   assert.equal(await page.locator('.almox-tabs [data-tab=locations]').count(),0);
   await page.locator('[data-material-location=m1]').selectOption('l2');
   await page.waitForFunction(()=>document.querySelector('[data-material-location=m1]')?.value==='l2'&&!document.querySelector('[data-material-location=m1]')?.disabled);

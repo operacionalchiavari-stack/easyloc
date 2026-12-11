@@ -496,3 +496,8 @@ html body .almoxarifado-page #almoxContent #purchasesTab .acv-table .btn{height:
  .almoxarifado-page #tab-recebimento .receb-pedidos-table tbody td::before{margin-bottom:4px}
 }
 @media(max-width:600px){.almoxarifado-page #purchasesTab .acv-table tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Estoque: pesquisa dentro do cabeçalho da coluna Produto (como no Histórico); a faixa de cima fica só com os botões. */
+.almoxarifado-page #stockTab .almox-material-toolbar{justify-content:flex-end}
+.almoxarifado-page #stockTab th.stock-material-heading{min-width:300px}
+.almoxarifado-page #stockTab th.stock-material-heading .almox-th-search{flex-direction:row;align-items:center;gap:10px}
+.almoxarifado-page #stockTab th.stock-material-heading .almox-th-search input{flex:1;width:100%;min-width:160px;height:34px;min-height:34px;padding:6px 10px;font-size:13px!important;font-weight:400;text-transform:none;letter-spacing:normal}
