@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
   <!-- Mesmo visual da página do item do nosso cadastro (Estoque > Cadastro de Itens). -->
   <link rel="stylesheet" href="../../Estoque/CadastroItens/item-detalhes.css?v=20261103-cores-movimentacoes">
-  <link rel="stylesheet" href="sublocacao-item.css?v=20261105-item-completo2">
+  <link rel="stylesheet" href="sublocacao-item.css?v=20261210-zoom-foto">
   <script type="module" src="../../../js/vendor/model-viewer/model-viewer.min.js"></script>
 </head>
 <body>
@@ -34,7 +34,13 @@
     <aside class="item-profile-card">
       <section class="item-photo-card item-photo-card-primary">
         <div class="item-photo-card-title">Foto principal</div>
-        <div class="foto-guia-container item-photo-frame-primary"><div class="foto-preview-wrapper"><img id="subFotoPrincipal" alt="Foto principal" draggable="false"></div></div>
+        <div class="foto-guia-container item-photo-frame-primary"><div class="foto-preview-wrapper"><img id="subFotoPrincipal" alt="Foto principal" draggable="false"></div>
+          <div class="subloc-zoom" data-zoom-box hidden>
+            <button type="button" data-zoom="-" title="Diminuir a foto" aria-label="Diminuir a foto">−</button>
+            <span data-zoom-valor>100%</span>
+            <button type="button" data-zoom="+" title="Aumentar a foto" aria-label="Aumentar a foto">+</button>
+            <button type="button" data-zoom="0" class="subloc-zoom-reset" title="Voltar ao tamanho original" hidden>Original</button>
+          </div></div>
         <input type="file" accept="image/*" data-slot-input="principal" hidden>
         <div class="item-photo-actions">
           <button class="btn-foto-action" type="button" data-slot-escolher="principal">Adicionar</button>
@@ -166,7 +172,7 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/context.js?v=20261026-limpeza"></script>
 <script src="../../../js/core/permissions.js?v=20261105-terceirizacoes"></script>
-<script type="module" src="sublocacao-item.mjs?v=20261130-implantacao-comercial"></script>
+<script type="module" src="sublocacao-item.mjs?v=20261210-zoom-foto"></script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>
 </html>

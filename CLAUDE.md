@@ -13644,3 +13644,12 @@ já tem endereço e caixas livres, pergunta "Trocar o endereço" ou "Usar como o
 
 ## Importação dos itens e kits da Chiavari (10/12/2026)
 Dos relatórios "Relatório de Itens 2026" e "Relatório de Kits 2026" (Downloads), com a base "Cálculo Estoque - BASE PARA IMPORTAÇÃO" para separar os nomes, gravados direto no banco numa transação (script fora do repositório). Entraram 263 itens, 635 componentes e 581 kits (inativos também), a "TABELA 2026" ativa com os preços, custo, reposição e estoque inicial (só itens/componentes). Medida que faltava = 0,01 m; locação zero entrou zero (o usuário vai passar os valores). Itens sem código ganharam código no padrão (prefixo da família + número seguinte, ex.: BAR076; componente = código do kit + parte, ex.: POL047-ALM Enc). Setores dos parceiros viraram fornecedores de Sublocações (8 empresas, 99 itens), e os kits com peça de parceiro usam `kit_sublocados`; materiais do setor Almoxarifado viraram `warehouse_materials` (17) ligados aos kits por `kit_almox_materiais` (fora da disponibilidade). Tabelas novas (migration `20261211000100`): `estoque_setores` (Setor 01–04, Vidros, Futtons na Chiavari), `kit_sublocados`, `kit_almox_materiais`, `itens.customizavel` (no `catalogo_acervo`, migration `…000200`). Listas para o usuário: `Downloads/Importação Chiavari - listas.xlsx`. **Ainda sem tela**: setores em Parâmetros, campo Customizável no cadastro, botão de componente de sublocação (linha amarela) e materiais do Almoxarifado no cadastro do kit, e a separação desses materiais quando o kit é alugado.
+
+## Sublocações: fotos da Vimoso e zoom da foto principal (10/12/2026)
+- As 61 fotos da pasta VIMOSO (Downloads) foram ligadas aos itens de sublocação da Vimoso pelo nome (69 de 73 itens com foto;
+  sem foto: Banco Laguna, Mesa Catarina, Poltrona Mini Shell, Sofá Veronese). Antes de subir, as bordas brancas sobrando foram
+  cortadas (4% de margem) e as maiores reduzidas a 1800px. Arquivos em `itens/<empresa>/terceirizados/<item>/<slot>-vimoso20261210b.*`.
+- Página do item de sublocação: a foto principal passou a caber inteira no quadro (`#subFotoPrincipal` sem regra de tamanho
+  aparecia no tamanho natural, cortada). Botões − / % / + / Original sobre a foto (50% a 250%); ao Salvar, a foto é redesenhada
+  nesse zoom num canvas (fundo branco; PNG mantém transparência) e vira um arquivo novo (`imagemComZoom` em sublocacao-item.mjs),
+  então o ajuste vale em todo lugar onde a foto aparece. Teste: ok 5 de `tests/terceirizacoes-browser.cjs`.

@@ -45,6 +45,43 @@ function pintarFotos() {
     const rem = document.querySelector('[data-slot-remover="' + slot + '"]');
     if (rem) rem.hidden = !url;
   }
+  pintarZoom();
+}
+
+/* ---------- zoom da foto principal ----------
+   Só muda a vista enquanto se ajusta; ao salvar, a foto é redesenhada nesse tamanho (num fundo branco)
+   e vira um arquivo novo, então o ajuste vale em todo lugar onde a foto aparece. */
+const ZOOM_MIN = 0.5, ZOOM_MAX = 2.5, ZOOM_PASSO = 0.1;
+function pintarZoom() {
+  const f = S.fotos.principal || {}, z = f.zoom || 1, tem = !!urlSlot("principal");
+  const img = $("subFotoPrincipal");
+  img.style.transform = tem && z !== 1 ? "scale(" + z + ")" : "";
+  const box = document.querySelector("[data-zoom-box]");
+  if (!box) return;
+  box.hidden = !tem || !S.pode;
+  box.querySelector("[data-zoom-valor]").textContent = Math.round(z * 100) + "%";
+  box.querySelector('[data-zoom="0"]').hidden = z === 1;
+}
+function mudarZoom(dir) {
+  const f = S.fotos.principal ||= {};
+  let z = dir === "0" ? 1 : (f.zoom || 1) + (dir === "+" ? ZOOM_PASSO : -ZOOM_PASSO);
+  f.zoom = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) * 100) / 100;
+  pintarZoom();
+}
+async function imagemComZoom(url, zoom, png) {
+  const blob = await (await fetch(url, { cache: "no-store" })).blob();
+  const bmp = await createImageBitmap(blob);
+  const escala = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * escala), h = Math.round(bmp.height * escala);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d");
+  if (!png) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+  ctx.imageSmoothingQuality = "high";
+  const dw = w * zoom, dh = h * zoom;
+  ctx.drawImage(bmp, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  const tipo = png ? "image/png" : "image/jpeg";
+  const saida = await new Promise((r) => cv.toBlob(r, tipo, 0.9));
+  return new File([saida], "principal." + (png ? "png" : "jpg"), { type: tipo });
 }
 
 /* ---------- 3D ---------- */
@@ -132,6 +169,12 @@ async function salvar() {
     if (id) { const { error } = await S.sb.from("terceirizacao_itens").update(dados).eq("id", id).eq("empresa_id", S.emp); if (error) throw error; }
     else { const { data, error } = await S.sb.from("terceirizacao_itens").insert(dados).select("id").single(); if (error) throw error; id = data.id; }
     const pasta = S.emp + "/terceirizados/" + id + "/";
+    const fp = S.fotos.principal;
+    if (fp && (fp.zoom || 1) !== 1 && urlSlot("principal")) {
+      const png = /\.png($|\?)/i.test(fp.arquivo?.name || fp.path || "") || fp.arquivo?.type === "image/png";
+      fp.arquivo = await imagemComZoom(urlSlot("principal"), fp.zoom, png);
+      fp.preview = null; fp.remover = false; fp.zoom = 1;
+    }
     const extra = {}, fotos = {};
     for (const [slot, f] of Object.entries(S.fotos)) {
       let url = f.url, path = f.path;
@@ -198,13 +241,15 @@ function ligar() {
     const esc_ = e.target.closest("[data-slot-escolher]");
     if (esc_) { document.querySelector('[data-slot-input="' + esc_.dataset.slotEscolher + '"]')?.click(); return; }
     const rem = e.target.closest("[data-slot-remover]");
-    if (rem) { const f = S.fotos[rem.dataset.slotRemover] ||= {}; f.arquivo = null; f.preview = null; f.remover = true; pintarFotos(); }
+    if (rem) { const f = S.fotos[rem.dataset.slotRemover] ||= {}; f.arquivo = null; f.preview = null; f.remover = true; f.zoom = 1; pintarFotos(); return; }
+    const zb = e.target.closest("[data-zoom]");
+    if (zb) mudarZoom(zb.dataset.zoom);
   });
   document.addEventListener("change", (e) => {
     const inp = e.target.closest("[data-slot-input]"); if (!inp) return;
     const arq = inp.files?.[0]; inp.value = ""; if (!arq) return;
     if (!/^image\//.test(arq.type) || arq.size > 15 * 1024 * 1024) { avisar("Escolha uma imagem de até 15 MB."); return; }
-    const f = S.fotos[inp.dataset.slotInput] ||= {}; f.arquivo = arq; f.preview = null; f.remover = false; pintarFotos();
+    const f = S.fotos[inp.dataset.slotInput] ||= {}; f.arquivo = arq; f.preview = null; f.remover = false; f.zoom = 1; pintarFotos();
   });
   $("sub3DEnviar").addEventListener("click", () => $("sub3DInput").click());
   $("sub3DInput").addEventListener("change", (e) => {

@@ -13,7 +13,7 @@ const mock = `
       { id: "f1", empresa_id: "e1", nome_fantasia: "Lounge Parceira", nome_razao_social: "Lounge Parceira Ltda", terceirizacao: true },
       { id: "f2", empresa_id: "e1", nome_fantasia: "", nome_razao_social: "Tendas Brasil SA", terceirizacao: false, categoria: "locacao_moveis" } ],
     terceirizacao_itens: [
-      { id: "t1", empresa_id: "e1", fornecedor_id: "f1", produto: "Sofá Veludo Rosa", categoria: "Sofás", largura: 2.2, altura: 0.8, profundidade: 0.9, codigo: "LP01", quantidade: 6, custo: 200, valor_locacao: 500, ativo: true, foto_url: "" } ]
+      { id: "t1", empresa_id: "e1", fornecedor_id: "f1", produto: "Sofá Veludo Rosa", categoria: "Sofás", largura: 2.2, altura: 0.8, profundidade: 0.9, codigo: "LP01", quantidade: 6, custo: 200, valor_locacao: 500, ativo: true, foto_url: "https://fixture/foto-movel.jpg", foto_path: "e1/terceirizados/t1/principal-1.jpg" } ]
   };
   window.__gravados = [];
   let seq = 1;
@@ -65,6 +65,7 @@ const mock = `
       if (!fs.existsSync(f)) return rota.fulfill({ status: 404, body: "" });
       return rota.fulfill({ contentType: ({ ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" })[path.extname(f)] || "application/octet-stream", body: fs.readFileSync(f) });
     }
+    if (url.startsWith("https://fixture/foto-movel.jpg")) return rota.fulfill({ contentType: "image/jpeg", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(path.join(__dirname, "fixtures-foto-movel.jpg")) });
     if (url.startsWith("https://fixture/")) return rota.fulfill({ status: 404, body: "" });
     return rota.abort();
   });
@@ -140,6 +141,26 @@ const mock = `
   assert.ok(g.extra.payload.fotos.galeria_01.path.startsWith("e1/terceirizados/t1/galeria_01-"), "foto da galeria na pasta do item");
   assert.ok(g.ups.some((p) => /^e1\/terceirizados\/t1\/modelo-\d+\.glb$/.test(p)), "GLB na pasta do item");
   console.log("ok 4 - item existente: galeria (5 fotos) e modelo 3D gravados na pasta do item");
+
+  // Foto principal inteira dentro do quadro + zoom (+/−) gravado na própria imagem ao salvar.
+  await page.goto(BASE + "Modulos/Comercial/Terceirizacoes/sublocacao-item.html?id=t1");
+  await page.waitForFunction(() => { const i = document.getElementById("subFotoPrincipal"); return i.complete && i.naturalWidth > 100; });
+  const caixa = await page.evaluate(() => { const i = document.getElementById("subFotoPrincipal").getBoundingClientRect(), q = document.querySelector(".item-photo-frame-primary").getBoundingClientRect(); return { dentro: i.left >= q.left - 1 && i.right <= q.right + 1 && i.top >= q.top - 1 && i.bottom <= q.bottom + 1, larg: i.width / q.width }; });
+  assert.ok(caixa.dentro && caixa.larg > 0.85, "foto inteira e ocupando o quadro: " + JSON.stringify(caixa));
+  assert.ok(await page.isVisible("[data-zoom-box]"), "botões de zoom aparecem com foto");
+  for (let k = 0; k < 3; k++) await page.click('[data-zoom="+"]');
+  assert.equal(await page.textContent("[data-zoom-valor]"), "130%");
+  await page.click('[data-zoom="-"]');
+  assert.equal(await page.textContent("[data-zoom-valor]"), "120%");
+  assert.match(await page.getAttribute("#subFotoPrincipal", "style"), /scale\(1\.2\)/);
+  if (process.env.SHOT_ZOOM) await page.screenshot({ path: process.env.SHOT_ZOOM });
+  await page.evaluate(() => { window.__gravados.length = 0; });
+  await page.click("#btnSalvarItemDetalhes");
+  await page.waitForFunction(() => window.__gravados.some((g) => g.acao === "update" && g.payload.foto_path), null, { timeout: 30000 });
+  const gz = await page.evaluate(() => ({ ups: window.__gravados.filter((x) => x.upload).map((x) => x.upload), up: window.__gravados.find((x) => x.acao === "update" && x.payload.foto_path) }));
+  assert.ok(gz.ups.some((p) => /^e1\/terceirizados\/t1\/principal-\d+\.jpg$/.test(p)), "foto com o zoom gravada como arquivo novo: " + gz.ups);
+  assert.match(gz.up.payload.foto_path, /principal-\d+\.jpg$/);
+  console.log("ok 5 - foto principal ajustada ao quadro e zoom gravado na imagem");
 
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);

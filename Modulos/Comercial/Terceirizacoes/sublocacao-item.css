@@ -8,3 +8,12 @@
 .subloc-obs{width:100%;min-height:84px;resize:vertical;font:400 14px Inter,system-ui,sans-serif;padding:10px 12px}
 .subloc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .subloc-item-page [hidden]{display:none!important}
+/* Foto principal sempre inteira dentro do quadro + zoom (+/−) que é gravado na própria imagem ao salvar. */
+.subloc-item-page .item-photo-frame-primary{max-width:260px}
+.subloc-item-page #subFotoPrincipal{max-width:92%;max-height:92%;width:auto;height:auto;object-fit:contain;transition:transform .16s ease}
+.subloc-item-page #subFotoPrincipal.is-vazia{max-width:70%;max-height:70%}
+.subloc-zoom{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 6px rgba(15,23,42,.16)}
+.subloc-zoom button{width:28px;height:28px;border:1px solid #dfe4ea;border-radius:50%;background:#fff;color:#1f2020;font:600 16px/1 Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.subloc-zoom button:hover{border-color:#123f86;color:#123f86}
+.subloc-zoom .subloc-zoom-reset{width:auto;padding:0 9px;border-radius:999px;font-size:11px}
+.subloc-zoom span{min-width:40px;text-align:center;font:600 11px Inter,system-ui,sans-serif;color:#4f4f4f}
