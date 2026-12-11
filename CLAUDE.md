@@ -13663,10 +13663,10 @@ reposição de móvel (PEC). Não subiram 30 linhas (sem nome, nome desconhecido
 existiam no sistema) e 15 duplicidades foram juntadas. Custos que eram de caixa/pacote entraram como 0. Lista completa (código
 antigo → novo, não cadastrados) em `Downloads/Almoxarifado - Produtos revisados.xlsx`.
 
-## Permissões organizadas por módulo (11/12/2026, guardado e NÃO publicado)
+## Permissões organizadas por módulo (11/12/2026, publicado em 11/12, versão 2026.12.11-2)
 Pedido: permissões agrupadas como o menu e poder bloquear o Gestão (o grupo aparecia para todos porque o Fluxo do sistema
 era aberto a todos, e Histórico/Produtividade/Central de Metas usavam permissões de Pedidos e do RH).
-- Migration `20261211000100_permissoes_por_modulo.sql` (**escrita e testada numa transação desfeita, AINDA NÃO aplicada**;
+- Migration `20261211000100_permissoes_por_modulo.sql` (aplicada e registrada em 11/12;
   aplicar junto com a publicação): `permissoes_catalogo.modulo/submodulo/ordem` = módulos do menu (Geral, Comercial, Estoque,
   Produção, Logística, Recursos Humanos, Financeiro, Gestão; ordem = módulo×1000 + tela×10); chaves novas, copiadas de
   quem tinha a antiga (ninguém perde acesso): geral.complexidade, geral.ocorrencias, comercial.renderizacoes,

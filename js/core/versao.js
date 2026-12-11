@@ -1,7 +1,7 @@
 // Versão do sistema (10/12/2026). Passar o mouse na logo do menu mostra a versão desta página e se ela é a publicada.
 // A cada publicação: subir VERSAO aqui E em /versao.json (os dois iguais) e o ?v= deste arquivo no dashboard.html.
 (function () {
-  const VERSAO = "2026.12.11-1";
+  const VERSAO = "2026.12.11-2";
   window.ACERVO_VERSAO = VERSAO;
   let publicada = null, app = null, buscando = null;
   function buscar() {
