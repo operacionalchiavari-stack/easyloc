@@ -88,9 +88,19 @@
     painel.querySelectorAll(":scope > .flyout.aberto").forEach(posicionarFlyout);
   }
 
+  function abrirFlyout(flyout) {
+    if (flyout.classList.contains("aberto")) return;
+    fecharFlyouts(flyout);
+    flyout.querySelectorAll(".flyout.aberto").forEach((f) => f.classList.remove("aberto"));
+    flyout.classList.add("aberto");
+    flyout.querySelector(":scope > button")?.setAttribute("aria-expanded", "true");
+    marcarFlyoutAberto(); posicionarFlyout(flyout);
+  }
   window.portalAlternarFlyout = function (id) {
     const flyout = document.getElementById(id);
     if (!flyout) return;
+    // Acabou de abrir pelo mouse: o clique confirma, não fecha (dez/2026).
+    if (flyout.classList.contains("aberto") && Date.now() - (flyout._abertoPeloMouse || 0) < 900) return;
     fecharFlyouts(flyout);
     // abrir uma categoria fecha os subgrupos dela que tinham ficado abertos
     flyout.querySelectorAll(".flyout.aberto").forEach((f) => f.classList.remove("aberto"));
@@ -103,16 +113,34 @@
   // O menu muda de largura ao abrir (transição): reposiciona quando termina.
   menu.addEventListener("transitionend", (e) => { if (e.target === menu) document.querySelectorAll("#sidebar .flyout-categoria.aberto").forEach(posicionarFlyout); });
   window.addEventListener("resize", () => document.querySelectorAll("#sidebar .flyout-categoria.aberto").forEach(posicionarFlyout));
-  // Tirar o mouse do menu (e do painel, que é filho dele) fecha a extensão.
-  // Com uma pequena tolerância: um movimento rápido ou em diagonal que escape
-  // por um instante não fecha nada se o mouse voltar ao menu ou ao painel.
-  let timerFechar = 0;
-  menu.addEventListener("mouseleave", () => {
-    if (celular()) return;
-    clearTimeout(timerFechar);
-    timerFechar = setTimeout(() => fecharFlyouts(), 350);
+  /* Abrir passando o mouse (dez/2026). Regras para não "sumir" no caminho até o item:
+     - nada aberto naquele nível: abre logo (80 ms);
+     - já existe outro aberto no mesmo nível: só troca se o mouse PARAR no botão (300 ms), então passar por cima
+       de outras categorias a caminho do painel não troca nada;
+     - tirar o mouse do menu NÃO fecha: fecha só clicando fora, no sistema aberto embaixo, com Esc ou ao escolher um item. */
+  const temMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches && !celular();
+  let timerAbrir = 0, alvoAbrir = null;
+  menu.addEventListener("mouseover", (e) => {
+    if (!temMouse()) return;
+    const botao = e.target.closest(".flyout > button");
+    const flyout = botao?.parentElement;
+    if (!flyout || flyout === alvoAbrir) return;
+    clearTimeout(timerAbrir); alvoAbrir = flyout;
+    if (flyout.classList.contains("aberto")) return;
+    const irmaoAberto = flyout.classList.contains("flyout-categoria")
+      ? !!menu.querySelector(".flyout-categoria.aberto")
+      : [...(flyout.parentElement?.children || [])].some((f) => f !== flyout && f.classList?.contains("flyout") && f.classList.contains("aberto"));
+    timerAbrir = setTimeout(() => { if (alvoAbrir === flyout) { abrirFlyout(flyout); flyout._abertoPeloMouse = Date.now(); } }, irmaoAberto ? 300 : 80);
   });
-  menu.addEventListener("mouseenter", () => clearTimeout(timerFechar));
+  menu.addEventListener("mouseout", (e) => {
+    const de = e.target.closest(".flyout > button");
+    if (de && !de.contains(e.relatedTarget)) { if (alvoAbrir === de.parentElement) { clearTimeout(timerAbrir); alvoAbrir = null; } }
+  });
+  // Clique fora do menu fecha. Clique dentro do sistema (iframe) não chega aqui: a janela perde o foco.
+  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) fecharFlyouts(); });
+  window.addEventListener("blur", () => setTimeout(() => { if (document.activeElement?.tagName === "IFRAME") fecharFlyouts(); }, 0));
+  // Escolher um item (link) fecha.
+  menu.addEventListener("click", (e) => { if (e.target.closest(".flyout-painel a, .flyout-painel [data-href], .flyout-painel .sub-item:not(.sub-flyout)")) setTimeout(() => fecharFlyouts(), 0); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharFlyouts(); });
 
   // Nome mantido: o botão do celular e outros pontos antigos chamam toggleMenu().
