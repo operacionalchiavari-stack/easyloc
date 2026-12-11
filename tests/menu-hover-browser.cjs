@@ -16,8 +16,12 @@ iframe{position:fixed;top:400px;left:0;width:600px;height:200px}</style></head><
   const aberto = (id) => p.evaluate((i) => document.getElementById(i).classList.contains('aberto'), id);
   await p.mouse.move(160, 30); await p.waitForTimeout(250);
   assert.ok(await aberto('fa'), 'passar o mouse abre'); console.log('ok 1 - passar o mouse abre a categoria');
-  await p.mouse.move(700, 300); await p.waitForTimeout(1200);
-  assert.ok(await aberto('fa'), 'sair do menu não fecha'); console.log('ok 2 - sair do menu não fecha');
+  await p.mouse.move(700, 300); await p.waitForTimeout(500);
+  assert.ok(await aberto('fa'), 'sair do menu não fecha na hora');
+  await p.mouse.move(160, 30); await p.waitForTimeout(1000); assert.ok(await aberto('fa'), 'voltar antes do tempo cancela');
+  await p.mouse.move(700, 300); await p.waitForTimeout(1500);
+  assert.ok(!(await aberto('fa')), 'some sozinho depois de um tempinho'); console.log('ok 2 - fora do menu some sozinho em ~1 s; voltar antes cancela');
+  await p.mouse.move(700, 350); await p.mouse.move(160, 30); await p.waitForTimeout(250);
   // caminho em diagonal: passa por B rapidamente e entra no painel de A
   await p.mouse.move(160, 30); await p.waitForTimeout(150);
   await p.mouse.move(280, 30, { steps: 3 }); await p.mouse.move(150, 80, { steps: 4 }); await p.waitForTimeout(500);
@@ -27,8 +31,9 @@ iframe{position:fixed;top:400px;left:0;width:600px;height:200px}</style></head><
   // subgrupo abre pelo mouse e fica
   const sb = await p.locator('#fb-sub > button').boundingBox();
   await p.mouse.move(sb.x + 20, sb.y + 20); await p.waitForTimeout(250);
-  assert.ok(await aberto('fb-sub'), 'subgrupo abre'); await p.mouse.move(900, 700); await p.waitForTimeout(800);
-  assert.ok(await aberto('fb-sub') && await aberto('fb'), 'subgrupo continua'); console.log('ok 5 - subgrupo abre pelo mouse e continua aberto');
+  assert.ok(await aberto('fb-sub'), 'subgrupo abre'); const dent = await p.locator('#fb-sub .flyout-painel a').boundingBox();
+  await p.mouse.move(dent.x + 10, dent.y + 10, { steps: 4 }); await p.waitForTimeout(1500);
+  assert.ok(await aberto('fb-sub') && await aberto('fb'), 'subgrupo continua'); console.log('ok 5 - subgrupo abre pelo mouse e continua aberto com o mouse nele');
   // passar o mouse e clicar logo em seguida: continua aberto
   await p.mouse.move(420, 30); await p.waitForTimeout(450); await p.mouse.click(420, 30); await p.waitForTimeout(100);
   assert.ok(await aberto('fc'), 'clique logo depois de abrir não fecha'); console.log('ok 6 - clique logo depois de abrir pelo mouse confirma');

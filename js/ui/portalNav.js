@@ -117,7 +117,8 @@
      - nada aberto naquele nível: abre logo (80 ms);
      - já existe outro aberto no mesmo nível: só troca se o mouse PARAR no botão (300 ms), então passar por cima
        de outras categorias a caminho do painel não troca nada;
-     - tirar o mouse do menu NÃO fecha: fecha só clicando fora, no sistema aberto embaixo, com Esc ou ao escolher um item. */
+     - tirar o mouse do menu fecha sozinho depois de um tempinho (1,2 s); voltar com o mouse antes disso cancela.
+       Também fecha clicando fora, no sistema aberto embaixo, com Esc ou ao escolher um item. */
   const temMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches && !celular();
   let timerAbrir = 0, alvoAbrir = null;
   menu.addEventListener("mouseover", (e) => {
@@ -136,6 +137,9 @@
     const de = e.target.closest(".flyout > button");
     if (de && !de.contains(e.relatedTarget)) { if (alvoAbrir === de.parentElement) { clearTimeout(timerAbrir); alvoAbrir = null; } }
   });
+  const ESPERA_FECHAR = 1200; let timerSumir = 0;
+  menu.addEventListener("mouseleave", () => { if (!temMouse()) return; clearTimeout(timerSumir); timerSumir = setTimeout(() => fecharFlyouts(), ESPERA_FECHAR); });
+  menu.addEventListener("mouseenter", () => clearTimeout(timerSumir));
   // Clique fora do menu fecha. Clique dentro do sistema (iframe) não chega aqui: a janela perde o foco.
   document.addEventListener("click", (e) => { if (!menu.contains(e.target)) fecharFlyouts(); });
   window.addEventListener("blur", () => setTimeout(() => { if (document.activeElement?.tagName === "IFRAME") fecharFlyouts(); }, 0));
