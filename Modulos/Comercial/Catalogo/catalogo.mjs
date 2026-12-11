@@ -633,7 +633,10 @@ function updateViewToggleVisibility(){
 function openStudioOverlay(){
   if(cenaEditor.ocupado()) return;
   setActiveOverlay("studio");
-  window.dispatchEvent(new Event("catalog-studio-open"));
+  // O motor do 3D é carregado só aqui (catalogo-studio-lazy.mjs). Sem isso a tela abria vazia (dez/2026):
+  // a lista de móveis e a cena são montadas pelo módulo, que só passa a ouvir "catalog-studio-open" depois de carregado.
+  carregarStudio().then(() => window.dispatchEvent(new Event("catalog-studio-open")))
+    .catch((error) => { console.error("3D", error); window.catalogNotify?.({ title: "3D indisponível", message: "Não foi possível carregar o 3D. Confira a internet e abra de novo.", status: "error" }); });
 }
 
 function openBibliotecaOverlay(){
