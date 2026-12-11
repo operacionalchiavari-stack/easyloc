@@ -40,7 +40,7 @@ const BASE='http://localhost:5640/';
   assert.match(await page.locator('[data-tab=toseparate]').innerText(),/^A separar/);
   assert.equal(await page.locator('[data-tab=stock]').innerText(),'Insumos');
   assert.equal(await page.locator('[data-tab=supplier-links]').innerText(),'Vínculos de insumos');
-  assert.equal(await page.locator('#stockTab .almox-material-toolbar #topMaterialRegistrationBtn').count(),1);
+  assert.equal(await page.locator('.almox-tabs .almox-toolbar #topMaterialRegistrationBtn').count(),1,'cadastro na linha das abas');
   // Pesquisa na mesma linha do cabeçalho, dentro da coluna Produto
   assert.equal(await page.locator('#stockTab th.stock-material-heading #globalSearch').count(),1,'pesquisa no cabeçalho Produto');
   const ths=await page.evaluate(()=>{const s=document.querySelector('#globalSearch').getBoundingClientRect(),h=document.querySelector('#stockTab th.stock-material-heading').getBoundingClientRect();return {dentro:s.top>=h.top-1&&s.bottom<=h.bottom+1};});
@@ -81,6 +81,8 @@ const BASE='http://localhost:5640/';
   assert.equal(await page.locator('#entryBtn i,#entryBtn svg,#entryBtn .almox-act-ico,#exitBtn i,#exitBtn svg,#exitBtn .almox-act-ico,#withdrawalBtn i,#withdrawalBtn svg,#withdrawalBtn .almox-act-ico').count(),0,'ações sem ícones');
   for(const width of [1920,1600,1366,1024,390]){
    await page.setViewportSize({width,height:1000});
+   if(process.env.SHOT)await page.screenshot({path:process.env.SHOT.replace('.png','-'+width+'.png')});
+   if(process.env.MEDIR)console.log(width,JSON.stringify(await page.evaluate(()=>{const n=document.querySelector('.almox-tabs');return {nav:n.getBoundingClientRect().width,itens:[...n.children].map(c=>Math.round(c.getBoundingClientRect().width)),bot:[...document.querySelectorAll('.almox-toolbar .btn')].filter(b=>b.offsetParent).map(b=>Math.round(b.getBoundingClientRect().width))}})));
    const medidas=await page.locator('main.almoxarifado-page').boundingBox();assert.ok(Math.abs(medidas.x+medidas.width/2-width/2)<1,'conteúdo centralizado em '+width);
    assert.equal(await page.locator('#materialsBody td').first().evaluate(el=>getComputedStyle(el).fontSize),'14px');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'estoque sem transbordar em '+width);

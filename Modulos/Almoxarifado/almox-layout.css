@@ -501,3 +501,18 @@ html body .almoxarifado-page #almoxContent #purchasesTab .acv-table .btn{height:
 .almoxarifado-page #stockTab th.stock-material-heading{min-width:300px}
 .almoxarifado-page #stockTab th.stock-material-heading .almox-th-search{flex-direction:row;align-items:center;gap:10px}
 .almoxarifado-page #stockTab th.stock-material-heading .almox-th-search input{flex:1;width:100%;min-width:160px;height:34px;min-height:34px;padding:6px 10px;font-size:13px!important;font-weight:400;text-transform:none;letter-spacing:normal}
+/* Gerenciar endereços e Cadastro de insumos ficam na linha das abas (só na aba Insumos). */
+.almoxarifado-page .almox-toolbar .almox-so-insumos[hidden]{display:none!important}
+.almoxarifado-page .almox-toolbar #manageAddressesBtn{background:#fff;border:1px solid #dfe4ea;color:#1f2020}
+.almoxarifado-page #almoxContent .almox-topbar>.almox-tabs .almox-toolbar :is(#manageAddressesBtn,#topMaterialRegistrationBtn){min-height:40px!important;padding:8px 14px!important;border-radius:9px!important;font-size:14px!important;font-weight:600!important;white-space:nowrap}
+.almoxarifado-page #almoxContent .almox-topbar>.almox-tabs .almox-toolbar #manageAddressesBtn{background:#fff!important;border:1px solid #dfe4ea!important;color:#1f2020!important}
+.almoxarifado-page #almoxContent .almox-topbar>.almox-tabs .almox-toolbar #topMaterialRegistrationBtn{background:var(--el-button-primary-bg,#123f86)!important;border:1px solid var(--el-button-primary-bg,#123f86)!important;color:var(--el-button-primary-text,#fff)!important}
+@media (max-width:1500px){
+ .almoxarifado-page #almoxContent .almox-topbar>.almox-tabs{gap:2px 4px!important}
+ .almoxarifado-page #almoxContent .almox-topbar>.almox-tabs>button[data-tab]{padding:8px 4px!important}
+ .almoxarifado-page #almoxContent .almox-topbar>.almox-tabs .almox-toolbar .btn{font-size:13px!important;padding:7px 10px!important;min-height:38px!important}
+ .almoxarifado-page #almoxContent .almox-topbar>.almox-tabs .almox-toolbar :is(.almox-tab-actions,.almox-compact-actions){gap:6px}
+}
+@media (max-width:1500px){
+ .almoxarifado-page #almoxContent .almox-topbar>.almox-tabs .almox-toolbar :is(#manageAddressesBtn,#topMaterialRegistrationBtn){padding:7px 10px!important;font-size:13px!important;min-height:38px!important}
+}

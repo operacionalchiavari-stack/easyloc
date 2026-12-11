@@ -2817,6 +2817,7 @@ function switchTab(tab) {
   if(tab!=='toseparate')window.AlmoxMateriaisProducao?.suspender?.();
   activeTab = tab;
   document.querySelectorAll(".almox-tabs > button[data-tab]").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab));
+  document.querySelectorAll(".almox-so-insumos").forEach((b) => { b.hidden = tab !== "stock"; });
   document.querySelectorAll(".almox-tab-panel").forEach((panel) => panel.classList.add("hidden"));
   if (tab !== "receiving" && almoxEls.goodsReceiptCenter && !almoxEls.goodsReceiptCenter.classList.contains("hidden")) {
     almoxEls.goodsReceiptCenter.classList.add("hidden");

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="almox-recebimento.css?v=20261116-almox">
   <link rel="stylesheet" href="../Producao/materiais-triagem.css?v=20261122-foto-cliente">
   <link rel="stylesheet" href="almox-acervo.css?v=20261116-almox">
-  <link rel="stylesheet" href="almox-layout.css?v=20261211-pesquisa-produto">
+  <link rel="stylesheet" href="almox-layout.css?v=20261211-botoes-abas3">
   <link rel="stylesheet" href="almox-operacoes-ui.css?v=20261116-aviso-saldo">
 </head>
 <body>
@@ -44,6 +44,8 @@
           <button id="exitBtn" class="btn almox-exit-action" type="button" data-permission="Registrar saida" title="Saída (F3)">Saída <kbd>F3</kbd></button>
           <button id="withdrawalBtn" class="btn almox-withdrawal-action" type="button" title="Retirada (F4)">Retirada <kbd>F4</kbd></button>
           <button id="newMaterialBtn" class="btn btn-secondary" type="button" data-permission="Editar material">Cadastro de insumos</button>
+          <button id="manageAddressesBtn" class="btn btn-secondary almox-so-insumos" type="button" aria-expanded="false" aria-controls="almoxAddressManagement">Gerenciar endereços</button>
+          <button id="topMaterialRegistrationBtn" class="btn btn-primary almox-so-insumos" type="button" data-permission="Editar material">Cadastro de insumos</button>
         </div>
 
 </div>
@@ -63,13 +65,7 @@
         <section class="almox-stock-layout">
           <div class="almox-left-column">
             <section class="tw-card almox-table-card almox-reference-panel">
-              <div class="almox-material-toolbar">
-        <div class="almox-tab-actions almox-tab-actions-end" aria-label="Recebimento e cadastro">
-          <button id="manageAddressesBtn" class="btn btn-secondary" type="button" aria-expanded="false" aria-controls="almoxAddressManagement">Gerenciar endereços</button>
-          <button id="topMaterialRegistrationBtn" class="btn btn-primary" type="button" data-permission="Editar material">Cadastro de insumos</button>
-        </div>
-              </div>
-              <section id="almoxAddressManagement" class="almox-modal hidden" aria-hidden="true">
+                            <section id="almoxAddressManagement" class="almox-modal hidden" aria-hidden="true">
                 <div class="almox-modal-backdrop" data-close-modal></div>
                 <article class="almox-modal-card address-manager-card" role="dialog" aria-modal="true" aria-labelledby="addressManagerTitle">
                   <header class="almox-modal-head"><h2 id="addressManagerTitle">Gerenciar endereços</h2><button class="icon-btn" type="button" data-close-modal aria-label="Fechar">×</button></header>
@@ -674,7 +670,7 @@
   <script src="almox-acervo.js?v=20261209-sem-exemplos"></script>
   <script src="almox-epi.js?v=20261116-colaboradores-coluna"></script>
   <script src="almox-vinculos.js?v=20261116-fornecedores-coluna"></script>
-  <script src="almoxarifado.js?v=20261116-alerta-global-saldo"></script>
+  <script src="almoxarifado.js?v=20261211-botoes-abas"></script>
   <script src="../Estoque/Compras/nfe-xml-parser.js?v=20261116-almox"></script>
   <script src="almox-recebimento.js?v=20261116-linhas-compactas"></script>
   <script type="module" src="almox-producao.mjs?v=20261209-sem-exemplos"></script>
