@@ -13653,3 +13653,12 @@ Dos relatórios "Relatório de Itens 2026" e "Relatório de Kits 2026" (Download
   aparecia no tamanho natural, cortada). Botões − / % / + / Original sobre a foto (50% a 250%); ao Salvar, a foto é redesenhada
   nesse zoom num canvas (fundo branco; PNG mantém transparência) e vira um arquivo novo (`imagemComZoom` em sublocacao-item.mjs),
   então o ajuste vale em todo lugar onde a foto aparece. Teste: ok 5 de `tests/terceirizacoes-browser.cjs`.
+
+## Almoxarifado: cadastro dos 462 materiais da planilha antiga (11/12/2026)
+Da aba Produtos de `Downloads/Almoxarifado.xlsx` (507 linhas), revisados e cadastrados em `warehouse_materials` da Chiavari com
+nome padronizado (o que é + linha + cor + marca + tamanho), tipo, categoria, unidade e custo; **estoque zero** (pedido do usuário).
+Código gerado pelo tipo (TIN-001-01…); `especificacao` = nome (o código usa a especificação para separar os itens).
+Tipos novos criados: Abrasivo (ABR), Material elétrico (ELE), Primeiros socorros (SOC), Escritório (ESC), Copa (COP), Peça de
+reposição de móvel (PEC). Não subiram 30 linhas (sem nome, nome desconhecido, sem tamanho, alimentos, lonas e peças que já
+existiam no sistema) e 15 duplicidades foram juntadas. Custos que eram de caixa/pacote entraram como 0. Lista completa (código
+antigo → novo, não cadastrados) em `Downloads/Almoxarifado - Produtos revisados.xlsx`.
