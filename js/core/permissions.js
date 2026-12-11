@@ -179,31 +179,33 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     // Cada um continua com o próprio controle de acesso (PIN/login) dentro
     // da tela; aqui só decide quem vê o item no menu.
     [/Chiavari\/CentralMetas\/itens-danificados/i, 'estoque.almoxarifado.visualizar'],
-    [/Chiavari\/CentralMetas/i, 'rh.colaboradores.visualizar'],
+    [/Chiavari\/CentralMetas\/equipe/i, 'rh.colaboradores.visualizar'], // Meu Bônus (app da equipe)
+    [/Chiavari\/CentralMetas/i, 'gestao.central_metas.visualizar'], // Gestão › Central de Metas (dez/2026: permissão própria)
     [/Chiavari\/ControleRH/i, 'rh.colaboradores.visualizar'],
     [/Cronograma\/equipe-free/i, 'rh.colaboradores.visualizar'], // Equipe Free saiu do Cronograma e fica no RH
     [/Chiavari\/(Fretes|Uber)/i, 'logistica.planejamento.visualizar'],
-    [/Chiavari\/Ocorrencias/i, 'logistica.expedicao.visualizar'],
-    [/Chiavari\/Costura/i, 'estoque.insumos.visualizar'],
-    [/Chiavari\/Feedback/i, 'comercial.pedidos.visualizar'],
+    [/Chiavari\/Ocorrencias/i, 'geral.ocorrencias.visualizar'],
+    [/Chiavari\/Costura/i, 'geral.complexidade.visualizar'], // Painel de Complexidade
+    [/Chiavari\/Feedback/i, 'comercial.posvenda.visualizar'], // Pós-venda
     [/Chiavari\/Portal/i, 'rh.colaboradores.visualizar'], // Mural do Portal (editar o mural) — fica no RH
     [/CadastroFuncionarios/i, 'rh.funcionarios.visualizar'],
     [/CadastroClientes/i, 'comercial.clientes.visualizar'],
     [/ClientesFinais/i, 'comercial.clientes.visualizar'],
     [/CadastroLocais/i, 'comercial.locais.visualizar'],
     [/CreditosIA/i, 'comercial.creditos.visualizar'],
-    [/Comercial\/PersonalizacoesIA/i, 'comercial.pedidos.visualizar'],
+    [/Comercial\/PersonalizacoesIA/i, 'comercial.renderizacoes.visualizar'],
     [/Catalogo/i, 'comercial.catalogo.visualizar'],
-    [/Comercial\/Historico/i, 'comercial.pedidos.visualizar'], // Histórico do comercial (out/2026)
-    [/Comercial\/Produtividade/i, 'comercial.pedidos.visualizar'],
-    [/Comercial\/Cancelamentos/i, 'comercial.pedidos.visualizar'], // relatório de cancelamentos (out/2026)
+    [/Comercial\/Historico/i, 'gestao.historico.visualizar'], // Gestão › Histórico
+    [/Comercial\/Produtividade/i, 'gestao.produtividade.visualizar'], // Gestão › Produtividade comercial
+    [/Comercial\/Cancelamentos/i, 'comercial.cancelamentos.visualizar'], // relatório de cancelamentos
     [/Comercial\/Brindes\/brindes/i, 'comercial.brindes.visualizar'], // brindes de fim de ano (dez/2026); endereco.html (público) e entregas.html (app) não passam por aqui
-    [/Comercial\/Terceirizacoes/i, 'comercial.pedidos.visualizar'], // empresas e itens de terceirização (nov/2026)
-    [/Comercial\/ContasReceber/i, 'comercial.pedidos.visualizar'],
+    [/Comercial\/Terceirizacoes/i, 'comercial.sublocacoes.visualizar'], // Sublocações
+    [/Comercial\/ContasReceber/i, 'comercial.contas_receber.visualizar'],
     [/Pedidos/i, 'comercial.pedidos.visualizar'],
     [/Contratos/i, 'comercial.contratos.visualizar'],
     [/ImportarItens/i, 'estoque.importacao.executar'],
-    [/CadastroItens|DisponibilidadeItens|Estoque\/Acervo|Estoque\/CapasProtecao/i, 'estoque.itens.visualizar'],
+    [/DisponibilidadeItens/i, 'comercial.disponibilidade.visualizar'], // Comercial › Disponibilidade de Itens
+    [/CadastroItens|Estoque\/Acervo|Estoque\/CapasProtecao/i, 'estoque.itens.visualizar'],
     [/Producao/i, 'producao.ordens.visualizar'],
     [/Personalizacoes/i, 'estoque.insumos.visualizar'],
     [/CadastroFornecedores/i, 'estoque.fornecedores.visualizar'],
@@ -212,6 +214,7 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     [/Geral\/SolicitacoesManutencao/i, 'geral.manutencao.visualizar'],
     [/Geral\/SolicitacoesCompra/i, 'geral.solicitacoes.visualizar'],
     [/Geral\/UsoIA/i, 'gestao.ia_uso.visualizar'],
+    [/Gestao\/Fluxograma/i, 'gestao.fluxo.visualizar'], // Gestão › Fluxo do sistema (dez/2026: deixou de ser aberto a todos)
     [/Compras/i, 'estoque.compras.visualizar'],
     [/Estoque\/TriagemApp/i, 'logistica.separacao.visualizar'],
     [/SeparacaoMateriais/i, 'logistica.separacao.visualizar'],
@@ -238,8 +241,6 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     // Todos os membros ativos podem enviar e acompanhar suas próprias ideias.
     // A consulta geral e a avaliação são controladas nas RPCs por permissões do RH.
     if (/\/Modulos\/RH\/IdeiaPremiada\/ideia-premiada\.html$/i.test(path)) return true;
-    // Fluxo do sistema (Gestão): só leitura, aberto para toda a equipe (nov/2026).
-    if (/\/Modulos\/Gestao\/Fluxograma\/fluxograma\.html$/i.test(path)) return true;
     // Reuniões (nov/2026): toda a equipe; cada reunião só aparece para quem pode vê-la (reuniao_pode_ver no banco).
     if (/\/Modulos\/Gestao\/Reunioes\/reunioes\.html$/i.test(path)) return true;
     if (cache.legacyAdmin) return true;

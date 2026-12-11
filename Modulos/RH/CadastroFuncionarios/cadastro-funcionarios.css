@@ -675,3 +675,17 @@ html:root #funcionariosView #funcionariosTabela th{width:auto;white-space:normal
 #funcColunasOpcoes small{display:block;font-size:11px;color:#87919e;margin-top:2px}
 @media(max-width:1000px){html:root #funcionariosView>#funcCabecalho.section-head>#funcCabecalhoAcoes{grid-column:2;grid-row:2}}
 @media(max-width:540px){html:root #funcionariosView>#funcCabecalho.section-head>#funcCabecalhoAcoes{grid-column:1/-1;grid-row:3;justify-content:flex-start}html:root #funcionariosView>#funcCabecalho.section-head .func-pesquisa{grid-column:1/-1;width:100%}}
+/* Permissões por módulo (dez/2026): um bloco por módulo do menu, que abre e fecha; dentro, um cartão por tela. */
+.permissions-grid{display:flex!important;flex-direction:column;gap:8px}
+.perm-modulo{border:1px solid var(--el-color-border,#e3e7ec);border-radius:10px;background:#fff}
+.perm-modulo>summary{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;list-style:none;font:600 14px Inter,system-ui,sans-serif;color:#1f2020}
+.perm-modulo>summary::-webkit-details-marker{display:none}
+.perm-modulo>summary::before{content:"";width:8px;height:8px;border-right:2px solid #6b6b6b;border-bottom:2px solid #6b6b6b;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
+.perm-modulo[open]>summary::before{transform:rotate(45deg)}
+.perm-modulo-nome{flex:1}
+.perm-modulo-conta{font:500 12px Inter,system-ui,sans-serif;padding:2px 9px;border-radius:999px;background:#f1f3f6;color:#4f4f4f}
+.perm-modulo-conta[data-estado=total]{background:#e6f4ea;color:#1f7a44}
+.perm-modulo-conta[data-estado=parcial]{background:#fdf6dd;color:#8a6d1d}
+.perm-modulo-todos{font-weight:500;font-size:12px}
+.perm-modulo-telas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 14px}
+@media (max-width:900px){.perm-modulo-telas{grid-template-columns:1fr}}

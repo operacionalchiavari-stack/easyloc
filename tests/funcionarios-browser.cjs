@@ -74,10 +74,23 @@ const catalog = [
   assert.equal(await page.evaluate(()=>__places.input),'funcEndereco');
 
   assert.equal(await page.locator('[data-permission-item]:checked').count(),2);
+  // Permissões agrupadas por módulo (dez/2026): blocos fechados com a contagem; abrir o Financeiro
+  assert.deepEqual(await page.locator('.perm-modulo .perm-modulo-nome').allInnerTexts(),['Cadastros','Configurações','Comercial','Financeiro']);
+  const fin=page.locator('.perm-modulo[data-modulo="Financeiro"]');
+  assert.equal(await fin.locator('[data-modulo-conta]').innerText(),'Acesso total');
+  assert.equal(await page.locator('.perm-modulo[data-modulo="Comercial"] [data-modulo-conta]').innerText(),'Sem acesso');
+  await fin.locator('summary .perm-modulo-nome').click();
   const group=page.locator('.permission-module').filter({hasText:'Fluxo de caixa'});
   await group.locator('[data-permission-item]').first().uncheck();
   assert.equal(await group.locator('[data-module-toggle]').evaluate(e=>e.indeterminate),true);
   await group.locator('[data-module-toggle]').check();
+  // "Tudo do módulo" marca e desmarca o módulo inteiro, sem abrir/fechar o bloco
+  const com=page.locator('.perm-modulo[data-modulo="Comercial"]');
+  await com.locator('[data-modulo-toggle]').check();
+  assert.equal(await com.locator('[data-modulo-conta]').innerText(),'Acesso total');
+  assert.equal(await com.evaluate(e=>e.open),false);
+  await com.locator('[data-modulo-toggle]').uncheck();
+  assert.equal(await com.locator('[data-modulo-conta]').innerText(),'Sem acesso');
   const png = await page.evaluate(()=>{const c=document.createElement('canvas');c.width=40;c.height=40;c.getContext('2d').fillRect(0,0,40,40);return c.toDataURL().split(',')[1]});
   await page.locator('#funcFotoInput').setInputFiles({name:'foto.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
   await page.waitForFunction(()=>document.querySelector('#funcFotoPreview').src.startsWith('data:image/jpeg'));

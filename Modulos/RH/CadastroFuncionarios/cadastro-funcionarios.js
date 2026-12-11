@@ -144,27 +144,42 @@
     $('newFuncionarioBtn').hidden = !can('rh.funcionarios.criar');
     icons();
   }
+  // Permissões agrupadas por módulo, na mesma ordem do menu (o catálogo vem ordenado por "ordem"):
+  // cada módulo abre/fecha e tem "Tudo do módulo"; dentro, um cartão por tela com "Todas".
+  const modulosAbertos = new Set();
   function renderPermissions(selected = []) {
-    const groups = new Map();
+    const modulos = new Map();
     catalog.forEach(p => {
-      const key = `${p.modulo} / ${p.submodulo}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(p);
+      if (!modulos.has(p.modulo)) modulos.set(p.modulo, new Map());
+      const telas = modulos.get(p.modulo);
+      if (!telas.has(p.submodulo)) telas.set(p.submodulo, []);
+      telas.get(p.submodulo).push(p);
     });
     const disabled = mode === 'view' || proprio || !can('configuracoes.permissoes.editar');
-    $('permissionsGrid').innerHTML = [...groups].map(([key, rows]) => `<section class="permission-module"><header>
-      <div class="permission-module-title"><span><i data-lucide="shield-check"></i></span><div><strong>${esc(rows[0].submodulo)}</strong><small>${esc(rows[0].modulo)}</small></div></div>
-      <label class="permission-toggle-all"><input type="checkbox" data-module-toggle ${disabled ? 'disabled' : ''} aria-label="Todas as permissões de ${esc(key)}">Todos</label></header>
-      <div class="permission-module-grid">${rows.map(p => `<label class="permission-check"><input type="checkbox" data-permission-item value="${esc(p.chave)}" ${selected.includes(p.chave) ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${esc(p.descricao || p.acao)}</span></label>`).join('')}</div></section>`).join('');
+    $('permissionsGrid').innerHTML = [...modulos].map(([modulo, telas]) => `<details class="perm-modulo" data-modulo="${esc(modulo)}" ${modulosAbertos.has(modulo) ? 'open' : ''}>
+      <summary><span class="perm-modulo-nome">${esc(modulo)}</span><span class="perm-modulo-conta" data-modulo-conta></span>
+        <label class="permission-toggle-all perm-modulo-todos" onclick="event.stopPropagation()"><input type="checkbox" data-modulo-toggle ${disabled ? 'disabled' : ''} aria-label="Todas as permissões do módulo ${esc(modulo)}">Tudo do módulo</label></summary>
+      <div class="perm-modulo-telas">${[...telas].map(([tela, rows]) => `<section class="permission-module"><header>
+        <div class="permission-module-title"><span><i data-lucide="shield-check"></i></span><div><strong>${esc(tela)}</strong></div></div>
+        <label class="permission-toggle-all"><input type="checkbox" data-module-toggle ${disabled ? 'disabled' : ''} aria-label="Todas as permissões de ${esc(tela)}">Todas</label></header>
+        <div class="permission-module-grid">${rows.map(p => `<label class="permission-check"><input type="checkbox" data-permission-item value="${esc(p.chave)}" ${selected.includes(p.chave) ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${esc(p.descricao || p.acao)}</span></label>`).join('')}</div></section>`).join('')}</div></details>`).join('');
     $('permissionsGrid').classList.toggle('is-disabled', disabled);
     syncToggles(); icons();
   }
+  function marcarToggle(toggle, items) {
+    const checked = items.filter(x => x.checked).length;
+    toggle.checked = items.length > 0 && checked === items.length;
+    toggle.indeterminate = checked > 0 && checked < items.length;
+    return checked;
+  }
   function syncToggles() {
-    document.querySelectorAll('.permission-module').forEach(group => {
-      const items = [...group.querySelectorAll('[data-permission-item]')], checked = items.filter(x => x.checked).length;
-      const toggle = group.querySelector('[data-module-toggle]');
-      toggle.checked = checked === items.length;
-      toggle.indeterminate = checked > 0 && checked < items.length;
+    document.querySelectorAll('.permission-module').forEach(group => marcarToggle(group.querySelector('[data-module-toggle]'), [...group.querySelectorAll('[data-permission-item]')]));
+    document.querySelectorAll('.perm-modulo').forEach(mod => {
+      const items = [...mod.querySelectorAll('[data-permission-item]')];
+      const n = marcarToggle(mod.querySelector('[data-modulo-toggle]'), items);
+      const conta = mod.querySelector('[data-modulo-conta]');
+      conta.textContent = n === 0 ? 'Sem acesso' : n === items.length ? 'Acesso total' : n + ' de ' + items.length;
+      conta.dataset.estado = n === 0 ? 'nenhum' : n === items.length ? 'total' : 'parcial';
     });
   }
   function profile(level) {
@@ -302,8 +317,10 @@
   $('funcionariosTableBody').addEventListener('click',abrirLinhaFuncionario);
   $('funcionariosTableBody').addEventListener('keydown',e=>{if(!['Enter',' '].includes(e.key)||!e.target.matches('[data-funcionario-id]'))return;e.preventDefault();abrirLinhaFuncionario(e);});
   $('funcNivel').addEventListener('change', () => renderPermissions(profile($('funcNivel').value)));
+  $('permissionsGrid').addEventListener('toggle', e => { const m = e.target.closest?.('.perm-modulo'); if (m) { if (m.open) modulosAbertos.add(m.dataset.modulo); else modulosAbertos.delete(m.dataset.modulo); } }, true);
   $('permissionsGrid').addEventListener('change', e => {
     if (e.target.matches('[data-module-toggle]')) e.target.closest('.permission-module').querySelectorAll('[data-permission-item]').forEach(input => { input.checked = e.target.checked; });
+    if (e.target.matches('[data-modulo-toggle]')) e.target.closest('.perm-modulo').querySelectorAll('[data-permission-item]').forEach(input => { input.checked = e.target.checked; });
     syncToggles();
   });
   $('funcFotoButton').addEventListener('click', () => $('funcFotoInput').click());

@@ -13662,3 +13662,25 @@ Tipos novos criados: Abrasivo (ABR), Material elétrico (ELE), Primeiros socorro
 reposição de móvel (PEC). Não subiram 30 linhas (sem nome, nome desconhecido, sem tamanho, alimentos, lonas e peças que já
 existiam no sistema) e 15 duplicidades foram juntadas. Custos que eram de caixa/pacote entraram como 0. Lista completa (código
 antigo → novo, não cadastrados) em `Downloads/Almoxarifado - Produtos revisados.xlsx`.
+
+## Permissões organizadas por módulo (11/12/2026, guardado e NÃO publicado)
+Pedido: permissões agrupadas como o menu e poder bloquear o Gestão (o grupo aparecia para todos porque o Fluxo do sistema
+era aberto a todos, e Histórico/Produtividade/Central de Metas usavam permissões de Pedidos e do RH).
+- Migration `20261211000100_permissoes_por_modulo.sql` (**escrita e testada numa transação desfeita, AINDA NÃO aplicada**;
+  aplicar junto com a publicação): `permissoes_catalogo.modulo/submodulo/ordem` = módulos do menu (Geral, Comercial, Estoque,
+  Produção, Logística, Recursos Humanos, Financeiro, Gestão; ordem = módulo×1000 + tela×10); chaves novas, copiadas de
+  quem tinha a antiga (ninguém perde acesso): geral.complexidade, geral.ocorrencias, comercial.renderizacoes,
+  comercial.sublocacoes, comercial.contas_receber, comercial.cancelamentos, comercial.posvenda, comercial.disponibilidade,
+  gestao.fluxo (para todos que têm alguma permissão), gestao.historico, gestao.central_metas, gestao.produtividade
+  (todas `.visualizar`); Studio IA (`ia.studio.*`) apagado. Termina conferindo que toda chave está na organização.
+- `js/core/permissions.js` (`routes`): essas telas usam a chave nova; o Fluxo do sistema não é mais aberto a todos
+  (Reuniões e Ideia Premiada continuam). Meu Bônus (`CentralMetas/equipe`) segue com rh.colaboradores.
+  `?v=20261211-modulos` em todas as telas. **Publicar o site e aplicar a migration juntos**: site novo sem a migration
+  esconde essas telas de quem não é administrador.
+- **Limite**: a chave nova controla só abrir a tela. Os dados de dentro ainda conferem a permissão antiga (ex.: o Histórico
+  lê `comercial_historico`, que exige comercial.pedidos.visualizar; a Central de Metas exige rh.colaboradores). Liberar a
+  tela para quem não tem a permissão antiga mostra a tela vazia ou "sem acesso".
+- Cadastro de Funcionários: "Permissões por módulo" = um bloco por módulo (`details.perm-modulo`, fechado, com
+  "Sem acesso / N de M / Acesso total" e "Tudo do módulo"); dentro, um cartão por tela com "Todas". Teste
+  `tests/funcionarios-browser.cjs` (a parte das permissões passa; ele já parava depois de salvar, no aviso, por causa do
+  `alerta.js` atual, que não tem o botão secundário).
