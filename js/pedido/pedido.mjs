@@ -960,14 +960,16 @@ async function setupPedidoWorkspace({ supabase }){
         ? observacoesPedido.itens_operacionais
         : [];
       const itensOrigem = itens?.length ? itens : (observacoesPedido.itens_comerciais || []);
+      // separacoes_itens não guarda preço: vale o combinado no pedido (itens_comerciais), nunca o preço de hoje do cadastro
+      const combinado = new Map((observacoesPedido.itens_comerciais || []).map((i) => [String(i.item_id), i]));
       const itensTela = itensOrigem.map((item, index) => ({
         item_id: item.item_id,
         codigo_item: item.codigo_item || item.itens?.codigo || "",
         item_nome: item.item_nome || item.itens?.descricao_total || item.itens?.produto || "Item",
         foto_url: item.foto_url || item.itens?.foto_url || "",
         quantidade_solicitada: item.quantidade_solicitada || 1,
-        valor_locacao: item.valor_locacao ?? item.itens?.valor_locacao ?? 0,
-        valor_reposicao: item.valor_reposicao ?? item.itens?.valor_reposicao ?? 0,
+        valor_locacao: item.valor_locacao ?? combinado.get(String(item.item_id))?.valor_locacao ?? item.itens?.valor_locacao ?? 0,
+        valor_reposicao: item.valor_reposicao ?? combinado.get(String(item.item_id))?.valor_reposicao ?? item.itens?.valor_reposicao ?? 0,
         volume_cubico: item.volume_cubico ?? item.itens?.volume_cubico ?? 0,
         observacao_operacional: encontrarObservacaoItem(observacoesItens, item, index)
       }));

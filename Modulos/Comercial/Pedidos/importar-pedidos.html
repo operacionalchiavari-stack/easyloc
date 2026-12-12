@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acervo - Importar pedidos com a Helena</title>
+  <link rel="icon" type="image/png" href="../../../logo%20nova%20-%20com%20fundo%20branco.png">
+  <script src="../../../js/core/limpezaDados.js?v=20261026"></script><script src="../../../js/core/systemZoom.js?v=20261108"></script>
+  <script src="../../../js/core/themePrepaint.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
+  <link rel="stylesheet" href="importar-pedidos.css?v=20261212-situacao">
+</head>
+<body>
+<div class="el-page ip-page" id="ipPage">
+  <section id="ipLista">
+    <div class="ip-topo">
+      <img src="../../../assets/agentes/helena.jpg" alt="" class="ip-foto">
+      <div><strong class="ip-titulo">Importar pedidos com a Helena</strong><span>Envie os PDFs do sistema anterior. A Helena monta, você confere e, só com o seu OK, o pedido é criado.</span></div>
+      <button type="button" class="ip-b" id="ipVoltar">← Central de Pedidos</button>
+    </div>
+    <label class="ip-solte" id="ipSolte"><input type="file" id="ipArquivos" accept="application/pdf,.pdf" multiple><b>Arraste os PDFs aqui</b><span>ou clique para escolher · pode enviar vários de uma vez</span></label>
+    <div class="ip-envio" id="ipEnvio" role="status" hidden></div>
+    <div class="ip-abas" role="tablist" id="ipAbas"></div>
+    <div id="ipTabela" aria-live="polite"><p class="ip-vazio">Carregando…</p></div>
+  </section>
+  <section id="ipConferir" hidden></section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+<script src="../../../js/core/supabase.js"></script>
+<script src="../../../js/core/alerta.js"></script>
+<script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
+<script src="../../../js/core/context.js?v=20261026-limpeza"></script>
+<script src="../../../js/core/permissions.js?v=20261211-modulos"></script>
+<script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
+<script type="module" src="importar-pedidos.mjs?v=20261212-situacao"></script>
+</body>
+</html>

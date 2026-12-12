@@ -803,7 +803,7 @@ const payload = {
 };
 if (doc) {
   const atual = (locaisCache || []).find((x) => x.id === localAtualId);
-  payload.cpf_cnpj = doc.cpf_cnpj;
+  payload.cpf_cnpj = doc.cpf_cnpj || "";
   payload.cpf_cnpj_hash = doc.cpf_cnpj_hash;
   payload.cofre_mascaras = { ...(atual?.cofre_mascaras || {}), cpf_cnpj: doc.mascara || "" };
 }
@@ -816,7 +816,8 @@ if (doc) {
     if (localAtualId) {
       result = await query.update(payload).eq("id", localAtualId);
     } else {
-      result = await query.insert({...payload,id:localSalvoId});
+      // cpf_cnpj é obrigatório no banco, mas opcional na tela: sem documento grava vazio
+      result = await query.insert({cpf_cnpj:'',...payload,id:localSalvoId});
     }
 
     if (result.error) {

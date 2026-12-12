@@ -963,8 +963,11 @@ body.catalog-modo-sistema .catalog-header .catalog-search:focus-within{backgroun
 /* Página de um item só (openSingleItem marca .is-single): em vez da altura travada na tela, cresce com o conteúdo e a
    página rola — senão o que passa da tela ("Combine também com", botões) fica cortado em telas mais baixas. */
 @media(min-width:768px){
- .catalog-product-section.is-single{height:auto;min-height:calc(100dvh - var(--header-h))}
- .catalog-product-section.is-single .catalog-detail-panel{grid-template-rows:minmax(min(64vh,640px),1fr) auto}
+ /* dez/2026: volta a caber numa tela só, sem barra vertical; a altura é calculada em caberItemNaTela (catalogo.mjs). */
+ .catalog-product-section.is-single{min-height:0;overflow:hidden;content-visibility:visible}
+ .catalog-product-section.is-single .catalog-detail-panel{grid-template-rows:minmax(0,1fr) auto}
+ .catalog-product-section.is-single .catalog-detail-top{min-height:0;height:100%}
+ .catalog-product-section.is-single .product-main-media{min-height:0;max-height:100%}
 }
 .catalogo-comercial-pedido .catalog-pedido-adicionar{position:relative;z-index:4;border:1px solid #d4c4aa;border-radius:24px;background:#faf7f0;color:#6d5533;padding:10px 18px;font:500 12px Manrope,system-ui,sans-serif;cursor:pointer}
 .catalogo-comercial-pedido .catalog-grid-card-photo .catalog-pedido-adicionar{position:absolute;bottom:12px;right:12px}
@@ -1056,3 +1059,28 @@ html.catalogo-sem-valores :is(.catalog-rental-price,.cas-vit-preco,.pa-valor,.cp
 .pedido-estoque-tooltip .pedido-estoque-aviso-bloqueio{margin:6px 0;padding:7px 10px;border-radius:8px;background:#fdecec;color:#b42318!important;font-weight:600}
 
 .catalog-photo-original{position:absolute;z-index:5;top:18px;left:18px;padding:10px 14px;border-radius:20px;background:rgba(255,255,255,.92);color:#242424;font-size:13px;text-decoration:none}
+
+/* dez/2026 (pedido do usuário): grade de itens com 6 por linha no computador. A tela de Categorias (.catalog-home-grid)
+   continua com o tamanho próprio. */
+.catalog-grid-wrap:has(> .catalog-grid:not(.catalog-home-grid)){max-width:1680px}
+.catalog-grid:not(.catalog-home-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:600px){.catalog-grid:not(.catalog-home-grid){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.catalog-grid:not(.catalog-home-grid){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1200px){.catalog-grid:not(.catalog-home-grid){grid-template-columns:repeat(6,minmax(0,1fr));column-gap:clamp(16px,1.6vw,28px)}}
+
+/* dez/2026 (pedido do usuário): aberto pelo sistema, a pesquisa fica na faixa de cima, à esquerda, na mesma linha de
+   "Home › Categorias…" (nessa faixa não há logo), e não mais por cima do título do item. */
+@media(min-width:768px){
+ html:not(.catalogo-comercial-pedido) body.catalog-modo-sistema .catalog-top-tools{top:0;height:var(--header-h);padding-top:0;padding-bottom:0;align-items:center}
+}
+
+/* dez/2026 (pedido do usuário): no pedido comercial, clicar num item com mais de uma cor abre a escolha da cor (escolherNoCard). */
+.cpj-qty-pop.catalog-cor-pop{width:calc(var(--cores,3) * (var(--foto,180px) + 22px) + 22px);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box}
+.catalog-cor-lista{display:grid;grid-template-columns:repeat(var(--cores,3),minmax(0,1fr));gap:8px}
+.catalog-cor-lista button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:8px 6px;border:1px solid #e3e7ec;border-radius:12px;background:#fff;color:#1f2020;font:500 .78rem/1.25 "Manrope",sans-serif;text-align:center;cursor:pointer}
+.catalog-cor-lista button:focus{outline:2px solid var(--el-button-primary-bg,#123f86);outline-offset:-1px}
+.catalog-cor-lista img{width:var(--foto,180px);max-width:100%;aspect-ratio:1/1;object-fit:contain}
+.catalog-cor-lista span{overflow-wrap:anywhere}
+.catalog-cor-lista small{min-height:1.2em;color:#1f7a44;font-size:.75rem}
+.catalog-cor-lista .sem-estoque small{color:#b42318}
+.catalog-cor-lista .sem-estoque img{opacity:.5}

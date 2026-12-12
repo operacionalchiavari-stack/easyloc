@@ -1,0 +1,104 @@
+/* Importar pedidos com a Helena (dez/2026) */
+.ip-page{padding:16px 22px 90px!important}
+.ip-page [hidden]{display:none!important}
+.ip-page,.ip-dialogo{font-family:Inter,system-ui,sans-serif;color:#1f2020;font-size:13.5px}
+.ip-topo,.ip-cab{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.ip-topo>div,.ip-cab>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;color:#5b6067;font-size:13px}
+.ip-titulo{font-size:20px;font-weight:600;color:#1f2020}
+.ip-foto{width:54px;height:54px;border-radius:50%;object-fit:cover}
+html:root:is(#ip#ip#ip#ip,html) .ip-b{display:inline-flex;align-items:center;justify-content:center;min-height:0;height:34px;padding:0 13px;border:1px solid #d5dbe3;border-radius:9px;background:#fff;color:#1f2020;font:500 13px Inter,sans-serif;letter-spacing:0;text-transform:none;text-decoration:none;cursor:pointer;white-space:nowrap}
+html:root:is(#ip#ip#ip#ip,html) .ip-b.p{background:var(--el-button-primary-bg,#123f86);border-color:transparent;color:var(--el-button-primary-color,#fff)}
+html:root:is(#ip#ip#ip#ip,html) .ip-b.g{height:42px;padding:0 22px;font-weight:600}
+html:root:is(#ip#ip#ip#ip,html) .ip-b:disabled{opacity:.45;cursor:not-allowed}
+html:root:is(#ip#ip#ip#ip,html) .ip-l{min-height:0;height:auto;width:auto;border:0;background:none;padding:0;color:#123f86;font:500 12.5px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-transform:none;letter-spacing:0;text-align:left}
+.ip-solte{display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px;border:2px dashed #b9c3d0;border-radius:14px;background:#fff;cursor:pointer;color:#5b6067}
+.ip-solte b{font-size:16px;color:#1f2020}
+.ip-solte.sobre,.ip-solte:hover,.ip-solte:focus-within{border-color:#123f86;background:#f3f7fd}
+html:root:is(#ip#ip#ip#ip,html) .ip-solte input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.ip-envio{margin-top:10px;padding:10px 14px;border-radius:10px;background:#eaf0fa}
+.ip-abas{display:flex;gap:22px;margin:20px 0 10px}
+.ip-n{font-style:normal;font-weight:600;color:#c4302b}
+.ip-vazio{padding:40px;text-align:center;color:#6b7178}
+.ip-tab{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 0 8px rgba(15,23,42,.1)}
+.ip-tab th{padding:10px 12px;text-align:left;font-size:11px;color:#6b7178}
+.ip-tab td{padding:10px 12px;border-top:1px solid #edf0f4;vertical-align:middle}
+.ip-tab .d{text-align:right}
+.ip-tab small{display:block;color:#6b7178;font-size:12px}
+.ip-num{padding:3px 9px;border-radius:7px;background:#fdecec;color:#c4302b;font-weight:600}
+.ip-s{font-size:12.5px}
+html:root:is(#ip#ip#ip#ip#ip#ip,html) .ip-s.e{color:#b42318}
+html:root:is(#ip#ip#ip#ip#ip#ip,html) .ip-s.c{color:#8a5a00}
+html:root:is(#ip#ip#ip#ip#ip#ip,html) .ip-s.l{color:#123f86}
+.ip-duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.ip-pdf{position:sticky;top:10px;height:calc(100vh / .9 - 170px);min-height:480px;border:1px solid #d5dbe3;border-radius:12px;overflow:hidden;background:#fff}
+.ip-pdf{display:flex;flex-direction:column}
+.ip-pdf>a{align-self:flex-end;margin:6px 10px!important}
+.ip-pdf>div{flex:1;min-height:0;overflow:auto;background:#e9edf2}
+.ip-pdf canvas{display:block;width:100%;height:auto;margin-bottom:8px;background:#fff}
+.ip-form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ip-sec{padding:16px;border:1px solid #e3e7ec;border-radius:14px;background:#fff}
+.ip-sec.ok{border-color:#8ccca3}
+html:root:is(#ip#ip#ip#ip,html) .ip-sec :is(h3,h4){margin:0 0 10px!important;font:600 16px Inter,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+html:root:is(#ip#ip#ip#ip,html) .ip-sec h4{margin-bottom:6px!important;font-size:13px!important}
+.ip-sec :is(h3,h4) small{font-weight:400;color:#6b7178;font-size:12px}
+.ip-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.ip-grade .larga{grid-column:1/-1}
+html:root:is(#ip#ip#ip#ip,html) .ip-grade label{display:flex;flex-direction:column;gap:4px;font:400 12px Inter,sans-serif;color:#5b6067;text-transform:none;letter-spacing:0}
+html:root:is(#ip#ip#ip#ip,html) .ip-sec :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;min-height:36px;height:36px;padding:6px 9px;border:1px solid #d5dbe3;border-radius:8px;background-color:#fff;font:400 13.5px Inter,sans-serif;color:#1f2020;text-transform:none}
+html:root:is(#ip#ip#ip#ip,html) .ip-sec textarea{height:auto;resize:vertical}
+.ip-esc,.ip-item{border:1px solid #e3e7ec;border-radius:10px;padding:10px 12px}
+.ip-esc{display:flex;flex-direction:column;gap:3px}
+.ip-esc small,.ip-item small{display:block;color:#5b6067;font-size:12px}
+.ip-item small.obs{color:#8a5a00}
+.ip-esc span,.ip-item span{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:5px}
+.ip-page .certa{border-color:#a9dcbc;background:#f6fcf8}
+.ip-page .duvida{border-color:#eecb7a;background:#fffaec}
+.ip-page .falta{border-color:#efb3ad;background:#fef5f4}
+.ip-page .servico{background:#f3f5f6}
+.ip-amb+.ip-amb{margin-top:18px}
+html:root:is(#ip#ip#ip#ip,html) .ip-sec input.ip-amb-nome{margin-bottom:8px;border-color:transparent;background-color:#eef1f5;font-weight:600}
+.ip-item{display:grid;grid-template-columns:62px 62px minmax(0,1fr) 112px;gap:12px;align-items:center;margin-bottom:8px}
+.ip-item img,.ip-item .ip-semfoto{width:62px;height:62px;object-fit:contain;background:#fff;border-radius:6px}
+.ip-semfoto{display:block;background:#eef1f5!important}
+.ip-item>div{min-width:0}
+.ip-item strong{display:block;font-weight:500}
+.ip-item em{display:block;color:#8a5a00;font-size:12.5px;font-style:normal}
+.ip-page .falta em{color:#b42318}
+html:root:is(#ip#ip#ip#ip,html) .ip-sec .ip-item span select{width:auto;max-width:170px;min-height:28px;height:28px;padding:2px 22px 2px 8px;font-size:12px}
+.ip-vals{display:flex;flex-direction:column;gap:4px;text-align:right}
+html:root:is(#ip#ip#ip#ip,html) .ip-check{display:flex;align-items:center;gap:9px;margin-top:14px;padding-top:12px;border-top:1px solid #edf0f4;font:600 13.5px Inter,sans-serif;color:#1f2020;cursor:pointer;text-transform:none;letter-spacing:0}
+.ip-check input{width:18px;height:18px;flex:none}
+.ip-al{margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff6dd;color:#5c4300}
+.ip-tot{width:100%;margin:4px 0 16px;border-collapse:collapse}
+.ip-tot td,.ip-tot th{padding:6px 10px!important;border-bottom:1px solid #edf0f4;text-align:right!important}
+.ip-tot td:first-child{text-align:left!important}
+html:root:is(#ip#ip#ip#ip#ip,html) .ip-tot .dif td{color:#b42318}
+html:root:is(#ip#ip#ip#ip#ip,html) .ip-tot .ok td:nth-child(2){color:#1f7a44}
+.ip-parc{display:grid;grid-template-columns:1fr 1fr 1fr 24px;gap:8px;margin-bottom:8px;align-items:center}
+.ip-outro{display:flex;justify-content:space-between;margin:0 0 8px}
+.ip-rodape{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;border-top:1px solid #d5dbe3;background:#fff}
+html:root:is(#ip#ip#ip#ip,html) .ip-rodape b{color:#b42318}
+html:root:is(#ip#ip#ip#ip,html) .ip-rodape b.ok{color:#1f7a44}
+.ip-dialogo{width:min(620px,94vw);border:0;border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(15,23,42,.3)}
+.ip-dialogo form{display:flex;flex-direction:column;gap:10px}
+.ip-dialogo::backdrop{background:rgba(15,23,42,.35)}
+.ip-dialogo input{height:40px;padding:0 12px;border:1px solid #d5dbe3;border-radius:9px;font:400 14px Inter,sans-serif}
+.ip-res{display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow:auto}
+html:root:is(#ip#ip#ip#ip,html) .ip-res button{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex:none;height:auto;min-height:0;padding:8px 10px;border:1px solid #e3e7ec;border-radius:10px;background:#fff;text-align:left;font:400 13.5px Inter,sans-serif;color:#1f2020;cursor:pointer;text-transform:none;letter-spacing:0;white-space:normal}
+html:root:is(#ip#ip#ip#ip,html) .ip-res button:is(:hover,:focus){border-color:#123f86;background:#f3f7fd}
+.ip-res :is(img,.ip-semfoto){width:52px;height:52px;object-fit:contain;flex:none;border-radius:6px}
+.ip-dialogo small{display:block;color:#6b7178}
+@media(max-width:1050px){.ip-duas{grid-template-columns:1fr}.ip-pdf{position:static;height:60vh}.ip-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html:root:is(#ip#ip#ip#ip#ip,html) .ip-vinc{flex-direction:column;align-items:flex-start;gap:1px;height:auto;padding:7px 12px;border-color:#123f86;white-space:normal;text-align:left}
+html:root:is(#ip#ip#ip#ip#ip,html) .ip-vinc:is(:hover,:focus-visible){background:#eaf0fa}
+html:root:is(#ip#ip#ip#ip#ip,html) .ip-vinc strong{font-weight:600;color:#123f86}
+.ip-parece{font-weight:500}
+#ipPend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+html:root:is(#ip#ip#ip#ip#ip,html) #ipPend .ip-b{height:auto;min-height:30px;padding:4px 11px;border-color:#efb3ad;white-space:normal;text-align:left}
+.ip-serv{display:grid;grid-template-columns:62px minmax(0,1fr) 112px;gap:8px 12px;align-items:end;margin-bottom:8px;padding:10px 12px;border:1px solid #e3e7ec;border-radius:10px}
+.ip-serv .tipo{grid-column:1/3}
+.ip-serv:has([data-sv=data]){grid-template-columns:62px minmax(0,1fr) 150px 112px}
+.ip-serv:has([data-sv=data]) label:nth-of-type(1){grid-column:2/4}
+html:root:is(#ip#ip#ip#ip,html) .ip-serv label{display:flex;flex-direction:column;gap:4px;font:400 12px Inter,sans-serif;color:#5b6067;text-transform:none;letter-spacing:0}
+.ip-grade label{justify-content:flex-end}
+.ip-dica{color:#8a5a00;font-size:11.5px}

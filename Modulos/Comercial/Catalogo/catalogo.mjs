@@ -562,7 +562,12 @@ function syncNavGutter(){
   if(!window.matchMedia("(min-width:768px)").matches || getComputedStyle(nav).position !== "absolute") return;
   const base = parseFloat(getComputedStyle(nav).getPropertyValue("--nav-gutter")) || 0;
   const rightW = right.offsetWidth ? header.getBoundingClientRect().right - right.getBoundingClientRect().left + 16 : 0;
-  if(rightW > base) nav.style.setProperty("--nav-gutter", `${Math.ceil(rightW)}px`);
+  // dez/2026: aberto pelo sistema, a pesquisa fica na faixa, à esquerda — a linha do tempo não pode passar por baixo dela.
+  const busca = document.body.classList.contains("catalog-modo-sistema") ? document.querySelector(".catalog-top-tools .catalog-search") : null;
+  const r = busca?.offsetWidth ? busca.getBoundingClientRect() : null;
+  const leftW = r && r.top < header.getBoundingClientRect().bottom ? r.right - header.getBoundingClientRect().left + 16 : 0;
+  const maior = Math.max(rightW, leftW);
+  if(maior > base) nav.style.setProperty("--nav-gutter", `${Math.ceil(maior)}px`);
 }
 
 function watchHeaderHeight(){
@@ -1385,7 +1390,7 @@ function bindAtalhosTeclado(){
       const qtd = card.querySelector("[data-projeto-qty]");
       if(!qtd) return; // sem projeto (visitante) Enter abre o item, como antes
       event.preventDefault(); event.stopPropagation();
-      qtd.click();
+      if(modoPedido) escolherNoCard(card); else qtd.click();
       return;
     }
     event.preventDefault();
@@ -2124,6 +2129,81 @@ function selectGridVariant(card, variante){
   atualizarBotoesProjeto(card);
 }
 
+// Pedido comercial: escolher a cor numa janelinha no centro da tela e já digitar a quantidade. Setas escolhem, Enter
+// confirma, Esc fecha. A classe cpj-qty-pop é a mesma da janela de quantidade (visual e proteção dos atalhos).
+let fecharCorPop = null;
+function escolherNoCard(card){
+  fecharCorPop?.();
+  const abrirQuantidade = () => card.querySelector("[data-projeto-qty]")?.click();
+  const cores = [...card.querySelectorAll("[data-grid-variant]")].map((el) => findItemById(el.dataset.gridVariant)).filter(Boolean);
+  if(cores.length < 2){ abrirQuantidade(); return; }
+  // a foto de cada cor tem o mesmo tamanho da foto do card
+  const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  const foto = Math.round((card.querySelector(".catalog-grid-card-photo > img")?.getBoundingClientRect().width || 180) / zoom);
+  const colunas = Math.max(1, Math.min(cores.length, 4, Math.floor((innerWidth / zoom - 46) / (foto + 22))));
+  const el = document.createElement("div");
+  el.className = "cpj-qty-pop catalog-cor-pop";
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Escolher a cor"); el.dataset.setasNativas = "";
+  el.style.setProperty("--cores", colunas); el.style.setProperty("--foto", foto + "px");
+  el.innerHTML = `<p class="cpj-qty-pop-title">${escapeHtml(cores[0].name)}</p>
+    <p class="cpj-qty-pop-sub">Qual cor?</p>
+    <div class="catalog-cor-lista">${cores.map((v) => `<button type="button" data-cor="${escapeAttr(v.id)}" aria-label="${escapeAttr(variantLabel(v))}"><img src="${escapeAttr(otimizarFoto(v.photo, IMG_WIDTH.card))}" alt=""><span>${escapeHtml(String(v.cor || "").trim() || "Padrão")}</span><small></small></button>`).join("")}</div>
+    <small class="cpj-qty-pop-hint">Setas escolhem · Enter confirma · Esc fecha</small>`;
+  document.body.append(el);
+  const botoes = [...el.querySelectorAll("[data-cor]")];
+  const posicionar = () => {
+    const p = el.getBoundingClientRect();
+    el.style.left = Math.max(8, (innerWidth - p.width) / 2) / zoom + "px";
+    el.style.top = Math.max(8, (innerHeight - p.height) / 2) / zoom + "px";
+  };
+  const fechar = (voltar = true) => {
+    el.remove(); fecharCorPop = null;
+    window.removeEventListener("keydown", tecla, true);
+    document.removeEventListener("pointerdown", fora, true);
+    window.removeEventListener("resize", posicionar);
+    if(voltar && card.isConnected) card.focus({ preventScroll: true });
+  };
+  const escolher = (botao) => {
+    const variante = findItemById(botao.dataset.cor);
+    fechar();
+    if(!variante || !card.isConnected) return;
+    selectGridVariant(card, variante);
+    abrirQuantidade();
+  };
+  const fora = (event) => { if(!el.contains(event.target)) fechar(false); };
+  // Na janela (window, captura) para vir antes dos atalhos da página.
+  const tecla = (event) => {
+    if(/^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) return;
+    const i = Math.max(0, botoes.indexOf(document.activeElement)), n = botoes.length;
+    const passo = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: colunas, ArrowUp: -colunas, Tab: event.shiftKey ? -1 : 1 }[event.key];
+    if(!passo && !/^(Enter| |Escape)$/.test(event.key)){ fechar(); return; } // outra tecla: fecha e segue (ex.: pesquisar)
+    event.preventDefault(); event.stopImmediatePropagation();
+    if(event.key === "Escape"){ fechar(); return; }
+    if(passo){
+      const alvo = Math.abs(passo) === 1 ? (i + passo + n) % n : Math.min(n - 1, i + passo);
+      if(alvo >= 0) botoes[alvo].focus();
+    }else if(!event.repeat) escolher(botoes[i]);
+  };
+  el.addEventListener("click", (event) => { const b = event.target.closest("[data-cor]"); if(b) escolher(b); });
+  el.addEventListener("pointermove", (event) => { const b = event.target.closest("[data-cor]"); if(b && b !== document.activeElement) b.focus({ preventScroll: true }); }); // uma marcada só, mouse ou teclado
+  window.addEventListener("keydown", tecla, true);
+  document.addEventListener("pointerdown", fora, true);
+  window.addEventListener("resize", posicionar);
+  fecharCorPop = fechar;
+  posicionar();
+  (botoes.find((b) => b.dataset.cor === String(card.dataset.gridItem)) || botoes[0]).focus({ preventScroll: true });
+  window.catalogMapaEstoque().then((mapa) => {
+    if(!mapa || !el.isConnected) return;
+    for(const b of botoes){
+      const [, livre, bloqueado] = mapa[b.dataset.cor] || [];
+      if(livre == null && !bloqueado) continue;
+      b.querySelector("small").textContent = bloqueado ? "Em contagem" : livre ? `${livre} disponíve${livre === 1 ? "l" : "is"}` : "Esgotado";
+      b.classList.toggle("sem-estoque", Boolean(bloqueado || !livre));
+    }
+    posicionar();
+  });
+}
+
 function gridCardMarkup(item, { reordenavel = false } = {}){
   return `
       <button type="button" class="catalog-grid-card${reordenavel ? " is-reorderable" : ""}" data-tab-so-eu data-grid-item="${escapeAttr(item.id)}"${reordenavel ? ` draggable="true" title="Arraste para mudar a posição"` : ""}>
@@ -2323,6 +2403,12 @@ function bindReordenarCards(){
 
 function renderProducts(items, heading, categoryItems){
   items = [...items].sort(compararOrdemCatalogo);
+  // dez/2026 (pedido do usuário): a página de um item NUNCA rola para outros itens. A visualização de tela cheia só
+  // aceita um item; com mais de um (ex.: digitar na pesquisa com um item aberto), vira a grade.
+  if(state.viewMode === "immersive" && items.length > 1){
+    state.viewMode = "grid";
+    updateViewToggleButton();
+  }
   const grid = $("catalogGrid");
   state.currentItems = items;
   state.currentHeading = heading ?? currentViewLabel();
@@ -2482,10 +2568,31 @@ function openSingleItem(item, heading){
   // Página de um item só: cresce com o conteúdo e a página rola (as seções da imersiva antiga tinham altura travada
   // na da tela, e o que passava disso — ex. "Combine também com" — ficava cortado sem rolagem).
   section?.classList.add("is-single");
+  caberItemNaTela(section);
   if(section){
     section.classList.add("is-entering");
     clearTimeout(section._entradaTimer);
     section._entradaTimer = setTimeout(() => section.classList.remove("is-entering"), 2200);
+  }
+}
+
+// dez/2026 (pedido do usuário): a página do item cabe numa tela só, sem barra vertical. A seção fica com a altura que
+// sobra da janela abaixo dela e a foto encolhe junto. O texto da esquerda fica sempre do mesmo tamanho em todos os itens.
+function caberItemNaTela(section){
+  if(!section) return;
+  const ajustar = () => {
+    if(!section.isConnected || !section.classList.contains("is-single")) return;
+    if(window.matchMedia("(max-width:767px)").matches){ section.style.height = ""; return; }
+    const topo = section.getBoundingClientRect().top + window.scrollY;
+    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    section.style.height = Math.max(360, Math.floor(window.innerHeight / zoom - topo)) + "px";
+  };
+  ajustar();
+  requestAnimationFrame(ajustar);
+  setTimeout(ajustar, 400);
+  if(!caberItemNaTela.ligado){
+    caberItemNaTela.ligado = true;
+    window.addEventListener("resize", () => { const s = document.querySelector(".catalog-product-section.is-single"); if(s) caberItemNaTela(s); });
   }
 }
 
@@ -2617,7 +2724,9 @@ function bindInteractions(){
     }
     const gridCard = event.target.closest("[data-grid-item]");
     if(gridCard){
-      if(modoPedido)return;
+      // dez/2026 (pedido do usuário): no pedido comercial, clicar no item pergunta a cor (se houver mais de uma) e
+      // depois a quantidade. Os selos de estoque têm o próprio quadro de detalhes.
+      if(modoPedido){ if(!event.target.closest("[data-stock-item]")) escolherNoCard(gridCard); return; }
       const item = findItemById(gridCard.dataset.gridItem);
       if(!item) return;
       // Card dos resultados filtrados: abre o item dentro da LISTA FILTRADA (rolar pro próximo item continua
@@ -2821,6 +2930,7 @@ function bindInteractions(){
       syncNavigation();
       return;
     }
+    state.itemReturn = null; // dez/2026: a busca sai da página do item (os resultados vêm em grade)
     const matches = buscarItens(query);
     // `null` explícito (não `undefined`) pra LIMPAR a barra de filtro de
     // subcategoria de uma categoria anterior — resultado de busca mistura
@@ -4295,7 +4405,7 @@ async function init(){
       // CSS. Só se aplica aqui (login_ok) — um login direto nesta própria
       // tela (ver bloco abaixo) continua mostrando o cabeçalho normal do
       // catálogo, igual um decorador veria.
-      document.body.classList.add("catalog-modo-sistema");
+      document.body.classList.add("catalog-modo-sistema"); requestAnimationFrame(syncNavGutter);
       state.acessoInterno = true;
     }else{
       // Não veio de dentro do sistema (sem login_ok) — mas pode já ter uma

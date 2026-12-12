@@ -1,0 +1,301 @@
+// Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
+// PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
+import * as C from "./importar-core.mjs?v=20261212-situacao";
+import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
+import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
+import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
+
+const $ = (id) => document.getElementById(id), sb = window.supabaseClient;
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const brl = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const dia = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "—");
+const quando = (d) => (d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+const hoje = () => new Date().toLocaleDateString("sv-SE");
+const avisar = (m, tipo = "erro") => window.alerta(m, "Importar pedidos", tipo);
+const uuid = () => crypto.randomUUID();
+const S = { empresa: "", lista: [], aba: "conferir", itens: [], porId: new Map(), clientes: [], locais: [], codigos: {}, numeros: new Set(), x: null, c: null, pdfUrl: "", timer: 0, lendo: new Set(), fila: [], ativos: 0 };
+const ABAS = [["conferir", "Para conferir"], ["lendo", "Lendo"], ["abastecido", "No sistema"], ["descartado", "Descartados"]];
+const VAZIO = { conferir: "Nenhum pedido esperando conferência.", lendo: "Nenhum arquivo sendo lido.", abastecido: "Nenhum pedido importado ainda.", descartado: "Nada descartado." };
+const grupo = (x) => (x.status === "erro" ? "lendo" : x.status);
+
+// ---------------------------------------------------------------- fila
+async function carregarLista() {
+  const { data, error } = await buscarTodos(() => sb.from("pedido_importacoes")
+    .select("id,arquivo_nome,arquivo_path,status,erro,numero_origem,pedido_id,enviado_por_nome,enviado_em,conferido_por_nome,conferido_em,descartado_por_nome,descartado_motivo,cliente:leitura->>cliente,data_evento:leitura->>data_evento,local:leitura->entrega->>local_nome,total:leitura->valor_total,divergencias:leitura->divergencias")
+    .eq("empresa_id", S.empresa).order("enviado_em").order("id"));
+  if (error) { avisar("Não foi possível carregar a fila. " + error.message); return; }
+  S.lista = data; pintarLista();
+}
+function linhaLista(x) {
+  const parado = x.status === "erro" || (x.status === "lendo" && !S.lendo.has(x.id) && Date.now() - new Date(x.enviado_em) > 240000);
+  const doNome = C.lerNomeArquivo(x.arquivo_nome), num = C.numeroBase(x.numero_origem) || doNome?.numero || "";
+  const repetido = x.status === "conferir" && num && S.lista.some((y) => y.id !== x.id && ["conferir", "abastecido"].includes(y.status) && C.numeroBase(y.numero_origem) === num);
+  const sit = x.status === "abastecido" ? `<b>${esc(x.conferido_por_nome)}</b><small>${quando(x.conferido_em)}</small>`
+    : x.status === "descartado" ? `${esc(x.descartado_motivo)}<small>${esc(x.descartado_por_nome)}</small>`
+    : x.status === "erro" ? `<span class="ip-s e">${esc(x.erro || "Não foi possível ler")}</span>`
+    : x.status === "lendo" ? `<span class="ip-s l">${parado ? "Leitura interrompida" : S.fila.some((f) => f.id === x.id) ? "Na fila" : "A Helena está lendo…"}</span>`
+    : repetido ? `<span class="ip-s e">O pedido ${esc(num)} apareceu mais de uma vez: confira um e descarte o outro</span>`
+    : x.divergencias?.length ? '<span class="ip-s e">Os valores não fecharam: confira com atenção</span>' : '<span class="ip-s c">Aguardando conferência</span>';
+  const acao = x.status === "conferir" ? `<button type="button" class="ip-b p" data-conferir="${x.id}">Conferir</button>`
+    : x.status === "abastecido" && x.pedido_id ? `<a class="ip-b" href="pedido.html?pedido=${x.pedido_id}&modo=editar">Abrir pedido</a>`
+    : parado ? `<button type="button" class="ip-b" data-reler="${x.id}">Ler de novo</button>` : "";
+  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${esc(x.enviado_por_nome)}<small>${quando(x.enviado_em)}</small></td><td>${sit}</td><td class="d">${acao}</td></tr>`;
+}
+function pintarLista() {
+  const n = (k) => S.lista.filter((x) => grupo(x) === k).length;
+  $("ipAbas").innerHTML = ABAS.map(([k, r]) => `<button type="button" role="tab" aria-selected="${S.aba === k}" data-aba="${k}">${r}${n(k) ? ` <i class="ip-n">${n(k)}</i>` : ""}</button>`).join("");
+  const linhas = S.lista.filter((x) => grupo(x) === S.aba);
+  if (S.aba === "abastecido") linhas.reverse();
+  $("ipTabela").innerHTML = !linhas.length ? `<p class="ip-vazio">${VAZIO[S.aba]}</p>`
+    : `<table class="ip-tab"><thead><tr><th>Nº</th><th>Cliente</th><th>Evento</th><th>Local</th><th class="d">Total</th><th>Enviado por</th><th>${S.aba === "abastecido" ? "Conferido por" : "Situação"}</th><th></th></tr></thead><tbody>${linhas.map(linhaLista).join("")}</tbody></table>`;
+}
+
+// ---------------------------------------------------------------- envio e leitura (2 por vez)
+async function receber(arquivos) {
+  const todos = [...arquivos], pdfs = todos.filter((f) => /\.pdf$/i.test(f.name)), erros = [];
+  if (pdfs.length < todos.length) erros.push(`${todos.length - pdfs.length} arquivo(s) não são PDF`);
+  $("ipArquivos").value = "";
+  let n = 0;
+  for (const f of pdfs) {
+    $("ipEnvio").hidden = false; $("ipEnvio").textContent = `Enviando ${++n} de ${pdfs.length}: ${f.name}`;
+    try {
+      if (f.size > 20 * 1024 * 1024) throw new Error("passa de 20 MB");
+      const path = `${S.empresa}/${uuid()}.pdf`, hash = await hashDoArquivo(f);
+      const { data: ja } = await sb.from("pedido_importacoes").select("enviado_por_nome").eq("empresa_id", S.empresa).eq("arquivo_hash", hash).neq("status", "descartado").limit(1);
+      if (ja?.length) throw new Error(`já foi enviado por ${ja[0].enviado_por_nome}`);
+      const up = await sb.storage.from("pedidos-importados").upload(path, f, { contentType: "application/pdf" }); if (up.error) throw up.error;
+      const { data: id, error } = await sb.rpc("pedido_importacao_criar", { p_empresa: S.empresa, p_nome: f.name, p_path: path, p_hash: hash }); if (error) throw error;
+      S.lendo.add(id); S.fila.push({ id, arquivo: f }); S.aba = "lendo"; bombear();
+    } catch (e) { erros.push(`${f.name}: ${e.message}`); }
+  }
+  $("ipEnvio").hidden = true;
+  await carregarLista();
+  if (erros.length) avisar(erros.slice(0, 8).join("\n") + (erros.length > 8 ? `\n… e mais ${erros.length - 8}` : ""), "aviso");
+}
+function bombear() {
+  while (S.ativos < 2 && S.fila.length) {
+    const t = S.fila.shift(); S.ativos++;
+    ler(t).finally(async () => {
+      S.ativos--; S.lendo.delete(t.id); bombear();
+      if (!S.ativos && S.aba === "lendo") S.aba = "conferir";
+      await carregarLista();
+    });
+  }
+}
+async function ler({ id, arquivo }) {
+  try {
+    const paginas = await paginasDoPdf(arquivo);
+    const { error } = await sb.functions.invoke("pedido-importador", { body: { empresa_id: S.empresa, id, paginas } });
+    if (error) console.warn("[Importar] leitura:", error); // o motivo fica gravado na linha (status "erro")
+  } catch (e) { avisar(`${arquivo.name}: ${e.message}`); }
+}
+async function reler(id) {
+  const x = S.lista.find((l) => l.id === id), { data, error } = await sb.storage.from("pedidos-importados").download(x.arquivo_path);
+  if (error) return avisar("Não foi possível abrir o arquivo.");
+  S.lendo.add(id); S.fila.push({ id, arquivo: new File([data], x.arquivo_nome) }); x.status = "lendo"; bombear(); pintarLista();
+}
+
+// ---------------------------------------------------------------- conferência
+async function carregarCadastros() {
+  const e = S.empresa, tudo = async (q) => { const { data, error } = await buscarTodos(q); if (error) throw error; return data; };
+  const [itens, clientes, locais, codigos, peds, feitos, servicos] = await Promise.all([
+    tudo(() => sb.from("itens").select("id,tipo,codigo,referencia,produto,descricao_total,ativo,foto_url,valor_reposicao,volume_cubico").eq("empresa_id", e).order("id")),
+    tudo(() => sb.from("clientes_empresas").select("id,nome_razao,telefone").eq("empresa_id", e).order("id")),
+    tudo(() => sb.from("locais_empresas").select("id,nome_razao,endereco,numero_endereco,distancia_galpao_km,distancia_galpao_texto").eq("empresa_id", e).order("id")),
+    tudo(() => sb.from("pedido_importacao_codigos").select("codigo,item_id").eq("empresa_id", e).order("codigo")),
+    tudo(() => sb.from("separacoes_pedidos").select("id,numero_pedido").eq("empresa_id", e).order("id")),
+    tudo(() => sb.from("pedido_importacoes").select("id,nome:leitura->>cliente,local:leitura->entrega->>local_nome,endereco:leitura->entrega->>endereco,cliente_id:conferencia->>cliente_id,local_id:conferencia->>local_id").eq("empresa_id", e).eq("status", "abastecido").order("conferido_em").order("id")),
+    tudo(() => sb.from("servicos_adicionais").select("id,nome,etapa_operacao").eq("empresa_id", e).eq("ativo", true).order("nome").order("id")),
+  ]);
+  S.itens = C.prepararItens(itens); S.porId = new Map(S.itens.map((i) => [i.id, i])); S.clientes = clientes; S.locais = locais;
+  S.servicos = servicos;
+  S.vinculos = { cliente: {}, local: {} };
+  for (const f of feitos) { const c = C.chaveVinculo(f.nome), l = C.chaveVinculo(f.local, f.endereco); if (c) S.vinculos.cliente[c] = f.cliente_id; if (l) S.vinculos.local[l] = f.local_id; }
+  S.codigos = Object.fromEntries(codigos.map((c) => [c.codigo, c.item_id])); S.numeros = new Set(peds.map((p) => String(p.numero_pedido)));
+}
+async function abrir(id) {
+  const tela = $("ipConferir"); $("ipLista").hidden = true; tela.hidden = false; tela.innerHTML = '<p class="ip-vazio">Abrindo o pedido…</p>'; scrollTo(0, 0);
+  try {
+    const [{ data: x, error }] = await Promise.all([sb.from("pedido_importacoes").select("*").eq("id", id).single(), carregarCadastros()]);
+    if (error) throw error;
+    if (x.status !== "conferir") { avisar(x.status === "abastecido" ? `Este pedido já foi conferido por ${x.conferido_por_nome}.` : "Este pedido não está mais na fila.", "aviso"); return fechar(); }
+    const pdf = await sb.storage.from("pedidos-importados").download(x.arquivo_path);
+    if (S.pdfUrl) URL.revokeObjectURL(S.pdfUrl);
+    S.pdfUrl = pdf.data ? URL.createObjectURL(new Blob([pdf.data], { type: "application/pdf" })) : "";
+    S.x = x; S.c = x.conferencia || C.montarConferencia(x.leitura, { itens: S.itens, codigos: S.codigos, clientes: S.clientes, locais: S.locais, hoje: hoje(), arquivo: x.arquivo_nome, vinculos: S.vinculos, servicos: S.servicos });
+    tela.innerHTML = `<div class="ip-cab"><button type="button" class="ip-b" data-voltar>← Voltar</button><div><strong class="ip-titulo">Conferir pedido ${esc(S.c.numero)}</strong><span>${esc(x.arquivo_nome)} · enviado por ${esc(x.enviado_por_nome)}</span></div><button type="button" class="ip-b" data-descartar>Descartar</button></div>
+      <div class="ip-duas"><div class="ip-pdf"><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a><div id="ipPaginas" tabindex="0" aria-label="PDF original"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
+      <div class="ip-rodape"><div id="ipPend" role="status"></div><button type="button" class="ip-b p g" id="ipOk">Está certo, criar o pedido</button></div>`;
+    pintarForm();
+    if (pdf.data) mostrarPdf(pdf.data, $("ipPaginas")).catch((e) => { console.warn("[Importar] PDF:", e); $("ipPaginas").textContent = "Não foi possível mostrar o PDF aqui. Use o link acima."; });
+  } catch (e) { avisar("Não foi possível abrir: " + e.message); fechar(); }
+}
+function fechar() { salvarRascunho(); S.x = S.c = null; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
+
+const opt = (v, atual, r = v) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(r)}</option>`;
+const campo = (k, rot, tipo = "text", extra = "") => `<label><span>${rot}</span><input type="${tipo}" data-c="${k}" value="${esc(S.c[k] ?? "")}" ${extra}></label>`;
+const CONFERI = { dados: "os dados", itens: "todos os itens e quantidades", valores: "os valores e pagamentos" };
+const secao = (k, titulo, corpo) => `<section class="ip-sec${S.c.conferido[k] ? " ok" : ""}" data-sec="${k}"><h3>${titulo}</h3>${corpo}<label class="ip-check"><input type="checkbox" data-conferi="${k}"${S.c.conferido[k] ? " checked" : ""}> Conferi ${CONFERI[k]} com o PDF</label></section>`;
+const sugestoes = (tipo) => { const l = S.x.leitura, cli = tipo === "cliente"; return C.parecidos(cli ? l.cliente : l.entrega?.local_nome || C.lerNomeArquivo(S.x.arquivo_nome)?.local, cli ? S.clientes : S.locais, cli ? { telefone: l.telefone } : { endereco: l.entrega?.endereco }); };
+// Vinculado: mostra o cadastro. Sem vínculo: "Parece ser" com os cadastros parecidos, um clique vincula (como nas respostas dos Brindes).
+function escolha(tipo, reg, lido) {
+  const cli = tipo === "cliente", extra = (r) => (cli ? r.telefone : r.endereco) || "";
+  if (reg && S.c[tipo + "_certo"]) return `<div class="ip-esc certa"><small>No PDF: ${esc(lido || "—")}</small><b>✓ ${esc(reg.nome_razao)}</b>${extra(reg) ? `<small>${esc(extra(reg))}</small>` : ""}<span><button type="button" class="ip-l" data-picar="${tipo}">Trocar</button></span></div>`;
+  const lista = sugestoes(tipo); if (reg && !lista.includes(reg)) lista.unshift(reg);
+  return `<div class="ip-esc ${lista.length ? "duvida" : "falta"}"><small>No PDF</small><b>${esc(lido || "—")}</b>
+    <span class="ip-parece">${lista.length ? "Parece ser:" : `Não achei ${cli ? "cliente" : "local"} parecido no cadastro.`}${lista.map((r) => `<button type="button" class="ip-b ip-vinc" data-vincular="${tipo}" data-id="${r.id}"><strong>${esc(r.nome_razao)}</strong>${extra(r) ? `<small>${esc(extra(r))}</small>` : ""}</button>`).join("")}</span>
+    <span><button type="button" class="ip-b" data-picar="${tipo}">Escolher outro ${cli ? "cliente" : "local"}…</button><button type="button" class="ip-b" data-novo="${tipo}">Cadastrar como novo</button></span></div>`;
+}
+function itemHtml(i, ia, k) {
+  const c = S.c, it = S.porId.get(i.item_id), cls = i.servico ? "servico" : !it ? "falta" : i.certo ? "certa" : "duvida";
+  return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${it?.foto_url && !i.servico ? `<img src="${esc(it.foto_url)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
+    <div><small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc(it.descricao_total || it.produto) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}
+    <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}</span></div>
+    <div class="ip-vals"><input type="number" min="0" step="0.01" data-v value="${i.valor_unitario}" aria-label="Valor unitário"><b>${brl(i.quantidade * i.valor_unitario)}</b></div></div>`;
+}
+// Serviço do PDF: montagem/desmontagem extra entra no cronograma e pede data e horário.
+function servicoHtml(s, n) {
+  const falta = s.etapa && !(s.data && s.hora);
+  return `<div class="ip-serv ${falta ? "falta" : "certa"}" data-s="${n}"><input type="number" min="1" step="1" data-sv="quantidade" value="${s.quantidade}" aria-label="Quantidade"><label>Serviço no PDF<input type="text" data-sv="nome" value="${esc(s.nome)}"></label><label>Valor unitário<input type="number" min="0" step="0.01" data-sv="valor" value="${s.valor}"></label>
+    <label class="tipo">Tipo de serviço<select data-sv="servico_id">${opt("", s.servico_id, "Outro (só o valor)")}${S.servicos.map((x) => opt(x.id, s.servico_id, x.nome + (x.etapa_operacao ? " · entra no cronograma" : ""))).join("")}</select></label>${s.etapa ? `<label>Data<input type="date" data-sv="data" value="${s.data}"></label><label>Horário<input type="time" data-sv="hora" value="${s.hora}"></label>` : ""}</div>`;
+}
+function pintarForm() {
+  const c = S.c, l = S.x.leitura, doNome = C.lerNomeArquivo(S.x.arquivo_nome);
+  const alerta = (k, ruim, txt) => (ruim && !c.alertas?.[k] ? `<p class="ip-al">${txt} <button type="button" class="ip-b" data-alerta="${k}">Conferi, está certo</button></p>` : "");
+  const dica = (v) => (v ? ` <small class="ip-dica">no PDF: ${esc(v)}</small>` : "");
+  const dados = `<div class="ip-grade">
+      <div class="larga"><h4>Cliente</h4>${escolha("cliente", S.clientes.find((x) => x.id === c.cliente_id), [l.cliente, l.telefone].filter(Boolean).join(" · "))}</div>
+      <div class="larga"><h4>Local</h4>${escolha("local", S.locais.find((x) => x.id === c.local_id), [l.entrega?.local_nome, l.entrega?.endereco].filter(Boolean).join(" · "))}</div>
+      ${campo("numero", "Número do pedido")}<label><span>Situação${dica(l.situacao)}</span><select data-c="status">${opt("orcamento", c.status, "Orçamento")}${opt("pre_reserva", c.status, "Pré-reserva")}${opt("aprovado", c.status, "Reservado")}</select></label>
+      ${c.status === "pre_reserva" ? campo("pre_reserva_ate", "Reserva até", "date") : ""}${campo("telefone", "Telefone")}
+      <label>Tipo de evento<select data-c="tipo_evento">${["", "Casamento", "Aniversario", "15 Anos", "Corporativo", "Editorial", "Outro"].map((t) => opt(t, c.tipo_evento, t === "Aniversario" ? "Aniversário" : t || "Escolha")).join("")}</select></label>
+      ${campo("data_evento", "Data do evento", "date")}${campo("data_evento_fim", "Último dia (se houver)", "date")}
+      ${campo("data_entrega", "Entrega", "date")}${campo("hora_entrega", "Horário da entrega" + dica(l.entrega?.periodo), "time")}${campo("data_coleta", "Coleta", "date")}${campo("hora_coleta", "Horário da coleta" + dica(l.coleta?.periodo), "time")}
+      <label class="larga">Observações de entrega<textarea rows="2" data-c="observacoes_entrega">${esc(c.observacoes_entrega)}</textarea></label>
+      <label class="larga">Observações do PDF<textarea rows="2" data-c="observacoes">${esc(c.observacoes)}</textarea></label></div>
+      ${alerta("cancelado", /cancelad/i.test(l.situacao), "No PDF este pedido está <b>cancelado</b>. Se não for para entrar no sistema, use Descartar.")}${alerta("data", doNome && c.data_evento && doNome.data !== c.data_evento, `O nome do arquivo diz ${dia(doNome?.data)}, mas a data aqui é ${dia(c.data_evento)}.`)}${alerta("numero", doNome && c.numero && doNome.numero !== c.numero, `O nome do arquivo diz pedido ${esc(doNome?.numero)}.`)}`;
+  const itens = c.ambientes.map((a, ia) => `<div class="ip-amb"><input type="text" class="ip-amb-nome" data-amb="${ia}" value="${esc(a.nome)}" aria-label="Nome do ambiente">${a.itens.map((i, k) => itemHtml(i, ia, k)).join("")}</div>`).join("") + (c.servicos?.length ? `<div class="ip-amb"><h4>Serviços <small>${l.servicos?.length ? "no PDF já estavam somados na montagem; aqui ficam separados e o total não muda" : "cobrados à parte no PDF"}</small></h4>${c.servicos.map(servicoHtml).join("")}</div>` : "");
+  const valores = `<div class="ip-grade">${campo("frete", "Frete", "number", 'step="0.01" min="0"')}${campo("montagem", "Montagem", "number", 'step="0.01" min="0"')}${campo("desconto", "Desconto", "number", 'step="0.01" min="0"')}</div>
+    <div id="ipTotais"></div><h4>Pagamentos <small>No PDF: ${esc(l.condicoes_pagamento || "—")} · as datas são sugestão, ajuste se precisar</small></h4>
+    ${c.parcelas.map((p, n) => `<div class="ip-parc" data-p="${n}"><input type="date" data-pd value="${p.vencimento}" aria-label="Vencimento"><input type="number" step="0.01" min="0" data-pv value="${p.valor}" aria-label="Valor"><select data-pm aria-label="Forma">${["PIX", "Transferencia", "Boleto", "Cartao", "Dinheiro"].map((m) => opt(m, p.metodo, { Transferencia: "Transferência", Cartao: "Cartão" }[m] || m)).join("")}</select><button type="button" class="ip-l" data-px aria-label="Tirar pagamento">✕</button></div>`).join("")}<button type="button" class="ip-l" data-pmais>+ Pagamento</button>`;
+  const avisos = l.divergencias?.length ? `<div class="ip-al"><b>A leitura não fechou os valores. Confira no PDF:</b>${l.divergencias.map((d) => `<br>• ${esc(typeof d === "string" ? d : d.texto)}`).join("")}</div>` : "";
+  $("ipForm").innerHTML = avisos + secao("dados", "Dados do pedido", dados) + secao("itens", `Itens <small>${c.ambientes.reduce((n, a) => n + a.itens.length, 0)} linhas em ${c.ambientes.length} ambiente(s)</small>`, itens) + secao("valores", "Valores e pagamento", valores);
+  pintarPend();
+}
+const pend = () => C.pendencias(S.c, S.x.leitura, { hoje: hoje(), numeros: S.numeros, arquivo: S.x.arquivo_nome });
+function pintarPend() {
+  const l = S.x.leitura, t = C.totais(S.c), p = pend(), doPdf = (S.c.servicos || []).reduce((s, x) => s + x.quantidade * x.valor, 0), porFora = (l.outros_valores || []).reduce((s, o) => s + o.valor, 0);
+  const linha = (r, meu, pdf) => `<tr class="${Math.abs(meu - pdf) < 0.06 ? "ok" : "dif"}"><td>${r}</td><td>${brl(meu)}</td><td>${brl(pdf)}</td></tr>`;
+  $("ipTotais").innerHTML = `<table class="ip-tot"><thead><tr><th></th><th>Aqui</th><th>No PDF</th></tr></thead><tbody>${linha("Locação", t.locacao + t.servicos - doPdf, l.valor_locacao)}${linha(doPdf ? "Montagem + serviços" : "Montagem", S.c.montagem + doPdf, l.valor_montagem + porFora)}${linha("Frete", S.c.frete, l.valor_frete)}${linha("Total", t.total, l.valor_total)}</tbody></table>`;
+  $("ipPend").innerHTML = p.length ? `<b>Para criar o pedido, falta:</b>${p.slice(0, 4).map((x) => `<button type="button" class="ip-b" data-ir="${x.secao}"${/^Marque/.test(x.texto) ? " data-caixa" : ""}>${esc(x.texto)}</button>`).join("")}${p.length > 4 ? `<span>e mais ${p.length - 4}</span>` : ""}` : `<b class="ok">Tudo conferido</b> · ${brl(t.total)}`;
+  $("ipOk").disabled = p.length > 0;
+}
+function salvarRascunho() {
+  if (!S.timer) return; clearTimeout(S.timer); S.timer = 0;
+  sb.rpc("pedido_importacao_rascunho", { p_id: S.x.id, p_conferencia: S.c }).then(({ error }) => error && console.warn("[Importar] rascunho:", error));
+}
+// Mexeu numa seção já marcada: ela precisa ser conferida de novo.
+function mudou(redesenhar, secaoMexida = "") {
+  if (S.c.conferido[secaoMexida]) { S.c.conferido[secaoMexida] = false; const el = document.querySelector(`[data-conferi="${secaoMexida}"]`); el.checked = false; el.closest(".ip-sec").classList.remove("ok"); }
+  if (redesenhar) pintarForm(); else pintarPend();
+  clearTimeout(S.timer); S.timer = setTimeout(salvarRascunho, 1000);
+}
+
+// janelinha de busca (item, cliente, local)
+function picar(tipo, lido, opcoes, aoEscolher) {
+  const base = tipo === "item" ? S.itens : tipo === "cliente" ? S.clientes : S.locais, nome = (x) => x.descricao_total || x.nome_razao || x.produto;
+  const d = document.createElement("dialog"); d.className = "ip-dialogo";
+  d.innerHTML = `<form method="dialog"><b>${{ item: "Escolha o item", cliente: "Escolha o cliente", local: "Escolha o local" }[tipo]}</b><small>No PDF: ${esc(lido || "—")}</small><input type="text" placeholder="Digite para procurar" autocomplete="off" data-busca><div class="ip-res"></div><button type="button" class="ip-b" data-fechar>Fechar</button></form>`;
+  const pintar = () => {
+    const ps = C.limpar(d.querySelector("[data-busca]").value).split(" ").filter(Boolean);
+    const achados = ps.length ? base.filter((x) => { const t = C.limpar([nome(x), x.codigo, x.referencia, x.endereco].join(" ")); return ps.every((p) => t.includes(p)); }).slice(0, 40) : opcoes;
+    d.querySelector(".ip-res").innerHTML = achados.length ? achados.map((x) => `<button type="button" data-id="${x.id}">${tipo === "item" ? (x.foto_url ? `<img src="${esc(x.foto_url)}" alt="">` : '<i class="ip-semfoto"></i>') : ""}<span>${esc(nome(x))}<small>${esc(tipo === "item" ? [x.codigo, x.tipo, x.ativo === false ? "INATIVO" : ""].filter(Boolean).join(" · ") : x.endereco || x.telefone || "")}</small></span></button>`).join("") : `<p>${ps.length ? "Nada encontrado." : "Digite para procurar."}</p>`;
+  };
+  d.addEventListener("input", pintar); d.addEventListener("close", () => d.remove()); d.addEventListener("submit", (e) => e.preventDefault());
+  d.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) return d.close(); const b = e.target.closest("[data-id]"); if (b) { d.close(); aoEscolher(base.find((x) => x.id === b.dataset.id)); } });
+  document.body.append(d); pintar(); d.showModal(); d.querySelector("[data-busca]").focus();
+}
+const linhaDe = (el) => { const [a, k] = el.closest("[data-ref]").dataset.ref.split(".").map(Number); return { a, k, i: S.c.ambientes[a].itens[k] }; };
+const definir = (tipo, reg) => { S.c[tipo + "_id"] = reg.id; S.c[tipo + "_certo"] = true; if (tipo === "cliente" && reg.telefone) S.c.telefone = reg.telefone; mudou(true, "dados"); };
+
+$("ipConferir").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const c = S.c, d = b.dataset, l = S.x?.leitura;
+  if ("voltar" in d) return fechar();
+  if (b.id === "ipOk") return confirmar(b);
+  if ("descartar" in d) return descartar();
+  if (d.ir) { const s = `[data-sec="${d.ir}"]`; return (!("caixa" in d) && document.querySelector(`${s} .falta, ${s} .duvida, ${s} .ip-al`) || document.querySelector(`${s} .ip-check`)).scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (d.alerta) { (c.alertas ||= {})[d.alerta] = true; return mudou(true); }
+  if (d.vincular) return definir(d.vincular, S[d.vincular === "cliente" ? "clientes" : "locais"].find((r) => r.id === d.id));
+  if (d.novo) {
+    const cli = d.novo === "cliente";
+    if (!cli && l.entrega?.endereco) navigator.clipboard?.writeText(l.entrega.endereco).then(() => avisar("O endereço do PDF foi copiado. Cole em \"Endereço completo\" e escolha na lista do Google.", "info"), () => {});
+    return abrirCadastroDoPedido({ tipo: d.novo, supabase: sb, nome: cli ? l.cliente : l.entrega?.local_nome || C.lerNomeArquivo(S.x.arquivo_nome)?.local || "", aoSelecionar: (reg) => { if (!S.c) return; S[cli ? "clientes" : "locais"].push(reg); definir(d.novo, reg); } });
+  }
+  if (d.picar === "item") { const { i } = linhaDe(b); return picar("item", i.descricao, C.casarItem(i, S.itens, S.codigos).opcoes, (it) => { Object.assign(i, { item_id: it.id, certo: true, servico: false, motivo: "" }); mudou(true, "itens"); }); }
+  if (d.picar) { const lido = d.picar === "cliente" ? l.cliente : l.entrega?.local_nome; return picar(d.picar, lido, sugestoes(d.picar), (r) => definir(d.picar, r)); }
+  if ("itemCerto" in d) { linhaDe(b).i.certo = true; return mudou(true); }
+  if ("servico" in d) { Object.assign(linhaDe(b).i, { servico: true, item_id: "" }); return mudou(true, "itens"); }
+  if ("px" in d) { c.parcelas.splice(Number(b.closest("[data-p]").dataset.p), 1); return mudou(true, "valores"); }
+  if ("pmais" in d) { const t = C.totais(c); c.parcelas.push({ valor: Math.max(0, C.r2(t.total - t.parcelas)), metodo: c.parcelas[0]?.metodo || "PIX", vencimento: "" }); return mudou(true, "valores"); }
+});
+$("ipConferir").addEventListener("change", (e) => {
+  const el = e.target, d = el.dataset, c = S.c; if (!c) return;
+  if (d.conferi) { c.conferido[d.conferi] = el.checked; el.closest(".ip-sec").classList.toggle("ok", el.checked); return mudou(); }
+  if (d.c) { const valor = ["frete", "montagem", "desconto"].includes(d.c); c[d.c] = valor ? C.r2(el.value) : el.value.trim(); return mudou(["status", "data_evento", "numero"].includes(d.c), valor ? "valores" : "dados"); }
+  if ("amb" in d) { c.ambientes[Number(d.amb)].nome = el.value.trim() || "Evento"; return mudou(true, "itens"); }
+  if ("q" in d || "v" in d) {
+    const { i } = linhaDe(el);
+    if ("q" in d) el.value = i.quantidade = Math.max(1, Math.round(Number(el.value) || 1)); else i.valor_unitario = C.r2(el.value);
+    el.closest(".ip-item").querySelector(".ip-vals b").textContent = brl(i.quantidade * i.valor_unitario);
+    return mudou(false, "itens");
+  }
+  if ("mover" in d) { const { a, k, i } = linhaDe(el); c.ambientes[a].itens.splice(k, 1); c.ambientes[Number(el.value)].itens.push(i); c.ambientes = c.ambientes.filter((x) => x.itens.length); return mudou(true, "itens"); }
+  if (d.sv) {
+    const s = c.servicos[Number(el.closest("[data-s]").dataset.s)];
+    if (d.sv === "quantidade") s.quantidade = Math.max(1, Math.round(Number(el.value) || 1)); else if (d.sv === "valor") s.valor = C.r2(el.value);
+    else if (d.sv === "servico_id") { s.servico_id = el.value; s.etapa = S.servicos.find((x) => x.id === el.value)?.etapa_operacao || ""; if (!s.etapa) s.data = s.hora = ""; } else s[d.sv] = el.value.trim();
+    if (d.sv === "servico_id") return mudou(true, "itens");
+    el.closest(".ip-serv").className = `ip-serv ${s.etapa && !(s.data && s.hora) ? "falta" : "certa"}`; return mudou(false, "itens");
+  }
+  const p = el.closest("[data-p]");
+  if (p) { const x = c.parcelas[Number(p.dataset.p)]; if ("pd" in d) x.vencimento = el.value; if ("pv" in d) x.valor = C.r2(el.value); if ("pm" in d) x.metodo = el.value; mudou(false, "valores"); }
+});
+
+async function confirmar(botao) {
+  const { x, c } = S; if (pend().length) return pintarPend();
+  botao.disabled = true; botao.textContent = "Criando o pedido…"; clearTimeout(S.timer); S.timer = 0;
+  const { pedido, itens, codigos } = C.montarPedido(c, x.leitura, { empresa: S.empresa, porId: S.porId, cliente: S.clientes.find((y) => y.id === c.cliente_id), local: S.locais.find((y) => y.id === c.local_id), uuid });
+  const { data, error } = await sb.rpc("pedido_importacao_confirmar", { p_id: x.id, p_pedido: pedido, p_itens: itens, p_codigos: codigos, p_conferencia: c });
+  if (error) { botao.disabled = false; botao.textContent = "Está certo, criar o pedido"; return avisar("O pedido não foi criado.\n" + error.message); }
+  avisar(`Pedido ${c.numero} criado. Conferido por ${data.conferido_por}.`, "sucesso");
+  await carregarLista();
+  const proximo = S.lista.find((y) => y.status === "conferir");
+  if (proximo) abrir(proximo.id); else { S.aba = "abastecido"; fechar(); }
+}
+function descartar() {
+  const d = document.createElement("dialog"), id = S.x.id; d.className = "ip-dialogo";
+  d.innerHTML = '<form method="dialog"><b>Descartar este arquivo?</b><small>Ele sai da fila e nenhum pedido é criado.</small><input type="text" required minlength="3" maxlength="200" placeholder="Motivo (ex.: versão antiga)"><button class="ip-b p" value="sim">Descartar</button><button class="ip-b" value="nao" formnovalidate>Cancelar</button></form>';
+  document.body.append(d); d.showModal();
+  d.addEventListener("close", async () => {
+    const motivo = d.querySelector("input").value; d.remove(); if (d.returnValue !== "sim") return;
+    clearTimeout(S.timer); S.timer = 0;
+    const { error } = await sb.rpc("pedido_importacao_descartar", { p_id: id, p_motivo: motivo }); if (error) return avisar(error.message); fechar();
+  });
+}
+
+// ---------------------------------------------------------------- início
+$("ipLista").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.aba) { S.aba = b.dataset.aba; pintarLista(); }
+  if (b.dataset.conferir) abrir(b.dataset.conferir);
+  if (b.dataset.reler) reler(b.dataset.reler);
+  if (b.id === "ipVoltar") location.href = "CentralPedidos.html";
+});
+$("ipArquivos").addEventListener("change", (e) => e.target.files.length && receber(e.target.files));
+for (const ev of ["dragover", "dragleave", "drop"]) $("ipSolte").addEventListener(ev, (e) => { e.preventDefault(); $("ipSolte").classList.toggle("sobre", ev === "dragover"); if (ev === "drop" && e.dataTransfer.files.length) receber(e.dataTransfer.files); });
+addEventListener("beforeunload", (e) => { if (S.ativos || S.fila.length) e.preventDefault(); });
+(async () => {
+  await window.aguardarContexto(); S.empresa = window.__CONTEXT.empresa_id; await carregarLista();
+  setInterval(() => { if (!S.x && document.visibilityState === "visible") carregarLista(); }, 20000);
+})();

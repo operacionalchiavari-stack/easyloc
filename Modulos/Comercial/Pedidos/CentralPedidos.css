@@ -1095,3 +1095,6 @@ html:root:is(#cp-conf#cp-conf#cp-conf,html) .central-confirmar-btn:focus-visible
 .central-finance-retry{border:1px solid #d6dce3;background:#fff;color:#334155;border-radius:5px;padding:3px 7px;font:inherit;font-size:11px;cursor:pointer}.central-finance-retry:disabled{opacity:.6;cursor:wait}.central-finance-indicator.unavailable .central-finance-label{white-space:normal;color:#64748b}
 /* 22/11/2026: foto do cliente maior sem aumentar a linha (a margem negativa absorve a diferença) */
 html:root:is(#cp-foto#cp-foto#cp-foto,html) .central-cliente-foto{flex-basis:46px;width:46px;height:46px;margin:-6px 0;font-size:14px}
+
+/* Helena: importar pedidos do sistema anterior (PDF) */
+.central-helena img{width:24px;height:24px;margin:0 7px 0 -4px;border-radius:50%;object-fit:cover;vertical-align:middle}

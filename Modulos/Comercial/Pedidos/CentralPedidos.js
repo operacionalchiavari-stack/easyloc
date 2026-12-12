@@ -1670,6 +1670,7 @@ function infoCadastro(rotulo, valor, icone){
       if (!panel.hidden) els.filtroClientePedido?.focus();
     });
     els.btnNovoPedidoCentral?.addEventListener("click", () => abrirPedido());
+    document.getElementById("btnHelenaImportar")?.addEventListener("click", () => { location.href = "importar-pedidos.html"; });
     // Atalho pro catálogo (out/2026): botão e teclado — F2 abre o catálogo, F4 abre já na pesquisa (Alt+C/Alt+P também).
     const abrirCatalogo = (pesquisar) => {
       const href = "Modulos/Comercial/Catalogo/catalogo.html" + (pesquisar ? "?pesquisar=1" : "");

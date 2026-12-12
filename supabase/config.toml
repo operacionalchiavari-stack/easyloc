@@ -522,3 +522,8 @@ entrypoint = "./functions/app-push/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/central-metas/index.ts"
+
+[functions.pedido-importador]
+enabled = true
+# O handler valida o login da equipe, a verificação em duas etapas e a permissão de criar pedidos.
+verify_jwt = false
