@@ -77,6 +77,7 @@ export async function carregarItens(){
         .select("*")
         .eq("empresa_id", empresaId)
         .order("produto",{ascending:true})
+        .order("id") // nomes iguais: ordem fixa, senão uma página pode repetir ou pular item
         .range(offset, offset + PAGE_SIZE - 1);
 
       if(error) throw error;
@@ -131,12 +132,36 @@ function Itens_popularCategorias(lista){
   if(categorias.includes(valorAtual)) select.value = valorAtual;
 }
 
+/* Deixa em "dados" só o que a pessoa mudou em relação ao que está no banco: salvar a foto não mexe no resto. */
+function manterSoAlteracoes(dados, salvo){
+  // Lista que não tem a opção gravada (ex.: setor novo) aparece vazia: isso não é apagar.
+  [["itensSetor","setor_estoque"],["itensFornecedor","fornecedor_id"]].forEach(([id, coluna]) => {
+    const lista = document.getElementById(id);
+    if(!dados[coluna] && salvo[coluna] && lista && ![...lista.options].some((o) => o.value === salvo[coluna])) delete dados[coluna];
+  });
+
+  Object.keys(dados).forEach((coluna) => {
+    const novo = dados[coluna], antes = salvo[coluna];
+    if(novo === undefined || coluna === "volume_cubico" || coluna === "descricao_total") return;
+    // A tela mostra números com 2 casas: diferença de arredondamento não é alteração.
+    const igual = typeof novo === "number"
+      ? Math.abs(novo - Number(antes || 0)) < 0.0051
+      : (novo ?? "") === (antes ?? "") || String(novo ?? "") === String(antes ?? "").trim();
+    if(igual) delete dados[coluna];
+  });
+
+  if(!["largura","altura","profundidade"].some((c) => c in dados)) delete dados.volume_cubico;
+  if(!["produto","produto_base","material","cor","descricao_complementar","largura","altura","profundidade"].some((c) => c in dados)) delete dados.descricao_total;
+  Object.keys(dados).forEach((c) => { if(dados[c] === undefined) delete dados[c]; });
+}
+
 /* =====================================================
    SALVAR ITEM
 ===================================================== */
 
 window.itens_salvar = async function(){
-const cadastroKit=document.querySelector(".item-tipo-toggle-row .tipo-btn.active")?.textContent.trim()==="Kit";
+// Kit e item já cadastrado salvam mesmo incompletos (ex.: só trocar a foto). Os campos só são exigidos ao criar.
+const semExigencia=!!window.itemAtualId||document.querySelector(".item-tipo-toggle-row .tipo-btn.active")?.textContent.trim()==="Kit";
 
 /* =====================================================
    PEGAR CAMPOS
@@ -164,37 +189,37 @@ if(!produto){
   return false;
 }
 
-if((!material)&&!cadastroKit){
+if((!material)&&!semExigencia){
   alerta("Informe o material.");
   return false;
 }
 
-if((!cor)&&!cadastroKit){
+if((!cor)&&!semExigencia){
   alerta("Informe a cor.");
   return false;
 }
 
-if((!largura || !altura || !profundidade)&&!cadastroKit){
+if((!largura || !altura || !profundidade)&&!semExigencia){
   alerta("Informe todas as dimensões.");
   return false;
 }
 
-if((!categoria)&&!cadastroKit){
+if((!categoria)&&!semExigencia){
   alerta("Informe a categoria.");
   return false;
 }
 
-if((!setor)&&!cadastroKit){
+if((!setor)&&!semExigencia){
   alerta("Informe o setor de estoque.");
   return false;
 }
 
-if((!valorLocacao)&&!cadastroKit){
+if((!valorLocacao)&&!semExigencia){
   alerta("Informe o valor de locação.");
   return false;
 }
 
-if((!valorReposicao)&&!cadastroKit){
+if((!valorReposicao)&&!semExigencia){
   alerta("Informe o valor de reposição.");
   return false;
 }
@@ -388,10 +413,14 @@ const itemData = {
     if(window.itemAtualId){
       delete itemData.id;
 
-      let { error } = await supabase
-        .from("itens")
-        .update(itemData)
-        .eq("id", window.itemAtualId);
+      const { data: salvo, error: erroLeitura } = await supabase
+        .from("itens").select("*").eq("id", window.itemAtualId).maybeSingle();
+      if(erroLeitura || !salvo) throw erroLeitura || new Error("Item não encontrado.");
+      manterSoAlteracoes(itemData, salvo);
+
+      let { error } = Object.keys(itemData).length
+        ? await supabase.from("itens").update(itemData).eq("id", window.itemAtualId)
+        : { error: null };
 
       if(colunaQrAusente(error)){
         delete itemData.qr_code;
@@ -404,6 +433,7 @@ const itemData = {
 
       if(error){
         console.error("Erro ao atualizar item:", error);
+        alerta("Não foi possível salvar o item. Tente de novo.");
         return false;
       }
 
@@ -463,6 +493,7 @@ const itemData = {
   catch(err){
 
     console.error("Erro ao salvar item:",err);
+    alerta("Não foi possível salvar o item. Tente de novo.");
     return false;
 
   }

@@ -310,7 +310,7 @@ body.catalog-no-portal .catalog-search,body.catalog-no-portal .catalog-global-ba
    de .product-main-media que é z-index:1). Os círculos quebram de linha DENTRO da coluna
    (max-width:100% em .product-variants-row) em vez de vazar. */
 .product-title-row{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;row-gap:16px}
-.product-title{flex-shrink:0;max-width:none;margin:0;font-family:"Cormorant Garamond",serif;font-size:clamp(2.1rem,2.85vw,3.4rem);font-weight:500;line-height:1;letter-spacing:-.035em;white-space:nowrap}
+.product-title{flex-shrink:0;max-width:none;margin:0;font-family:"Cormorant Garamond",serif;font-size:clamp(1.8rem,2.3vw,2.75rem);font-weight:500;line-height:1;letter-spacing:-.035em;white-space:nowrap}
 .product-rule{width:34px;height:1px;margin:22px 0;background:var(--el-color-surface-soft,#f6f7f9)}
 /* Painel técnico: algumas informações do cadastro do item (categoria,
    material, cor etc.), pedido explícito do usuário pra aparecer abaixo do
@@ -557,12 +557,12 @@ body.catalog-no-portal .catalog-search,body.catalog-no-portal .catalog-global-ba
 .catalog-event-slot-dot{width:8px;height:8px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.25);cursor:pointer}
 .catalog-event-slot-dot.is-filled{background:#fff}
 .catalog-event-slot-dot.is-active{background:var(--el-color-surface-soft,#f6f7f9);border-color:var(--el-color-border,#e3e7ec)}
-.catalog-capa-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:14px;border:1px solid var(--line);border-radius:999px;background:none;padding:8px 14px;color:var(--muted);font:600 .813rem "Manrope",sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:border-color .2s,color .2s}
+.catalog-capa-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:12px;border:1px solid var(--line);border-radius:999px;background:none;min-height:0;padding:4px 10px;color:var(--muted);font:500 .75rem/1.3 "Manrope",sans-serif;letter-spacing:0;white-space:nowrap;cursor:pointer;transition:border-color .2s,color .2s}
 .catalog-capa-toggle:hover{border-color:var(--el-color-border,#e3e7ec);color:var(--el-color-text,#1f2020)}
 .catalog-capa-toggle.is-active{border-color:var(--el-color-border,#e3e7ec);color:var(--el-color-text,#1f2020);background:color-mix(in srgb,var(--el-color-surface-soft,#f6f7f9) 10%,#fff)}
-.catalog-capa-toggle-star{font-size:.906rem}
+.catalog-capa-toggle-star{font-size:.8rem}
 .catalog-ai-loading{position:absolute;z-index:20;left:50%;bottom:24px;width:min(330px,calc(100% - 40px));padding:17px 20px;border:1px solid rgba(185,154,114,.38);border-radius:14px;background:rgba(255,255,255,.97);box-shadow:0 14px 38px rgba(31,24,19,.18);transform:translateX(-50%);backdrop-filter:blur(10px)}.catalog-ai-loading-copy{display:grid;grid-template-columns:28px 1fr;column-gap:12px;align-items:center;color:var(--ink)}.catalog-ai-loading-spinner{grid-row:1/3;width:22px;height:22px;border:1px solid rgba(157,124,84,.25);border-top-color:#b18a5a;border-radius:50%;animation:catalog-ai-spin .85s linear infinite}.catalog-ai-loading-copy strong{font-family:"Cormorant Garamond",serif;font-size:1.15rem;font-weight:600;line-height:1}.catalog-ai-loading-copy p{overflow:hidden;margin:5px 0 0;color:var(--muted);font-size:.781rem;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}@keyframes catalog-ai-spin{to{transform:rotate(360deg)}}
-@media(max-width:1199px){.catalog-product-section{grid-template-columns:minmax(0,66fr) minmax(0,34fr)}.catalog-detail-panel{padding-left:34px;padding-right:34px}.catalog-detail-top{grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:16px}.product-title{font-size:clamp(1.9rem,3.2vw,2.7rem)}.catalog-bottom-nav{margin-left:-34px;margin-right:-34px;padding:0 34px}.bottom-category{padding:0 8px;font-size:.781rem}}
+@media(max-width:1199px){.catalog-product-section{grid-template-columns:minmax(0,66fr) minmax(0,34fr)}.catalog-detail-panel{padding-left:34px;padding-right:34px}.catalog-detail-top{grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:16px}.product-title{font-size:clamp(1.65rem,2.7vw,2.25rem)}.catalog-bottom-nav{margin-left:-34px;margin-right:-34px;padding:0 34px}.bottom-category{padding:0 8px;font-size:.781rem}}
 @media(max-width:767px){.catalog-page{--header-h:54px;--header-top-h:54px}.catalog-header{grid-template-columns:auto auto;grid-template-areas:"brand user" "categories categories";column-gap:12px;padding:0 18px}.catalog-brand{width:184px}.catalog-brand-logo{max-width:124px;max-height:43px;transform:scale(2.5)}.catalog-brand-name{font-size:1.2rem}.catalog-header-categories{gap:22px}.catalog-search{display:none}.catalog-product-section{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible;scroll-snap-align:none}.catalog-product-section:not(:last-child){margin-bottom:40px}.catalog-detail-panel{display:flex;flex-direction:column;padding:30px 22px 0}.catalog-detail-top{display:contents}.product-copy{order:1}.product-category-back{margin-bottom:30px}.product-title{font-size:clamp(1.3rem,6vw,2.6rem);max-width:100%}.product-main-media{order:2;flex:none;height:340px;max-height:none;padding:24px 0 8px}.catalog-related-items{order:3;margin-top:0}.catalog-bottom-nav{order:5;margin:0 -22px;padding:0 22px;height:auto;min-height:68px;gap:20px;flex-wrap:wrap}.bottom-categories{order:-1;width:100%;height:50px}.product-stepper{padding-bottom:14px}.product-event-panel{order:4;height:min(120vw,620px)}}
 @media(max-width:600px){.catalog-customize-copy{padding:26px 22px 18px}.catalog-customize-preview{grid-template-columns:1fr;padding:0 22px}.catalog-customize-preview>img{height:220px}.catalog-fabric-upload{min-height:150px}.catalog-customize-generate{margin-right:22px}.catalog-customize-status{margin-right:22px}.product-bespoke-card{width:100%}}
 @media(prefers-reduced-motion:reduce){.catalog-ai-loading-spinner{animation-duration:1.8s}}
@@ -1084,3 +1084,10 @@ html.catalogo-sem-valores :is(.catalog-rental-price,.cas-vit-preco,.pa-valor,.cp
 .catalog-cor-lista small{min-height:1.2em;color:#1f7a44;font-size:.75rem}
 .catalog-cor-lista .sem-estoque small{color:#b42318}
 .catalog-cor-lista .sem-estoque img{opacity:.5}
+/* Voltar dentro do sistema (dashboard): à esquerda da pesquisa, na linha do título (dez/2026). */
+.catalog-global-back.is-sistema{position:static;margin-top:0;height:36px;padding:0 14px 0 10px;flex:none}
+@media(max-width:767px){.catalog-global-back.is-sistema{display:inline-flex}}
+body.catalog-no-portal .catalog-global-back.is-sistema{display:none}
+
+/* Página do item: nome mais perto do topo. Com o botão "Voltar" embaixo da logo (catalog-tem-voltar) o espaço dele continua. */
+@media(min-width:768px){html:not(.catalogo-comercial-pedido) body.catalog-modo-sistema:not(.catalog-tem-voltar) .catalog-detail-panel{padding-top:16px}html:not(.catalogo-comercial-pedido) body.catalog-modo-sistema:not(.catalog-tem-voltar) .product-copy{padding-top:0}}

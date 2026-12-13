@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar · Chiavari Móveis para Eventos</title><meta name="description" content="Locação de móveis para casamentos e eventos. Transite por vários estilos e encontre o seu."><meta name="theme-color" content="#5a5a55">
+<link rel="icon" href="../Modulos/Comercial/Catalogo/app-icone-192.png">
+<meta property="og:title" content="Chiavari Móveis para Eventos"><meta property="og:description" content="Locação de móveis para casamentos e eventos. Transite por vários estilos e encontre o seu."><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css?v=20261213-lista">
+</head>
+<body data-pagina="entrar">
+<main class="entrar">
+<div class="caixa">
+  <h1>Bem-vindo(a)</h1>
+  <div class="abas" role="tablist"><button type="button" role="tab" id="abaEntrar" aria-selected="true">Entrar</button><button type="button" role="tab" id="abaCriar" aria-selected="false">Criar conta</button></div>
+  <form id="fEntrar" novalidate>
+    <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
+    <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+    <button class="bt" type="submit">Entrar</button>
+    <p class="msg" role="alert"></p>
+    <p class="dica">Ainda não tem conta? <a href="#" data-ir="criar"><u>Cadastre-se</u></a></p>
+  </form>
+  <form id="fCriar" novalidate hidden>
+    <div class="perfis" role="radiogroup" aria-label="Você é"><label><input type="radio" name="perfil" value="decorador" checked>Decorador(a)</label><label><input type="radio" name="perfil" value="cliente_final">Cliente final</label></div>
+    <label>Nome completo<input name="nome" autocomplete="name" required></label>
+    <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
+    <label>Telefone (WhatsApp)<input type="tel" name="telefone" autocomplete="tel" placeholder="(24) 99999-9999" required></label>
+    <label>Senha<input type="password" name="senha" autocomplete="new-password" minlength="6" required></label>
+    <button class="bt" type="submit">Criar minha conta</button>
+    <p class="msg" role="alert"></p>
+    <p class="dica">Já tem conta? <a href="#" data-ir="entrar"><u>Entrar</u></a></p>
+  </form>
+</div>
+</main>
+<script type="module" src="entrar.js?v=20261213-pesquisa"></script>
+</body>
+</html>

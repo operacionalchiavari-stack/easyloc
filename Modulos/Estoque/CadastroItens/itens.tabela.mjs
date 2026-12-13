@@ -97,6 +97,8 @@ window.inserirItemNaTabela = function (item) {
 
 tr.onclick = () => {
 
+  guardarLugar(item.id, tr);
+
   if(item.tipo === "Kit"){
 
     if(window.kits_openEdit){
@@ -114,6 +116,45 @@ tr.onclick = () => {
 };
 
   tbody.appendChild(tr);
+};
+
+
+/* =====================================================
+   VOLTAR PARA ONDE PAROU
+   Ao abrir um item guarda qual foi, a altura dele na tela e os filtros; ao voltar, a lista reabre ali.
+===================================================== */
+
+const LUGAR = "itens_lugar_lista";
+const FILTROS = ["itensSearchInput", "itensTipoFilter", "itensCategoriaFilter", "itensStatusFilter"];
+
+function guardarLugar(id, linha) {
+  const filtros = {};
+  FILTROS.forEach((f) => { const el = document.getElementById(f); if (el?.value) filtros[f] = el.value; });
+  try { sessionStorage.setItem(LUGAR, JSON.stringify({ id, topo: linha.getBoundingClientRect().top, filtros })); } catch (_) {}
+}
+
+window.itens_voltarAoLugar = function () {
+  let lugar = null;
+  try { lugar = JSON.parse(sessionStorage.getItem(LUGAR)); sessionStorage.removeItem(LUGAR); } catch (_) {}
+  if (!lugar?.id) return;
+
+  const filtros = Object.entries(lugar.filtros || {});
+  filtros.forEach(([f, valor]) => { const el = document.getElementById(f); if (el) el.value = valor; });
+  if (filtros.length) window.itens_aplicarFiltros?.();
+
+  const posicao = itensLista.findIndex((i) => i.id === lugar.id);
+  if (posicao < 0) return;
+  while (itensMostrados < Math.min(itensLista.length, posicao + ITENS_POR_LOTE)) mostrarMaisItens();
+
+  const linha = document.querySelector(`#itensTableBody tr[data-id="${CSS.escape(lugar.id)}"]`);
+  if (!linha) return;
+  linha.classList.add("itens-ultimo-aberto");
+  // Repete porque o zoom da página muda a conta entre medida e rolagem.
+  for (let k = 0; k < 6; k++) {
+    const falta = linha.getBoundingClientRect().top - lugar.topo;
+    if (Math.abs(falta) < 2) break;
+    window.scrollBy({ top: falta, behavior: "instant" });
+  }
 };
 
 

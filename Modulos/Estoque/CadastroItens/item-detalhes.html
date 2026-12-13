@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="item-detalhes.css?v=20261115-respiro">
+  <link rel="stylesheet" href="item-detalhes.css?v=20261212-colar">
 </head>
 <body>
 <div class="item-detail-page el-page" data-module-root>
@@ -52,8 +52,8 @@
 
         <div class="item-photo-actions">
           <button class="btn-foto-icon" type="button" title="Aumentar zoom" aria-label="Aumentar zoom" onmousedown="itens_startZoom(1)" onmouseup="itens_stopZoom()" onmouseleave="itens_stopZoom()">+</button>
-          <button class="btn-foto-action" type="button" onclick="itens_selecionarFoto()">Alterar</button>
-          <button class="btn-foto-action" type="button" onclick="itens_selecionarFoto()">Adicionar</button>
+          <button class="btn-foto-action" type="button" onclick="itens_selecionarFoto()">Escolher</button>
+          <button class="btn-foto-action" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
           <button class="btn-foto-action danger" type="button" onclick="itens_resetarFoto()">Remover</button>
           <button class="btn-foto-icon" type="button" title="Diminuir zoom" aria-label="Diminuir zoom" onmousedown="itens_startZoom(-1)" onmouseup="itens_stopZoom()" onmouseleave="itens_stopZoom()">-</button>
         </div>
@@ -363,8 +363,8 @@
                   <input type="file" accept="image/*" data-item-photo-input="detalhe_01" hidden>
                 </div>
                 <div class="item-photo-actions">
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('detalhe_01')">Alterar</button>
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('detalhe_01')">Adicionar</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('detalhe_01')">Escolher</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
                   <button class="btn-foto-action danger" type="button" onclick="itens_removerFotoSlot('detalhe_01')">Remover</button>
                 </div>
               </section>
@@ -381,8 +381,8 @@
                   <input type="file" accept="image/*" data-item-photo-input="detalhe_02" hidden>
                 </div>
                 <div class="item-photo-actions">
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('detalhe_02')">Alterar</button>
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('detalhe_02')">Adicionar</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('detalhe_02')">Escolher</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
                   <button class="btn-foto-action danger" type="button" onclick="itens_removerFotoSlot('detalhe_02')">Remover</button>
                 </div>
               </section>
@@ -413,8 +413,8 @@
                   <input type="file" accept="image/*" data-item-photo-input="galeria_01" hidden>
                 </div>
                 <div class="item-photo-actions">
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_01')">Alterar</button>
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_01')">Adicionar</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_01')">Escolher</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
                   <button class="btn-foto-action danger" type="button" onclick="itens_removerFotoSlot('galeria_01')">Remover</button>
                 </div>
               </section>
@@ -431,8 +431,8 @@
                   <input type="file" accept="image/*" data-item-photo-input="galeria_02" hidden>
                 </div>
                 <div class="item-photo-actions">
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_02')">Alterar</button>
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_02')">Adicionar</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_02')">Escolher</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
                   <button class="btn-foto-action danger" type="button" onclick="itens_removerFotoSlot('galeria_02')">Remover</button>
                 </div>
               </section>
@@ -449,8 +449,8 @@
                   <input type="file" accept="image/*" data-item-photo-input="galeria_03" hidden>
                 </div>
                 <div class="item-photo-actions">
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_03')">Alterar</button>
-                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_03')">Adicionar</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_selecionarFotoSlot('galeria_03')">Escolher</button>
+                  <button class="btn-foto-action" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
                   <button class="btn-foto-action danger" type="button" onclick="itens_removerFotoSlot('galeria_03')">Remover</button>
                 </div>
               </section>
@@ -546,7 +546,7 @@
 <script src="../../../js/core/etiquetas.js?v=20261017-etiquetas"></script>
 <script src="../../../js/ui/complexidade-cadastros.js?v=20261115-item-cards"></script>
 <script src="../../../js/ui/capas-cadastro.js?v=20261115-custo"></script>
-<script type="module" src="item-detalhes.mjs?v=20261115-ia3d-salvar"></script>
+<script type="module" src="item-detalhes.mjs?v=20261212-lugar"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

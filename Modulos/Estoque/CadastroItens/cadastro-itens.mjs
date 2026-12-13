@@ -3,10 +3,11 @@
    EasyLoc
 ===================================================== */
 
-import { carregarItens } from "./itens.api.mjs?v=20261115-qr-protegido";
+import { carregarItens } from "./itens.api.mjs?v=20261212-ordem";
 import "./itens.modal.mjs?v=20261115-qr-protegido";
-import "./itens.tabela.mjs?v=20261115-estoque";
+import "./itens.tabela.mjs?v=20261212-lugar";
 import "./itens.foto.mjs?v=20261008-banco";
+import "./itens.colar-foto.mjs?v=20261212-colar";
 // itens.3d.mjs antes só era carregado em item-detalhes.html (Item/Componente).
 // Kit precisa do mesmo upload direto de GLB (ver kits.modal.mjs) — o módulo é
 // genérico por atributo/id de DOM, não amarrado a nenhuma tela específica.
@@ -82,6 +83,7 @@ window.initCadastroItens = async function(){
   await esperarContextoEasyLoc();
 
   await carregarItens();
+  window.itens_voltarAoLugar?.();
 
   requestAnimationFrame(()=>{
     requestAnimationFrame(()=>{

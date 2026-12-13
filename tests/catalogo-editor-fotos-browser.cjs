@@ -240,7 +240,7 @@ const PNG_1X1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
  // Capa da categoria.
  await page.locator('#produto-1 [data-capa-toggle]').click();
  await page.waitForFunction(()=>window.testItemUpdates.some(u=>u.val==='1'&&u.payload.capa_categoria===true));
- await page.waitForFunction(()=>/Capa de/.test(document.querySelector('#produto-1 .catalog-capa-toggle')?.textContent||''));
+ await page.waitForFunction(()=>/Capa da categoria/.test(document.querySelector('#produto-1 .catalog-capa-toggle')?.textContent||''));
 
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(150);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Sem overflow horizontal no mobile');

@@ -139,8 +139,8 @@
 }
 
 .tipo-badge.item {
-  background: var(--el-color-surface-soft,#f6f7f9);
-  color: var(--el-color-text,#1f2020);
+  background: #e0ecff;
+  color: #1e3a8a;
 }
 
 .tipo-badge.componente {
@@ -2319,3 +2319,17 @@ html:root #itensListHeader#itensListHeader>.itens-busca-linha .itens-resumo-pop{
 .td-item .item-medidas{margin-top:3px;color:#6b6b6b;font-size:12.5px}
 
 .td-estoque .estoque-kit{color:#6b6b6b;font-size:12.5px}
+/* 12/12/2026: filtro por tipo ao lado da pesquisa (no lugar do ícone do resumo). */
+html:root:is(#cadastro-itens, html) .itens-tipo-filtro{flex:none;width:180px;height:40px;min-height:40px;border-radius:999px;padding:0 14px}
+html:root #itensListHeader#itensListHeader>.itens-busca-linha{width:min(560px,100%)}
+/* 12/12/2026 (pedido do usuário): foto da lista sem o cartão branco em volta e todas no mesmo tamanho — a foto
+   inteira cabe na mesma caixa de 110x88 (contain), sem cortar e sem borda/fundo. */
+html:root:is(#cadastro-itens, html) .itens-foto-caixa{width:110px!important;height:88px!important;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+html:root:is(#cadastro-itens, html) .itens-foto-caixa .itens-foto{object-fit:contain!important;background:transparent!important;border:0!important;box-shadow:none!important;mix-blend-mode:multiply}
+
+/* Foto colada: contorno verde rápido confirmando o quadro que recebeu. */
+.foto-colada{animation:foto-colada 1.2s ease-out}
+@keyframes foto-colada{0%,50%{box-shadow:0 0 0 3px #3f9a63}100%{box-shadow:0 0 0 3px transparent}}
+
+/* Último item aberto: fica marcado ao voltar para a lista. */
+html:root:is(#iu#iu#iu#iu,html) body #itensTableBody tr.itens-ultimo-aberto > td{background:#eaf2fd!important}

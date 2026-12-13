@@ -899,9 +899,9 @@ function capaToggleMarkup(item){
   if(!state.acessoInterno || modoPedido) return "";
   const categoryLabel = getCategories().find((category) => category.cat === item.cat)?.label || item.catLabel;
   const isCapa = Boolean(item.capaCategoria);
-  return `<button type="button" class="catalog-capa-toggle ${isCapa ? "is-active" : ""}" data-capa-toggle>
+  return `<button type="button" class="catalog-capa-toggle ${isCapa ? "is-active" : ""}" data-capa-toggle title="${isCapa ? "Capa" : "Definir como capa"} da categoria ${escapeAttr(categoryLabel)}">
     <span class="catalog-capa-toggle-star" aria-hidden="true">${isCapa ? "★" : "☆"}</span>
-    <span>${isCapa ? `Capa de "${escapeHtml(categoryLabel)}"` : `Definir como capa de "${escapeHtml(categoryLabel)}"`}</span>
+    <span>${isCapa ? "Capa da categoria" : "Definir como capa"}</span>
   </button>`;
 }
 
@@ -1336,9 +1336,9 @@ function podeFocarPesquisa(){
   const input = $("catalogSearch");
   return Boolean(input && input.offsetParent);
 }
-function manterCursorNaPesquisa(){
-  requestAnimationFrame(() => { if(podeFocarPesquisa()) $("catalogSearch").focus({ preventScroll: true }); });
-}
+// Dez/2026 (pedido do usuário): a pesquisa NÃO fica mais marcada ao entrar nem a cada troca de tela. Continua valendo:
+// digitar fora de um campo leva a letra para a pesquisa, F4 vai para ela, ↑ na 1ª linha de cards volta para ela.
+function manterCursorNaPesquisa(){}
 function bindAtalhosTeclado(){
   const busca = $("catalogSearch");
   if(busca){ busca.placeholder = "Pesquisar (F4)"; busca.title = "F4 vai para a pesquisa · Esc limpa"; busca.setAttribute("aria-keyshortcuts", "F4 Escape"); busca.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();busca.value='';busca.dispatchEvent(new Event('input',{bubbles:true}));}}); }
@@ -1434,6 +1434,16 @@ function bindNavHistory(){
     if(state.overlay || state.activeView!==GATEWAY_VIEW){ applyView(GATEWAY_VIEW); return true; }
     return false;
   };
+  // Aberto pelo menu do sistema (dentro do dashboard): Voltar à esquerda da pesquisa, na linha do título (dez/2026,
+  // pedido do usuário). Dentro do pedido comercial não: a tela do pedido tem o Voltar dela.
+  if(window!==window.parent && !modoPedido && !document.getElementById('catalogGlobalBack')){
+    const back=document.createElement('button'); back.id='catalogGlobalBack'; back.type='button';
+    back.className='catalog-global-back is-sistema';
+    back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Voltar</span>';
+    back.onclick=async()=>{ if(!(await window.appGoBack())) applyView(GATEWAY_VIEW); };
+    const tools=document.querySelector('.catalog-top-tools');
+    if(tools) tools.prepend(back);
+  }
   if(window===window.parent && !document.getElementById('catalogGlobalBack')){
     const back=document.createElement('button'); back.id='catalogGlobalBack'; back.type='button';
     back.className='catalog-global-back';
@@ -4523,6 +4533,10 @@ async function init(){
       supabase, empresaId, token: state.catalogSession.token,
       acessoInterno: state.acessoInterno, pedidoComercial: modoPedido, visitante: ehVisitante(), categories: getCategories(),
     });
+    // Site da Chiavari (dez/2026): ?ir= abre direto num módulo (catalogo, biblioteca, modulo3d, projetos) ou numa categoria.
+    const ir = modoPedido ? "" : new URLSearchParams(location.search).get("ir") || "";
+    if(GATEWAY_TILES.some((t) => t.key === ir)) activateGatewayTile(ir);
+    else if(ir){ const cat = getCategories().find((c) => slugify(c.label) === slugify(ir)); applyView(cat ? cat.cat : HOME_VIEW); }
   }catch(error){
     console.error("Erro ao carregar catálogo:", error);
     window.__catalogoFalhou = true; // a tela do pedido não fica esperando um catálogo que não carregou

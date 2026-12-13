@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="cadastro-itens.css?v=20261115-estoque">
+  <link rel="stylesheet" href="cadastro-itens.css?v=20261212-lugar">
 </head>
 <body>
 <div class="container el-page">
@@ -18,35 +18,19 @@
   <!-- ================= HEADER ================= -->
   <div class="header-list" id="itensListHeader">
     <h2>Itens Cadastrados</h2>
-    <!-- 15/11/2026: o ícone do resumo (Total / Itens / Componentes / Kits) fica ao lado da pesquisa. -->
+    <!-- Pesquisa e filtro por tipo. -->
     <div class="itens-busca-linha">
     <input type="search" class="el-input itens-pesquisa-topo" aria-label="Pesquisar item"
       id="itensSearchInput"
       placeholder="Pesquisar item..."
       oninput="itens_aplicarFiltros()" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
-  <div class="itens-resumo">
-    <button type="button" class="itens-resumo-btn" id="itensResumoBtn" aria-expanded="false" aria-controls="itensResumoPop" title="Resumo do cadastro"><i data-lucide="bar-chart-3"></i></button>
-    <div class="itens-resumo-pop" id="itensResumoPop" hidden>
-    <div class="el-stat-row" id="itensStats">
-      <article class="el-stat-card gray">
-        <span aria-hidden="true"><i data-lucide="boxes"></i></span>
-        <div><small>Total</small><strong id="itensStatTotal">0</strong><em>Cadastrados</em></div>
-      </article>
-      <article class="el-stat-card blue">
-        <span aria-hidden="true"><i data-lucide="box"></i></span>
-        <div><small>Itens</small><strong id="itensStatItens">0</strong><em>Avulsos</em></div>
-      </article>
-      <article class="el-stat-card purple">
-        <span aria-hidden="true"><i data-lucide="layers"></i></span>
-        <div><small>Componentes</small><strong id="itensStatComponentes">0</strong><em>De kits</em></div>
-      </article>
-      <article class="el-stat-card green">
-        <span aria-hidden="true"><i data-lucide="puzzle"></i></span>
-        <div><small>Kits</small><strong id="itensStatKits">0</strong><em>Montados</em></div>
-      </article>
-    </div>
-    </div>
-  </div>
+  <!-- 12/12/2026: o ícone do resumo saiu; no lugar, o filtro por tipo (pedido do usuário). -->
+  <select class="el-select itens-tipo-filtro" id="itensTipoFilter" aria-label="Filtrar por tipo" onchange="itens_aplicarFiltros()">
+    <option value="">Todos os tipos</option>
+    <option value="Item">Itens</option>
+    <option value="Componente">Componentes</option>
+    <option value="Kit">Kits</option>
+  </select>
     </div>
 
 <div class="header-actions">
@@ -175,6 +159,7 @@
     onclick="itens_selecionarFoto()">
     Inserir foto
   </button>
+<button class="btn-foto" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
 
 <button
   class="btn-zoom"
@@ -530,6 +515,7 @@ type="button"
 onclick="kits_selecionarFoto()">
 Inserir foto
 </button>
+<button class="btn-foto" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
 
 <button
 class="btn-zoom"
@@ -769,7 +755,8 @@ alt="Detalhe 01"
 <input type="file" accept="image/*" data-item-photo-input="detalhe_01" hidden>
 </div>
 <div class="kit-photo-slot-actions">
-<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('detalhe_01')">Alterar</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('detalhe_01')">Escolher</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
 <button type="button" class="kit-photo-action-btn danger" onclick="itens_removerFotoSlot('detalhe_01')">Remover</button>
 </div>
 </div>
@@ -786,7 +773,8 @@ alt="Detalhe 02"
 <input type="file" accept="image/*" data-item-photo-input="detalhe_02" hidden>
 </div>
 <div class="kit-photo-slot-actions">
-<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('detalhe_02')">Alterar</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('detalhe_02')">Escolher</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
 <button type="button" class="kit-photo-action-btn danger" onclick="itens_removerFotoSlot('detalhe_02')">Remover</button>
 </div>
 </div>
@@ -812,7 +800,8 @@ alt="Ambientada 01"
 <input type="file" accept="image/*" data-item-photo-input="galeria_01" hidden>
 </div>
 <div class="kit-photo-slot-actions">
-<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('galeria_01')">Alterar</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('galeria_01')">Escolher</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
 <button type="button" class="kit-photo-action-btn danger" onclick="itens_removerFotoSlot('galeria_01')">Remover</button>
 </div>
 </div>
@@ -829,7 +818,8 @@ alt="Ambientada 02"
 <input type="file" accept="image/*" data-item-photo-input="galeria_02" hidden>
 </div>
 <div class="kit-photo-slot-actions">
-<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('galeria_02')">Alterar</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('galeria_02')">Escolher</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
 <button type="button" class="kit-photo-action-btn danger" onclick="itens_removerFotoSlot('galeria_02')">Remover</button>
 </div>
 </div>
@@ -846,7 +836,8 @@ alt="Ambientada 03"
 <input type="file" accept="image/*" data-item-photo-input="galeria_03" hidden>
 </div>
 <div class="kit-photo-slot-actions">
-<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('galeria_03')">Alterar</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_selecionarFotoSlot('galeria_03')">Escolher</button>
+<button type="button" class="kit-photo-action-btn" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
 <button type="button" class="kit-photo-action-btn danger" onclick="itens_removerFotoSlot('galeria_03')">Remover</button>
 </div>
 </div>
@@ -871,7 +862,7 @@ alt="Ambientada 03"
 <script src="../../../js/core/permissions.js?v=20261211-modulos"></script>
 <script src="../../../js/core/qrCode.js"></script>
 <script src="../../../js/ui/complexidade-cadastros.js?v=20261114-automatica"></script>
-<script type="module" src="cadastro-itens.mjs?v=20261115-estoque"></script>
+<script type="module" src="cadastro-itens.mjs?v=20261212-lugar"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

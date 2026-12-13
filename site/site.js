@@ -1,0 +1,192 @@
+/* Site da Chiavari: cabeçalho, rodapé e os dados públicos (categorias e matérias). Comum a todas as páginas. */
+const EMPRESA = "bb1260f0-99cd-4d17-ab9b-23c299b4c50b"; // Chiavari, sempre (existe outra empresa no mesmo banco)
+const API = "https://awemuohtvwvrdzfxwrmd.supabase.co", CHAVE = "sb_publishable_tlm-v5vvX9jgChODJmDCtw_JqMxLtpZ";
+// O catálogo deixou de ser uma tela separada (13/12/2026): o site é a entrada. Categoria abre categoria.html.
+const categoria = (nome) => "categoria.html?c=" + encodeURIComponent(nome);
+const SESSAO = "chiavari_site_sessao"; // {token, nome, expira}
+export const sessao = () => { try { const s = JSON.parse(localStorage.getItem(SESSAO) || "null"); return s && s.expira > Date.now() ? s : null; } catch { return null; } };
+const ENDERECO = "Estrada União e Indústria, 15500, Itaipava, Petrópolis - RJ";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const pagina = document.body.dataset.pagina;
+
+const MENU = [["home", "index.html", "Início"], ["historia", "nossa-historia.html", "Nossa história"], ["trabalho", "como-trabalhamos.html", "Como trabalhamos"], ["catalogo", "catalogo.html", "Catálogo"], ["midia", "midia.html", "Mídia"], ["contato", "#contato", "Contato"]];
+if (pagina === "home" && location.hash === "#acervo") location.replace("catalogo.html");
+
+document.body.insertAdjacentHTML("afterbegin", `<header class="topo">
+  <a class="marca" href="index.html" aria-label="Chiavari, página inicial"><img src="fotos/logo-branca.webp" alt="Chiavari Móveis para Eventos" width="175" height="50"></a>
+  <nav id="menu" aria-label="Principal">${MENU.map(([k, h, t]) => `<a href="${h}"${k === pagina ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+  <div class="contas" id="contas"></div>
+  <button class="abrir" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+</header>`);
+
+// Caminho da página e retorno seguro quando ela foi aberta diretamente.
+if (pagina !== "home") {
+  const arquivo = location.pathname.split("/").pop();
+  const nomeCategoria = new URLSearchParams(location.search).get("c") || "Categoria";
+  const caminho = [{ nome: "Início", href: "index.html" }];
+  if (arquivo === "item.html") {
+    caminho.push({ nome: "Catálogo", href: "catalogo.html" }, { nome: "Peça" });
+  } else if (arquivo === "categoria.html") {
+    caminho.push({ nome: "Catálogo", href: "catalogo.html" }, { nome: nomeCategoria });
+  } else {
+    caminho.push({ nome: MENU.find(([chave]) => chave === pagina)?.[2] || ({ entrar: "Entrar", lista: "Minha lista" }[pagina] || "Página") });
+  }
+  const anterior = caminho.at(-2).href;
+  const telaCheia = document.body.classList.contains("item-tela-cheia");
+  $("main")?.insertAdjacentHTML("afterbegin", `<nav class="navegacao" aria-label="${telaCheia ? "Navegação do item" : "Caminho de navegação"}">
+    ${telaCheia ? '<a class="item-marca" href="index.html" aria-label="Chiavari, página inicial"><img src="fotos/logo-branca.webp" alt="Chiavari Móveis para Eventos" width="175" height="50"></a>' : ""}
+    <a class="navegacao-voltar" href="${anterior}" data-voltar><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Voltar</a>
+    ${telaCheia ? "" : `<ol>${caminho.map((parte) => `<li>${parte.href ? `<a href="${parte.href}">${esc(parte.nome)}</a>` : `<span aria-current="page">${esc(parte.nome)}</span>`}</li>`).join("")}</ol>`}
+  </nav>`);
+  $("[data-voltar]")?.addEventListener("click", (evento) => {
+    if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    const origem = document.referrer ? new URL(document.referrer) : null;
+    const pasta = location.pathname.slice(0, location.pathname.lastIndexOf("/") + 1);
+    if (history.length > 1 && origem?.origin === location.origin && origem.pathname.startsWith(pasta)) {
+      evento.preventDefault();
+      history.back();
+    }
+  });
+}
+
+export function caminhoItem(nome, categoria) {
+  const trilha = $(".navegacao ol"), voltar = $("[data-voltar]");
+  const href = "categoria.html?c=" + encodeURIComponent(categoria);
+  if (trilha) trilha.innerHTML = `<li><a href="index.html">Início</a></li><li><a href="catalogo.html">Catálogo</a></li>${categoria ? `<li><a href="${href}">${esc(categoria)}</a></li>` : ""}<li><span aria-current="page">${esc(nome)}</span></li>`;
+  if (voltar) voltar.href = categoria ? href : "catalogo.html";
+}
+
+document.body.insertAdjacentHTML("beforeend", `<footer class="contato" id="contato">
+  <div class="g">
+    <div><h2>Vamos celebrar juntos?</h2><a class="bt" href="https://wa.me/5524992036652" target="_blank" rel="noopener">Falar no WhatsApp</a></div>
+    <div><h3>Fale com a gente</h3><p><a href="tel:+552422222778">(24) 2222-2778</a><br><a href="tel:+5521993277043">(21) 99327-7043</a><br><a href="tel:+5524992036652">(24) 99203-6652</a><br><a href="mailto:contato@chiavari.com.br">contato@chiavari.com.br</a></p></div>
+    <div><h3>Onde estamos</h3><p>Condomínio Oswaldo Cruz, galpão 8<br>Estrada União e Indústria, 15.500<br>Itaipava, Petrópolis, RJ<br><a class="rota" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ENDERECO)}" target="_blank" rel="noopener">Como chegar</a></p></div>
+    <iframe title="Mapa: onde fica a Chiavari" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(ENDERECO)}&t=h&z=17&hl=pt-BR&output=embed"></iframe>
+  </div>
+  <div class="fim"><span>© ${new Date().getFullYear()} Chiavari Móveis para Eventos</span><a href="#" data-topo>Voltar ao início</a></div>
+</footer>`);
+
+const topo = $(".topo"), abrir = $(".abrir");
+abrir.addEventListener("click", () => abrir.setAttribute("aria-expanded", topo.classList.toggle("aberto")));
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a,button");
+  if (!a) return;
+  if (a.closest("nav")) { topo.classList.remove("aberto"); abrir.setAttribute("aria-expanded", "false"); }
+  if (a.matches("[data-sair]")) sairDaConta();
+  if (a.matches("[data-topo]")) { e.preventDefault(); scrollTo({ top: 0 }); }
+});
+// Canto superior direito: Entrar / Cadastre-se, ou "Olá, nome" + Sair.
+const volta = encodeURIComponent(location.pathname.split("/").pop() + location.search + location.hash);
+function pintarConta() {
+  if (!$("#contas")) return;
+  const s = sessao(), el = $("#contas");
+  el.innerHTML = s
+    ? `<a class="conta" href="lista.html">Minha lista${(n => n ? ` <b class="n">${n}</b>` : "")(lista.ler().reduce((t, i) => t + i.qtd, 0))}</a><span class="ola" title="${esc(s.nome)}">Olá, ${esc(String(s.nome).split(" ")[0])}</span><button class="conta" type="button" data-sair>Sair</button>`
+    : `<a class="conta" href="entrar.html?volta=${volta}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Entrar</a><a class="conta cheia" href="entrar.html?criar=1&volta=${volta}">Cadastre-se</a>`;
+}
+
+const foto = (url, w) => url.replace("/object/public/", "/render/image/public/").split("?")[0] + `?width=${w}&quality=80&resize=contain`;
+
+export const rpc = (nome, args = {}) => fetch(API + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: CHAVE, "content-type": "application/json" }, body: JSON.stringify({ p_empresa_id: EMPRESA, ...args }) })
+  .then(async (r) => { const j = await r.json().catch(() => null); if (r.ok) return j; throw new Error(j?.message || "Não foi possível falar com o servidor."); });
+// chamada sem p_empresa_id (funções que recebem o token)
+export const chamar = (nome, corpo) => fetch(API + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: CHAVE, "content-type": "application/json" }, body: JSON.stringify(corpo) })
+  .then(async (r) => { const j = await r.json().catch(() => null); if (r.ok) return j; throw new Error(j?.message || "Não foi possível falar com o servidor."); });
+// Lista de orçamento (fica neste navegador): [{id, nome, foto, cor, qtd}]
+const LISTA = "chiavari_site_lista";
+export const lista = { ler: () => { try { return JSON.parse(localStorage.getItem(LISTA) || "[]"); } catch { return []; } },
+  gravar: (l) => { localStorage.setItem(LISTA, JSON.stringify(l)); pintarConta(); },
+  por: (p, qtd = 1) => { const l = lista.ler(), x = l.find((i) => i.id === p.id); if (x) x.qtd += qtd; else l.push({ id: p.id, nome: p.nome, foto: p.foto, cor: p.cor || "", qtd }); lista.gravar(l); } };
+export const sairDaConta = () => { localStorage.removeItem(SESSAO); sessionStorage.removeItem("catalogo_token"); pintarConta(); };
+export { EMPRESA, esc, foto, SESSAO };
+pintarConta();
+
+if (pagina === "catalogo" && !document.body.classList.contains("item-tela-cheia")) import("./pesquisa.js?v=20261213-pesquisa");
+
+// Entrada: as fotos cadastradas no sistema (Parâmetros › Catálogo e site), uma depois da outra.
+// Sem nenhuma cadastrada, fica a foto do Portal do catálogo (se a equipe trocar lá, troca aqui também).
+const FOTO_SALVA = "bca7d41a-2404-44e5-a13e-5b449d25e3c7", portal = $(".portal");
+if (portal) rpc("site_entrada").then((l) => {
+  if (Array.isArray(l) && l.length) return entrada(l);
+  return rpc("catalogo_capas_publico").then((c) => { if (c?.portal && !c.portal.includes(FOTO_SALVA)) { const i = $("img", portal); i.removeAttribute("srcset"); i.src = foto(c.portal, 2400); } });
+}).catch(() => {});
+function entrada(urls) {
+  const primeira = $("img", portal);
+  const imgs = urls.map((u, n) => { const i = n ? document.createElement("img") : primeira; i.removeAttribute("srcset"); i.alt = ""; if (n) { i.loading = "lazy"; portal.append(i); } i.src = foto(u, 2400); return i; });
+  if (imgs.length < 2) return;
+  let atual = 0; imgs.forEach((i, n) => i.classList.toggle("ativa", !n)); portal.classList.add("varias");
+  const pontos = document.createElement("div"); pontos.className = "pontos";
+  pontos.innerHTML = imgs.map((_, n) => `<button type="button" aria-label="Foto ${n + 1}"${n ? "" : ' aria-current="true"'}></button>`).join("");
+  portal.append(pontos);
+  const ir = (n) => { atual = (n + imgs.length) % imgs.length; imgs.forEach((i, k) => i.classList.toggle("ativa", k === atual)); [...pontos.children].forEach((b, k) => b.toggleAttribute("aria-current", k === atual)); };
+  let relogio = setInterval(() => ir(atual + 1), 6000);
+  pontos.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ir([...pontos.children].indexOf(b)); clearInterval(relogio); relogio = setInterval(() => ir(atual + 1), 6000); });
+}
+
+// O scroll conduz o percurso: a linha chega a cada etapa e termina na quarta.
+const processo = $(".processo-trilha");
+if (processo) {
+  const janela = processo.parentElement, etapas = [...processo.querySelectorAll("li")];
+  const movimentoReduzido = matchMedia("(prefers-reduced-motion: reduce)");
+  const faixa = processo.closest(".palha");
+  let quadro = 0, distancia = 0;
+  function pintar(progresso) {
+    processo.style.setProperty("--progresso", progresso);
+    processo.style.transform = `translateX(${-distancia * progresso}px)`;
+    const atual = Math.min(3, Math.floor(progresso * 3 + .0001));
+    etapas.forEach((etapa, n) => {
+      etapa.classList.toggle("atual", n === atual);
+      etapa.classList.toggle("concluida", n < atual);
+    });
+  }
+  function atualizar() {
+    quadro = 0;
+    distancia = Math.max(0, processo.offsetWidth - janela.clientWidth);
+    const progresso = (innerHeight * .85 - faixa.getBoundingClientRect().top) / (innerHeight * .65);
+    pintar(movimentoReduzido.matches ? 1 : Math.max(0, Math.min(1, progresso)));
+  }
+  function agendar() { if (!quadro) quadro = requestAnimationFrame(atualizar); }
+  new ResizeObserver(agendar).observe(janela);
+  window.addEventListener("scroll", agendar, { passive: true });
+  window.addEventListener("resize", agendar);
+  movimentoReduzido.addEventListener("change", agendar);
+  agendar();
+}
+
+if ($(".caminho")) import("./caminho.js?v=20261212v");
+
+// Como trabalhamos: cada parte entra quando aparece na tela.
+const partes = document.querySelectorAll(".mv>*,.valores>h2,.valores dl div,.etapas article");
+if (partes.length) {
+  const ver = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("entrou"); ver.unobserve(e.target); } }), { threshold: .2 });
+  partes.forEach((e) => ver.observe(e));
+}
+
+// O 3D só é baixado quando a pessoa está chegando perto dele.
+const estudio = $(".estudio");
+if (estudio) { const perto = new IntersectionObserver(([e]) => { if (e.isIntersecting) { perto.disconnect(); import("./estudio.js?v=20261213-madeira-gesto"); } }, { rootMargin: "500px" }); perto.observe(estudio); }
+
+const capas = $("#capas");
+if (capas) rpc("site_categorias")
+  .then((l) => { capas.innerHTML = l.filter((c) => c.foto).map((c) => `<a href="${esc(categoria(c.categoria))}"><div class="q"><img loading="lazy" src="${esc(foto(c.foto, 520))}" alt=""></div><span>${esc(c.categoria)}</span></a>`).join("") || '<p class="cat-vazio">Nenhuma categoria disponível por enquanto.</p>'; })
+  .catch(() => { capas.innerHTML = '<p class="cat-vazio" role="status">Não foi possível carregar as categorias. Tente novamente em instantes.</p>'; })
+  .finally(() => capas.setAttribute("aria-busy", "false"));
+
+const data = (d) => new Date(d + "T12:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+const nomeVeiculo = (v) => v.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+const materia = (m) => `<a class="mat" href="${esc(m.url)}" target="_blank" rel="noopener"><div class="f"><img loading="lazy" src="fotos/${esc(m.foto)}" alt=""></div><small>${esc(nomeVeiculo(m.veiculo))}, ${data(m.data)}</small><h3>${esc(m.titulo)}</h3></a>`;
+const midia = $("#midia");
+if (midia) fetch("midia.json").then((r) => r.json()).then((l) => {
+  const com = l.filter((m) => m.foto && m.data);
+  if (pagina !== "midia") { midia.innerHTML = com.slice(0, 4).map(materia).join(""); return; }
+  const veiculos = [...new Set(com.map((m) => m.veiculo))]; let atual = "", qtd = 24;
+  const filtro = $("#filtro"), mais = $("#mais");
+  const pintar = () => {
+    const s = com.filter((m) => !atual || m.veiculo === atual);
+    midia.innerHTML = s.slice(0, qtd).map(materia).join(""); mais.hidden = s.length <= qtd;
+    filtro.innerHTML = veiculos.length < 2 ? "" : [["", "Todas"], ...veiculos.map((v) => [v, nomeVeiculo(v)])].map(([v, t]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === atual}">${esc(t)}</button>`).join("");
+  };
+  filtro.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { atual = b.dataset.v; qtd = 24; pintar(); } });
+  mais.addEventListener("click", () => { qtd += 24; pintar(); }); pintar();
+});

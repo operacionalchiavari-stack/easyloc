@@ -1191,3 +1191,7 @@ html:root:is(#itd#itd#itd#itd,html) .item-historico-tabela .ih-qtd b{font-size:1
 html:root:is(#itd#itd#itd#itd,html) .item-historico-resumo strong{font-size:20px!important;font-weight:600!important}
 /* 15/11/2026: respiro entre a faixa Tipo/Status e o primeiro card */
 html:root:is(#itd#itd#itd#itd,html) .item-detail-page .item-state-strip{margin-bottom:16px!important}
+
+/* Foto colada: contorno verde rápido confirmando o quadro que recebeu. */
+.foto-colada{animation:foto-colada 1.2s ease-out}
+@keyframes foto-colada{0%,50%{box-shadow:0 0 0 3px #3f9a63}100%{box-shadow:0 0 0 3px transparent}}
