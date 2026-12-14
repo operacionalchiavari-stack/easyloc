@@ -34,7 +34,9 @@
 
   function render() {
     if (!R) return;
-    const eu = quem();
+    let eu = quem();
+    // A rota ficou sem entregador (a Chiavari limpou) ou outra pessoa se identificou: pede nome e telefone de novo.
+    if (eu?.nome && (R.entregador || "") !== eu.nome) { try { localStorage.removeItem(CHAVE_QUEM); } catch (_) {} eu = null; }
     if (!eu?.nome) return telaQuem();
     const p = R.paradas.find((x) => x.id === hashDe().parada);
     $("etVoltar").style.visibility = p ? "visible" : "hidden";
