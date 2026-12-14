@@ -18,7 +18,13 @@
   function sinal(tipo, texto) { const s = $("etSinal"); s.className = "et-sinal " + tipo; s.textContent = texto; s.hidden = false; clearTimeout(sinal.t); sinal.t = setTimeout(() => { s.hidden = true; }, 2800); }
   async function rpc(nome, args) { const { data, error } = await sb.rpc(nome, { p_token: TOKEN, ...args }); if (error) throw new Error(error.message); return data; }
   function quem() { try { return JSON.parse(localStorage.getItem(CHAVE_QUEM) || "null"); } catch (_) { return null; } }
-  async function carregar() { R = await rpc("brindes_rota_pub"); }
+  const fotos = new Map(); // foto do kit → link assinado (o bucket é privado; a regra deixa ver só fotos de kits)
+  async function carregar() {
+    R = await rpc("brindes_rota_pub");
+    const faltam = [...new Set(R.paradas.map((p) => p.kit_foto).filter((x) => x && !fotos.has(x)))];
+    if (faltam.length) { try { const { data } = await sb.storage.from("brindes").createSignedUrls(faltam, 3600 * 12); (data || []).forEach((x) => x.signedUrl && fotos.set(x.path, x.signedUrl)); } catch (_) {} }
+  }
+  const fotoKit = (path, cls) => (path && fotos.get(path) ? '<img class="' + (cls || "") + '" src="' + esc(fotos.get(path)) + '" alt="">' : '<span class="et-kit-ic">🎁</span>');
 
   const hashDe = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
   function ir(h) { history.pushState(null, "", location.pathname + location.search + "#" + new URLSearchParams(h).toString()); render(); }
@@ -65,9 +71,9 @@
 
   /* ---------- A rota ---------- */
   function levarHtml() {
-    const m = new Map(); R.paradas.filter((p) => p.status !== "entregue").forEach((p) => { const k = p.kit || "Brinde não definido"; m.set(k, (m.get(k) || 0) + (p.quantidade || 1)); });
+    const m = new Map(); R.paradas.filter((p) => p.status !== "entregue").forEach((p) => { const k = p.kit || "Brinde não definido"; const x = m.get(k) || { n: 0, foto: p.kit_foto }; x.n += p.quantidade || 1; m.set(k, x); });
     if (!m.size) return "";
-    return '<div class="et-levar"><small>Levar</small><ul>' + [...m.entries()].map(([k, n]) => '<li><span class="et-kit-ic">🎁</span><b>' + n + "×</b><span>" + esc(k) + "</span></li>").join("") + "</ul></div>";
+    return '<div class="et-levar"><small>Levar</small><ul>' + [...m.entries()].map(([k, x]) => "<li>" + fotoKit(x.foto) + "<b>" + x.n + "×</b><span>" + esc(k) + "</span></li>").join("") + "</ul></div>";
   }
   function telaRota() {
     $("etTitulo").textContent = R.nome;
@@ -148,7 +154,7 @@
       + '<div class="et-acoes">'
       + (tel ? '<a class="et-btn" href="tel:' + tel + '">Ligar</a><a class="et-btn" href="https://wa.me/55' + tel.replace(/^55/, "") + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + "</div>"
       + '<dl class="et-info">' + (p.ausencia ? '<div class="destaque"><dt>Na ausência, entregar para</dt><dd>' + esc(p.ausencia) + "</dd></div>" : "") + (tel ? "<div><dt>Telefone</dt><dd>" + esc(fone(tel)) + "</dd></div>" : "") + "</dl>"
-      + '<div class="et-kit"><span class="et-kit-ic">🎁</span><div><small>Entregar</small><b>' + esc(p.kit || "Brinde não definido") + "</b><span>" + p.quantidade + (p.quantidade === 1 ? " brinde" : " brindes") + "</span></div></div>"
+      + '<div class="et-kit">' + fotoKit(p.kit_foto) + '<div><small>Entregar</small><b>' + esc(p.kit || "Brinde não definido") + "</b><span>" + p.quantidade + (p.quantidade === 1 ? " brinde" : " brindes") + "</span></div></div>"
       + (p.status === "entregue" ? '<div class="et-feito"><p><b>Recebido por ' + esc(p.recebido_por || "") + "</b><br>" + (p.entregue_em ? new Date(p.entregue_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "") + "</p></div>"
         : (p.status === "nao_entregue" ? '<p class="et-aviso">Tentativa anterior: ' + esc(p.motivo || "") + "</p>" : "") + '<div class="et-final"><button type="button" class="et-btn grande sucesso" data-entregar="' + p.id + '">Entregue · tirar a foto</button><button type="button" class="et-btn grande texto" data-nao="' + p.id + '">Não consegui entregar</button></div>')
       + "</article>";
@@ -168,7 +174,7 @@
     let arquivo = null;
     folha("Entregar para " + p.nome,
       '<label class="et-foto"><input type="file" accept="image/*" capture="environment" id="etFoto" hidden><span id="etFotoPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg><b>Tirar a foto de quem recebeu</b><small>Obrigatória</small></span></label>'
-      + '<label class="et-campo">Nome de quem recebeu<input type="text" id="etRecebido" value="' + esc(p.outro_endereco ? "" : p.nome) + '"></label><p class="et-dica">Se quem recebeu foi outra pessoa (porteiro, familiar), escreva o nome dela.</p><p class="et-erro" id="etErro"></p><button type="button" class="et-btn grande sucesso" id="etConfirmar">Confirmar entrega</button>',
+      + '<label class="et-campo">Nome de quem recebeu<input type="text" id="etRecebido" value="" autocomplete="off" placeholder="Digite o nome de quem recebeu"></label><p class="et-dica">Pergunte e escreva o nome de quem pegou o brinde (pode ser o porteiro ou um familiar).</p><p class="et-erro" id="etErro"></p><button type="button" class="et-btn grande sucesso" id="etConfirmar">Confirmar entrega</button>',
       (corpo) => {
         corpo.querySelector("#etFoto").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (!f) return; arquivo = f; corpo.querySelector("#etFotoPrev").innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt=""><small>Toque para tirar outra</small>'; });
         corpo.querySelector("#etConfirmar").addEventListener("click", async (e) => {

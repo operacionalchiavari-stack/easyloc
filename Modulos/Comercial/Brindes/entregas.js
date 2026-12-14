@@ -193,7 +193,7 @@
     let arquivo = null;
     folha("Entregar para " + p.nome,
       '<label class="et-foto" id="etFotoArea"><input type="file" accept="image/*" capture="environment" id="etFoto" hidden><span id="etFotoPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg><b>Tirar a foto de quem recebeu</b><small>Obrigatória</small></span></label>'
-      + '<label class="et-campo">Nome de quem recebeu<input type="text" id="etRecebido" value="' + esc(p.outro_endereco ? "" : p.nome) + '"></label><p class="et-dica">Se quem recebeu foi outra pessoa (porteiro, familiar), escreva o nome dela.</p><p class="et-erro" id="etErro"></p><button type="button" class="et-btn grande sucesso" id="etConfirmar">Confirmar entrega</button>',
+      + '<label class="et-campo">Nome de quem recebeu<input type="text" id="etRecebido" value="" autocomplete="off" placeholder="Digite o nome de quem recebeu"></label><p class="et-dica">Pergunte e escreva o nome de quem pegou o brinde (pode ser o porteiro ou um familiar).</p><p class="et-erro" id="etErro"></p><button type="button" class="et-btn grande sucesso" id="etConfirmar">Confirmar entrega</button>',
       (corpo) => {
         corpo.querySelector("#etFoto").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (!f) return; arquivo = f; corpo.querySelector("#etFotoPrev").innerHTML = '<img src="' + URL.createObjectURL(f) + '" alt=""><small>Toque para tirar outra</small>'; });
         corpo.querySelector("#etConfirmar").addEventListener("click", async (e) => {
