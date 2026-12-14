@@ -1239,7 +1239,8 @@
   const AO_VIVO_MIN = 15;
   function minutosDesde(d) { return d ? Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)) : null; }
   function vistoTexto(r) { const m = minutosDesde(r.pos_em); if (m == null) return ""; if (m < 1) return "agora"; if (m < 60) return "há " + m + " min"; if (m < 1440) return "há " + Math.round(m / 60) + " h"; return "em " + dataBr(r.pos_em); }
-  function vistoHtml(r) { if (!r.pos_em) return ""; const vivo = minutosDesde(r.pos_em) <= AO_VIVO_MIN; return ' · <span class="bd-visto' + (vivo ? " vivo" : "") + '" data-visto-rota="' + r.id + '">' + (vivo ? "Ao vivo · " : "Última posição ") + vistoTexto(r) + "</span>"; }
+  const temEntregador = (r) => !!(r.entregador_nome || r.entregador_id);
+  function vistoHtml(r) { if (!r.pos_em || !temEntregador(r)) return ""; const vivo = minutosDesde(r.pos_em) <= AO_VIVO_MIN; return ' · <span class="bd-visto' + (vivo ? " vivo" : "") + '" data-visto-rota="' + r.id + '">' + (vivo ? "Ao vivo · " : "Última posição ") + vistoTexto(r) + "</span>"; }
   const paradasDe = (rid) => S.destinos.filter((p) => p.rota_id === rid && p.status === "lista").sort((a, b) => (a.rota_ordem ?? 999) - (b.rota_ordem ?? 999) || a.nome.localeCompare(b.nome));
   function pintarEntregas() { descartarGuardadas(); pintarEntregas0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
   function pintarEntregas0() {
@@ -1308,7 +1309,7 @@
       if (foco) lim.extend({ lat: p.lat, lng: p.lng });
     });
     S.motoristas = new Map();
-    S.rotas.filter((r) => r.pos_lat != null && minutosDesde(r.pos_em) <= 720).forEach((r) => {
+    S.rotas.filter((r) => r.pos_lat != null && temEntregador(r) && minutosDesde(r.pos_em) <= 720).forEach((r) => {
       const foco = !S.rotaAberta || S.rotaAberta === r.id;
       const m = new g.Marker({ position: { lat: r.pos_lat, lng: r.pos_lng }, map: mapa, zIndex: 50, opacity: foco ? 1 : 0.45, title: (r.entregador_nome || "Entregador") + " · " + r.nome, icon: iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN, r._rumo) });
       m.addListener("click", () => { info.setContent('<div style="font:13px Inter,sans-serif"><b>' + esc(r.entregador_nome || "Entregador") + "</b><br>" + esc(r.nome) + "<br><small>Posição " + vistoTexto(r) + "</small></div>"); info.open(mapa, m); });
@@ -1369,7 +1370,7 @@
         if (!g || !S.mapa || r.pos_lat == null) return;
         const m = S.motoristas?.get(r.id);
         if (m) { const p0 = m.getPosition(); andarCarro(m, p0 ? { lat: p0.lat(), lng: p0.lng() } : null, { lat: r.pos_lat, lng: r.pos_lng }); m.setIcon(iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN, r._rumo)); }
-        else if (S.mapa && minutosDesde(r.pos_em) <= 720) pintarEntregas();
+        else if (S.mapa && temEntregador(r) && minutosDesde(r.pos_em) <= 720) pintarEntregas();
         if (novo && S.trajeto && S.trajetoRota === r.id) S.trajeto.getPath().push(new g.LatLng(r.pos_lat, r.pos_lng));
       });
     } catch (_) {}
