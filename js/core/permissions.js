@@ -243,6 +243,8 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     if (/\/Modulos\/RH\/IdeiaPremiada\/ideia-premiada\.html$/i.test(path)) return true;
     // Reuniões (nov/2026): toda a equipe; cada reunião só aparece para quem pode vê-la (reuniao_pode_ver no banco).
     if (/\/Modulos\/Gestao\/Reunioes\/reunioes\.html$/i.test(path)) return true;
+    // Site (dez/2026, em construção): é público, toda a equipe pode abrir pelo menu.
+    if (/\/site\/[^/]*$/i.test(path)) return true;
     if (cache.legacyAdmin) return true;
     // O.S e O.P (nov/2026): a tela junta Ordens de produção e de serviço; entra quem vê qualquer uma das duas.
     if (/\/Modulos\/Producao\/ordens-painel\.html$/i.test(path)) return cache.permissions.get('producao.ordens.visualizar') === true || cache.permissions.get('estoque.almoxarifado.visualizar') === true;

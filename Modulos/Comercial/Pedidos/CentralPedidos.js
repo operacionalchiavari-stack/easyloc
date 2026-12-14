@@ -1085,7 +1085,7 @@ function infoCadastro(rotulo, valor, icone){
     (cadastros || []).forEach((c) => clientes.set(String(c.id), c.nome_razao));
     return projetos.map((p) => ({
       id: `projeto:${p.id}`, projetoId: p.id, origemCatalogo: true, criadoEm: p.pedido_enviado_em || p.created_at,
-      numero: p.numero_catalogo ? String(p.numero_catalogo).padStart(3, "0") : "—", cliente_id: p.cliente_id, local_id: null,
+      numero: p.numero_catalogo ? String(p.numero_catalogo) : "—", cliente_id: p.cliente_id, local_id: null,
       cliente: clientes.get(String(p.cliente_id)) || "Decorador",
       contato: "", evento: p.noivos || "Projeto", local: p.local_evento || "Local nao informado",
       data: p.data_evento || p.created_at,

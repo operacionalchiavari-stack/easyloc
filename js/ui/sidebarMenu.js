@@ -55,6 +55,8 @@
           // Cronograma era uma categoria própria; com o menu no topo foi para dentro de Geral (pedido do usuário).
           { rotulo: "Cronograma", href: "Modulos/Chiavari/Cronograma/cronograma.html" },
           { rotulo: "Catálogo", href: "Modulos/Comercial/Catalogo/catalogo.html" },
+          // Site novo da Chiavari (dez/2026): abre numa aba nova; selo "Em construção" até ficar pronto.
+          { rotulo: "Site", href: "site/index.html", novaAba: true, selo: "Em construção" },
           { rotulo: "Painel de Complexidade", href: "Modulos/Chiavari/Costura/costura.html" },
           { rotulo: "Ocorrências operacionais", href: "Modulos/Chiavari/Ocorrencias/OcorrenciasOperacionais.html" },
         ],
@@ -257,8 +259,13 @@
       return `<div class="flyout" id="${id}"><button class="sub-item sub-flyout" type="button" aria-expanded="false" onclick="portalAlternarFlyout('${id}')">${esc(item.rotulo)}<i class="seta" data-lucide="chevron-right"></i></button><div class="flyout-painel" role="menu" aria-label="${esc(item.rotulo)}"><div class="flyout-titulo">${esc(item.rotulo)}</div>${filhos}</div></div>`;
     }
 
+    const selo = item.selo ? ` <span class="menu-selo">${esc(item.selo)}</span>` : "";
+    if (item.href && item.novaAba) {
+      return `<button class="${classe}" type="button" data-module-href="${esc(item.href)}" onclick="window.open('${item.href}','_blank','noopener')">${esc(item.rotulo)}${selo}</button>`;
+    }
+
     if (item.href) {
-      return `<button class="${classe}" type="button" data-module-href="${esc(item.href)}" onclick="shellNavigate('${item.href}')">${esc(item.rotulo)}</button>`;
+      return `<button class="${classe}" type="button" data-module-href="${esc(item.href)}" onclick="shellNavigate('${item.href}')">${esc(item.rotulo)}${selo}</button>`;
     }
 
     if (item.legado) {

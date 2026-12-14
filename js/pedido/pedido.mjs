@@ -548,12 +548,20 @@ async function setupPedidoWorkspace({ supabase }){
     const usados = new Set((data || []).map((row) => String(row.numero_pedido || "").trim()));
     const ehTeste = (row) => { const o = row && row.observacoes; return !!(o && typeof o === "object" && (o.teste_cronograma || o.teste_ia || o.demo_lote)); };
     const reais = (data || []).filter((row) => !ehTeste(row)).map((row) => String(row.numero_pedido || "").trim());
-    let proximo = Math.max(0, ...reais.map((n) => /^\d+$/.test(n) ? Number(n) : 0)) + 1;
+    // Projeto aberto do catálogo já tem o número do pedido que vai virar (mesma sequência, dez/2026).
+    const reservado = String(window.__pedidoNumeroReservado || "").trim();
+    if(reservado && !usados.has(reservado)) return reservado;
+    // Os números dos projetos do catálogo também contam: cada um é o número do pedido que ele vai gerar.
+    const { data: ultimoProjeto } = await supabase.from("projetos").select("numero_catalogo")
+      .eq("empresa_id", window.__CONTEXT.empresa_id).not("numero_catalogo", "is", null)
+      .order("numero_catalogo", { ascending: false }).limit(1);
+    const maiorProjeto = Number(ultimoProjeto?.[0]?.numero_catalogo) || 0;
+    let proximo = Math.max(maiorProjeto, ...reais.map((n) => /^\d+$/.test(n) ? Number(n) : 0)) + 1;
     while(usados.has(String(proximo)) || usados.has(String(proximo).padStart(3, "0"))) proximo += 1;
     return String(proximo);
   }
 
-  if(!window.__PEDIDO_ATUAL_ID && !new URLSearchParams(location.search).has('pedido') && !new URLSearchParams(location.search).has('extra_de')){
+  if(!window.__PEDIDO_ATUAL_ID && !new URLSearchParams(location.search).has('pedido') && !new URLSearchParams(location.search).has('extra_de') && !new URLSearchParams(location.search).has('projeto')){
     obterProximoNumeroPedido().then(numero=>{
       if(!window.__PEDIDO_ATUAL_ID)setTextValue('orcamentoNumero',numero);
     }).catch(()=>setTextValue('orcamentoNumero','Novo'));
@@ -1549,6 +1557,10 @@ async function setupPedidoWorkspace({ supabase }){
     const ambientes = Array.isArray(dados.ambientes) ? dados.ambientes : [];
 
     window.__PEDIDO_DADOS_ATUAL = { observacoes: { projeto_catalogo_id: projeto.id, origem_catalogo: true } };
+    if(projeto.numero_catalogo){
+      window.__pedidoNumeroReservado = String(projeto.numero_catalogo);
+      setTextValue("orcamentoNumero", window.__pedidoNumeroReservado);
+    }
     window.__pedidoProjetoComercial = {
       ...structuredClone(projeto),
       data_evento_fim: evento.data_fim || null,
