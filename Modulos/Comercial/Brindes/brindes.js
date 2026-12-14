@@ -20,6 +20,8 @@
   const dataBr = (d) => { if (!d) return ""; const s = String(d).slice(0, 10).split("-"); return s.length === 3 ? s[2] + "/" + s[1] + "/" + s[0] : String(d); };
   const dataHora = (d) => d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
   const fone = (t) => { const d = String(t || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""); if (d.length === 11) return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7); if (d.length === 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6); return t || ""; };
+  // Ponto de partida das rotas = "Endereço Google" do cadastro da empresa (Parâmetros › Dados da empresa).
+  // Sem endereço cadastrado (ou se o Google não achar), fica este ponto de reserva.
   const GALPAO = { lat: -22.3866, lng: -43.1338 };
   const CATS = [
     ["decorador", "Decoradores", "Decorador"], ["assistente", "Assistentes", "Assistente"], ["parceiro", "Parceiros", "Parceiro"],
@@ -1233,6 +1235,11 @@
     for (let i = 0; i < pts.length; i += 10) { const parte = pts.slice(i, i + 10); const dest = parte.pop(); const u = new URL("https://www.google.com/maps/dir/"); u.searchParams.set("api", "1"); u.searchParams.set("origin", origem); u.searchParams.set("destination", dest); if (parte.length) u.searchParams.set("waypoints", parte.join("|")); u.searchParams.set("travelmode", "driving"); links.push(u.href); origem = dest; }
     return links;
   }
+  // Posição ao vivo do entregador (o celular manda enquanto a rota está aberta no sistema; brindes_app_posicao).
+  const AO_VIVO_MIN = 15;
+  function minutosDesde(d) { return d ? Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)) : null; }
+  function vistoTexto(r) { const m = minutosDesde(r.pos_em); if (m == null) return ""; if (m < 1) return "agora"; if (m < 60) return "há " + m + " min"; if (m < 1440) return "há " + Math.round(m / 60) + " h"; return "em " + dataBr(r.pos_em); }
+  function vistoHtml(r) { if (!r.pos_em) return ""; const vivo = minutosDesde(r.pos_em) <= AO_VIVO_MIN; return ' · <span class="bd-visto' + (vivo ? " vivo" : "") + '" data-visto-rota="' + r.id + '">' + (vivo ? "Ao vivo · " : "Última posição ") + vistoTexto(r) + "</span>"; }
   const paradasDe = (rid) => S.destinos.filter((p) => p.rota_id === rid && p.status === "lista").sort((a, b) => (a.rota_ordem ?? 999) - (b.rota_ordem ?? 999) || a.nome.localeCompare(b.nome));
   function pintarEntregas() { descartarGuardadas(); pintarEntregas0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
   function pintarEntregas0() {
@@ -1246,8 +1253,8 @@
     const abaEnt = S.abaEnt === "rotas" ? "rotas" : "prontos";
     const rotasHtml = S.rotas.map((r) => {
         const ps = paradasDe(r.id); const ent = ps.filter((p) => p.entrega_status === "entregue").length; const aberta = S.rotaAberta === r.id;
-        return '<article class="bd-cartao bd-rota' + (aberta ? " aberta" : "") + '"><header data-abrir-rota="' + r.id + '"><div class="bd-rota-data"><small>rota</small><b>' + (S.rotas.indexOf(r) + 1) + '</b></div><div class="bd-rota-tit"><h4>' + esc(r.nome) + "</h4><p>" + (r.entregador_nome ? avatar(r.entregador_nome, "outro", "pequeno") + esc(r.entregador_nome) : '<span class="alerta">QR ainda não lido</span>') +  " · " + ps.length + (ps.length === 1 ? " parada · " : " paradas · ") + Math.round(kmRota(ps)) + ' km</p></div><div class="bd-rota-prog"><b>' + ent + "/" + ps.length + '</b><i><em style="width:' + (ps.length ? (ent / ps.length) * 100 : 0) + '%"></em></i></div><span class="bd-seta" aria-hidden="true">⌄</span></header>'
-          + (aberta ? '<div class="bd-rota-corpo"><div class="bd-rota-acoes">' + (S.pode && !r.entregador_id ? '<button type="button" class="bd-btn mini" data-ordenar-rota="' + r.id + '">Ordenar pelo menor caminho</button>' : "") + '<button type="button" class="bd-btn mini primario" data-qr-rota="' + r.id + '">QR Code da rota</button><button type="button" class="bd-btn mini" data-imprimir-rota="' + r.id + '">Imprimir roteiro</button>' + (S.pode ? '<button type="button" class="bd-btn mini" data-editar-rota="' + r.id + '">Editar</button><button type="button" class="bd-btn mini perigo-texto" data-excluir-rota="' + r.id + '">Excluir rota</button>' : "") + "</div>"
+        return '<article class="bd-cartao bd-rota' + (aberta ? " aberta" : "") + '"><header data-abrir-rota="' + r.id + '"><div class="bd-rota-data"><small>rota</small><b>' + (S.rotas.indexOf(r) + 1) + '</b></div><div class="bd-rota-tit"><h4>' + esc(r.nome) + "</h4><p>" + (r.entregador_nome ? avatar(r.entregador_nome, "outro", "pequeno") + esc(r.entregador_nome) + (r.entregador_telefone ? ' · <a href="https://wa.me/55' + esc(String(r.entregador_telefone).replace(/^55/, "")) + '" target="_blank" rel="noopener">' + esc(fone(r.entregador_telefone)) + "</a>" : "") : '<span class="alerta">QR ainda não lido</span>') + vistoHtml(r) +  " · " + ps.length + (ps.length === 1 ? " parada · " : " paradas · ") + Math.round(kmRota(ps)) + ' km</p></div><div class="bd-rota-prog"><b>' + ent + "/" + ps.length + '</b><i><em style="width:' + (ps.length ? (ent / ps.length) * 100 : 0) + '%"></em></i></div><span class="bd-seta" aria-hidden="true">⌄</span></header>'
+          + (aberta ? '<div class="bd-rota-corpo"><div class="bd-rota-acoes">' + (S.pode && !r.entregador_id && !r.entregador_nome ? '<button type="button" class="bd-btn mini" data-ordenar-rota="' + r.id + '">Ordenar pelo menor caminho</button>' : "") + '<button type="button" class="bd-btn mini primario" data-qr-rota="' + r.id + '">QR Code da rota</button><button type="button" class="bd-btn mini" data-imprimir-rota="' + r.id + '">Imprimir roteiro</button>' + (S.pode ? '<button type="button" class="bd-btn mini" data-editar-rota="' + r.id + '">Editar</button><button type="button" class="bd-btn mini perigo-texto" data-excluir-rota="' + r.id + '">Excluir rota</button>' : "") + "</div>"
             + (r.observacoes ? '<p class="bd-ajuda">' + esc(r.observacoes) + "</p>" : "")
             + '<ol class="bd-paradas">' + ps.map((p, i) => { const [sc, tc] = ENTREGA[p.entrega_status]; const k = S.kits.find((x) => x.id === p.kit_id); return '<li class="' + p.entrega_status + '"><span class="bd-parada-n">' + (i + 1) + '</span><div class="bd-parada-txt" data-abrir-pessoa="' + p.id + '"><b>' + esc(p.nome) + (p.qtdEnt > 1 ? " <small>× " + p.qtdEnt + "</small>" : "") + "</b><small>" + esc(endCurto(p)) + "</small><small>" + esc(k?.nome || "Sem kit") + (p.ausencia ? " · ausência: " + esc(p.ausencia) : "") + "</small></div><span class=\"bd-pill " + sc + '">' + tc + "</span>" + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt=""></button>' : "<span></span>") + (S.pode ? '<span class="bd-parada-mov"><button type="button" data-mover="' + p.id + '" data-dir="-1" aria-label="Subir"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-mover="' + p.id + '" data-dir="1" aria-label="Descer"' + (i < ps.length - 1 ? "" : " disabled") + '>↓</button><button type="button" data-tirar-rota="' + p.id + '" aria-label="Tirar da rota">×</button></span>' : "") + "</li>"; }).join("") + "</ol>" + (!ps.length ? '<p class="bd-vazio">Rota sem paradas. Em "Prontos para rota", marque pessoas e use "Pôr numa rota".</p>' : "") + "</div>" : "")
           + "</article>";
@@ -1284,10 +1291,11 @@
   window.addEventListener("resize", () => { if (S.aba === "entregas") ajustarAlturaMapa(); });
   async function desenharMapa(lista, cor) {
     const el = $("bdMapa"); if (!el) return;
+    try { await S.galpaoPronto; } catch (_) {}
     try { if (!window.google?.maps?.Map) await window.carregarGooglePlaces(); } catch (_) { el.innerHTML = '<p class="bd-vazio">Mapa indisponível.</p>'; return; }
     const g = window.google.maps;
     const mapa = new g.Map(el, { center: GALPAO, zoom: 9, mapTypeControl: false, streetViewControl: false, fullscreenControl: true, styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }, { featureType: "transit", stylers: [{ visibility: "off" }] }] });
-    S.mapa = mapa; const lim = new g.LatLngBounds(); lim.extend(GALPAO);
+    S.mapa = mapa; S.trajeto = null; S.trajetoRota = null; const lim = new g.LatLngBounds(); lim.extend(GALPAO);
     new g.Marker({ position: GALPAO, map: mapa, title: "Galpão", icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: "#5a5a55", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 } });
     const info = new g.InfoWindow();
     const rotaFoco = S.rotaAberta ? paradasDe(S.rotaAberta) : null;
@@ -1299,8 +1307,49 @@
       m.addListener("click", () => { info.setContent('<div style="font:13px Inter,sans-serif"><b>' + esc(p.nome) + "</b><br>" + esc(endCurto(p)) + "<br><small>" + ENTREGA[p.entrega_status][1] + "</small></div>"); info.open(mapa, m); });
       if (foco) lim.extend({ lat: p.lat, lng: p.lng });
     });
+    S.motoristas = new Map();
+    S.rotas.filter((r) => r.pos_lat != null && minutosDesde(r.pos_em) <= 720).forEach((r) => {
+      const foco = !S.rotaAberta || S.rotaAberta === r.id;
+      const m = new g.Marker({ position: { lat: r.pos_lat, lng: r.pos_lng }, map: mapa, zIndex: 50, opacity: foco ? 1 : 0.45, title: (r.entregador_nome || "Entregador") + " · " + r.nome, icon: iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN) });
+      m.addListener("click", () => { info.setContent('<div style="font:13px Inter,sans-serif"><b>' + esc(r.entregador_nome || "Entregador") + "</b><br>" + esc(r.nome) + "<br><small>Posição " + vistoTexto(r) + "</small></div>"); info.open(mapa, m); });
+      S.motoristas.set(r.id, m); if (foco && S.rotaAberta) lim.extend({ lat: r.pos_lat, lng: r.pos_lng });
+    });
     mapa.fitBounds(lim, 40);
+    if (S.rotaAberta) desenharTrajeto(g, mapa, S.rotaAberta);
     if (rotaFoco?.length) desenharCaminho(g, mapa, [GALPAO, ...rotaFoco.filter((p) => p.lat != null).map((p) => ({ lat: p.lat, lng: p.lng }))]);
+  }
+  function iconeMotorista(g, vivo) { return { path: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z", fillColor: vivo ? "#eb6834" : "#8a8f96", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2, scale: 1.6, anchor: new g.Point(12, 22) }; }
+  // Caminho já feito pelo entregador (pontos gravados pelo celular), em laranja.
+  async function desenharTrajeto(g, mapa, rid) {
+    try {
+      const { data } = await S.sb.from("brindes_rota_trajeto").select("lat,lng,em").eq("rota_id", rid).order("em").limit(5000);
+      if (S.mapa !== mapa || !data?.length) return;
+      S.trajeto = new g.Polyline({ map: mapa, path: data.map((x) => ({ lat: x.lat, lng: x.lng })), strokeColor: "#eb6834", strokeOpacity: 0.9, strokeWeight: 4, zIndex: 40 });
+      S.trajetoRota = rid;
+    } catch (_) {}
+  }
+  // A cada 20 s com a aba Entregas aberta: move os entregadores no mapa e, se alguma entrega mudou, redesenha.
+  async function atualizarAoVivo() {
+    if (S.aba !== "entregas" || document.hidden || !S.camp || !S.destinos || !S.rotas || $("bdDialog")?.open) return;
+    try {
+      const [rotas, pes] = await Promise.all([
+        q(S.sb.from("brindes_rotas").select("id,pos_lat,pos_lng,pos_em,entregador_id,entregador_nome,entregador_telefone").eq("campanha_id", S.camp.id)),
+        q(S.sb.from("brindes_pessoas").select("id,entrega_status").eq("campanha_id", S.camp.id).eq("status", "lista")),
+      ]);
+      const mudou = pes.some((x) => { const p = S.destinos.find((d) => d.id === x.id); return p && p.entrega_status !== x.entrega_status; })
+        || rotas.some((x) => { const r = S.rotas.find((y) => y.id === x.id); return r && (r.entregador_id !== x.entregador_id || r.entregador_nome !== x.entregador_nome); });
+      if (mudou) { await carregar(); return; }
+      const g = window.google?.maps;
+      rotas.forEach((x) => {
+        const r = S.rotas.find((y) => y.id === x.id); if (!r) return;
+        const novo = x.pos_em && x.pos_em !== r.pos_em; Object.assign(r, x);
+        const sp = document.querySelector('[data-visto-rota="' + r.id + '"]'); if (sp) { sp.outerHTML = vistoHtml(r).replace(/^ · /, ""); }
+        if (!g || !S.mapa || r.pos_lat == null) return;
+        const m = S.motoristas?.get(r.id);
+        if (m) { m.setPosition({ lat: r.pos_lat, lng: r.pos_lng }); m.setIcon(iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN)); }
+        if (novo && S.trajeto && S.trajetoRota === r.id) S.trajeto.getPath().push(new g.LatLng(r.pos_lat, r.pos_lng));
+      });
+    } catch (_) {}
   }
   // Caminho pelas ruas (Google Directions), em trechos de até 25 pontos; se o Google recusar, cai na linha reta.
   async function desenharCaminho(g, mapa, pontos) {
@@ -1320,7 +1369,7 @@
     dialogo(r ? "Editar rota" : "Nova rota",
       '<div class="bd-campos"><label class="larga">Nome da rota<input type="text" id="bdRotaNome" value="' + esc(r?.nome || "Rota " + (S.rotas.length + 1)) + '" placeholder="Ex.: Zona Sul do Rio"></label>'
       + '<label class="larga">Observações para o entregador<textarea id="bdRotaObs" rows="2">' + esc(r?.observacoes || "") + "</textarea></label></div>"
-      + (ids?.length ? '<p class="bd-ajuda">' + ids.length + " paradas, já na ordem do menor caminho saindo do galpão.</p>" : "") + '<p class="bd-ajuda">Cada rota tem um QR Code. O entregador lê o QR no app do celular (<b>Entregas de brindes</b>) e a rota fica com ele, com tudo o que precisa levar.</p>',
+      + (ids?.length ? '<p class="bd-ajuda">' + ids.length + " paradas, já na ordem do menor caminho saindo do galpão.</p>" : "") + '<p class="bd-ajuda">Cada rota tem um QR Code. O entregador aponta a câmera do celular para ele e a rota abre no sistema, com o mapa e tudo o que precisa levar.</p>',
       [{ rotulo: "Cancelar", acao: fecharDialogo }, { rotulo: r ? "Salvar" : "Criar rota", classe: "primario", acao: async () => {
         const reg = { nome: $("bdRotaNome").value.trim() || "Rota", observacoes: $("bdRotaObs").value.trim() || null };
         let rid = r?.id;
@@ -1331,20 +1380,27 @@
       } }], null, "min(560px,94vw)");
   }
   // QR Code da rota: o entregador lê no app e a rota passa a ser dele (brindes_app_assumir_rota).
-  const qrRota = (r) => "ACERVO:ROTA:" + r.id;
+  // O QR é um link: a câmera do celular abre a rota no sistema (com o mapa) e ela passa a ser de quem leu.
+  const SITE = "https://sistema-chiavari.vercel.app/";
+  // Entregador terceirizado, sem login: o link leva o token secreto da rota (rota.html?t=…). "Gerar novo link" troca o token.
+  const qrRota = (r) => SITE + "Modulos/Comercial/Brindes/rota.html?t=" + r.link_token;
   function totalLevar(ps) { const m = new Map(); ps.forEach((p) => { const k = S.kits.find((x) => x.id === p.kit_id); const n = k?.nome || "Sem brinde"; m.set(n, (m.get(n) || 0) + (p.qtdEnt || 1)); }); return [...m.entries()]; }
   function dialogoQrRota(r) {
     const ps = paradasDe(r.id); const levar = totalLevar(ps);
     dialogo("QR Code · " + r.nome,
-      '<div class="bd-qr-rota"><div class="bd-qr-img" id="bdQrRota"></div><div class="bd-qr-txt"><p class="bd-ajuda">O entregador abre <b>Entregas de brindes</b> no app, toca em <b>Ler QR da rota</b> e aponta para este código. A rota fica com ele, com as paradas e o que levar.</p>'
+      '<div class="bd-qr-rota"><div class="bd-qr-img" id="bdQrRota"></div><div class="bd-qr-txt"><p class="bd-ajuda">O entregador aponta a câmera do celular para este código: abre a rota com o mapa, as paradas e o que levar, sem precisar de login. Ele informa o nome e o telefone e entrega com foto. Enquanto a rota estiver aberta no celular, a posição dele aparece aqui no mapa.</p><p class="bd-ajuda">Quem tiver este QR ou o link consegue abrir a rota. Se ele parar em mãos erradas, use <b>Gerar novo link</b>: o antigo para de funcionar.</p>'
       + "<h5>Levar</h5><ul>" + (levar.map(([n, q0]) => "<li><b>" + q0 + "×</b> " + esc(n) + "</li>").join("") || "<li>Nenhuma parada</li>") + "</ul><p class=\"bd-qr-ent\">" + (r.entregador_nome ? "Com " + esc(r.entregador_nome) : "Ainda ninguém leu este QR") + " · " + ps.length + (ps.length === 1 ? " parada" : " paradas") + "</p></div></div>",
-      [{ rotulo: "Fechar", acao: fecharDialogo }, { rotulo: "Imprimir QR", classe: "primario", acao: () => imprimirQrRota(r, levar, ps.length) }],
+      [{ rotulo: "Fechar", acao: fecharDialogo }, ...(S.pode ? [{ rotulo: "Gerar novo link", acao: async () => {
+        if (!(await confirmar("O QR e o link atuais desta rota param de funcionar. Quem já estiver com a rota aberta vai precisar do QR novo.", "Gerar novo link", "Gerar novo link"))) return dialogoQrRota(r);
+        const novo = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+        await q(S.sb.from("brindes_rotas").update({ link_token: novo }).eq("id", r.id)); r.link_token = novo; dialogoQrRota(r); avisar("Link novo gerado. Imprima o QR de novo.");
+      } }] : []), { rotulo: "Copiar link", acao: async () => { try { await navigator.clipboard.writeText(qrRota(r)); avisar("Link copiado."); } catch (_) { avisar("Não foi possível copiar."); } } }, { rotulo: "Imprimir QR", classe: "primario", acao: () => imprimirQrRota(r, levar, ps.length) }],
       () => window.EasyLocQR?.render($("bdQrRota"), qrRota(r), 220), "min(620px,94vw)");
   }
   function imprimirQrRota(r, levar, n) {
     const img = $("bdQrRota")?.querySelector("img,canvas"); const src = img ? (img.tagName === "CANVAS" ? img.toDataURL() : img.src) : "";
     const w = window.open("", "_blank"); if (!w) return avisar("Libere a janela para imprimir.", "aviso");
-    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(r.nome) + '</title><style>body{font:14px Inter,Arial,sans-serif;color:#1f2020;margin:40px;text-align:center}h1{font:600 30px "Cormorant Garamond",Georgia,serif;margin:0 0 6px}p{color:#555;margin:0 0 18px}img{width:300px;height:300px}ul{list-style:none;padding:0;margin:18px auto;display:inline-block;text-align:left}li{margin:4px 0}@page{size:A4;margin:16mm}</style></head><body><h1>' + esc(r.nome) + "</h1><p>" + n + (n === 1 ? " parada" : " paradas") + " · leia no app Entregas de brindes</p>" + (src ? '<img src="' + src + '" alt="">' : "") + "<ul>" + levar.map(([nm, q0]) => "<li><b>" + q0 + "×</b> " + esc(nm) + "</li>").join("") + "</ul>" + (r.observacoes ? "<p>" + esc(r.observacoes) + "</p>" : "") + "<script>window.onload=()=>{window.print()}<\/script></body></html>");
+    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(r.nome) + '</title><style>body{font:14px Inter,Arial,sans-serif;color:#1f2020;margin:40px;text-align:center}h1{font:600 30px "Cormorant Garamond",Georgia,serif;margin:0 0 6px}p{color:#555;margin:0 0 18px}img{width:300px;height:300px}ul{list-style:none;padding:0;margin:18px auto;display:inline-block;text-align:left}li{margin:4px 0}@page{size:A4;margin:16mm}</style></head><body><h1>' + esc(r.nome) + "</h1><p>" + n + (n === 1 ? " parada" : " paradas") + " · aponte a câmera do celular para o código</p>" + (src ? '<img src="' + src + '" alt="">' : "") + "<ul>" + levar.map(([nm, q0]) => "<li><b>" + q0 + "×</b> " + esc(nm) + "</li>").join("") + "</ul>" + (r.observacoes ? "<p>" + esc(r.observacoes) + "</p>" : "") + "<script>window.onload=()=>{window.print()}<\/script></body></html>");
     w.document.close();
   }
   async function porNaRota(rid, ids) {
@@ -1520,6 +1576,11 @@
   document.addEventListener("input", (e) => { if (e.target.id === "bdBuscaOutros") { S.buscaOutros = e.target.value; pintarOutros(); } });
   addEventListener("scroll", (e) => { if (kitPop && !kitPop.contains(e.target) && Math.abs(kitPop._btn.getBoundingClientRect().top - kitPop._top) > 2) fecharKitPop(); }, true); addEventListener("resize", fecharKitPop);
 
+  async function carregarGalpao() {
+    const ponto = await window.BrindesGalpao?.obter(S.sb, S.emp); if (!ponto) return;
+    GALPAO.lat = ponto.lat; GALPAO.lng = ponto.lng;
+    if (S.aba === "entregas" && S.destinos && S.rotas) pintarEntregas();
+  }
   async function iniciar() {
     S.sb = window.supabaseClient;
     const ctx = await window.aguardarContexto?.();
@@ -1527,6 +1588,8 @@
     try { await window.EasyLocPermissions?.load?.(); } catch (_) {}
     S.pode = window.EasyLocPermissions?.hasPermission?.("comercial.brindes.editar") !== false;
     S.quem = ctx?.usuario_nome || window.__CONTEXT?.usuario_nome || "";
+    S.galpaoPronto = carregarGalpao();
+    setInterval(atualizarAoVivo, 20000);
     const a = new URLSearchParams(location.search).get("aba"); if (a && ["ranking", "lista", "kits", "link", "entregas", "historico"].includes(a)) S.aba = a;
     try { await carregarCampanhas(); S.abaDoEndereco = !!a; await carregar(); }
     catch (err) { $("bdConteudo").innerHTML = '<div class="bd-vazio grande"><p>Não foi possível abrir os brindes.</p><p class="bd-ajuda">' + esc(err.message) + "</p></div>"; }

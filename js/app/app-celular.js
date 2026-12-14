@@ -156,6 +156,8 @@
     const { data: mods, error } = await sb.rpc("app_celular_modulos", { p_empresa: empresa });
     if(error){ throw new Error(error.message); }
     sessionStorage.setItem("login_ok", "1"); sessionStorage.setItem("empresa_id", empresa); try{ localStorage.setItem("acervo_ultima_empresa", empresa); }catch(e){}
+    // veio de um link do sistema sem estar logado (ex.: QR da rota de brindes): volta para ele depois de entrar
+    try{ const depois = sessionStorage.getItem("app_depois_login"); if(depois && depois.startsWith("/") && !depois.startsWith("//")){ sessionStorage.removeItem("app_depois_login"); location.replace(depois); return; } }catch(e){}
     const nome = String(mods.nome || acesso.data.nome || "").trim(); // sem nome cadastrado: "Olá!", nunca o e-mail
     $("apOla").textContent = nome ? "Olá, " + nome.split(" ")[0] : "Olá!";
     $("apData").textContent = hojeLongo();

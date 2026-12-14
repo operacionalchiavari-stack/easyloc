@@ -43,7 +43,7 @@ window.carregarGooglePlaces = function () {
 
     const params = new URLSearchParams({
       key: apiKey,
-      libraries: "places",
+      libraries: "places,geometry",
       language: "pt-BR",
       region: "BR"
     });

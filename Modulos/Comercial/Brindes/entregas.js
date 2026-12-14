@@ -18,7 +18,8 @@
   async function entrar() {
     await window.__limpezaDadosPronta;
     const { data: ses } = await sb.auth.getSession();
-    const user = ses?.session?.user; if (!user) { location.replace(APP); return false; }
+    const user = ses?.session?.user;
+    if (!user) { try { sessionStorage.setItem("app_depois_login", location.pathname + location.search + location.hash); } catch (_) {} location.replace(APP); return false; }
     if (window.EasyLoc2FA && !(await window.EasyLoc2FA.garantir({ supabase: sb }))) { location.replace(APP); return false; }
     let empresa = sessionStorage.getItem("empresa_id") || localStorage.getItem("acervo_ultima_empresa");
     if (!empresa) { const r = await sb.from("usuarios_empresas").select("empresa_id").eq("user_id", user.id).limit(1); empresa = r.data?.[0]?.empresa_id; }
@@ -48,6 +49,7 @@
     const h = hashDe(); const tela = $("etTela");
     const rota = S.rotas.find((r) => r.id === h.rota);
     const parada = rota?.paradas.find((p) => p.id === h.parada);
+    acompanharGps(rota);
     if (parada) return telaParada(rota, parada);
     if (rota) return telaRota(rota);
     $("etTitulo").textContent = "Entregas de brindes";
@@ -65,9 +67,12 @@
   }
   /* ---------- Ler o QR da rota ---------- */
   let leitorRota = null;
-  const ROTA_QR = /ACERVO\s*[:;çÇ]\s*ROTA\s*[:;çÇ]\s*([0-9a-f-]{36})/i;
+  // QR antigo (ACERVO:ROTA:<id>) ou o link novo (…/entregas.html?rota=<id>)
+  const ROTA_QR = /(?:ACERVO\s*[:;çÇ]\s*ROTA\s*[:;çÇ]\s*|[?&]rota=)([0-9a-f-]{36})/i;
   function pararLeitor() { try { leitorRota?.desligar(); } catch (_) {} leitorRota = null; }
   async function assumirRota(texto) {
+    const link = /rota\.html\?t=([0-9a-f]{32,})/i.exec(String(texto || "")); // QR novo: rota pública, sem login
+    if (link) { pararLeitor(); location.href = "rota.html?t=" + link[1]; return; }
     const m = ROTA_QR.exec(String(texto || "")); if (!m) { sinal("erro", "Esse QR não é de uma rota de brindes."); return; }
     pararLeitor(); fecharFolha();
     try {
@@ -91,12 +96,74 @@
     const t = r.paradas.length, e = r.paradas.filter((p) => p.status === "entregue").length;
     const pend = r.paradas.some((p) => p.status === "pendente" || p.status === "nao_entregue");
     const links = linksMaps(r.paradas);
-    $("etTela").innerHTML = '<section class="et-resumo"><div><small>' + esc(dataCurta(r.data)) + "</small><b>" + e + " de " + t + ' entregues</b></div><i class="et-barra grande"><em style="width:' + (t ? (e / t) * 100 : 0) + '%"></em></i>'
+    $("etTela").innerHTML = '<div class="et-mapa-caixa"><div id="etMapa" class="et-mapa"></div><p class="et-mapa-leg"><span><i class="gps"></i>Você</span><span><i class="pend"></i>A entregar</span><span><i class="ok"></i>Entregue</span><span><i class="galpao"></i>Galpão</span></p></div>'
+      + '<section class="et-resumo"><div><small>' + esc(dataCurta(r.data)) + "</small><b>" + e + " de " + t + ' entregues</b></div><i class="et-barra grande"><em style="width:' + (t ? (e / t) * 100 : 0) + '%"></em></i>'
       + (r.observacoes ? '<p class="et-obs">' + esc(r.observacoes) + "</p>" : "")
       + levarHtml(r)
       + '<div class="et-resumo-acoes">' + links.map((u, i) => '<a class="et-btn primario" href="' + esc(u) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Abrir a rota no Google Maps' + (links.length > 1 ? " (" + (i + 1) + "/" + links.length + ")" : "") + "</a>").join("") + (pend ? '<button type="button" class="et-btn" data-saiu="' + r.id + '">Saí para as entregas</button>' : "") + "</div></section>"
       + '<ol class="et-paradas">' + r.paradas.map((p, i) => { const [c, txt] = ST[p.status]; return '<li><button type="button" class="et-parada ' + p.status + '" data-parada="' + p.id + '"><span class="et-n">' + (p.status === "entregue" ? "✓" : i + 1) + '</span><span class="et-parada-txt"><b>' + esc(p.nome + (p.outro_endereco ? " · outro endereço" : "")) + (p.quantidade > 1 ? " · " + p.quantidade + " brindes" : "") + "</b><small>" + esc([p.endereco, p.numero, p.complemento].filter(Boolean).join(", ")) + "</small><small>" + esc([p.bairro, p.cidade].filter(Boolean).join(", ")) + '</small></span><span class="et-st ' + c + '">' + txt + "</span></button></li>"; }).join("") + "</ol>";
+    desenharMapa(r);
   }
+
+  /* ---------- Mapa da rota (Google) e posição do entregador ---------- */
+  const GPS = { watch: null, rota: null, ultimoEnvio: 0, pos: null, marcador: null, mapa: null };
+  const COR = { pendente: "#9aa3ad", em_rota: "#2a78d6", entregue: "#1f9d63", nao_entregue: "#d24a43" };
+  const caminhos = new Map(); // rota+paradas → resultados do Google (não pede o caminho de novo a cada tela)
+  async function desenharMapa(r) {
+    const el = $("etMapa"); if (!el) return;
+    try { if (!window.google?.maps?.Map) await window.carregarGooglePlaces(); } catch (_) { el.innerHTML = '<p class="et-mapa-erro">Mapa indisponível agora. Use "Abrir a rota no Google Maps".</p>'; return; }
+    const galpao = await window.BrindesGalpao?.obter(sb, S.empresa);
+    if ($("etMapa") !== el) return;
+    const g = window.google.maps;
+    const mapa = new g.Map(el, { center: galpao || { lat: -22.39, lng: -43.13 }, zoom: 11, mapTypeControl: false, streetViewControl: false, fullscreenControl: true, gestureHandling: "greedy", styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }, { featureType: "transit", stylers: [{ visibility: "off" }] }] });
+    GPS.mapa = mapa; GPS.marcador = null;
+    const lim = new g.LatLngBounds(); const info = new g.InfoWindow();
+    if (galpao) { new g.Marker({ position: galpao, map: mapa, title: "Galpão", icon: { path: g.SymbolPath.CIRCLE, scale: 7, fillColor: "#5a5a55", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 } }); lim.extend(galpao); }
+    r.paradas.forEach((p, i) => {
+      if (p.lat == null) return;
+      const m = new g.Marker({ position: { lat: p.lat, lng: p.lng }, map: mapa, title: p.nome, zIndex: p.status === "entregue" ? 1 : 10,
+        label: { text: p.status === "entregue" ? "✓" : String(i + 1), color: "#fff", fontSize: "12px", fontWeight: "700" },
+        icon: { path: g.SymbolPath.CIRCLE, scale: 12, fillColor: COR[p.status] || COR.pendente, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 } });
+      m.addListener("click", () => { info.setContent('<div style="font:13px Manrope,sans-serif;min-width:150px"><b>' + esc(p.nome) + "</b><br>" + esc([p.endereco, p.numero].filter(Boolean).join(", ")) + '<br><a href="#" data-ir-parada="' + p.id + '">Abrir a parada</a></div>'); info.open(mapa, m); });
+      lim.extend({ lat: p.lat, lng: p.lng });
+    });
+    g.event.addListener(info, "domready", () => { document.querySelectorAll("[data-ir-parada]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); ir({ rota: r.id, parada: a.dataset.irParada }); })); });
+    if (GPS.pos) { pintarVoce(); lim.extend(GPS.pos); }
+    if (!lim.isEmpty()) mapa.fitBounds(lim, 36);
+    // caminho pelas ruas: da posição atual (ou do galpão) por todas as paradas que faltam, na ordem da rota
+    const faltam = r.paradas.filter((p) => p.lat != null && p.status !== "entregue").map((p) => ({ lat: p.lat, lng: p.lng }));
+    const inicio = GPS.pos || galpao; if (!inicio || !faltam.length) return;
+    const pontos = [inicio, ...faltam]; const chave = r.id + "|" + faltam.map((p) => p.lat + "," + p.lng).join(";") + "|" + (GPS.pos ? "gps" : "galpao");
+    try {
+      let res = caminhos.get(chave);
+      if (!res) {
+        res = []; const svc = new g.DirectionsService();
+        for (let i = 0; i < pontos.length - 1; i += 24) { const t = pontos.slice(i, Math.min(i + 25, pontos.length)); res.push(await svc.route({ origin: t[0], destination: t[t.length - 1], waypoints: t.slice(1, -1).map((p) => ({ location: p, stopover: true })), travelMode: g.TravelMode.DRIVING, optimizeWaypoints: false })); }
+        caminhos.set(chave, res);
+      }
+      if (GPS.mapa !== mapa) return;
+      let seg = 0, metros = 0; res.forEach((d) => { new g.DirectionsRenderer({ map: mapa, directions: d, suppressMarkers: true, preserveViewport: true, polylineOptions: { strokeColor: "#123f86", strokeOpacity: 0.75, strokeWeight: 5 } }); d.routes[0].legs.forEach((l) => { seg += l.duration?.value || 0; metros += l.distance?.value || 0; }); });
+      const leg = document.querySelector(".et-mapa-leg"); if (leg && metros) leg.insertAdjacentHTML("beforeend", '<b class="et-mapa-tot">Faltam ' + Math.round(metros / 1000) + " km · ~" + (seg >= 3600 ? Math.floor(seg / 3600) + " h " : "") + Math.round((seg % 3600) / 60) + " min</b>");
+    } catch (_) {}
+  }
+  function pintarVoce() {
+    const g = window.google?.maps; if (!g || !GPS.mapa || !GPS.pos) return;
+    if (!GPS.marcador) GPS.marcador = new g.Marker({ map: GPS.mapa, zIndex: 99, title: "Você", icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: "#1a73e8", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
+    GPS.marcador.setPosition(GPS.pos);
+  }
+  // Enquanto uma rota que é sua está aberta (rota ou parada), o celular manda a posição a cada 20 s.
+  function acompanharGps(rota) {
+    const deveria = rota && rota.minha && rota.paradas.some((p) => p.status !== "entregue");
+    if (!deveria) { pararGps(); return; }
+    GPS.rota = rota.id;
+    if (GPS.watch != null || !navigator.geolocation) return;
+    GPS.watch = navigator.geolocation.watchPosition((p) => {
+      GPS.pos = { lat: p.coords.latitude, lng: p.coords.longitude }; pintarVoce();
+      if (Date.now() - GPS.ultimoEnvio < 20000 || !GPS.rota) return; GPS.ultimoEnvio = Date.now();
+      sb.rpc("brindes_app_posicao", { p_rota: GPS.rota, p_lat: GPS.pos.lat, p_lng: GPS.pos.lng, p_precisao: p.coords.accuracy }).then(() => {}, () => {});
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+  }
+  function pararGps() { if (GPS.watch != null) { try { navigator.geolocation.clearWatch(GPS.watch); } catch (_) {} } GPS.watch = null; GPS.rota = null; }
   function telaParada(r, p) {
     $("etTitulo").textContent = p.nome;
     const [c, txt] = ST[p.status]; const tel = String(p.telefone || "").replace(/\D/g, "");
@@ -166,7 +233,12 @@
     const sa = t.closest("[data-saiu]"); if (sa) { try { await rpc("brindes_app_saiu", { p_rota: sa.dataset.saiu }); await carregar(); render(); sinal("ok", "Boa entrega! A Logística vê que você saiu."); } catch (err) { mensagemErro(err); } }
   });
   (async () => {
-    try { if (!(await entrar())) return; await carregar(); render(); }
+    try {
+      if (!(await entrar())) return; await carregar();
+      const pelaUrl = new URLSearchParams(location.search).get("rota");
+      if (pelaUrl) { history.replaceState(null, "", location.pathname + location.hash); await assumirRota("?rota=" + pelaUrl); if (!hashDe().rota) render(); return; }
+      render();
+    }
     catch (e) { $("etTela").innerHTML = '<div class="et-vazio"><h2>Não foi possível abrir</h2><p>' + esc(e.message) + "</p></div>"; }
     finally { window.AppCarregamento?.pronto(); }
   })();

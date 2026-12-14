@@ -280,9 +280,55 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     const ent = ok(await admin.from('brindes_pessoas').select('*').eq('id', p1.id).single());
     assert.equal(ent.entrega_status, 'entregue'); assert.equal(ent.recebido_por, 'Caseiro João'); assert.ok(ent.foto_path);
     console.log('ok 6 - app: rota, parada, foto obrigatória, entrega confirmada');
+
+    // Rota pública (entregador terceirizado, sem login): QR = rota.html?t=<token>
+    const fotosPub = [];
+    { const rr = ok(await admin.from('brindes_rotas').select('link_token').eq('id', rota.id).single());
+      assert.ok(rr.link_token && rr.link_token.length >= 32, 'rota nasce com o link secreto');
+      const anon = createClient(url, process.env.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+      assert.ok((await anon.rpc('brindes_rota_pub', { p_token: 'x'.repeat(40) })).error, 'token errado não abre a rota');
+      const terc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['geolocation'], geolocation: { latitude: -22.45, longitude: -43.18 } });
+      const rp = await terc.newPage(); const errRota = []; rp.on('pageerror', (e) => errRota.push(e.message));
+      await rp.goto('http://localhost:5631/Modulos/Comercial/Brindes/rota.html?t=' + rr.link_token, { waitUntil: 'domcontentloaded' });
+      await rp.waitForSelector('#etQuemNome');
+      await rp.click('#etComecar'); await rp.waitForFunction(() => document.querySelector('#etErro')?.textContent.length > 0); assert.match(await rp.textContent('#etErro'), /nome/i, 'sem nome não começa');
+      await rp.fill('#etQuemNome', 'Marcos Freteiro Teste'); await rp.fill('#etQuemTel', '24 99999-1234'); await rp.click('#etComecar');
+      await rp.waitForSelector('.et-parada'); await rp.waitForSelector('#etMapa', { state: 'attached' });
+      const r2 = ok(await admin.from('brindes_rotas').select('entregador_nome,entregador_telefone').eq('id', rota.id).single());
+      assert.equal(r2.entregador_nome, 'Marcos Freteiro Teste'); assert.equal(r2.entregador_telefone, '24999991234');
+      await rp.screenshot({ path: path.join(FOTOS, '12-rota-publica.png') });
+      // Navegação própria: abre em tela cheia, segue o GPS e, ao chegar, oferece a entrega com foto
+      { const alvo = ok(await admin.from('brindes_pessoas').select('lat,lng').eq('rota_id', rota.id).neq('entrega_status', 'entregue').not('lat', 'is', null).limit(1).single());
+        await terc.setGeolocation({ latitude: alvo.lat + 0.004, longitude: alvo.lng });
+        await rp.click('[data-navegar]'); await rp.waitForSelector('#rnTela:not([hidden])');
+        await rp.waitForTimeout(6000); await rp.screenshot({ path: path.join(FOTOS, '13-navegacao.png') });
+        const aviso = await rp.textContent('#rnAviso'); const texto = await rp.textContent('#rnTexto');
+        console.log('   (navegação: "' + texto.trim() + '"' + (aviso ? ' · aviso: ' + aviso : '') + ')');
+        await terc.setGeolocation({ latitude: alvo.lat, longitude: alvo.lng });
+        try { await rp.waitForSelector('#rnChegada:not([hidden])', { timeout: 12000 }); await rp.screenshot({ path: path.join(FOTOS, '14-chegou.png') }); console.log('   (chegada mostrada)'); } catch (_) { console.log('   (chegada NÃO apareceu)'); }
+        await rp.click('#rnSair').catch(() => {}); await rp.evaluate(() => window.RotaNav?.parar());
+      }
+      await rp.locator('.et-parada:not(.entregue)').first().click(); await rp.waitForSelector('[data-entregar]');
+      await rp.click('[data-entregar]'); await rp.waitForSelector('#etFoto', { state: 'attached' });
+      await rp.setInputFiles('#etFoto', { name: 'f.png', mimeType: 'image/png', buffer: png });
+      await rp.fill('#etRecebido', 'Porteiro Zé'); await rp.click('#etConfirmar');
+      await rp.waitForFunction(() => document.querySelectorAll('.et-parada.entregue').length >= 2, null, { timeout: 15000 });
+      const p2 = ok(await admin.from('brindes_pessoas').select('*').eq('rota_id', rota.id).eq('recebido_por', 'Porteiro Zé').single());
+      assert.equal(p2.entrega_status, 'entregue'); assert.equal(p2.recebido_por, 'Porteiro Zé'); assert.equal(p2.entregue_por_nome, 'Marcos Freteiro Teste');
+      assert.ok(p2.foto_path.includes('/entregas-rota/'), 'foto na pasta da rota'); fotosPub.push(p2.foto_path);
+      ok(await anon.rpc('brindes_rota_pub_posicao', { p_token: rr.link_token, p_lat: -22.46, p_lng: -43.17, p_precisao: 12 }));
+      const r3 = ok(await admin.from('brindes_rotas').select('pos_lat,pos_em').eq('id', rota.id).single());
+      assert.equal(r3.pos_lat, -22.46); assert.ok(r3.pos_em, 'posição gravada');
+      assert.ok(ok(await admin.from('brindes_rota_trajeto').select('id').eq('rota_id', rota.id)).length >= 1, 'trajeto gravado');
+      const up = await anon.storage.from('brindes').upload(empresa + '/entregas-rota/' + 'y'.repeat(64) + '/x.jpg', png, { contentType: 'image/jpeg' });
+      assert.ok(up.error, 'sem token válido não envia foto');
+      assert.deepEqual(errRota, []);
+      await terc.close();
+      console.log('ok 6b - rota pública sem login: identificação, entrega com foto, posição');
+    }
     assert.deepEqual({ tela: erros, link: errPub, app: errApp }, { tela: [], link: [], app: [] });
     console.log('ok 7 - sem erros de JavaScript');
-    if (ent.foto_path) await admin.storage.from('brindes').remove([ent.foto_path]);
+    if (ent.foto_path) await admin.storage.from('brindes').remove([ent.foto_path, ...fotosPub]);
     await admin.from('brindes_rotas').delete().eq('id', rota.id);
   } finally {
     if (browser) await browser.close();

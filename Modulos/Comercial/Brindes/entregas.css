@@ -92,3 +92,60 @@ main{padding:16px 14px calc(40px + env(safe-area-inset-bottom));max-width:620px;
 .et-qr-dica{margin:12px 0 8px;text-align:center;font-size:14px;color:var(--sub)}
 .et-qr-manual{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--sub)}
 .et-qr-manual input{height:44px;padding:0 12px;border:1px solid #ddd8cf;border-radius:12px;font:14px Manrope,sans-serif}
+/* Mapa da rota dentro do sistema (dez/2026): o QR da rota abre esta tela; caminho pelas ruas e a sua posição */
+.et-mapa-caixa{margin:0 0 12px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 0 8px rgba(15,23,42,.12)}
+.et-mapa{width:100%;height:min(46vh,380px);background:#eef1f4}
+.et-mapa-erro{padding:24px 16px;margin:0;color:#6b6b6b;font-size:13px;text-align:center}
+.et-mapa-leg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0;padding:8px 12px;font-size:12px;color:#4f4f4f}
+.et-mapa-leg span{display:inline-flex;align-items:center;gap:5px}
+.et-mapa-leg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.et-mapa-leg i.gps{background:#1a73e8}.et-mapa-leg i.pend{background:#9aa3ad}.et-mapa-leg i.ok{background:#1f9d63}.et-mapa-leg i.galpao{background:#5a5a55}
+.et-mapa-tot{margin-left:auto;color:#123f86;font-weight:700}
+/* Rota pública (entregador terceirizado, sem login) */
+.et-quem h2{margin:4px 0 8px}.et-quem p{color:#4f4f4f;font-size:14px;line-height:1.45;margin:0 0 14px}
+.et-quem .et-campo{margin-bottom:12px}
+/* Navegação própria da rota (rota-nav.js) */
+.et-navegar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:12px 0 4px;text-align:left}
+.et-navegar svg{width:22px;height:22px;flex:0 0 22px;fill:currentColor;stroke:none}
+.et-navegar span{display:flex;flex-direction:column;line-height:1.2}.et-navegar small{font-size:12.5px;font-weight:600;opacity:.8}
+.et-prox{display:flex;flex-direction:column;gap:3px;margin:0 0 14px}.et-prox b{font-size:17px}.et-prox span{color:#6b6b6b;font-size:14px}
+body.rn-navegando{overflow:hidden}
+.rn-tela{position:fixed;inset:0;z-index:60;background:#e8eaed}
+.rn-tela[hidden]{display:none}
+.rn-mapa{position:absolute;inset:0}
+.rn-topo{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:2;border-radius:16px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.25)}
+.rn-manobra{display:flex;align-items:center;gap:14px;padding:14px 16px;background:#123f86;color:#fff}
+.rn-ico{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center}
+.rn-ico svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.rn-manobra strong{display:block;font:700 28px/1.05 Manrope,sans-serif}
+.rn-manobra span{display:block;margin-top:3px;font:600 16px/1.3 Manrope,sans-serif}
+.rn-depois{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#0b2d63;color:#dfe8f7;font:600 14px Manrope,sans-serif}
+.rn-depois svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.rn-depois:empty,.rn-aviso:empty{display:none}
+.rn-aviso{padding:9px 16px;background:#fff4e0;color:#8a5300;font:600 14px/1.35 Manrope,sans-serif}
+.rn-lateral{position:absolute;right:12px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.rn-lateral button{min-width:52px;height:52px;border:0;border-radius:26px;background:#fff;color:#1f2020;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.22);font:700 15px Manrope,sans-serif;padding:0 14px}
+.rn-lateral button[hidden]{display:none}
+.rn-lateral svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rn-lateral button.ativo{color:#1a73e8}
+.rn-baixo{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+.rn-baixo[hidden]{display:none}
+.rn-eta{flex:1;min-width:0;text-align:center}
+.rn-eta strong{display:block;font:700 23px Manrope,sans-serif;color:#123f86}
+.rn-eta span{display:block;font:600 14px Manrope,sans-serif;color:#4f4f4f}
+.rn-eta small{display:block;margin-top:2px;font:600 12.5px Manrope,sans-serif;color:#8a8f96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn-sair,.rn-mais{width:52px;height:52px;flex:0 0 52px;border:0;border-radius:50%;display:grid;place-items:center}
+.rn-sair{background:#fdecea;color:#b42318}.rn-mais{background:#f1f3f6;color:#1f2020}
+.rn-sair svg,.rn-mais svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.rn-chegada{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;gap:10px;padding:20px 18px calc(18px + env(safe-area-inset-bottom));background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.rn-chegada[hidden]{display:none}
+.rn-chegada small{font:700 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1f9d63}
+.rn-chegada h2{margin:0;font:600 24px "Cormorant Garamond",Georgia,serif}
+.rn-chegada p{margin:0 0 6px;color:#4f4f4f;font:500 14px Manrope,sans-serif}
+.rn-opcoes{position:absolute;inset:0;z-index:4;display:flex;align-items:flex-end;background:rgba(0,0,0,.4)}
+.rn-opcoes[hidden]{display:none}
+.rn-opcoes-caixa{width:100%;display:flex;flex-direction:column;gap:10px;padding:18px 18px calc(18px + env(safe-area-inset-bottom));background:#fff;border-radius:22px 22px 0 0}
+.rn-opcoes-caixa h3{margin:0;font:700 18px Manrope,sans-serif}.rn-opcoes-caixa p{margin:0 0 4px;color:#6b6b6b;font:500 13.5px Manrope,sans-serif}
+.et-folha{z-index:70}
+.et-sinal{z-index:80}
+.rn-espaco{width:52px;flex:0 0 52px}

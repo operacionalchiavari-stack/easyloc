@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Rota de entregas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="entregas.css?v=20261214-sem-saida">
+</head>
+<body>
+  <!-- Rota de entregas de brindes para entregador terceirizado, SEM login (dez/2026). Aberta pelo QR da rota
+       (rota.html?t=<link_token>). Tudo pelas funções brindes_rota_pub_* do banco, que só aceitam o token da rota. -->
+  <header class="et-topo">
+    <button type="button" class="et-topo-btn" id="etVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="etTitulo">Rota de entregas</h1>
+    <button type="button" class="et-topo-btn" id="etAtualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  </header>
+  <main id="etTela" aria-live="polite"><div class="et-vazio"><p>Carregando a rota…</p></div></main>
+
+  <div class="et-folha" id="etFolha" hidden>
+    <div class="et-folha-fundo" data-fechar-folha></div>
+    <section class="et-folha-painel" role="dialog" aria-modal="true" aria-labelledby="etFolhaTit">
+      <span class="et-folha-alca" aria-hidden="true"></span>
+      <h2 id="etFolhaTit"></h2>
+      <div id="etFolhaCorpo"></div>
+    </section>
+  </div>
+  <div class="et-sinal" id="etSinal" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+  <script src="../../../js/core/supabase.js?v=20261106-app"></script>
+  <script src="../../../js/core/google.config.js"></script>
+  <script src="../../../js/core/google.js?v=20261214-geometry"></script>
+  <script src="brindes-galpao.js?v=20261214-rota-publica"></script>
+  <script src="rota-nav.js?v=20261214-sem-saida"></script>
+  <script src="rota.js?v=20261214-sem-saida"></script>
+</body>
+</html>
