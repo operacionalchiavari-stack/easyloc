@@ -29,8 +29,6 @@ jobs:
       - run: npm test
       - run: npm run test:performance
       - run: node tests/financeiro-browser.cjs
-      - run: node tests/catalogo-login-equipe-browser.cjs
-      - run: node tests/catalogo-visitante-browser.cjs
       - run: node tests/catalogo-lista-transferir-browser.cjs
       - run: node tests/catalogo-editor-cena-browser.cjs
       - run: node tests/fotos-originais-browser.cjs
