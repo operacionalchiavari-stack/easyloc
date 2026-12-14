@@ -1,0 +1,7 @@
+/* Somente o editor reaproveitado dentro do site, sem o portal público antigo. */
+.catalogo-editor-site .catalog-brand,.catalogo-editor-site .catalog-navigation,
+.catalogo-editor-site .catalog-top-tools,.catalogo-editor-site #catalogGlobalBack{display:none!important}
+.catalogo-editor-site .catalog-header{display:flex;justify-content:flex-end}
+.catalogo-editor-site .catalog-user-badge{display:none}
+.catalogo-editor-site #catalogLogout{display:none}
+.catalogo-editor-site .catalog-studio{min-height:0}

@@ -24,12 +24,12 @@ raiz.addEventListener("pointerdown", ocultarGesto, { capture: true, once: true }
 raiz.addEventListener("keydown", ocultarGesto, { once: true });
 
 function iniciar() {
-  const render = new T.WebGLRenderer({ antialias: true });
+  const render = new T.WebGLRenderer({ antialias: true, alpha: true });
   render.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   render.shadowMap.enabled = true; render.shadowMap.type = T.VSMShadowMap; render.shadowMap.autoUpdate = false;
   render.toneMapping = T.NoToneMapping;
   const tela = render.domElement; tela.tabIndex = 0; tela.setAttribute("aria-label", "Ambiente em 3D. Arraste os móveis para mover e selecione uma peça para trocar ou girar."); cena.append(tela);
-  const mundo = new T.Scene(); mundo.background = new T.Color("#fff");
+  const mundo = new T.Scene(); // sem fundo: as linhas decorativas da página aparecem atrás do 3D
   mundo.environment = new T.PMREMGenerator(render).fromScene(new RoomEnvironment(render), .04).texture;
   mundo.environmentIntensity = .56;
   const sol = new T.DirectionalLight(0xfff4e4, 1.65); sol.position.set(3.5, 7, 4.5); sol.castShadow = true;

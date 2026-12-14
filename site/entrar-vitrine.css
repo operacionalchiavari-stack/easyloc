@@ -1,0 +1,125 @@
+/* Vitrine de móveis atrás do Entrar / Criar conta (13/12/2026): copiada do login do catálogo (catalogo.css, "Login do catálogo");
+   as peças vêm de catalogo-login-vitrine.mjs. Mudou lá? Copie aqui. */
+.entrar{position:relative;overflow:hidden;background:#fff;isolation:isolate}
+.entrar::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 34% 58% at 50% 50%,rgba(255,255,255,.96) 0%,rgba(255,255,255,.75) 55%,rgba(255,255,255,0) 100%);z-index:1}
+.entrar .caixa{position:relative;z-index:2;background:rgba(255,255,255,.94);backdrop-filter:blur(2px)}
+.catalog-login-vitrine{position:absolute;inset:0;pointer-events:none}
+.catalog-login-peca{position:absolute;opacity:0;transform:translateY(10px) scale(.985);transition:opacity 1.8s cubic-bezier(.22,1,.36,1),transform 2.4s cubic-bezier(.22,1,.36,1);transition-delay:var(--atraso,0ms)}
+/* Sem drop-shadow (numa foto opaca ele desenha a sombra do RETÂNGULO, não do móvel). brightness leva o fundo quase branco da foto
+   de estúdio a branco puro, multiply some com ele no fundo branco da tela e a máscara radial apaga qualquer borda que sobre. */
+.catalog-login-peca img{display:block;width:100%;height:auto;max-height:var(--mh,30vh);object-fit:contain;mix-blend-mode:multiply;animation:catalog-login-flutua var(--flutua,12s) ease-in-out var(--flutua-atraso,0s) infinite alternate;filter:brightness(1.06) contrast(1.03);-webkit-mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 72% at 50% 50%,#000 62%,transparent 100%)}
+.catalog-login-peca.is-visivel{opacity:1;transform:none}
+.catalog-login-peca.is-fundo.is-visivel{opacity:.42}
+.catalog-login-peca.is-fundo img{filter:brightness(1.06) blur(2.5px);max-height:var(--mh,20vh)}
+/* Flutuação bem lenta, cada peça no seu ritmo (--flutua/--flutua-atraso sorteados no JS): usa `translate` na imagem, não
+   `transform` no bloco, pra não brigar com a entrada/saída (fade + transform) da própria peça. */
+@keyframes catalog-login-flutua{from{translate:0 -6px}to{translate:0 7px}}
+/* Peça que encostaria na frase ou no cartão (tela baixa/estreita): não aparece (catalogo-login-vitrine.mjs, evitarCentro). */
+.catalog-login-peca.is-fora{visibility:hidden}
+/* Nome ao passar o mouse, só nas peças nítidas (pedido do usuário): só o nome, com uma seta "desconstruída" — o traço se
+   desenha e a ponta aparece solta, um pouco depois. Aponta pro lado do centro da tela (.is-direita espelha) e, nas peças
+   coladas na faixa de cima, fica abaixo delas (.is-abaixo). A peça com o mouse sobe acima da frase/cartão (z-index 3). */
+@media(hover:hover){
+  .catalog-login-peca:not(.is-fundo):not(.is-fora){pointer-events:auto;cursor:default}
+  .catalog-login-peca:not(.is-fundo):hover{z-index:3}
+  .catalog-login-peca:not(.is-fundo) img{transition:scale .6s cubic-bezier(.22,1,.36,1)}
+  .catalog-login-peca:not(.is-fundo):hover img{scale:1.04}
+}
+.catalog-login-nome{position:absolute;bottom:calc(100% - 10px);left:56%;display:flex;align-items:flex-start;gap:2px;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .6s cubic-bezier(.22,1,.36,1)}
+.catalog-login-nome em{margin-top:-10px;font:italic 500 22px/1.1 "Cormorant Garamond",serif;letter-spacing:.01em;color:#2b2622;text-shadow:0 0 12px #fff,0 0 4px #fff}
+.catalog-login-seta{flex:none;width:44px;height:33px;overflow:visible;fill:none;stroke:#8b6a45;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.catalog-login-seta .traco{stroke-dasharray:44;stroke-dashoffset:44;transition:stroke-dashoffset .7s cubic-bezier(.22,1,.36,1)}
+.catalog-login-seta .ponta{opacity:0;transform:translate(-3px,3px);transition:opacity .3s ease .45s,transform .45s cubic-bezier(.22,1,.36,1) .45s}
+.catalog-login-peca.is-direita .catalog-login-nome{left:auto;right:56%;flex-direction:row-reverse}
+.catalog-login-peca.is-direita .catalog-login-seta{transform:scaleX(-1)}
+.catalog-login-peca.is-abaixo .catalog-login-nome{bottom:auto;top:calc(100% - 10px);align-items:flex-end;transform:translateY(-6px)}
+.catalog-login-peca.is-abaixo .catalog-login-nome em{margin:0 0 -10px}
+.catalog-login-peca.is-abaixo .catalog-login-seta{transform:scaleY(-1)}
+.catalog-login-peca.is-abaixo.is-direita .catalog-login-seta{transform:scale(-1,-1)}
+@media(hover:hover){
+  .catalog-login-peca:not(.is-fundo):hover .catalog-login-nome{opacity:1;transform:none}
+  .catalog-login-peca:not(.is-fundo):hover .catalog-login-seta .traco{stroke-dashoffset:0}
+  .catalog-login-peca:not(.is-fundo):hover .catalog-login-seta .ponta{opacity:1;transform:none}
+}
+@media(max-width:900px){
+  .entrar::before{background:radial-gradient(ellipse 80% 55% at 50% 50%,rgba(255,255,255,.95) 0%,rgba(255,255,255,.7) 60%,rgba(255,255,255,.2) 100%)}
+  .catalog-login-peca.is-visivel{opacity:.35}
+  .catalog-login-peca img{max-height:18vh}
+}
+.entrar>:not(.catalog-login-vitrine){position:relative;z-index:2}
+/* Entrar / Criar conta sem abas e sem a trilha de navegação (13/12/2026); o Criar conta pede os dados do Cadastro de Clientes. */
+.entrar .navegacao{display:none}
+.entrar .caixa{width:min(440px,100%)}
+.entrar .caixa:has(#fCriar:not([hidden])){width:min(980px,100%)}
+.entrar h1{margin-bottom:22px}
+.entrar .cr-sub{margin:-12px 0 4px;text-align:center;font-size:.85rem;color:var(--suave)}
+.entrar .cr-grupo{display:grid;gap:12px;margin:0;padding:16px 0 0;border:0;border-top:1px solid var(--linha);min-width:0}
+.entrar .cr-grupo legend{padding:0 8px 0 0;font:600 .72rem Manrope,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--terra)}
+.entrar .cr-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.entrar .cr-3{display:grid;grid-template-columns:150px 1fr;gap:12px}
+.entrar label em{font-style:normal;font-weight:400;color:var(--suave)}
+.entrar .cr-foto{display:flex;align-items:center;gap:14px}
+.entrar .cr-foto strong{display:block;font-size:.9rem}.entrar .cr-foto small{display:block;font-size:.8rem;color:var(--suave)}
+.entrar .cr-foto-btn{display:block;cursor:pointer}
+.entrar .cr-foto-img{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;border:1px dashed #cbbfae;background:#faf8f4;overflow:hidden;transition:border-color .2s}
+.entrar .cr-foto-btn:hover .cr-foto-img{border-color:var(--terra)}
+.entrar .cr-foto-img svg{width:26px;height:26px;fill:none;stroke:var(--terra);stroke-width:1.5;stroke-linejoin:round}
+.entrar .cr-foto-img img{width:100%;height:100%;object-fit:cover}
+.entrar .cr-link{margin-top:4px;padding:0;border:0;background:none;color:#b42318;font:500 .8rem Manrope,sans-serif;cursor:pointer;text-decoration:underline}
+.entrar .cr-end-ok{margin:-4px 0 0;font-size:.82rem;color:#1f7a44}
+.entrar label[hidden]{display:none}
+@media(max-width:560px){.entrar .cr-2,.entrar .cr-3{grid-template-columns:1fr}}
+.entrar .bd-sug{position:relative}
+.entrar .bd-sug-lista{position:absolute;z-index:80;left:0;right:0;top:4px;margin:0;padding:6px;list-style:none;background:#fff;border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.2);max-height:300px;overflow:auto}
+.entrar .bd-sug-lista li{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13px}
+.entrar .bd-sug-lista li svg{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:var(--bd-ouro,#b88a3e);stroke-width:1.8;margin-top:1px}
+.entrar .bd-sug-lista li span{display:flex;flex-direction:column}.bd-sug-lista li b{font-weight:600;color:#1f2020}.bd-sug-lista li small{color:#6b6b6b;font-weight:400}
+.entrar .bd-sug-lista li:hover,.entrar .bd-sug-lista li.ativo{background:#f6f1e8}
+.entrar .bd-sug-lista li.bd-sug-google{cursor:default;justify-content:flex-end;font-size:10.5px;color:#9aa0a6;padding:4px 10px}
+.entrar .bd-sug-lista li.bd-sug-google:hover{background:none}
+.entrar .cr-2:has(>label[hidden]){grid-template-columns:1fr}
+.entrar #fCriar label{min-width:0}
+.entrar #fCriar input:not([type=radio]):not([type=file]){width:100%;min-width:0}
+/* Login com campos sublinhados e sem moldura, seguindo a referência visual. */
+.entrar .caixa:has(#fEntrar:not([hidden])){width:min(438px,100%);padding:24px 28px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.entrar .caixa:has(#fEntrar:not([hidden])) h1{margin:0 0 32px;font:500 clamp(1.7rem,2.4vw,2rem)/1.08 "Cormorant Garamond",serif;letter-spacing:-.01em;color:var(--terra)}
+.entrar .caixa:has(#fEntrar:not([hidden])) h1::before{content:"";display:block;width:50px;height:1px;margin:0 auto 26px;background:#cbb596}
+.entrar #fEntrar{gap:24px}
+.entrar #fEntrar label{min-width:0;gap:8px;font-size:.76rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#8e8276}
+.entrar #fEntrar input{width:100%;min-width:0;padding:5px 0 10px;border:0;border-bottom:1px solid #d6c6b3;border-radius:0;background:transparent;font:400 1.08rem/1.5 Manrope,sans-serif;letter-spacing:normal;color:var(--tinta);box-shadow:none}
+.entrar #fEntrar input[type=password]{letter-spacing:.22em}
+.entrar #fEntrar input:focus{outline:0;border-bottom-color:#124b61;box-shadow:0 1px 0 #124b61}
+.entrar #fEntrar>.bt{display:flex;align-items:center;justify-content:center;gap:16px;min-height:52px;margin-top:4px;padding:12px 20px;border:1px solid var(--grafite);border-radius:12px;background:var(--grafite);color:#fff;font-size:.9rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 10px 20px rgba(45,43,40,.14)}
+.entrar #fEntrar>.bt:hover{background:var(--tinta);border-color:var(--tinta)}
+.entrar #fEntrar>.bt:disabled{opacity:.65;cursor:wait}
+.entrar #fEntrar>.msg:empty{display:none}
+.entrar #fEntrar>.dica{margin-top:-10px;font-size:.75rem}
+.entrar #fCriar>.bt{width:min(320px,100%);justify-self:center}
+@media(max-width:560px){.entrar .caixa:has(#fEntrar:not([hidden])){padding-inline:8px}}
+/* Cadastro em duas colunas no computador para reduzir a altura do cartão. */
+@media(min-width:900px){
+  .entrar:has(#fCriar:not([hidden])){min-height:100svh;padding-block:12px;align-items:start}
+  .entrar .caixa:has(#fCriar:not([hidden])){padding:18px 28px}
+  .entrar .caixa:has(#fCriar:not([hidden])) h1{font-size:clamp(1.7rem,2.4vw,2rem);margin-bottom:10px}
+  .entrar #fCriar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;row-gap:10px}
+  .entrar #fCriar .cr-grupo{gap:8px;padding-top:8px}
+  .entrar #fCriar label{gap:4px;line-height:1.4}
+  .entrar #fCriar input:not([type=radio]):not([type=file]){padding:9px 12px;line-height:1.4}
+  .entrar #fCriar .perfis label{padding:8px 10px}
+  .entrar #fCriar .cr-foto-img{width:52px;height:52px}
+  .entrar #fCriar .cr-foto small{line-height:1.4}
+  .entrar #fCriar>.bt{margin-top:0;padding-block:8px}
+  .entrar #fCriar>.dica{margin-top:0}
+  .entrar #fCriar>.cr-perfil{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;margin-bottom:14px}
+  .entrar #fCriar>.cr-dados{grid-column:1;grid-row:2/4;align-content:start}
+  .entrar #fCriar>.cr-endereco{grid-column:2;grid-row:2;align-content:start}
+  .entrar #fCriar>.cr-acesso{grid-column:2;grid-row:3;align-content:start}
+  .entrar #fCriar>.bt,.entrar #fCriar>.msg,.entrar #fCriar>.dica{grid-column:1/-1}
+  .entrar #fCriar>.msg:empty{display:none}
+}
+@media(min-width:900px) and (min-height:650px){
+  .entrar .caixa:has(#fCriar:not([hidden])){padding-block:24px}
+  .entrar #fCriar{row-gap:12px}
+  .entrar #fCriar .cr-grupo{gap:12px;padding-top:10px}
+  .entrar #fCriar input:not([type=radio]):not([type=file]){padding-block:10px}
+}

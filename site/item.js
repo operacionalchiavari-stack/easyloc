@@ -1,4 +1,4 @@
-import { rpc, esc, foto, caminhoItem, sessao, chamar, lista, sairDaConta } from "./site.js?v=20261213-pesquisa";
+import { carregarAcervo, esc, foto, caminhoItem, sessao, chamar, sairDaConta, acessoConta, EMPRESA } from "./site.js?v=20261214-sem-inspire";
 
 const host = document.getElementById("item");
 const id = new URLSearchParams(location.search).get("id");
@@ -10,12 +10,29 @@ const grupo = p => {
   if (cor && normalizar(nome).endsWith(normalizar(cor))) nome = nome.slice(0, -cor.length).trim();
   return [normalizar(nome), p.largura, p.altura, p.profundidade].join("|");
 };
+// Nome da variação: a Cor; se outras variações têm a mesma Cor, o que as diferencia é a descrição complementar.
+const limparComp = v => String(v || "").replace(/^\s*\(|\)\s*$/g, "").trim();
+// Tira o começo que todas as descrições complementares têm igual ("Encosto Palhinha e Almofada Assento …"), sobra o que muda.
+function semComum(texto, todos) {
+  const palavras = todos.map((t) => t.split(/\s+/).filter(Boolean));
+  if (palavras.length < 2) return texto;
+  let n = 0;
+  while (palavras.every((p) => p.length > n + 1 && p[n].toLowerCase() === palavras[0][n].toLowerCase())) n++;
+  return n ? texto.split(/\s+/).filter(Boolean).slice(n).join(" ") : texto;
+}
+function rotuloVariante(v, todas) {
+  const cor = String(v.cor || "").trim(), comp = limparComp(v.descricao_complementar);
+  const mesma = x => String(x.cor || "").trim().toLowerCase() === cor.toLowerCase();
+  if (todas.filter(mesma).length < 2 || !comp) return cor || comp;
+  const curto = semComum(comp, todas.map(x => limparComp(x.descricao_complementar)).filter(Boolean));
+  return todas.every(mesma) ? curto : `${cor} · ${curto}`;
+}
 const linkItem = p => `item.html?id=${encodeURIComponent(p.id)}&c=${encodeURIComponent(p.categoria || "")}`;
 const seta = direcao => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${direcao < 0 ? "M15 5 8 12l7 7" : "m9 5 7 7-7 7"}"/></svg>`;
-let acervo = [], atual, timer = 0;
+let acervo = [], atual, timer = 0, clienteFotos = null;
 
 function galeria(p, tipo) {
-  return (p.itens_fotos || []).filter(f => f.url && f.tipo === tipo && !f.cliente_id).sort((a,b) => (a.ordem || 0) - (b.ordem || 0));
+  return (p.itens_fotos || []).filter(f => f.url && f.tipo === tipo && (!f.cliente_id || String(f.cliente_id) === clienteFotos)).sort((a,b) => (a.ordem || 0) - (b.ordem || 0));
 }
 function medidas(p) {
   return [["Largura", p.largura], ["Altura", p.altura], ["Profundidade", p.profundidade]]
@@ -82,7 +99,7 @@ function pintar(p) {
 
   host.innerHTML = `<div class="item-painel"><div class="item-apresentacao">
     <div class="item-texto"><h1>${esc(titulo(p))}</h1>
-      ${variantes.length > 1 ? `<div class="item-variantes" role="group" aria-label="Variações disponíveis">${variantes.map(v => `<a href="${esc(linkItem(v))}" ${v.id === p.id ? 'aria-current="true"' : ""} aria-label="${esc(v.cor || titulo(v))}"><img src="${esc(foto(v.foto_url,180))}" alt=""><span>${esc(v.cor || v.descricao_complementar || "Variação")}</span></a>`).join("")}</div>` : ""}
+      ${variantes.length > 1 ? `<div class="item-variantes" role="group" aria-label="Variações disponíveis">${variantes.map(v => `<a href="${esc(linkItem(v))}" ${v.id === p.id ? 'aria-current="true"' : ""} aria-label="${esc(rotuloVariante(v, variantes) || titulo(v))}"><img src="${esc(foto(v.foto_url,180))}" alt=""><span>${esc(rotuloVariante(v, variantes) || "Variação")}</span></a>`).join("")}</div>` : ""}
       <dl class="item-especificacoes">${specs.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       ${p.descricao_complementar ? `<p class="item-descricao">${esc(p.descricao_complementar)}</p>` : ""}
       <div class="item-pedir" id="itemPedir"></div>
@@ -106,17 +123,46 @@ function pintar(p) {
   });
 }
 
-// Quem está logado: preço (se a conta pode ver) e "Adicionar à minha lista" para pedir orçamento.
+// A inclusão é salva diretamente num pedido e ambiente escolhidos pelo cliente.
+let projetosItem;
+async function prepararPedidoItem(){
+  if(!projetosItem) projetosItem = (async()=>{
+    const quem = await acessoConta;
+    if(!quem || !sessao()) throw new Error("Entre novamente para adicionar ao pedido.");
+    const [contexto,projetos] = await Promise.all([
+      import("./projetos-contexto.js?v=20261214-vinculado"),
+      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261214-area-pessoal")
+    ]);
+    await Promise.all(["../Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261210-status-numero","pedidos.css?v=20261214-vinculado"].map(href=>new Promise((resolve,reject)=>{
+      const link=document.createElement("link"); link.rel="stylesheet"; link.href=href;
+      link.onload=resolve; link.onerror=()=>reject(new Error("Não foi possível abrir os pedidos.")); document.head.append(link);
+    })));
+    const client = await contexto.clienteEditor(), byId = new Map(acervo.map(row=>[String(row.id),contexto.item3d(row)]));
+    projetos.initCatalogProjetos({supabase:client,semAmbientesNaCriacao:true,
+      getSession:()=>({token:sessao()?.token,empresa_id:EMPRESA,cliente_id:quem.cliente_id}),
+      isStaff:()=>false,findItem:id=>byId.get(String(id)),garantirItens:async()=>{},
+      notify:({title,message})=>{document.querySelector(".item-pedir-msg").textContent=[title,message].filter(Boolean).join(". ");},
+      openProjetos:()=>{},goCatalog:()=>{location.href="catalogo.html";},goStudio:()=>{location.href="modulo-3d.html";}
+    });
+    return projetos;
+  })().catch(e=>{projetosItem=null;throw e;});
+  return projetosItem;
+}
 const brl = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 async function pintarPedir(p) {
   const el = document.getElementById("itemPedir"); if (!el) return;
   const s = sessao(), volta = encodeURIComponent("item.html" + location.search);
-  if (!s) { el.innerHTML = `<p class="item-pedir-entrar"><a href="entrar.html?volta=${volta}">Entre</a> ou <a href="entrar.html?criar=1&volta=${volta}">cadastre-se</a> para montar a sua lista e pedir um orçamento.</p>`; return; }
-  el.innerHTML = `<div class="item-preco" hidden></div><div class="item-pedir-linha"><label>Quantidade<input type="number" min="1" max="9999" value="1" inputmode="numeric"></label><button type="button" class="bt cheio" data-por-lista>Adicionar à minha lista</button></div><p class="item-pedir-msg" role="status"></p>`;
-  el.querySelector("[data-por-lista]").addEventListener("click", () => {
+  if (!s) { el.innerHTML = `<p class="item-pedir-entrar"><a href="entrar.html?volta=${volta}">Entre</a> ou <a href="entrar.html?criar=1&volta=${volta}">cadastre-se</a> para montar seu pedido e solicitar um orçamento.</p>`; return; }
+  el.innerHTML = `<div class="item-preco" hidden></div><div class="item-pedir-linha"><label>Quantidade<input type="number" min="1" max="9999" value="1" inputmode="numeric"></label><button type="button" class="bt cheio" data-por-lista>Adicionar ao pedido</button></div><p class="item-pedir-msg" role="status"></p>`;
+  el.querySelector("[data-por-lista]").addEventListener("click", async event => {
+    const botao=event.currentTarget, msg=el.querySelector(".item-pedir-msg"); botao.disabled=true; msg.textContent="";
     const qtd = Math.max(1, Math.min(9999, parseInt(el.querySelector("input").value, 10) || 1));
-    lista.por({ id: p.id, nome: titulo(p), foto: p.foto_url, cor: p.cor }, qtd);
-    el.querySelector(".item-pedir-msg").innerHTML = `${qtd} ${qtd > 1 ? "unidades adicionadas" : "unidade adicionada"} à sua lista. <a href="lista.html">Ver a minha lista</a>`;
+    try {
+      const projetos=await prepararPedidoItem();
+      if(await projetos.adicionarItensAoProjeto([{item_id:p.id,quantidade:qtd}]))
+        msg.innerHTML = `${qtd} ${qtd > 1 ? "unidades adicionadas" : "unidade adicionada"} ao pedido. <a href="lista.html">Ver meus pedidos</a>`;
+    } catch(e){msg.textContent=e.message;}
+    finally{botao.disabled=false;}
   });
   try {
     const r = await chamar("site_itens_conta", { p_token: s.token, p_categoria: p.categoria });
@@ -145,12 +191,18 @@ window.addEventListener("keydown", e => {
   voltar?.click();
 });
 window.addEventListener("pagehide", () => clearInterval(timer));
+window.addEventListener("site-saiu", () => {
+  clearInterval(timer); clienteFotos = null; dialog.close();
+  acervo = acervo.map(p => ({ ...p, itens_fotos:(p.itens_fotos || []).filter(f => !f.cliente_id) }));
+  if (atual) pintar(acervo.find(p => p.id === atual.id));
+});
 if (!id) {
   caminhoItem("Peça", ""); host.setAttribute("aria-busy","false");
   host.innerHTML = '<p class="item-estado">Escolha uma peça no <a href="catalogo.html">catálogo</a>.</p>';
-} else rpc("catalogo_publico_carregar").then(dados => {
+} else carregarAcervo().then(dados => {
   if (!Array.isArray(dados?.itens)) throw new Error("Acervo indisponível");
   acervo = dados.itens;
+  clienteFotos = dados.exclusivo === true ? String(dados.cliente_id) : null;
   const p = acervo.find(p => String(p.id) === id && p.foto_url && p.categoria);
   if (!p) { caminhoItem("Peça não encontrada", ""); host.innerHTML = '<p class="item-estado">Esta peça não está disponível. <a href="catalogo.html">Voltar ao catálogo</a></p>'; host.setAttribute("aria-busy","false"); return; }
   pintar(p);

@@ -1,4 +1,4 @@
-import { rpc, esc, foto } from "./site.js?v=20261213-pesquisa";
+import { rpc, esc, foto } from "./site.js?v=20261214-sem-inspire";
 
 const barra = document.querySelector(".navegacao");
 if (barra && !document.body.classList.contains("item-tela-cheia")) {

@@ -32,7 +32,7 @@ const assert = require('node:assert/strict');
       await page.route('https://**/*', r => r.fulfill({ json: [] }));
       let falhar = false;
       await page.route('**/rest/v1/rpc/**', r => {
-        if (r.request().url().endsWith('catalogo_publico_carregar')) return r.fulfill({ status: falhar ? 503 : 200, json: { itens } });
+        if (r.request().url().endsWith('site_acervo')) return r.fulfill({ status: falhar ? 503 : 200, json: { itens } });
         return r.fulfill({ json: [{ id: 'banco-branco', nome: 'Banco Branco', foto: principal }] });
       });
       const abrir = async id => {

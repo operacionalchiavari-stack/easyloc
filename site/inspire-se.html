@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inspire-se | Chiavari</title><meta name="description" content="Referências e ambientes para imaginar o seu próximo evento."><meta name="theme-color" content="#5a5a55">
+<link rel="icon" href="../Modulos/Comercial/Catalogo/app-icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css?v=20261214-site-dock">
+<link rel="stylesheet" href="inspire-se.css?v=20261214-titulo-menor">
+</head>
+<body data-pagina="inspiracoes">
+<main>
+  <header class="inspiracoes-abertura"><h1>Inspire-se</h1></header>
+  <section class="inspiracoes" aria-label="Biblioteca de inspirações">
+    <nav class="inspiracoes-caminho" aria-label="Pastas" id="inspiracoesCaminho"></nav>
+    <div id="inspiracoesConteudo" aria-live="polite" aria-busy="true"><p class="inspiracoes-estado">Carregando inspirações…</p></div>
+  </section>
+</main>
+<dialog class="inspiracoes-zoom" aria-label="Foto ampliada">
+  <button type="button" class="inspiracoes-fechar" aria-label="Fechar foto">×</button>
+  <button type="button" data-foto-anterior aria-label="Foto anterior">‹</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button type="button" data-foto-proxima aria-label="Próxima foto">›</button>
+</dialog>
+<script type="module" src="inspire-se.js?v=20261214-acessos"></script>
+</body>
+</html>

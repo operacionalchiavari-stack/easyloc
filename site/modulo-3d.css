@@ -1,0 +1,14 @@
+body[data-pagina="modulo3d"]{--bg:#fff;--ink:var(--tinta);--muted:var(--suave);--line:var(--linha);--accent:var(--terra);--header-h:calc(var(--h) + 54px)}
+body[data-pagina="modulo3d"] .hidden,body[data-pagina="modulo3d"] [hidden]{display:none!important}
+body:is([data-pagina="lista"],[data-pagina="modulo3d"]) dialog{margin:auto}
+.modulo3d-editor .catalog-studio{height:calc(100svh - var(--header-h));min-height:540px;grid-template-columns:300px minmax(0,1fr)}
+.modulo3d-editor .studio-library{padding:22px 20px}
+.modulo3d-editor .studio-workspace{padding-inline:22px}
+.studio-voltar{margin:18px 24px}
+.site-notificacoes{position:fixed;right:22px;bottom:22px;z-index:200;display:grid;gap:12px;width:min(360px,calc(100vw - 44px));pointer-events:none}
+.site-notificacao{position:relative;padding:18px 36px 18px 18px;border:1px solid var(--linha);border-radius:14px;background:#fff;box-shadow:0 12px 36px #0002;pointer-events:auto}
+.site-notificacao strong{font:500 1.3rem "Cormorant Garamond",serif}.site-notificacao p{font-size:.85rem;color:var(--suave)}
+.site-notificacao>button{position:absolute;right:10px;top:5px;border:0;background:none;font-size:1.3rem}
+.site-notificacao>.site-notificacao-acao{position:static;margin-top:10px;font-size:.85rem;text-decoration:underline}
+@media(max-width:1000px){.modulo3d-editor .catalog-studio{grid-template-columns:220px minmax(0,1fr)}.modulo3d-editor .studio-workspace{padding-inline:12px}}
+@media(max-width:700px){.modulo3d-editor .catalog-studio{display:flex;flex-direction:column;height:auto;min-height:calc(100svh - var(--header-h))}.modulo3d-editor .studio-library{max-height:250px;padding:14px}.modulo3d-editor .studio-workspace{min-height:520px}}

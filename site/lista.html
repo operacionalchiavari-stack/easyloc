@@ -2,32 +2,26 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Minha lista · Chiavari Móveis para Eventos</title>
+<title>Meus pedidos · Chiavari Móveis para Eventos</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#5a5a55">
 <link rel="icon" href="../Modulos/Comercial/Catalogo/app-icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="site.css?v=20261213-lista">
+<link rel="stylesheet" href="site.css?v=20261214-site-dock">
+<link rel="stylesheet" href="../Modulos/Comercial/Catalogo/projeto-apresentacao.css?v=20261130-implantacao-comercial">
+<link rel="stylesheet" href="../Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261210-status-numero">
+<link rel="stylesheet" href="../Modulos/Comercial/Catalogo/catalogo-studio3d.css?v=20261121-formatos">
+<link rel="stylesheet" href="modulo-3d.css?v=20261214-pedidos">
+<link rel="stylesheet" href="pedidos.css?v=20261214-titulo-menor">
+<script type="importmap">{"imports":{"three":"../js/vendor/three/build/three.module.js","three/addons/":"../js/vendor/three/examples/jsm/"}}</script>
 </head>
 <body data-pagina="lista">
-<main class="lista-pag">
-<h1 class="titulo-cat">Minha lista</h1>
-<div class="lista-grade">
-  <section class="lista-itens" aria-label="Peças da lista"><div id="listaItens"></div></section>
-  <form class="lista-pedido" id="fPedido" novalidate>
-    <h2>Pedir orçamento</h2>
-    <p class="lista-ajuda">Conte sobre o evento. A nossa equipe confere a disponibilidade e responde com o orçamento.</p>
-    <label>Tipo de evento<select name="tipo" required><option value="">Escolha</option><option>Casamento</option><option>Aniversário</option><option>Corporativo</option><option>Batizado</option><option>Formatura</option><option>Outro</option></select></label>
-    <label>Nome do evento ou dos noivos (opcional)<input name="noivos" maxlength="120" placeholder="Ex.: Ana e Bruno"></label>
-    <label>Data do evento<input type="date" name="data" required></label>
-    <label>Local do evento<input name="local" maxlength="200" placeholder="Nome do local e cidade" required></label>
-    <label>Observações (opcional)<textarea name="obs" rows="3" maxlength="1000" placeholder="Horários, quantidade de convidados, o que mais quiser contar"></textarea></label>
-    <button class="bt cheio" type="submit">Enviar pedido de orçamento</button>
-    <p class="msg" role="alert"></p>
-  </form>
-</div>
+<main class="pedidos-pagina">
+  <section class="catalog-projetos" id="catalogProjetos" aria-label="Meus pedidos" aria-busy="true"><p class="cpj-empty">Carregando seus pedidos…</p></section>
+  <div id="catalogProjetoDock" hidden></div>
+  <div class="site-notificacoes" id="studioNotificacoes" aria-live="polite"></div>
 </main>
-<script type="module" src="lista.js?v=20261213-lista"></script>
+<script type="module" src="lista.js?v=20261214-sem-inspiracoes"></script>
 </body>
 </html>

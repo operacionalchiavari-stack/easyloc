@@ -10,12 +10,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const pagina = document.body.dataset.pagina;
 
-const MENU = [["home", "index.html", "Início"], ["historia", "nossa-historia.html", "Nossa história"], ["trabalho", "como-trabalhamos.html", "Como trabalhamos"], ["catalogo", "catalogo.html", "Catálogo"], ["midia", "midia.html", "Mídia"], ["contato", "#contato", "Contato"]];
+const MENU = [["home", "index.html", "Início"], ["historia", "nossa-historia.html", "Nossa história"], ["trabalho", "como-trabalhamos.html", "Como trabalhamos"], ["catalogo", "catalogo.html", "Catálogo"], ["modulo3d", "modulo-3d.html", "Módulo 3D"], ["lista", "lista.html", "Meus pedidos"], ["midia", "midia.html", "Mídia"], ["contato", "#contato", "Contato"]];
 if (pagina === "home" && location.hash === "#acervo") location.replace("catalogo.html");
 
 document.body.insertAdjacentHTML("afterbegin", `<header class="topo">
   <a class="marca" href="index.html" aria-label="Chiavari, página inicial"><img src="fotos/logo-branca.webp" alt="Chiavari Móveis para Eventos" width="175" height="50"></a>
-  <nav id="menu" aria-label="Principal">${MENU.map(([k, h, t]) => `<a href="${h}"${k === pagina ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+  <nav id="menu" aria-label="Principal">${MENU.map(([k, h, t]) => `<a href="${h}"${k === "modulo3d" ? ' data-acesso-3d hidden' : k === "lista" ? ' data-conta hidden' : ""}${k === pagina ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
   <div class="contas" id="contas"></div>
   <button class="abrir" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 </header>`);
@@ -30,7 +30,7 @@ if (pagina !== "home") {
   } else if (arquivo === "categoria.html") {
     caminho.push({ nome: "Catálogo", href: "catalogo.html" }, { nome: nomeCategoria });
   } else {
-    caminho.push({ nome: MENU.find(([chave]) => chave === pagina)?.[2] || ({ entrar: "Entrar", lista: "Minha lista" }[pagina] || "Página") });
+    caminho.push({ nome: MENU.find(([chave]) => chave === pagina)?.[2] || ({ entrar: "Entrar" }[pagina] || "Página") });
   }
   const anterior = caminho.at(-2).href;
   const telaCheia = document.body.classList.contains("item-tela-cheia");
@@ -78,12 +78,19 @@ document.addEventListener("click", (e) => {
 });
 // Canto superior direito: Entrar / Cadastre-se, ou "Olá, nome" + Sair.
 const volta = encodeURIComponent(location.pathname.split("/").pop() + location.search + location.hash);
+let perfilConta = null;
 function pintarConta() {
   if (!$("#contas")) return;
   const s = sessao(), el = $("#contas");
+  document.querySelectorAll("[data-conta]").forEach(a => a.hidden = !s);
+  const nome = perfilConta?.nome || s?.nome || "", imagem = perfilConta?.foto_url;
+  const avatar = /^https?:\/\//i.test(imagem || "")
+    ? `<img class="perfil-foto" src="${esc(imagem)}" alt="Foto de ${esc(nome)}" width="56" height="56">`
+    : `<span class="perfil-foto perfil-inicial" aria-hidden="true">${esc(nome.trim().charAt(0).toLocaleUpperCase("pt-BR"))}</span>`;
   el.innerHTML = s
-    ? `<a class="conta" href="lista.html">Minha lista${(n => n ? ` <b class="n">${n}</b>` : "")(lista.ler().reduce((t, i) => t + i.qtd, 0))}</a><span class="ola" title="${esc(s.nome)}">Olá, ${esc(String(s.nome).split(" ")[0])}</span><button class="conta" type="button" data-sair>Sair</button>`
+    ? `${perfilConta?.exclusivo ? '<span class="site-creditos" id="siteCreditos"></span>' : ""}<div class="perfil" title="${esc(nome)}">${avatar}<span class="ola">Olá, ${esc(nome.split(" ")[0])}</span></div><button class="conta" type="button" data-sair>Sair</button>`
     : `<a class="conta" href="entrar.html?volta=${volta}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Entrar</a><a class="conta cheia" href="entrar.html?criar=1&volta=${volta}">Cadastre-se</a>`;
+  if (perfilConta?.exclusivo) window.CatalogCredits?.refresh().catch(() => {});
 }
 
 const foto = (url, w) => url.replace("/object/public/", "/render/image/public/").split("?")[0] + `?width=${w}&quality=80&resize=contain`;
@@ -93,16 +100,71 @@ export const rpc = (nome, args = {}) => fetch(API + "/rest/v1/rpc/" + nome, { me
 // chamada sem p_empresa_id (funções que recebem o token)
 export const chamar = (nome, corpo) => fetch(API + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: CHAVE, "content-type": "application/json" }, body: JSON.stringify(corpo) })
   .then(async (r) => { const j = await r.json().catch(() => null); if (r.ok) return j; throw new Error(j?.message || "Não foi possível falar com o servidor."); });
-// Lista de orçamento (fica neste navegador): [{id, nome, foto, cor, qtd}]
-const LISTA = "chiavari_site_lista";
-export const lista = { ler: () => { try { return JSON.parse(localStorage.getItem(LISTA) || "[]"); } catch { return []; } },
-  gravar: (l) => { localStorage.setItem(LISTA, JSON.stringify(l)); pintarConta(); },
-  por: (p, qtd = 1) => { const l = lista.ler(), x = l.find((i) => i.id === p.id); if (x) x.qtd += qtd; else l.push({ id: p.id, nome: p.nome, foto: p.foto, cor: p.cor || "", qtd }); lista.gravar(l); } };
-export const sairDaConta = () => { localStorage.removeItem(SESSAO); sessionStorage.removeItem("catalogo_token"); pintarConta(); };
-export { EMPRESA, esc, foto, SESSAO };
+localStorage.removeItem("chiavari_site_lista");
+export const sairDaConta = () => { localStorage.removeItem(SESSAO); sessionStorage.removeItem("catalogo_token"); perfilConta = null; document.querySelectorAll("[data-acesso-3d],.estudio").forEach(el => el.hidden = true); pintarConta(); window.dispatchEvent(new Event("site-saiu")); };
+window.addEventListener("storage", e => { if (e.key === SESSAO && !sessao()) sairDaConta(); });
+window.addEventListener("pageshow", e => { if (e.persisted && !sessao()) sairDaConta(); });
+export { EMPRESA, esc, foto, SESSAO, API, CHAVE };
 pintarConta();
 
-if (pagina === "catalogo" && !document.body.classList.contains("item-tela-cheia")) import("./pesquisa.js?v=20261213-pesquisa");
+// A liberação vem do banco a cada página; nunca é deduzida do login ou do perfil escolhido no cadastro.
+export const acessoConta = (async () => {
+  const s = sessao();
+  if (!s) return null;
+  try {
+    const quem = await chamar("site_quem", { p_token: s.token });
+    if (sessao()?.token !== s.token) return null;
+    if (!quem || quem.empresa_id !== EMPRESA) { sairDaConta(); return null; }
+    perfilConta = quem;
+    pintarConta();
+    document.querySelectorAll("[data-acesso-3d]").forEach(el => el.hidden = quem.modulo3d !== true);
+    if (quem.exclusivo === true) prepararCreditos().catch(() => {});
+    return quem;
+  } catch { return null; }
+})();
+
+let creditosCarregando;
+export async function prepararCreditos() {
+  if (!perfilConta?.exclusivo || !sessao()) return null;
+  if (!creditosCarregando) creditosCarregando = (async () => {
+    const css = document.createElement("link"); css.rel = "stylesheet";
+    css.href = "../Modulos/Comercial/Catalogo/catalogo-creditos.css?v=20261214-site";
+    document.head.append(css);
+    window.CatalogCreditsConfig = {
+      getToken: () => sessao()?.token,
+      isExternal: () => Boolean(sessao() && perfilConta?.exclusivo),
+      getHost: () => document.getElementById("siteCreditos"),
+      client: {
+        rpc: async (nome, args) => { try { return {data:await chamar(nome,args),error:null}; } catch (error) { return {data:null,error}; } },
+        functions: {invoke: async (nome, options) => {
+          try {
+            const r = await fetch(API + "/functions/v1/" + nome,{method:"POST",headers:{apikey:CHAVE,"content-type":"application/json"},body:JSON.stringify(options?.body || {})});
+            const data = await r.json();
+            if (!r.ok) throw new Error(data?.erro || data?.error?.message || "Não foi possível concluir a operação.");
+            return {data,error:null};
+          } catch (error) { return {data:null,error}; }
+        }},
+      },
+    };
+    await import("../Modulos/Comercial/Catalogo/catalogo-creditos.js?v=20261214-site");
+    return window.CatalogCredits;
+  })();
+  return creditosCarregando;
+}
+export async function carregarAcervo() {
+  const s = sessao();
+  if (!s) return rpc("site_acervo");
+  try {
+    const dados = await rpc("site_acervo", { p_token: s.token });
+    return sessao()?.token === s.token ? dados : rpc("site_acervo");
+  }
+  catch (e) {
+    if (!/sessão/i.test(e.message)) throw e;
+    sairDaConta(); return rpc("site_acervo");
+  }
+}
+
+if (pagina === "catalogo" && !document.body.classList.contains("item-tela-cheia")) import("./pesquisa.js?v=20261214-fundo");
 
 // Entrada: as fotos cadastradas no sistema (Parâmetros › Catálogo e site), uma depois da outra.
 // Sem nenhuma cadastrada, fica a foto do Portal do catálogo (se a equipe trocar lá, troca aqui também).
@@ -163,9 +225,17 @@ if (partes.length) {
   partes.forEach((e) => ver.observe(e));
 }
 
-// O 3D só é baixado quando a pessoa está chegando perto dele.
+// A prévia 3D também exige a liberação da equipe, antes de baixar o motor ou os modelos.
 const estudio = $(".estudio");
-if (estudio) { const perto = new IntersectionObserver(([e]) => { if (e.isIntersecting) { perto.disconnect(); import("./estudio.js?v=20261213-madeira-gesto"); } }, { rootMargin: "500px" }); perto.observe(estudio); }
+if (estudio) {
+  estudio.hidden = true;
+  acessoConta.then(quem => {
+    if (quem?.modulo3d !== true) return;
+    estudio.hidden = false;
+    const perto = new IntersectionObserver(([e]) => { if (e.isIntersecting) { perto.disconnect(); import("./estudio.js?v=20261214-acesso"); } }, { rootMargin: "500px" });
+    perto.observe(estudio);
+  });
+}
 
 const capas = $("#capas");
 if (capas) rpc("site_categorias")

@@ -284,6 +284,7 @@ function clientes_openAdd() {
   window.EasyLocCofre.preparar(cpfCnpj, { protegido: false });
   document.querySelector(".btn-save").style.display = "inline-block";
   document.getElementById("catalogoAtivo").value = "false";
+  document.getElementById("siteExclusivo").value = "false";
   document.getElementById("clienteBvRecebe").value = "false";
   document.getElementById("clienteBvPercentual").value = "0";
   sugerirPessoasBv();
@@ -537,6 +538,7 @@ async function clientes_salvar() {
     }
 
     const payload = {
+      site_exclusivo: document.getElementById("siteExclusivo").value === "true",
       bv_recebe: bvRecebe,
       bv_percentual: bvPercentual,
       bv_observacao: (bvObs?.value || '').trim() || null,
@@ -662,6 +664,7 @@ async function abrirDetalhesCliente(cliente) {
   const { data: acesso } = await supabase.rpc("obter_acesso_catalogo", { p_cliente_id: cliente.id });
   clienteTinhaAcessoCatalogo = Boolean(acesso?.senha_configurada);
   document.getElementById("catalogoAtivo").value = acesso?.ativo ? "true" : "false";
+  document.getElementById("siteExclusivo").value = cliente.site_exclusivo === true ? "true" : "false";
   document.getElementById("catalogoEmail").value = acesso?.email || cliente.email || "";
   document.getElementById("catalogoSenha").value = "";
   document.getElementById("catalogoSenhaConfirmacao").value = "";

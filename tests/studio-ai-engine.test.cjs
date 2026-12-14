@@ -4,14 +4,26 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {stripTypeScriptTypes}=require('node:module');
 const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/studio-ai-engine/index.ts','utf8').replace(/^import .*;\r?\n/gm,''));
-function engine(){
+function engine({session={valido:true,empresa_id:'empresa',site_exclusivo:true}}={}){
   const calls=[];
-  const context=vm.createContext({instrucoesEmpresa:async()=>'\nDiretrizes da empresa',Deno:{env:{get:()=> 'test-key'}},serve:()=>{},FormData,Blob,Uint8Array,atob,console,
+  const context=vm.createContext({comUsoIA:(_,handler)=>handler,createClient:()=>({rpc:async()=>({data:session,error:null})}),instrucoesEmpresa:async()=>'\nDiretrizes da empresa',Deno:{env:{get:()=> 'test-key'}},serve:()=>{},FormData,Blob,Uint8Array,atob,console,
     fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>({data:[{b64_json:'result'}]})};}});
   vm.runInContext(source,context);
   return {context,calls};
 }
 const image='data:image/png;base64,AA==';
+
+test('3D por IA exige conta exclusiva da mesma empresa',async()=>{
+  const req={headers:{get:()=>null}};
+  for(const session of [{valido:true,empresa_id:'empresa',site_exclusivo:false},{valido:false},{valido:true,empresa_id:'outra',site_exclusivo:true}]){
+    const {context,calls}=engine({session});
+    const acesso=await context.validarAcessoEmpresa(req,'empresa','token');
+    assert.equal(acesso.status,session.valido&&session.empresa_id==='empresa'?403:401);
+    assert.equal(calls.length,0);
+  }
+  const {context}=engine();
+  assert.equal((await context.validarAcessoEmpresa(req,'empresa','token')).catalogSession.site_exclusivo,true);
+});
 test('tecido envia duas imagens e preserva instrução de revestimento',async()=>{
   const {context,calls}=engine();
   const input={prompt:'Troque somente o tecido',scene:{preview:image,fabricReference:image,referencePolicy:'fabric_customization'}};

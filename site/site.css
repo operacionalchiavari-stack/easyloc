@@ -1,11 +1,11 @@
 /* Site da Chiavari (12/12/2026): mesma linguagem do catálogo — cabeçalho grafite, fundo branco, Cormorant + Manrope. */
-:root{--grafite:#5a5a55;--tinta:#2d2b28;--suave:#77716a;--ouro:#c9ad84;--terra:#8a6c48;--linha:#e9e5de;--h:76px;--lado:clamp(22px,5vw,88px);--ease:cubic-bezier(.22,1,.36,1)}
+:root{--titulo:clamp(1.6rem,2.6vw,2.5rem);--grafite:#5a5a55;--tinta:#2d2b28;--suave:#77716a;--ouro:#c9ad84;--terra:#8a6c48;--linha:#e9e5de;--h:76px;--lado:clamp(22px,5vw,88px);--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:var(--h)}
 body{font:400 17px/1.75 "Manrope",sans-serif;color:var(--tinta);background:#fff;-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%}a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:500;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
-h2{font-size:clamp(2.2rem,4vw,3.5rem)}h2 em{color:var(--terra)}
+h2{font-size:var(--titulo)}h2 em{color:var(--terra)}
 p{text-wrap:pretty}
 :focus-visible{outline:2px solid var(--terra);outline-offset:3px}
 
@@ -60,14 +60,13 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 /* abertura: a foto do Portal do catálogo */
 .portal{position:relative;height:clamp(280px,56svh,620px);overflow:hidden;background:var(--grafite);color:#fff}
 .portal h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.portal>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:62% 40%;will-change:transform;animation:portal-zoom 11s ease-in-out infinite alternate}
-@keyframes portal-zoom{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.14) translate3d(-1.5%,-1%,0)}}
+.portal>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 
 /* 3D */
-.estudio{position:relative;height:calc(100svh - var(--h));min-height:600px;max-height:860px;overflow:hidden;background:#fff}
+.estudio{position:relative;height:clamp(440px,66svh,640px);overflow:hidden;background:#fff}
 .estudio .frase{position:absolute;z-index:2;left:var(--lado);right:var(--lado);top:clamp(20px,4vh,46px);text-align:center;pointer-events:none}
-.estudio h2{font-size:clamp(2.1rem,4vw,3.7rem)}
+.estudio h2{font-size:var(--titulo)}
 .gesto-estudio{position:absolute;z-index:3;left:50%;top:54%;width:86px;height:72px;translate:-50% -50%;border:1px solid rgba(201,173,132,.45);border-radius:16px;background:rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(45,43,40,.1);color:var(--terra);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
 .gesto-estudio svg{width:100%;height:100%}
 .estudio.com-gesto .gesto-estudio{opacity:1;visibility:visible}
@@ -111,7 +110,7 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 .capas span{display:block;margin-top:14px;font:500 1.32rem/1.2 "Cormorant Garamond",serif}
 /* Estilos: escolha à esquerda e uma composição de peças reais à direita. */
 .estilos{position:relative;background:#fff;margin:clamp(32px,4vw,56px) 0}
-.estilos-fixo{position:relative;isolation:isolate;padding:24px clamp(18px,2vw,36px) 20px;background:#fff;display:flex;flex-direction:column;gap:clamp(14px,2vh,24px)}
+.estilos-fixo{position:relative;isolation:isolate;padding:10px clamp(18px,2vw,36px) 20px;background:#fff;display:flex;flex-direction:column;gap:clamp(14px,2vh,24px)}
 .estilos-contornos{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;user-select:none}
 .estilos-contornos svg{width:100%;height:calc(100% + 80px);margin-top:-40px;fill:none;stroke:#d8d7d3;stroke-width:1;opacity:.72}
 .estilos-contornos path{vector-effect:non-scaling-stroke}
@@ -120,7 +119,7 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 @media(prefers-reduced-motion:reduce){.contornos-lado,.contornos-acervo{transform:none}}
 @media(max-width:760px){.estilos-contornos svg{width:180%;margin-left:-40%;opacity:.5}}
 .estilos.com-percurso .estilos-fixo{position:sticky;top:var(--h);height:calc(100svh - var(--h))}
-.estilos-fixo>h2{text-align:center;font-size:clamp(2rem,3.6vw,3.3rem);min-height:2.16em;flex-shrink:0}
+.estilos-fixo>h2{text-align:center;font-size:var(--titulo);min-height:1.08em;flex-shrink:0;margin-bottom:clamp(10px,2vh,22px)}
 .estilos-layout{display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:clamp(12px,2vh,22px);width:100%;margin:auto;flex:1;min-height:0}
 .estilos-escolha{min-width:0;width:min(100%,1100px);margin-inline:auto}
 .estilos-opcoes{position:relative;display:flex;justify-content:space-between;gap:24px;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:0;padding:4px 0 8px;--andamento:0}
@@ -135,15 +134,15 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 .estilos-catalogo{position:relative;z-index:11;align-self:center;flex-shrink:0;white-space:nowrap;padding:10px 24px;font-size:.9rem}
 .estilos-vitrine{min-width:0;height:100%;min-height:360px}
 .estilos-anuncio{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.estilos-pecas{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,30px);width:100%;height:100%;min-height:300px}
+.estilos-pecas{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(4px,.8vh,10px) clamp(10px,1.5vw,22px);width:100%;height:100%;min-height:300px}
 .estilo-peca{position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-width:0;min-height:0;margin:0;padding:12px 8px;cursor:default}
 .estilo-peca:nth-child(2){padding-top:28px;padding-bottom:0}
 .estilo-peca:nth-child(3){padding-top:0;padding-bottom:28px}
 .estilo-peca:nth-child(4){padding-top:22px;padding-bottom:0}
 .estilo-peca:nth-child(6){padding-top:0;padding-bottom:22px}
-.estilo-peca:hover,.estilo-peca:focus-visible{z-index:10}
+.estilo-peca:hover .estilo-descricao,.estilo-peca:focus-visible .estilo-descricao{z-index:10}
 .estilo-foto{width:100%;height:100%;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden}
-.estilo-foto img{grid-area:1/1;min-width:0;min-height:0;width:100%;height:100%;max-height:min(27svh,260px);object-fit:contain;background:#fff;transition:transform .7s var(--ease)}
+.estilo-foto img{grid-area:1/1;min-width:0;min-height:0;width:100%;height:100%;max-height:min(22svh,210px);object-fit:contain;background:#fff;transition:transform .7s var(--ease)}
 .estilo-foto-anterior{pointer-events:none}
 .estilo-peca:nth-child(5n+1) img{object-position:left center}
 .estilo-peca:nth-child(5n) img{object-position:right center}
@@ -159,7 +158,7 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 .estilos-estado{display:grid;place-content:center;text-align:center;min-height:360px;height:100%;padding:30px;font-size:.95rem;color:var(--suave)}
 @media(max-width:760px){
 .estilos-fixo{padding:16px 14px;gap:12px}
-.estilos-fixo>h2{font-size:clamp(1.85rem,6.8vw,2.5rem)}
+.estilos-fixo>h2{font-size:var(--titulo)}
 .estilos-layout{gap:10px}
 .estilos-opcoes{gap:12px;padding:4px 0 8px}
 .estilos-opcoes button{font-size:1.1rem;padding:6px 8px 23px}
@@ -180,7 +179,7 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 /* Nossa história: fotos e textos; o fio (caminho.js) fica em segundo plano */
 .caminho{position:relative;overflow:hidden;padding:26px var(--lado) clamp(48px,4.6vw,72px)}
 .caminho .fio{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#e2d3ba;stroke-width:1.6;stroke-linecap:round}
-.comeco{text-align:center;position:relative}.comeco h1{font-size:clamp(2.2rem,3.4vw,3rem)}.comeco+.passo{margin-top:20px}
+.comeco{text-align:center;position:relative}.comeco h1{font-size:var(--titulo)}.comeco+.passo{margin-top:20px}
 .passo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:clamp(30px,5vw,80px);max-width:1180px;margin:44px auto 0}
 .passo .foto{grid-area:1/2;aspect-ratio:4/3;overflow:hidden;background:#f5f2ec}.conta-se{grid-area:1/1}
 .passo:nth-of-type(even){grid-template-columns:minmax(0,420px) minmax(0,1fr)}.passo:nth-of-type(even) .foto{grid-area:1/1}.passo:nth-of-type(even) .conta-se{grid-area:1/2}
@@ -193,7 +192,7 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 .duas{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(30px,5vw,80px);align-items:center;padding:clamp(36px,3.6vw,56px) var(--lado)}
 .duas img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 78%}
 .duas p{margin-top:12px;max-width:70ch}.duas .bt{margin-top:20px}
-.duas h2,.palha h2{font-size:clamp(2rem,3vw,2.7rem)}
+.duas h2,.palha h2{font-size:var(--titulo)}
 .palha{position:relative;color:#fff;background:#2d2b28;overflow:hidden;--palavras-zoom:1}
 .palha>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter .6s ease}
 .palha::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(30,24,16,.78),rgba(30,24,16,.55),rgba(30,24,16,.78));opacity:.4;transition:opacity .6s ease;pointer-events:none}
@@ -238,12 +237,12 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 .contato .fim{margin-top:26px;padding-top:12px;border-top:1px solid rgba(255,255,255,.22);font-size:.88rem;color:#dcdad4;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
 
 /* páginas internas */
-.abre{padding:clamp(60px,8vw,120px) var(--lado) clamp(40px,5vw,70px);max-width:1200px}.abre h1{font-size:clamp(2.8rem,6.4vw,5.6rem)}.abre p{margin-top:22px;max-width:56ch;font-size:1.12rem;color:var(--suave)}
-.titulo{text-align:center;padding:26px var(--lado) 34px}.titulo h1{font-size:clamp(2.2rem,3.4vw,3rem)}
+.abre{padding:clamp(60px,8vw,120px) var(--lado) clamp(40px,5vw,70px);max-width:1200px}.abre h1{font-size:var(--titulo)}.abre p{margin-top:22px;max-width:56ch;font-size:1.12rem;color:var(--suave)}
+.titulo{text-align:center;padding:26px var(--lado) 34px}.titulo h1{font-size:var(--titulo)}
 .mv{display:grid;grid-template-columns:1fr 1fr;position:relative;z-index:1}
 .mv>div{padding:34px clamp(24px,6vw,110px) 44px;text-align:center}.mv p{margin:10px auto 0;max-width:50ch;text-align:left}
 .mv>:last-child{background:var(--tinta);color:#f1ece4;margin:-18px 0}
-.mv h2,.valores h2{font-size:clamp(1.8rem,2.6vw,2.3rem)}
+.mv h2,.valores h2{font-size:var(--titulo)}
 .valores{padding:56px var(--lado) 48px;text-align:center}
 .valores dl{max-width:1180px;margin:22px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:26px clamp(26px,4vw,64px);text-align:left}
 .valores dl div{position:relative;padding-top:14px}.valores dl div::before{content:"";position:absolute;left:0;top:0;width:100%;height:1px;background:var(--ouro);transform-origin:left}
@@ -266,8 +265,8 @@ body[data-pagina="catalogo"] .navegacao+#acervo,.navegacao+.cat-topo{padding-top
 .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:clamp(34px,4vw,60px) clamp(20px,2.6vw,40px)}
 .sec.junta{padding-top:0}.centro{text-align:center;margin-top:60px}
 .filtro{display:flex;gap:8px;flex-wrap:wrap}.filtro button{border:1px solid var(--linha);border-radius:99px;background:none;padding:8px 18px;font-size:.92rem}.filtro button[aria-pressed=true]{background:var(--grafite);border-color:var(--grafite);color:#fff}
-body[data-pagina="midia"] .abre{padding-top:26px;padding-bottom:20px;max-width:none;text-align:center}
-body[data-pagina="midia"] .abre h1{font-size:clamp(2rem,3vw,2.75rem)}
+body[data-pagina="midia"] .abre{padding-top:8px;padding-bottom:20px;max-width:none;text-align:center}
+body[data-pagina="midia"] .abre h1{font-size:var(--titulo)}
 body[data-pagina="midia"] .abre p{margin-top:8px;max-width:none;font-size:.95rem;line-height:1.5}
 body[data-pagina="midia"] .sec>.cab{margin-bottom:24px}
 body[data-pagina="midia"] .filtro button{padding:7px 16px;font-size:.85rem}
@@ -282,7 +281,7 @@ body[data-pagina="midia"] .filtro button{padding:7px 16px;font-size:.85rem}
 }
 @media(max-width:700px){
  :root{--h:64px}body{font-size:16px}.topo .marca img{height:40px}.topo .conta{padding:7px 14px}.topo .conta svg{display:none}
- .estudio{min-height:560px}.estudio .frase p{display:none}.lupa{display:none}
+ .estudio{height:540px}.estudio .frase p{display:none}.lupa{display:none}
  .bandeja{flex-direction:column;bottom:12px;width:calc(100% - 20px);max-width:none}.pisos{flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;border-left:0;border-top:1px solid var(--linha);padding:9px 6px 2px}.pisos div{display:flex}
  .capas{grid-template-columns:1fr 1fr}.etapas article,.vivo .etapas .entrou{background-size:auto,cover}.vivo .etapas article{background-size:auto,cover}.mv>:last-child{margin:0}.duas,.mv,.etapas,.valores dl,.contato .g{grid-template-columns:1fr}.mats{grid-template-columns:1fr}.mats .mat:nth-child(3){display:block}
 }
@@ -299,10 +298,40 @@ body[data-pagina="midia"] .filtro button{padding:7px 16px;font-size:.85rem}
 .portal .pontos button{width:9px;height:9px;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.25);padding:0;cursor:pointer}
 .portal .pontos button[aria-current]{background:#fff}
 .topo .contas{justify-self:end;display:flex;align-items:center;gap:10px}
+.topo nav a[hidden],.estudio[hidden]{display:none}
+@media(min-width:1280px){.topo nav{gap:clamp(24px,2vw,36px)}}
+.modulo3d-pagina{min-height:calc(100svh - var(--h))}
+.modulo3d-estado{padding:60px var(--lado);text-align:center;color:var(--suave)}
+.modulo3d-estado h1{font-size:var(--titulo);color:var(--tinta);margin-bottom:16px}
+.modulo3d-estado .bt{margin-top:24px}
+body[data-pagina="modulo3d"]>.contato{display:none}
+@media(min-width:1001px) and (max-width:1279px){
+ .topo{grid-template-columns:1fr auto auto;gap:10px}
+ .topo nav{position:fixed;inset:var(--h) 0 auto;background:var(--grafite);flex-direction:column;gap:0;padding:8px 22px 22px;transform:translateY(-130%);visibility:hidden;transition:transform .45s var(--ease),visibility .45s;z-index:-1;font-size:1.1rem}
+ .topo.aberto nav{transform:none;visibility:visible}
+ .topo nav a{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.16)}
+ .topo .abrir{display:grid;place-items:center;width:44px;height:44px;border:0;background:none}
+ .topo .abrir svg{width:24px;stroke:currentColor;stroke-width:1.6;fill:none}
+}
+@media(min-width:1280px) and (max-width:1550px){
+ .topo{grid-template-columns:auto minmax(0,1fr) auto;gap:16px}
+ .topo .marca img{width:150px;height:auto}
+ .topo nav{justify-content:center;gap:24px;font-size:.83rem;white-space:nowrap}
+ .topo .contas{gap:8px}
+ .topo .conta{padding:8px 12px;font-size:.82rem}
+ .topo .ola{max-width:100px;font-size:.82rem}
+}
 .topo .contas .conta.cheia{background:#fff;color:var(--grafite);border-color:#fff}.topo .contas .conta.cheia:hover{background:transparent;color:#fff}
 .topo .ola{font-size:.92rem;font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topo .perfil{display:flex;align-items:center;gap:12px;min-width:0}
+.topo .perfil-foto{display:block;flex:none;width:56px;height:56px;object-fit:cover;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:#eee9e1}
+.topo .perfil-inicial{display:grid;place-items:center;color:var(--grafite);font:500 1.6rem/1 "Cormorant Garamond",serif}
+.topo .site-creditos{display:inline-flex;align-items:center;flex:none}
+@media(max-width:700px){.topo .perfil-foto{width:44px;height:44px}.topo .perfil{gap:0}}
+@media(max-width:700px){.topo{padding-inline:14px;gap:8px}.topo .marca img{width:100px;height:auto}.topo .contas{gap:8px}.topo .conta{padding:7px 10px}}
+@media(max-width:380px){.topo{padding-inline:10px}.topo .marca img{width:80px}.topo .contas{gap:6px}}
 body[data-pagina="catalogo"] #acervo{padding-top:26px}
-.titulo-cat{text-align:center;font:500 clamp(1.6rem,2.5vw,2.2rem)/1.1 "Cormorant Garamond",serif;letter-spacing:.16em;text-transform:uppercase;margin-bottom:clamp(28px,3.6vw,48px)}
+.titulo-cat{text-align:center;font:500 clamp(1.8rem,2.8vw,2.4rem)/1.1 "Cormorant Garamond",serif;letter-spacing:-.01em;margin-bottom:clamp(28px,3.6vw,48px)}
 .capas span{font-size:1rem;letter-spacing:.12em;text-transform:uppercase}
 /* página da categoria */
 .cat-topo{padding:26px var(--lado) 0;text-align:center}
@@ -404,7 +433,7 @@ body[data-pagina="catalogo"] #acervo{padding-top:26px}
 /* entrar / cadastre-se */
 .entrar{min-height:calc(100svh - var(--h));display:grid;place-items:center;padding:clamp(34px,5vw,70px) 20px;background:#faf8f4}
 .entrar .caixa{width:min(440px,100%);background:#fff;border:1px solid var(--linha);border-radius:18px;padding:clamp(24px,3.4vw,38px);box-shadow:0 18px 50px rgba(45,43,40,.08)}
-.entrar h1{font-size:clamp(1.9rem,3vw,2.4rem);text-align:center}
+.entrar h1{font-size:var(--titulo);text-align:center}
 .entrar .abas{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--linha);margin:20px 0 22px}
 .entrar .abas button{background:none;border:0;padding:12px;font:600 .94rem Manrope,sans-serif;color:var(--suave);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
 .entrar .abas button[aria-selected="true"]{color:var(--tinta);border-color:var(--terra)}
@@ -428,6 +457,14 @@ body[data-pagina="catalogo"] #acervo{padding-top:26px}
 .item-pedir-msg{font-size:.88rem;color:#1f7a44}.item-pedir-msg a,.item-pedir-entrar a{text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .item-pedir-entrar{font-size:.92rem;color:var(--suave)}
 .lista-pag{padding:clamp(34px,4vw,60px) var(--lado) clamp(56px,6vw,96px)}
+.pedidos-historico{margin-bottom:40px;padding-bottom:32px;border-bottom:1px solid var(--linha)}
+.pedidos-historico>h2,.pedido-novo-titulo{font-size:clamp(1.5rem,2vw,2rem);margin-bottom:20px}
+.pedidos-lista{display:grid;gap:14px}
+.pedido-resumo{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 24px;border:1px solid var(--linha);border-radius:14px}
+.pedido-resumo h3{font-size:1.5rem}.pedido-resumo p{font-size:.85rem;color:var(--suave);margin-top:5px}
+.pedido-resumo dl{display:flex;gap:28px;flex-wrap:wrap}.pedido-resumo dt{font-size:.7rem;color:var(--suave)}.pedido-resumo dd{font-size:.88rem}
+.pedido-situacao{flex:none;border-radius:99px;padding:6px 12px;background:#f4efe7;color:var(--terra);font-size:.75rem}
+@media(max-width:700px){.pedido-resumo{flex-direction:column;align-items:flex-start;gap:16px;padding:18px}.pedido-resumo dl{gap:18px}}
 .lista-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:clamp(24px,3vw,48px);align-items:start}
 .lista-linha{display:grid;grid-template-columns:96px minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linha)}
 .lista-linha img{width:96px;height:72px;object-fit:contain}.lista-nome b{display:block;font:500 1.15rem "Cormorant Garamond",serif}.lista-nome small{color:var(--suave)}
@@ -435,9 +472,164 @@ body[data-pagina="catalogo"] #acervo{padding-top:26px}
 .lista-qtd button{width:36px;height:36px;border:0;background:none;font-size:1.1rem;cursor:pointer}.lista-qtd input{width:56px;border:0;text-align:center;font:inherit;-moz-appearance:textfield}
 .lista-tirar{border:0;background:none;color:#b42318;cursor:pointer;font-weight:600;font-size:.86rem}
 .lista-pedido{position:sticky;top:calc(var(--h) + 20px);display:grid;gap:12px;background:#faf8f4;border:1px solid var(--linha);border-radius:18px;padding:24px}
-.lista-pedido[hidden]{display:none}.lista-pedido h2{font-size:1.8rem}.lista-ajuda{font-size:.88rem;color:var(--suave)}
+.lista-pedido[hidden]{display:none}.lista-pedido h2{font-size:var(--titulo)}.lista-ajuda{font-size:.88rem;color:var(--suave)}
 .lista-pedido label{display:grid;gap:5px;font-size:.84rem;font-weight:600}
 .lista-pedido input,.lista-pedido select,.lista-pedido textarea{border:1px solid #d9d3c9;border-radius:10px;padding:11px 12px;font:inherit;font-weight:400;background:#fff}
 .lista-pedido .bt{justify-content:center}.lista-pedido .msg{font-size:.88rem;color:#b42318}
-.lista-ok{grid-column:1/-1;text-align:center;padding:50px 0}.lista-ok h2{font-size:2.2rem}.lista-ok p{margin:12px auto 22px;max-width:52ch;color:var(--suave)}
+.lista-ok{grid-column:1/-1;text-align:center;padding:50px 0}.lista-ok h2{font-size:var(--titulo)}.lista-ok p{margin:12px auto 22px;max-width:52ch;color:var(--suave)}
 @media(max-width:900px){.lista-grade{grid-template-columns:1fr}.lista-pedido{position:static}.lista-linha{grid-template-columns:72px minmax(0,1fr);}.lista-linha img{width:72px;height:56px}.lista-qtd,.lista-tirar{grid-column:2}}
+
+/* Nome do móvel no espaço vazio ao lado da foto (posição calculada em estilos.js, posicionarNome) */
+.estilo-descricao[data-lado]{inset:auto;justify-content:flex-start}
+.estilo-descricao[data-lado] h4{max-width:none;min-width:0;flex:1}
+.estilo-descricao[data-lado="esq"]{flex-direction:row-reverse}
+.estilo-descricao[data-lado="esq"] h4{text-align:right}
+.estilo-descricao[data-lado="dir"] .estilo-seta{transform:scaleX(-1)}
+.estilo-descricao[data-lado^="cima"],.estilo-descricao[data-lado^="baixo"]{align-items:center;gap:0}
+.estilo-descricao[data-lado^="cima"]{flex-direction:column-reverse}
+.estilo-descricao[data-lado^="baixo"]{flex-direction:column}
+.estilo-descricao[data-lado^="cima"] h4,.estilo-descricao[data-lado^="baixo"] h4{text-align:center}
+.estilo-descricao[data-lado^="cima"] .estilo-seta{margin:0;width:30px;height:24px;transform:rotate(100deg)}
+.estilo-descricao[data-lado^="baixo"] .estilo-seta{margin:0;width:30px;height:24px;transform:rotate(-80deg)}
+/* Atalhos sobre a foto da entrada, com o mesmo efeito dos blocos do Portal do catálogo (escurece e as letras abrem) */
+.portal-atalhos{position:absolute;inset:0;z-index:1;display:flex}
+.portal-atalhos a{position:relative;flex:1;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;outline:none}
+.portal-atalhos a::before{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity 1s var(--ease)}
+.portal-atalhos a+a::after{content:"";position:absolute;left:0;top:18%;bottom:18%;width:1px;background:rgba(255,255,255,.35)}
+.portal-atalhos span{position:relative;padding:0 12px;text-align:center;font:500 clamp(1.4rem,2.6vw,2.4rem)/1.15 "Cormorant Garamond",serif;text-transform:uppercase;letter-spacing:.14em;text-indent:.14em;text-shadow:0 1px 3px rgba(0,0,0,.55),0 2px 18px rgba(0,0,0,.6),0 0 44px rgba(0,0,0,.45);transition:letter-spacing 1.2s var(--ease),text-indent 1.2s var(--ease)}
+.portal-atalhos a:hover::before,.portal-atalhos a:focus-visible::before{opacity:.5}
+.portal-atalhos a:hover span,.portal-atalhos a:focus-visible span{letter-spacing:.32em;text-indent:.32em}
+.portal .pontos{z-index:3}
+@media(max-width:700px){.portal-atalhos span{font-size:1.05rem;letter-spacing:.08em;text-indent:.08em;padding:0 6px}.portal-atalhos a:hover span{letter-spacing:.14em;text-indent:.14em}}
+@media(prefers-reduced-motion:reduce){.portal-atalhos span,.portal-atalhos a::before{transition:none}.portal-atalhos a:hover span,.portal-atalhos a:focus-visible span{letter-spacing:.14em;text-indent:.14em}}
+/* 3D da Home: móveis e piso numa coluna na lateral esquerda, um embaixo do outro (13/12/2026; no celular continua embaixo) */
+@media(min-width:701px){
+  .bandeja{left:clamp(14px,2.4vw,36px);top:calc(50% + 34px);bottom:auto;translate:0 -50%;flex-direction:column;gap:0;max-width:none;max-height:calc(100% - 96px);padding:5px;border-radius:16px}
+  .bandeja .pecas{flex-direction:column;gap:0;overflow-x:hidden;overflow-y:auto;min-height:0;scrollbar-width:none}.bandeja .pecas::-webkit-scrollbar{display:none}
+  .bandeja .pecas button{flex:none;display:flex;align-items:center;gap:8px;width:168px;padding:3px 8px;text-align:left;font-size:.76rem;line-height:1.15}
+  .bandeja .pecas img{flex:none;width:46px;height:32px}
+  .pisos{padding:8px 8px 4px;border-left:0;border-top:1px solid var(--linha)}
+  .pisos div{grid-template-columns:repeat(6,20px);gap:6px}
+  .pisos button{width:20px;height:20px}
+}
+/* Seção de estilos mais compacta (14/12/2026): fotos menores e as duas linhas juntas no meio, sem esticar até a tela toda */
+@media(min-width:761px){
+  .estilos-pecas{grid-template-rows:repeat(2,auto);align-content:center;row-gap:clamp(20px,4vh,44px);max-width:1500px;margin-inline:auto}
+}
+.estilos-progresso>span{transition:transform .9s var(--ease)}
+/* Estilos em duas colunas (14/12/2026): à esquerda o estilo e 6 móveis dele, à direita uma foto com eles num ambiente
+   (Parâmetros › Catálogo › "Site: foto de cada estilo"; troca junto com o estilo, com fundido). */
+.estilos-ambiente{position:relative;margin:0;overflow:hidden;border-radius:16px;background:#f3f1ec;min-height:280px}
+.estilos-ambiente img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s ease}
+.estilos-ambiente img.ativa{opacity:1}
+.estilos-ambiente::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(transparent,rgba(20,18,15,.55));pointer-events:none;z-index:1}
+.estilos-ambiente figcaption{position:absolute;left:22px;bottom:16px;z-index:2;color:#fff;font:italic 500 clamp(1.3rem,1.9vw,1.9rem) "Cormorant Garamond",serif;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+@media(prefers-reduced-motion:reduce){.estilos-ambiente img{transition:none}}
+@media(min-width:761px){
+  .estilos-layout{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:clamp(24px,3vw,56px);max-width:1640px}
+  .estilos-escolha{grid-column:1;grid-row:1;width:100%}
+  .estilos-vitrine{grid-column:1;grid-row:2;min-height:0}
+  .estilos-ambiente{grid-column:2;grid-row:1/3;min-height:clamp(380px,62vh,640px)}
+  .estilos-pecas{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
+  .estilo-peca:nth-child(5n+1) img,.estilo-peca:nth-child(5n) img{object-position:center}
+  .estilo-peca:nth-child(3n+1) img{object-position:left center}
+  .estilo-peca:nth-child(3n) img{object-position:right center}
+  .estilos-opcoes button{font-size:clamp(1.05rem,1.3vw,1.4rem);padding-inline:6px}
+}
+@media(max-width:760px){
+  .estilos-ambiente{order:2;aspect-ratio:4/3;min-height:0}
+  .estilos-escolha{order:1}.estilos-vitrine{order:3}
+  .estilos-layout{display:flex;flex-direction:column}
+  .estilos-pecas{grid-template-rows:repeat(3,minmax(0,1fr))}
+}
+/* Linhas de fundo da seção de estilos repetidas nas outras seções brancas do Início (14/12/2026) */
+.duas,.estudio,.midia-home{position:relative;isolation:isolate}
+.contornos-fundo{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;user-select:none}
+.contornos-fundo svg{width:100%;height:calc(100% + 80px);margin-top:-40px;fill:none;stroke:#d8d7d3;stroke-width:1;opacity:.72}
+.contornos-fundo path{vector-effect:non-scaling-stroke}
+.contornos-fundo.espelhado svg{transform:scaleX(-1)}
+@media(max-width:760px){.contornos-fundo svg{width:180%;margin-left:-40%;opacity:.5}}
+.estudio{background:transparent}
+/* Fotos dos móveis sem "caixa" branca sobre as linhas de fundo: o branco da foto se mistura ao fundo (14/12/2026) */
+.estilo-foto img{background:transparent;mix-blend-mode:multiply}
+.estilo-foto{isolation:auto}
+/* Uma camada de linhas para o Início inteiro (site/contornos.js) — substitui as camadas de cada seção (14/12/2026) */
+main:has(>.contornos-pagina){position:relative;isolation:isolate}
+.contornos-pagina{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;user-select:none}
+.contornos-pagina svg{display:block;width:100%;height:100%;fill:none;stroke:#d8d7d3;stroke-width:1;opacity:.72}
+.contornos-pagina path{vector-effect:non-scaling-stroke}
+.contornos-pagina path.leve{opacity:.55}
+main:has(>.contornos-pagina) :is(.estilos-contornos,.contornos-fundo){display:none}
+main:has(>.contornos-pagina) :is(.estilos-fixo,.duas,.estudio,.midia-home){isolation:auto;background:transparent}
+@media(max-width:760px){.contornos-pagina svg{opacity:.5}}
+/* Adicionar ao pedido direto no cartão da categoria (14/12/2026) */
+.cat-pedir{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cat-qtd{display:flex;align-items:center;border:1px solid var(--linha);border-radius:999px;overflow:hidden;height:36px}
+.cat-qtd button{width:32px;height:100%;border:0;background:none;font-size:1.05rem;color:var(--tinta);cursor:pointer}
+.cat-qtd button:hover{background:#f5f2ec}
+.cat-qtd input{width:44px;height:100%;border:0;text-align:center;font:500 .9rem Manrope,sans-serif;-moz-appearance:textfield;appearance:textfield}
+.cat-qtd input::-webkit-inner-spin-button,.cat-qtd input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.cat-add{height:36px;padding:0 16px;border:1px solid var(--grafite);border-radius:999px;background:var(--grafite);color:#fff;font:600 .82rem Manrope,sans-serif;cursor:pointer;transition:background .2s}
+.cat-add:hover{background:var(--tinta)}.cat-add:disabled{opacity:.6;cursor:wait}
+.cat-msg{min-height:1.2em;margin-top:6px;text-align:center;font-size:.8rem;color:var(--suave)}.cat-msg a{text-decoration:underline}
+/* Pedir mais discreto (14/12/2026): botão de contorno fino e menor no cartão da categoria e na página do item;
+   a coluna de informações do item nunca mostra barra de rolagem (e ficou mais compacta para caber). */
+.cat-pedir{gap:6px;margin-top:10px}
+.cat-qtd{height:30px;border-color:#e4ded4}
+.cat-qtd button{width:26px;font-size:.95rem;color:var(--suave)}
+.cat-qtd input{width:34px;font-size:.82rem}
+.cat-add{height:30px;padding:0 13px;border:1px solid #d9d2c6;background:transparent;color:var(--tinta);font:500 .76rem Manrope,sans-serif;letter-spacing:.02em}
+.cat-add:hover{background:transparent;border-color:var(--terra);color:var(--terra)}
+.item-pedir{margin-top:14px;gap:8px}
+.item-preco{font-size:1.35rem}
+.item-pedir-linha{align-items:center;gap:8px}
+.item-pedir-linha label{display:flex;align-items:center;gap:8px;font-size:.76rem;font-weight:500;color:var(--suave)}
+.item-pedir-linha input{width:62px;height:32px;padding:4px 10px;border-color:#e4ded4;border-radius:999px;font-size:.85rem;text-align:center}
+.item-pedir .bt.cheio{height:32px;padding:0 15px;border:1px solid #d9d2c6;border-radius:999px;background:transparent;color:var(--tinta);font:500 .78rem Manrope,sans-serif;letter-spacing:.02em}
+.item-pedir .bt.cheio:hover{background:transparent;border-color:var(--terra);color:var(--terra)}
+.item-tela-cheia .item-texto{scrollbar-width:none}
+.item-tela-cheia .item-texto::-webkit-scrollbar{display:none}
+.item-tela-cheia .item-especificacoes{gap:5px;padding-top:12px;margin-top:14px}
+.item-tela-cheia .item-descricao{margin-top:10px}
+.item-tela-cheia .item-variantes{margin-top:10px}
+@media(min-width:761px){
+  .item-tela-cheia .item-variantes a{width:60px}
+  .item-tela-cheia .item-variantes a span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .item-tela-cheia .item-especificacoes{grid-template-columns:1fr 1fr;column-gap:18px}
+  .item-tela-cheia .item-especificacoes>div{grid-template-columns:auto 1fr;gap:8px}
+  .item-tela-cheia .item-descricao{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+
+/* Categoria: filtro "Filtre por…", dock Projeto/Ambiente e chip "− ＋ Qtd." como no catálogo (14/12/2026). */
+.cat-barra{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px var(--lado) 0;min-height:52px}
+.cat-filtro{display:flex;align-items:center;width:fit-content;padding:4px 8px;border:1px solid #e4ddd0;border-radius:999px;background:#f8f6f0;box-shadow:0 2px 10px rgba(31,24,19,.05)}
+.cat-filtro[hidden]{display:none}
+.cat-filtro>*+*::before{content:"";position:absolute;left:0;top:50%;height:22px;width:1px;background:#d9d2c6;transform:translateY(-50%)}
+.cat-filtro>*{position:relative}
+.cf-rotulo{padding:8px 16px 8px 12px;color:var(--suave);font:italic 500 1.05rem "Cormorant Garamond",serif}
+.cf-campo{position:relative}
+.cf-botao,.cf-limpar{display:inline-flex;align-items:center;gap:6px;margin:0 4px 0 6px;padding:9px 14px;border:0;border-radius:999px;background:none;color:var(--tinta,#2b2b28);font:600 .78rem/1 Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.cf-botao svg{width:12px;height:12px;transition:transform .2s}
+.cf-botao[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cf-botao:hover,.cf-limpar:hover{background:#efebe2}
+.cf-botao.ativo{background:#5a5a55;color:#fff}
+.cf-botao b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:999px;background:#fff;color:#5a5a55;font-size:.7rem}
+.cf-limpar{color:var(--suave);text-transform:none;letter-spacing:0;font-weight:500;font-size:.82rem}
+.cf-painel{position:absolute;left:0;top:calc(100% + 10px);z-index:40;display:grid;gap:2px;min-width:230px;max-height:340px;overflow:auto;padding:8px;border:1px solid #e4ddd0;border-radius:14px;background:#fff;box-shadow:0 16px 40px rgba(31,24,19,.16)}
+.cf-painel[hidden]{display:none}
+.cf-painel button,.cf-painel label{display:flex;align-items:center;gap:8px;padding:9px 10px;border:0;border-radius:9px;background:none;color:var(--tinta,#2b2b28);font:500 .88rem Manrope,sans-serif;text-align:left;cursor:pointer}
+.cf-painel button:hover,.cf-painel label:hover,.cf-painel button.ativo{background:#f6f2ea}
+.cf-painel button.ativo{font-weight:700}
+.cf-painel small{margin-left:auto;color:var(--suave);font-size:.75rem}
+.cat-barra .cpj-dock{position:relative;left:auto;right:auto;top:auto;bottom:auto;margin-left:auto;background:#8b8b86}
+.cat-barra .cpj-dock-pop{left:auto;right:0;bottom:auto;top:calc(100% + 10px);z-index:41}
+.cat-barra+.pecas-cat{padding-top:clamp(24px,3vw,40px)}
+.pecas-cat .p{position:relative}
+.pecas-cat .p[hidden]{display:none}
+.pecas-cat .cpj-add-chip{top:10px;right:10px}
+.pecas-cat .p:hover .cpj-add-chip,.pecas-cat .p:focus-within .cpj-add-chip{opacity:1;transform:none}
+.pecas-cat .cpj-add-chip .cpj-add-minus{font-size:1rem;line-height:1;padding:0 2px}
+@media(max-width:760px){.cat-barra .cpj-dock{position:fixed;left:12px;bottom:12px;margin:0}.cat-barra .cpj-dock-pop{left:0;right:auto;top:auto;bottom:calc(100% + 10px)}}
+.cat-barra .cpj-dock{--ink:#2b2b28;--line:#e4ddd0;--muted:#77716a}
+/* A barra (filtro + Projeto/Ambiente) fica presa logo abaixo do menu ao rolar, como no catálogo. */
+@media(min-width:761px){.cat-barra{position:sticky;top:76px;z-index:30;padding-bottom:12px;background:linear-gradient(#fff 80%,rgba(255,255,255,0))}.cat-barra .cpj-dock{box-shadow:0 8px 22px rgba(31,24,19,.18)}}

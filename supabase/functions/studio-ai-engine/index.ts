@@ -40,6 +40,9 @@ async function validarAcessoEmpresa(req: Request, empresaId: string, catalogToke
     if (error || !data?.valido || String(data.empresa_id) !== String(empresaId)) {
       return { error: "Sessao do catalogo invalida", status: 401 };
     }
+    if (data.site_exclusivo !== true) {
+      return { error: "O módulo 3D precisa ser liberado pela nossa equipe", status: 403 };
+    }
     return { catalogSession: data, serviceClient };
   }
 

@@ -1,10 +1,11 @@
 (function(){
   const coinIcon="<svg viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" stroke-width=\"1.4\"/><circle cx=\"12\" cy=\"12\" r=\"6.2\" stroke=\"currentColor\" stroke-width=\".8\"/><path d=\"M14 9.5a3.2 3.2 0 1 0 0 5\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg>";
-  const client=window.supabaseClient;
+  const config=window.CatalogCreditsConfig || {};
+  const client=config.client || window.supabaseClient;
   const names={tecido:'Personalizar tecido',render:'Renderizar ambiente',planta:'Analisar planta',layout:'Planejar decoração'};
   let wallet=null, refreshing=null, queued=Promise.resolve();
-  const token=()=>sessionStorage.getItem('catalogo_token');
-  const external=()=>!sessionStorage.getItem('login_ok')&&token();
+  const token=()=>config.getToken ? config.getToken() : sessionStorage.getItem('catalogo_token');
+  const external=()=>config.isExternal ? config.isExternal() : !sessionStorage.getItem('login_ok')&&token();
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function refresh(){
     if(!external())return null;
@@ -13,7 +14,8 @@
       const {data,error}=await client.rpc('catalogo_creditos_saldo',{p_token:token()});
       if(error)throw new Error('Não foi possível consultar seus créditos. Tente novamente.');
       wallet=data;let button=document.getElementById('catalogCreditBalance');
-      if(!button){const user=document.getElementById('catalogUser');if(!user)return data;button=document.createElement('button');button.id='catalogCreditBalance';button.type='button';button.className='catalog-credit-balance';button.addEventListener('click',()=>showWallet());user.prepend(button);}
+      if(!external())return null;
+      if(!button){const user=config.getHost ? config.getHost() : document.getElementById('catalogUser');if(!user)return data;button=document.createElement('button');button.id='catalogCreditBalance';button.type='button';button.className='catalog-credit-balance';button.addEventListener('click',()=>showWallet());user.prepend(button);}
       button.innerHTML=`${coinIcon}<span>${data.saldo.toLocaleString('pt-BR')}</span>`;
       button.title=`${data.saldo.toLocaleString('pt-BR')} créditos · Ver custos e histórico`;
       button.setAttribute('aria-label',`Saldo: ${data.saldo} créditos. Ver custos e histórico`);

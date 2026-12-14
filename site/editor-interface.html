@@ -1,0 +1,274 @@
+<template id="modulo3dInterface">  <section class="catalog-studio" id="catalogStudio" aria-label="3D Livre">
+    <aside class="studio-library">
+      <!-- Pedido explícito do usuário: "Formatos" deixou de trocar um painel na barra lateral estreita — agora
+           abre um MODAL grande (ver #studioFormatsBrowseDialog mais abaixo), separado por categoria. Só sobra
+           UM painel de verdade aqui (Itens), então a semântica de abas foi simplificada — "Itens" fica sempre
+           "ativo" (não há mais nada pra alternar), "Formatos" virou um botão comum (não é mais role=tab/
+           aria-controls, já que não controla nenhum tabpanel). -->
+      <div class="studio-library-tabs">
+        <button type="button" id="studioItemsTab" aria-selected="true" disabled>Itens</button>
+        <button type="button" id="studioFormatsTab" data-studio-formats-browse>Formatos</button>
+      </div>
+      <div id="studioItemsPanel">
+      <!-- Prateleira de favoritos (pedido explícito: "na barra lateral que já existe hoje onde ficam os
+           formatos, ali eu quero que fique somente os formatos favoritos") — só aparece quando existe pelo
+           menos 1 favorito (ver renderFavoritesShelf em catalogo-studio3d.mjs); nunca renderiza 3D ao vivo,
+           só mostra a foto já capturada (ou um retângulo neutro, sem custo nenhum). -->
+      <div class="studio-favorites hidden" id="studioFavorites">
+        <span class="studio-favorites-heading">★ Formatos favoritos</span>
+        <div class="studio-favorites-list" id="studioFavoritesList"></div>
+      </div>
+      <label class="studio-library-search">
+        <input type="search" id="studioLibrarySearch" placeholder="Pesquisar móveis" aria-label="Pesquisar móveis por nome ou categoria" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
+      </label>
+      <div class="studio-library-list" id="studioLibraryList"></div>
+      </div>
+    </aside>
+    <div class="studio-workspace">
+      <div class="studio-toolbar" id="studioToolbar">
+        <form class="studio-floor-plan" id="studioFloorPlan">
+          <div class="studio-tool-menu studio-tool-menu-space" data-studio-menu>
+            <button type="button" class="studio-tool-menu-trigger" data-studio-menu-trigger aria-expanded="false">
+              <span>Espaço</span><small id="studioSpaceMenuSummary">10 × 10 m</small><i aria-hidden="true">⌄</i>
+            </button>
+            <div class="studio-tool-menu-panel" data-studio-menu-panel hidden>
+              <strong>Dimensões e acabamento</strong>
+              <div class="studio-tool-menu-row">
+                <label><small>Largura</small><input type="number" id="studioRoomWidth" min="1" max="500" step="0.1" value="10" required><b>m</b></label>
+                <label><small>Comprimento</small><input type="number" id="studioRoomDepth" min="1" max="500" step="0.1" value="10" required><b>m</b></label>
+                <button type="submit">Aplicar</button>
+              </div>
+              <label class="studio-floor-finish"><small>Piso</small><select id="studioFloorFinish" aria-label="Acabamento do piso"><option value="neutral">Neutro</option><option value="grass">Grama</option><option value="sand">Areia de praia</option><option value="slatted-wood">Madeira ripada</option><option value="plan" id="studioFloorPlanOption" hidden disabled>Planta importada</option></select></label>
+            </div>
+          </div>
+
+          <div class="studio-tool-menu studio-tool-menu-walls" data-studio-menu>
+            <button type="button" class="studio-tool-menu-trigger" data-studio-menu-trigger aria-expanded="false">
+              <span>Paredes</span><small id="studioWallsMenuSummary">Fundo</small><i aria-hidden="true">⌄</i>
+            </button>
+            <div class="studio-tool-menu-panel" data-studio-menu-panel hidden>
+              <strong>Paredes do ambiente</strong>
+              <div class="studio-wall-builder-actions">
+                <button type="button" id="studioWallDraw" data-studio-toolbar-action="wall-draw" aria-pressed="false">+ Desenhar parede</button>
+                <label><small>Altura</small><input type="number" id="studioWallHeight" min="1" max="12" step="0.1" value="3"><b>m</b></label>
+              </div>
+              <small class="studio-wall-section-label">Lados externos do piso</small>
+              <div class="studio-wall-selector" id="studioWallSelector" aria-label="Escolha um dos quatro lados do piso">
+                <button type="button" class="active" data-wall-side="back">Fundo<i></i></button>
+                <button type="button" data-wall-side="left">Esquerda<i></i></button>
+                <button type="button" data-wall-side="right">Direita<i></i></button>
+                <button type="button" data-wall-side="front">Frente<i></i></button>
+              </div>
+              <div class="studio-custom-wall-section">
+                <small class="studio-wall-section-label">Paredes desenhadas</small>
+                <div class="studio-custom-wall-list" id="studioCustomWallList"><span>Nenhuma parede desenhada</span></div>
+              </div>
+              <select id="studioWallSide" aria-label="Parede selecionada" hidden><option value="back">Fundo</option><option value="left">Esquerda</option><option value="right">Direita</option><option value="front">Frente</option></select>
+              <label class="studio-image-upload" id="studioEnvironmentButton"><span>Adicionar foto</span><input type="file" id="studioEnvironmentInput" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"></label>
+              <button type="button" class="studio-custom-wall-remove hidden" id="studioCustomWallRemove">Excluir parede selecionada</button>
+            </div>
+          </div>
+
+          <div class="studio-tool-menu studio-tool-menu-plan" data-studio-menu>
+            <button type="button" class="studio-tool-menu-trigger" data-studio-menu-trigger aria-expanded="false">
+              <span>Planta</span><small>Medir e ajustar</small><i aria-hidden="true">⌄</i>
+            </button>
+            <div class="studio-tool-menu-panel studio-tool-menu-actions" data-studio-menu-panel hidden>
+              <strong>Ferramentas da planta</strong>
+              <button type="button" id="studioRuler" data-studio-toolbar-action="ruler" aria-pressed="false">Régua</button>
+              <button type="button" id="studioCrop" data-studio-toolbar-action="crop" aria-pressed="false">Cortar</button>
+              <button type="button" id="studioPlanZoomOut" data-studio-toolbar-action="zoom-out" aria-label="Diminuir zoom da planta">Zoom −</button>
+              <button type="button" id="studioPlanZoomIn" data-studio-toolbar-action="zoom-in" aria-label="Aumentar zoom da planta">Zoom +</button>
+              <button type="button" id="studioGridToggle" data-studio-toolbar-action="grid" aria-pressed="true">Ocultar linhas</button>
+              <label class="studio-plan-upload">Importar planta<input type="file" id="studioPlanInput" accept="application/pdf,image/png,image/jpeg,image/webp,.pdf" hidden></label>
+            </div>
+          </div>
+
+          <div class="studio-tool-menu studio-tool-menu-view" data-studio-menu>
+            <button type="button" class="studio-tool-menu-trigger" data-studio-menu-trigger aria-expanded="false">
+              <span>Visualização</span><small id="studioViewMenuSummary">Livre</small><i aria-hidden="true">⌄</i>
+            </button>
+            <div class="studio-tool-menu-panel studio-tool-menu-actions" data-studio-menu-panel hidden>
+              <strong>Câmera e tela</strong>
+              <button type="button" id="studioTopView" data-studio-toolbar-action="top-view" aria-pressed="false">Vista superior</button>
+              <button type="button" id="studioPerspectiveView" data-studio-toolbar-action="perspective-view" aria-pressed="true">Vista 3D livre</button>
+              <button type="button" class="studio-camera-lock" id="studioCameraLock" data-studio-toolbar-action="camera-lock" aria-pressed="false" aria-label="Travar movimentação da câmera">Travar câmera</button>
+              <button type="button" class="studio-fullscreen-button" id="studioFullscreen" data-studio-toolbar-action="fullscreen" aria-pressed="false">Tela cheia</button>
+            </div>
+          </div>
+        </form>
+        <button type="button" class="studio-render-button studio-add-project-button" id="studioAddProjectButton" data-studio-toolbar-action="add-project" title="Adicionar a composição e os móveis ao projeto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1.5"/><path d="M3 9h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 12v5M9.5 14.5h5"/></svg><span>Adicionar ao projeto</span></button>
+        <button type="button" class="studio-render-button" id="studioRenderButton" data-studio-toolbar-action="render">Renderizar com IA</button>
+      </div>
+      <div class="studio-canvas-host" id="studioCanvasHost">
+        <div class="studio-room-status" id="studioRoomStatus">Espaço: 10 × 10 m</div>
+        <div class="studio-ruler-status hidden" id="studioRulerStatus">
+          <span id="studioRulerMessage">Clique no primeiro ponto</span>
+          <label class="hidden" id="studioRulerCalibration">Medida real <input type="number" id="studioRulerActual" min="0.01" max="500" step="0.01" placeholder="13"><b>m</b><button type="button" id="studioRulerApply">Calibrar</button></label>
+        </div>
+        <div class="studio-wall-draw-status hidden" id="studioWallDrawStatus"><span id="studioWallDrawMessage">Clique no início da parede</span><button type="button" id="studioWallDrawFinish">Concluir</button></div>
+        <div class="studio-crop-status hidden" id="studioCropStatus">Clique, arraste e solte para marcar a área que deseja manter</div>
+        <div class="studio-crop-selection hidden" id="studioCropSelection" aria-hidden="true"></div>
+        <div class="studio-grouping-bar hidden" id="studioGroupingBar">
+          <span><b id="studioGroupingCount">1</b> móvel selecionado</span>
+          <button type="button" id="studioGroupingFinish">Concluir bloco</button>
+          <button type="button" id="studioGroupingCancel">Cancelar</button>
+        </div>
+        <div class="studio-canvas-empty" id="studioCanvasEmpty"><strong>Crie seu ambiente</strong><span>Escolha um móvel na biblioteca para começar.</span></div>
+        <div class="studio-environment-controls hidden" id="studioEnvironmentControls" aria-label="Ajustar parede e piso">
+          <span id="studioWallControlsTitle">Ajustar parede</span>
+          <div class="studio-environment-group">
+            <small>Foto</small>
+            <button type="button" data-wall-fit="contain">Inteira</button>
+            <button type="button" class="active" data-wall-fit="cover">Preencher</button>
+            <button type="button" data-wall-action="left" aria-label="Mover foto para esquerda">←</button>
+            <button type="button" data-wall-action="up" aria-label="Mover foto para cima">↑</button>
+            <button type="button" data-wall-action="down" aria-label="Mover foto para baixo">↓</button>
+            <button type="button" data-wall-action="right" aria-label="Mover foto para direita">→</button>
+            <button type="button" data-wall-action="zoom-out" aria-label="Diminuir foto">−</button>
+            <button type="button" data-wall-action="zoom-in" aria-label="Aumentar foto">+</button>
+            <button type="button" data-wall-action="remove">Remover</button>
+          </div>
+          <div class="studio-environment-group">
+            <small>Piso 3D</small>
+            <button type="button" data-floor-action="lower">Mais baixo</button>
+            <button type="button" data-floor-action="raise">Mais alto</button>
+            <button type="button" data-floor-action="farther">Afastar</button>
+            <button type="button" data-floor-action="closer">Aproximar</button>
+          </div>
+        </div>
+        <div class="studio-easy-controls hidden" id="studioEasyControls" aria-label="Posicionamento do móvel selecionado">
+          <div class="studio-selected-info"><span class="studio-selected-label" id="studioSelectedLabel">Móvel selecionado</span><small id="studioSelectedDimensions"></small></div>
+          <div class="studio-control-group studio-control-group-secondary">
+            <button type="button" class="studio-control-group-button" id="studioGroupButton">▦<small>Criar bloco</small></button>
+            <button type="button" class="studio-control-group-button hidden" id="studioSaveFormatButton">▣<small>Salvar formato</small></button>
+            <button type="button" class="studio-control-ungroup hidden" id="studioUngroupButton">▤<small>Desagrupar</small></button>
+            <button type="button" class="studio-control-group-button" id="studioSwapItemButton" aria-label="Trocar o modelo 3D da peça selecionada">⇄<small>Trocar item</small></button>
+            <div class="studio-giro" role="group" aria-label="Girar o móvel" title="Q / E giram 15° · com Shift, 90°">
+              <div class="studio-giro-linha">
+                <button type="button" data-studio-girar="-1" aria-label="Girar 15° no sentido anti-horário">↺</button>
+                <label class="studio-giro-angulo"><input id="studioRotateAngle" type="number" min="0" max="359" step="1" inputmode="numeric" aria-label="Ângulo do móvel, em graus"><span aria-hidden="true">°</span></label>
+                <button type="button" data-studio-girar="1" aria-label="Girar 15° no sentido horário">↻</button>
+              </div>
+              <small>Girar · Q / E</small>
+            </div>
+            <button type="button" class="studio-control-remove" data-studio-action="remove" aria-label="Remover móvel">×<small>Remover</small></button>
+          </div>
+        </div>
+      </div>
+      <p class="studio-hint">Na vista superior, arraste o meio da parede para mover ou uma extremidade para mudar seu comprimento e direção. A roda aproxima no ponto do cursor. Arraste para girar, botão direito para mover e dê dois cliques no piso para mudar o foco.</p>
+    </div>
+  </section>
+  <dialog class="studio-preset-dialog studio-format-dialog" id="studioFormatDialog" aria-labelledby="studioFormatTitle">
+    <form class="studio-preset-card" id="studioFormatForm">
+      <button type="button" class="studio-preset-close" id="studioFormatClose" aria-label="Fechar">×</button>
+      <span>FORMATO DO BLOCO</span><h2 id="studioFormatTitle">Salvar formato</h2>
+      <p id="studioFormatDescription"></p>
+      <label>Nome do formato<input id="studioFormatName" required maxlength="60" placeholder="Ex.: Lounge em U" autocomplete="off"></label>
+      <!-- Categoria obrigatória em formato NOVO (pedido explícito do usuário — ver lounge_formato_salvar);
+           chips de sugestão + campo livre, mesmo padrão já usado em "Ambientes" no módulo Projetos (texto
+           livre com sugestões, sem tabela de lookup). Preenchida/validada em catalogo-studio3d.mjs. -->
+      <div class="studio-format-category">
+        <span class="studio-format-category-label">Categoria<b aria-hidden="true">*</b></span>
+        <div class="studio-format-category-chips" id="studioFormatCategoryChips"></div>
+        <input type="text" id="studioFormatCategoryCustom" maxlength="40" placeholder="Ou digite outra categoria..." autocomplete="off">
+      </div>
+      <button type="submit" class="studio-preset-submit">Salvar formato</button>
+      <small id="studioFormatStatus" role="status"></small>
+    </form>
+  </dialog>
+  <!-- Pedido explícito do usuário: clicar em "Formatos" abre este modal (maior que os de troca de item),
+       listando TODOS os formatos agrupados por categoria, com pesquisa e uma estrela por card pra
+       favoritar/desfavoritar na hora (sem precisar editar o formato). Clicar no CARD (não na estrela) fecha
+       este modal e abre #studioFormatApplyDialog (escolher os móveis), exatamente como clicar num favorito
+       na barra lateral já faz. -->
+  <dialog class="studio-preset-dialog studio-formats-browse-dialog" id="studioFormatsBrowseDialog" aria-labelledby="studioFormatsBrowseTitle">
+    <div class="studio-preset-card studio-formats-browse-card">
+      <button type="button" class="studio-preset-close" id="studioFormatsBrowseClose" aria-label="Fechar">×</button>
+      <div class="sfb-topo"><h2 id="studioFormatsBrowseTitle">Formatos</h2>
+      <label class="studio-library-search"><input type="search" id="studioFormatsBrowseSearch" placeholder="Pesquisar" aria-label="Pesquisar formatos pelo nome ou tipo" autocomplete="off" data-lpignore="true" data-1p-ignore="true"></label></div>
+      <div id="studioFormatsBrowseList" class="studio-formats-browse-groups"></div>
+      <p id="studioFormatsBrowseStatus" role="status"></p>
+    </div>
+  </dialog>
+  <!-- Trocar o modelo 3D de qualquer peça de um formato/bloco já colocado (pedido
+       explícito do usuário: "trocar um item de um formato pronto... alterar esse modelo
+       de sofa por outro sem desfazer o formato", depois reforçado: "eu posso trocar
+       qualquer peça de qualquer lugar do formato, não só o sofá") — duas colunas: a
+       esquerda lista TODAS as peças do bloco (clicar em qualquer uma escolhe o alvo da
+       troca, não só a que estava selecionada no canvas quando o diálogo abriu), a
+       direita é o catálogo pra escolher o modelo novo (mesma lista/estilo da biblioteca
+       lateral, studio-library-item). -->
+  <dialog class="studio-preset-dialog studio-swap-dialog" id="studioSwapDialog" aria-labelledby="studioSwapTitle">
+    <div class="studio-preset-card">
+      <button type="button" class="studio-preset-close" id="studioSwapClose" aria-label="Fechar">×</button>
+      <span>TROCAR MODELO</span><h2 id="studioSwapTitle">Trocar item</h2>
+      <p id="studioSwapDescription"></p>
+      <div class="studio-swap-columns">
+        <div class="studio-swap-col">
+          <span class="studio-swap-col-heading">Peças deste formato</span>
+          <div class="studio-library-list" id="studioSwapCurrentList"></div>
+        </div>
+        <div class="studio-swap-col">
+          <span class="studio-swap-col-heading">Escolher o novo modelo</span>
+          <label class="studio-library-search"><input type="search" id="studioSwapSearch" placeholder="Pesquisar móveis" aria-label="Pesquisar móveis por nome ou categoria" autocomplete="off" data-lpignore="true" data-1p-ignore="true"></label>
+          <div class="studio-library-list" id="studioSwapList"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <!-- "Escolher os móveis" — pedido explícito do usuário: a lista de formatos (aba "Formatos") passa a mostrar
+       uma FOTO da composição em vez de renderizar o 3D ao vivo (pesado); clicar na foto abre este diálogo pra
+       escolher, papel por papel, qual móvel entra em cada peça do formato, antes de inserir no painel 3D — só
+       depois disso o formato aparece montado, com as peças escolhidas, nas posições/giros salvos. Mesma
+       estrutura de 2 colunas do diálogo "Trocar item" acima (ver catalogo-studio3d.css, seletores ampliados
+       pra cobrir os ids novos também). -->
+  <dialog class="studio-preset-dialog studio-swap-dialog" id="studioFormatApplyDialog" aria-labelledby="studioFormatApplyTitle">
+    <form class="studio-preset-card" id="studioFormatApplyForm">
+      <button type="button" class="studio-preset-close" id="studioFormatApplyClose" aria-label="Fechar">×</button>
+      <div class="sfb-topo"><h2 id="studioFormatApplyTitle">Escolher os móveis</h2>
+      <label class="studio-library-search"><input type="search" id="studioFormatApplySearch" placeholder="Pesquisar" aria-label="Pesquisar móveis por nome ou categoria" autocomplete="off" data-lpignore="true" data-1p-ignore="true"></label></div>
+      <p id="studioFormatApplyDescription" hidden></p>
+      <div class="studio-swap-columns sfa-colunas">
+        <div class="studio-library-list" id="studioFormatApplyCurrentList" aria-label="Peças do formato"></div>
+        <div class="studio-library-list" id="studioFormatApplyList" aria-label="Modelos para a peça escolhida"></div>
+      </div>
+      <small id="studioFormatApplyStatus" role="status"></small>
+      <button type="submit" class="studio-preset-submit">Inserir formato</button>
+    </form>
+  </dialog>
+  <dialog class="studio-preset-dialog" id="studioPresetDialog">
+    <form class="studio-preset-card" id="studioPresetForm">
+      <button type="button" class="studio-preset-close" id="studioPresetClose" aria-label="Fechar">×</button>
+      <span>MONTAGEM AUTOMÁTICA</span>
+      <h2 id="studioPresetTitle">Criar composição</h2>
+      <p id="studioPresetDescription"></p>
+      <div id="studioPresetFields"></div>
+      <button type="submit" class="studio-preset-submit">Montar ambiente</button>
+      <small id="studioPresetStatus" aria-live="polite"></small>
+    </form>
+  </dialog>
+  <dialog class="studio-render-dialog" id="studioRenderOptions" aria-labelledby="studioRenderTitle">
+    <form id="studioRenderForm">
+      <button type="button" class="studio-render-close" id="studioRenderCancel" aria-label="Fechar opções">×</button>
+      <span class="studio-render-eyebrow">FOTOGRAFIA DE ESTÚDIO</span>
+      <h2 id="studioRenderTitle">Dê vida à sua composição</h2>
+      <p>A IA fotografa seus móveis em um estúdio branco profissional, de perto, com materiais e sombras realistas.</p>
+      <label class="studio-render-select">Iluminação<select name="iluminacao"><option value="suave">Suave e equilibrada</option><option value="cenica">Contraste sofisticado</option></select></label>
+      <p class="studio-render-preserve">Os mesmos móveis, na mesma posição, vistos do lado que você escolheu no 3D.</p>
+      <button type="submit" class="studio-render-confirm">Gerar imagem</button>
+    </form>
+  </dialog>
+  <dialog class="studio-result-dialog" id="studioResultDialog">
+    <button type="button" class="studio-result-close" id="studioResultClose" aria-label="Fechar render">×</button>
+    <div class="studio-result-copy"><span id="studioResultKicker">Renderização IA</span><strong id="studioResultTitle">Sua composição em fotografia de estúdio</strong></div>
+    <img id="studioResultImage" alt="Renderização da composição 3D">
+    <a id="studioResultDownload" download="composicao-acervo.png">Baixar imagem</a>
+    <button type="button" class="cpj-save-render" data-projeto-save-render data-img="studioResultImage" data-origem="3D Livre">Salvar no projeto</button>
+  </dialog>
+
+<button type="button" class="bt studio-voltar" id="voltarAo3D" hidden>Voltar ao 3D</button>
+<section class="catalog-projetos hidden" id="catalogProjetos" aria-label="Projetos"></section>
+<div class="cpj-dock hidden" id="catalogProjetoDock" aria-label="Projeto ativo"></div>
+<div class="site-notificacoes" id="studioNotificacoes" aria-live="polite"></div>
+</template>

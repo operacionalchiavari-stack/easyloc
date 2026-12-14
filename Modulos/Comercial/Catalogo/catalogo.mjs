@@ -3,7 +3,7 @@ import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
 import { aplicarPrecosEvento } from '../../../js/pedido/precos-evento.mjs?v=20261130-implantacao-comercial';
 import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261029-mesma-conta";
 import { iniciarVitrineLogin } from "./catalogo-login-vitrine.mjs?v=20260926-login-nomes";
-import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs";
+import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs?v=20261214-meshopt";
 import {prepararImagemPersonalizacao} from './catalogo-personalizacao-imagem.mjs?v=20261118-personalizacao';
 
 
@@ -67,7 +67,7 @@ const GATEWAY_PHOTO_KEY = "portal";
 // Visitante usa Catálogo e Biblioteca; Módulo 3D e Projetos aparecem com cadeado (pedido do usuário: ele vê que existem,
 // mas são de quem tem acesso exclusivo). Clicar num bloco com cadeado explica e oferece entrar com e-mail e senha.
 const BLOCOS_LIVRES_VISITANTE = ["catalogo", "biblioteca"];
-const blocoBloqueado = (key) => ehVisitante() && !BLOCOS_LIVRES_VISITANTE.includes(key);
+const blocoBloqueado = (key) => (ehVisitante() && !BLOCOS_LIVRES_VISITANTE.includes(key)) || (key === "modulo3d" && !state.acessoInterno && state.catalogSession?.site_exclusivo !== true);
 const blocosDoPortal = () => GATEWAY_TILES;
 const ICONE_CADEADO = '<svg class="catalog-gateway-cadeado" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const GATEWAY_TILES = [
@@ -636,6 +636,10 @@ function updateViewToggleVisibility(){
 // pra chegar neles de dentro de uma categoria agora é preciso voltar
 // pro Portal primeiro (clicando na logo).
 function openStudioOverlay(){
+  if (!state.acessoInterno && state.catalogSession?.site_exclusivo !== true) {
+    notify({ title:"Módulo 3D", message:"Este recurso precisa ser liberado pela nossa equipe para a sua conta." });
+    return;
+  }
   if(cenaEditor.ocupado()) return;
   setActiveOverlay("studio");
   // O motor do 3D é carregado só aqui (catalogo-studio-lazy.mjs). Sem isso a tela abria vazia (dez/2026):
@@ -4269,11 +4273,15 @@ async function requireCatalogLogin(){
   if(savedToken){
     const { data } = await catalogRpc("catalogo_validar_sessao", { p_token: savedToken });
     if(data?.valido){
-      state.catalogSession = { token: savedToken, cliente_id: data.cliente_id, empresa_id: data.empresa_id };
+      state.catalogSession = { token: savedToken, cliente_id: data.cliente_id, empresa_id: data.empresa_id, site_exclusivo: data.site_exclusivo === true };
       login.classList.add("hidden");
       return;
     }
     sessionStorage.removeItem("catalogo_token");
+  }
+  if (new URLSearchParams(location.search).get("site") === "modulo3d" && window.parent !== window) {
+    window.parent.location.href = new URL("../../../site/entrar.html?volta=modulo-3d.html",location.href).href;
+    throw new Error("Sessão do site expirada");
   }
   // O script anti-flash no <head> pode ter escondido esta tela achando
   // (pela sessionStorage) que a sessão ainda era válida — se chegou até
@@ -4434,6 +4442,11 @@ async function init(){
         state.acessoInterno = Boolean(state.catalogSession?.interno);
       }
     }
+    if (!state.acessoInterno && !modoPedido && window.top === window) {
+      const ir = new URLSearchParams(location.search).get("ir");
+      location.replace("../../../site/" + (ir === "modulo3d" ? "modulo-3d.html" : ir === "biblioteca" ? "inspire-se.html" : "catalogo.html"));
+      return;
+    }
     const empresaId = state.catalogSession.empresa_id;
     await carregarFerramentasCatalogo(ehVisitante());
     state.items = await carregarItens();
@@ -4522,7 +4535,7 @@ async function init(){
     bindNavHistory();
     bindAtalhosTeclado();
     startEventRotation();
-    if(!ehVisitante()) initCatalogStudio3D({ items: state.items, supabase, empresaId, ownerId: state.catalogSession.cliente_id, token: state.catalogSession.token, pedidoComercial: modoPedido });
+    if(!ehVisitante()) initCatalogStudio3D({ items: state.items, supabase, empresaId, ownerId: state.catalogSession.cliente_id, token: state.catalogSession.token, pedidoComercial: modoPedido, sitePermitido: state.acessoInterno || state.catalogSession?.site_exclusivo === true });
     // Assistente comercial (out/2026): decorador e equipe; visitante não (não tem projeto nem pedido).
     vigiarEstoque(); // estoque/disponível conforme Parâmetros > Catálogo (o visitante também, se liberado)
     if(!ehVisitante()) initCatalogAssistente({

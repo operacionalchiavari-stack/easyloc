@@ -7,7 +7,7 @@
 <meta property="og:title" content="Chiavari Móveis para Eventos"><meta property="og:description" content="Locação de móveis para casamentos e eventos. Transite por vários estilos e encontre o seu."><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="site.css?v=20261213-lista">
+<link rel="stylesheet" href="site.css?v=20261214-site-dock">
 <script type="importmap">{"imports":{"three":"../js/vendor/three/build/three.module.js","three/addons/":"../js/vendor/three/examples/jsm/"}}</script>
 </head>
 <body data-pagina="home">
@@ -15,8 +15,23 @@
 <section class="portal">
   <h1>Chiavari Móveis para Eventos</h1>
   <img src="fotos/portal.webp" srcset="fotos/portal-m.webp 1200w, fotos/portal.webp 2400w" sizes="(max-width:700px) 120vh, 100vw" alt="" fetchpriority="high">
+  <nav class="portal-atalhos" aria-label="Atalhos"><a href="catalogo.html"><span>Catálogo</span></a><a href="lista.html"><span>Monte seu orçamento</span></a><a href="inspire-se.html"><span>Inspire-se</span></a></nav>
 </section>
 <section class="duas" id="historia">
+  <div class="contornos-fundo espelhado" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="none" focusable="false">
+      <g class="contornos-lado">
+        <path d="M-180 70C80-100 390 20 350 250S-70 480 130 700 480 780 510 980"/>
+        <path d="M-210 105C50-65 355 55 315 270S-105 505 95 725 445 815 475 1015"/>
+        <path d="M-240 140C20-30 320 90 280 290S-140 530 60 750 410 850 440 1050"/>
+      </g>
+      <g class="contornos-acervo">
+        <path d="M680-160C550 130 1450 30 1530 270S1000 440 1080 650 1590 720 1740 940"/>
+        <path d="M720-185C590 105 1490 5 1570 245S1040 415 1120 625 1630 695 1780 915"/>
+        <path d="M760-210C630 80 1530-20 1610 220S1080 390 1160 600 1670 670 1820 890"/>
+      </g>
+    </svg>
+  </div>
   <img src="fotos/home-nossa-essencia.webp" alt="Duas das sócias da Chiavari sentadas em um sofá no jardim" loading="lazy">
   <div><h2>Nossa história</h2>
     <p>Se nos perguntassem qual a nossa característica mais marcante, diríamos que é a autenticidade ao sentir, criar e agir.</p>
@@ -54,7 +69,7 @@
       </g>
     </svg>
   </div>
-  <h2 id="tituloEstilos">Transite por vários estilos<br>e encontre <em>o seu</em></h2>
+  <h2 id="tituloEstilos">Transite por vários estilos e encontre <em>o seu</em></h2>
   <div class="estilos-layout">
     <aside class="estilos-escolha">
       <div class="estilos-opcoes" id="estilosOpcoes" role="group" aria-label="Escolha um estilo"></div>
@@ -63,11 +78,26 @@
       <span class="estilos-anuncio" id="estilosAnuncio" role="status"></span>
       <div class="estilos-pecas" id="estilosPecas"><p class="estilos-estado" role="status">Preparando os estilos do nosso acervo…</p></div>
     </div>
+    <figure class="estilos-ambiente" id="estilosAmbiente"><figcaption></figcaption></figure>
   </div>
-<a class="bt estilos-catalogo" href="catalogo.html">Acessar catálogo</a>
+
   </div>
 </section>
-<section class="estudio" aria-label="Monte um ambiente em 3D">
+<section class="estudio" aria-label="Monte um ambiente em 3D" hidden>
+  <div class="contornos-fundo" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="none" focusable="false">
+      <g class="contornos-lado">
+        <path d="M-180 70C80-100 390 20 350 250S-70 480 130 700 480 780 510 980"/>
+        <path d="M-210 105C50-65 355 55 315 270S-105 505 95 725 445 815 475 1015"/>
+        <path d="M-240 140C20-30 320 90 280 290S-140 530 60 750 410 850 440 1050"/>
+      </g>
+      <g class="contornos-acervo">
+        <path d="M680-160C550 130 1450 30 1530 270S1000 440 1080 650 1590 720 1740 940"/>
+        <path d="M720-185C590 105 1490 5 1570 245S1040 415 1120 625 1630 695 1780 915"/>
+        <path d="M760-210C630 80 1530-20 1610 220S1080 390 1160 600 1670 670 1820 890"/>
+      </g>
+    </svg>
+  </div>
   <div class="frase"><h2>Monte composições e <em>experimente possibilidades</em></h2></div>
   <div class="cena"></div>
   <div class="gesto-estudio" aria-hidden="true">
@@ -86,9 +116,24 @@
   <div class="lupa"><button type="button" data-z="mais" aria-label="Aproximar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" data-z="menos" aria-label="Afastar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
   <div class="bandeja"><div class="pecas" role="group" aria-label="Acrescentar móvel"></div><div class="pisos" role="group" aria-label="Piso"><span>Piso</span><div></div></div></div>
 </section>
-<section class="sec midia-home"><div class="cab"><h2>Chiavari na mídia</h2><a class="bt" href="midia.html">Todas as matérias</a></div><div class="mats" id="midia"></div></section>
+<section class="sec midia-home">
+  <div class="contornos-fundo espelhado" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="none" focusable="false">
+      <g class="contornos-lado">
+        <path d="M-180 70C80-100 390 20 350 250S-70 480 130 700 480 780 510 980"/>
+        <path d="M-210 105C50-65 355 55 315 270S-105 505 95 725 445 815 475 1015"/>
+        <path d="M-240 140C20-30 320 90 280 290S-140 530 60 750 410 850 440 1050"/>
+      </g>
+      <g class="contornos-acervo">
+        <path d="M680-160C550 130 1450 30 1530 270S1000 440 1080 650 1590 720 1740 940"/>
+        <path d="M720-185C590 105 1490 5 1570 245S1040 415 1120 625 1630 695 1780 915"/>
+        <path d="M760-210C630 80 1530-20 1610 220S1080 390 1160 600 1670 670 1820 890"/>
+      </g>
+    </svg>
+  </div><div class="cab"><h2>Chiavari na mídia</h2><a class="bt" href="midia.html">Todas as matérias</a></div><div class="mats" id="midia"></div></section>
 </main>
-<script type="module" src="site.js?v=20261213-pesquisa"></script>
-<script type="module" src="estilos.js?v=20261213-pesquisa"></script>
+<script type="module" src="site.js?v=20261214-sem-inspire"></script>
+<script type="module" src="estilos.js?v=20261214-fundo"></script>
+<script type="module" src="contornos.js?v=20261214-continuo"></script>
 </body>
 </html>

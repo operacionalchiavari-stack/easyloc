@@ -1,7 +1,8 @@
 let options, studio, loading;
 export function initCatalogStudio3D(value) { options = value; if (studio) studio.initCatalogStudio3D(value); }
 export async function carregarStudio() {
-  if (!loading) loading = import('./catalogo-studio3d.mjs?v=20261121-formatos').then(module => {
+  if (options?.sitePermitido === false) throw new Error("O módulo 3D precisa ser liberado pela nossa equipe.");
+  if (!loading) loading = import('./catalogo-studio3d.mjs?v=20261214-meshopt').then(module => {
     studio = module;
     if (options) module.initCatalogStudio3D(options);
     return module;

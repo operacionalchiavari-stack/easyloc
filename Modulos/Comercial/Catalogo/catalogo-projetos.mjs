@@ -434,12 +434,12 @@ async function fluxoCriarProjeto(){
           <button type="button" class="cpj-btn cpj-btn-link hidden" data-foto-limpar>Remover</button>
         </div>
       </div>
-      <div class="cpj-field">
+      ${ctx.semAmbientesNaCriacao ? "" : `<div class="cpj-field">
         <span>Ambientes do evento</span>
         <small>Toque para incluir. Você pode criar outros, com o nome que quiser, quando quiser.</small>
         <div class="cpj-chips" data-chips>${chips}</div>
         <div class="cpj-inline-add"><input data-amb-input maxlength="60" placeholder="Outro ambiente…" autocomplete="off"><button type="button" class="cpj-btn cpj-btn-ghost" data-amb-add>＋ Adicionar</button></div>
-      </div>`,
+      </div>`}`,
     onMount({ dialog }){
       const preview = dialog.querySelector("[data-foto-preview]");
       const limpar = dialog.querySelector("[data-foto-limpar]");
@@ -454,6 +454,7 @@ async function fluxoCriarProjeto(){
       });
       limpar.addEventListener("click", () => { fotoEscolhida = null; preview.innerHTML = vazio; limpar.classList.add("hidden"); });
       const host = dialog.querySelector("[data-chips]");
+      if(!host) return;
       host.addEventListener("click", (event) => {
         const chip = event.target.closest("[data-chip]");
         if(chip) chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
@@ -735,6 +736,39 @@ async function mudarSeDisponivel(ambienteId, itemId, nova){
   const falta = await faltaDisponivel(ambienteId, itemId, nova);
   if(falta){ avisarSemEstoque(falta); return false; }
   mudarQuantidade(ambienteId, itemId, 0, { definir: nova });
+  return true;
+}
+
+// Itens escolhidos no site entram pelo mesmo destino, disponibilidade e autosave do catálogo.
+export async function adicionarItensAoProjeto(linhas, { importacao } = {}){
+  if(!linhas?.length) return false;
+  if(!(await garantirDestino({ titulo: "Adicionar ao pedido", confirmar: "Adicionar", sempre: true }))) return false;
+  if(itensTravados()) return false;
+  const amb = ambienteAtivo();
+  if(!amb) return false;
+  if(!importacao || !(S.current.dados.site_importacoes || []).includes(importacao)){
+    const quantidades = new Map();
+    for(const linha of linhas){
+      const id = String(linha.item_id || "");
+      if(!ctx.findItem(id)) throw new Error("Uma peça selecionada não está mais disponível no catálogo.");
+      quantidades.set(id, (quantidades.get(id) || 0) + Math.max(1, Math.min(9999, Math.floor(Number(linha.quantidade) || 1))));
+    }
+    for(const [id,qtd] of quantidades){
+      const atual = Number(amb.itens.find(i => String(i.item_id) === id)?.quantidade) || 0;
+      if(atual + qtd > 999) throw new Error("O limite é de 999 unidades por peça no ambiente. Divida a quantidade entre ambientes.");
+      const falta = await faltaDisponivel(amb.id,id,atual + qtd);
+      if(falta){ avisarSemEstoque(falta); return false; }
+    }
+    for(const [id,qtd] of quantidades){
+      const atual = Number(amb.itens.find(i => String(i.item_id) === id)?.quantidade) || 0;
+      mudarQuantidade(amb.id,id,0,{definir:atual + qtd});
+    }
+    if(importacao){ (S.current.dados.site_importacoes ||= []).push(importacao); marcarSujo(); }
+  }
+  await salvarAgora();
+  if(S.save === "error" || S.save === "dirty") throw new Error(S.saveError || "Não foi possível salvar as peças. Tente novamente.");
+  S.listLoaded = false;
+  ctx.openProjetos({view:"work"});
   return true;
 }
 
@@ -1807,20 +1841,44 @@ function pintarLista(){
   const pedidos = S.list.filter((p) => p.status !== "rascunho").length;
   const cols = staff ? 8 : 7;
   const cab = `<tr><th>Evento</th>${staff ? "<th>Decorador</th>" : ""}<th>Local</th><th>Data do evento</th><th>Entrega</th><th>Coleta</th><th>Situação</th><th>Ações</th></tr>`;
-  host.innerHTML = `<header class="cpj-head cpj-ped-head">
+  host.innerHTML = `${ctx.renderAberturaPedidos?.({projetos,proximos:hoje,rotulos:STATUS_LABEL,carregado:S.listLoaded,erro:S.listError}) || ""}<header class="cpj-head cpj-ped-head">
       ${staff ? `<nav class="cpj-ped-abas el-tabs" role="tablist" aria-label="Filtrar pedidos"><button type="button" role="tab" aria-selected="${S.filter !== "pedidos"}" data-cpj-filter="todos">Todos</button><button type="button" role="tab" aria-selected="${S.filter === "pedidos"}" data-cpj-filter="pedidos">Pedidos recebidos${pedidos ? `<b class="cpj-ped-bolinha">${pedidos}</b>` : ""}</button></nav>` : "<span></span>"}
       <div class="cpj-work-actions"><button type="button" class="cpj-btn cpj-btn-primary" data-cpj="novo">＋ Novo pedido</button></div>
     </header>
     ${!S.listLoaded ? `<p class="cpj-empty">Carregando pedidos…</p>`
       : S.listError ? `<p class="cpj-empty">${escapeHtml(S.listError)} <button type="button" class="cpj-btn cpj-btn-link" data-cpj="recarregar">Tentar novamente</button></p>`
       : !projetos.length ? `<div class="cpj-empty cpj-empty-big">${ICONE.layers}<strong>${S.filter === "pedidos" ? "Nenhum pedido recebido ainda" : "Nenhum pedido ainda"}</strong><span>${S.filter === "pedidos" ? "Quando um decorador enviar um pedido, ele aparece aqui." : "Crie o primeiro: informe o evento, escolha os ambientes e comece a adicionar os móveis."}</span>${S.filter === "pedidos" ? "" : `<button type="button" class="cpj-btn cpj-btn-primary" data-cpj="novo">＋ Novo pedido</button>`}</div>`
-      : `<div class="cpj-ped-wrap"><table class="cpj-ped-tabela"><thead>${cab}</thead><tbody>${hoje.map(linhaProjeto).join("")}${passados.length ? `<tr class="cpj-ped-sep"><td colspan="${cols}">Eventos já realizados</td></tr>${passados.map(linhaProjeto).join("")}` : ""}</tbody></table></div>`}`;
+      : `<div class="cpj-ped-wrap"><table class="cpj-ped-tabela"><thead>${cab}</thead><tbody>${hoje.map(linhaProjeto).join("")}${passados.length ? `<tr class="cpj-ped-sep"><td colspan="${cols}">Eventos já realizados</td></tr>${passados.map(linhaProjeto).join("")}` : ""}</tbody></table></div>`}${S.listLoaded && !S.listError ? ctx.renderInspiracoesPedidos?.() || "" : ""}`;
 }
 
 // Dados do evento direto na tela do projeto (nov/2026, pedido do usuário: sem a janela "Dados do evento"). Mesmos
 // campos e mesmas regras da janela (camposEventoHtml/lerCamposEvento): mudou um campo, salva sozinho.
+function dadosEventoSiteHtml(p){
+  const ev = p.dados?.evento || {}, v = x => escapeAttr(String(x || ""));
+  const coordenadas = ev.lat != null && ev.lng != null && Number.isFinite(Number(ev.lat)) && Number.isFinite(Number(ev.lng)) && Math.abs(Number(ev.lat)) <= 90 && Math.abs(Number(ev.lng)) <= 180;
+  const destino = coordenadas ? `${Number(ev.lat)},${Number(ev.lng)}` : String(ev.endereco || p.local_evento || "").trim();
+  const consulta = encodeURIComponent(destino);
+  const campo = (nome,rotulo,tipo,valor,limite="") => `<label class="cpj-site-campo"><span>${rotulo}</span><input type="${tipo}" name="${nome}" value="${v(valor)}" ${limite}></label>`;
+  return `<div class="cpj-work-datas cpj-site-dados" data-cpj-wd-form role="group" aria-label="Dados do evento">
+    <section class="cpj-site-painel cpj-site-evento" aria-label="O evento">
+      <header class="cpj-site-painel-titulo"><span aria-hidden="true">01</span><div><h3>O evento</h3><p>Uma boa experiência começa pelos detalhes.</p></div></header>
+      ${nomeEditavelHtml(p,"evento")}
+      <div class="cpj-site-logistica"><fieldset><legend>Entrega</legend><div>${campo("ev_data_entrega","Data","date",ev.data_entrega,`max="${v(String(p.data_evento || "").slice(0,10))}"`)}${campo("ev_hora_entrega","Horário","time",String(ev.hora_entrega || "").slice(0,5))}</div></fieldset>
+      <fieldset><legend>Coleta</legend><div>${campo("ev_data_coleta","Data","date",ev.data_coleta,`min="${v(String(ev.data_fim || p.data_evento || "").slice(0,10))}"`)}${campo("ev_hora_coleta","Horário","time",String(ev.hora_coleta || "").slice(0,5))}</div></fieldset></div>
+      ${observacoesNaListaHtml()}
+    </section>
+    <section class="cpj-site-painel cpj-site-cenario" aria-label="O cenário">
+      <header class="cpj-site-painel-titulo cpj-site-cenario-titulo"><span aria-hidden="true">02</span><div><h3>O cenário</h3><p>Onde vamos transformar este projeto em realidade.</p></div><div class="cpj-site-tipo">${nomeEditavelHtml(p,"tipo")}</div></header>
+      <div class="cpj-site-local-busca"><label class="cpj-site-campo"><span>Local do evento</span><input name="local" required maxlength="160" value="${v(p.local_evento)}" placeholder="Busque o local do evento" aria-label="Local do evento (buscar no cadastro de locais)" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></label><ul class="cpj-wd-sugestoes" role="listbox" hidden></ul></div>
+      <div class="cpj-site-endereco"><span>Endereço do evento</span><p>${escapeHtml(ev.endereco || "Selecione um local cadastrado para consultar o endereço.")}</p></div>
+      ${localInfoHtml(ev)}
+      <div class="cpj-local-mapa">${destino ? `<iframe title="Mapa do local do evento" src="https://www.google.com/maps?q=${consulta}&amp;z=15&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><a href="https://www.google.com/maps/search/?api=1&amp;query=${consulta}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps ↗</a>` : '<p>Escolha o local do evento para visualizar o mapa.</p>'}</div>
+    </section>
+  </div>`;
+}
 function datasCabecalhoHtml(p){
   if(ctx.pedidoComercial) return "";
+  if(ctx.cabecalhoCompacto) return dadosEventoSiteHtml(p);
   const ev = (p.dados && p.dados.evento) || {};
   const v = (x) => escapeAttr(String(x || ""));
   const noivos = p.noivos && p.noivos !== nomePadraoProjeto("", ev, p.local_evento) ? p.noivos : "";
@@ -1831,9 +1889,9 @@ function datasCabecalhoHtml(p){
         <div class="cpj-wd-local-linha"><label><input name="local" required maxlength="160" value="${v(p.local_evento)}" placeholder="Digite o nome do local" aria-label="Local do evento (buscar no cadastro de locais)" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></label>${ev.endereco ? `<p class="cpj-wd-endereco">${escapeHtml(ev.endereco)}</p>` : ""}</div>
         ${localInfoHtml(ev)}
         <ul class="cpj-wd-sugestoes" role="listbox" hidden></ul></div>
-      <div class="cpj-wd-card cpj-wd-data${periodo ? " is-periodo" : ""}"><span class="cpj-wd-tit">Evento<span class="cpj-wd-modo" role="group" aria-label="Duração"><button type="button" data-cpj-wd-modo="um" class="${periodo ? "" : "is-ativo"}">Um dia</button><button type="button" data-cpj-wd-modo="varios" class="${periodo ? "is-ativo" : ""}">Vários dias</button></span></span>
+      ${ctx.cabecalhoCompacto ? "" : `<div class="cpj-wd-card cpj-wd-data${periodo ? " is-periodo" : ""}"><span class="cpj-wd-tit">Evento<span class="cpj-wd-modo" role="group" aria-label="Duração"><button type="button" data-cpj-wd-modo="um" class="${periodo ? "" : "is-ativo"}">Um dia</button><button type="button" data-cpj-wd-modo="varios" class="${periodo ? "is-ativo" : ""}">Vários dias</button></span></span>
         ${campo(periodo ? "Primeiro dia" : "Data", `<input type="date" name="data" required value="${v(String(p.data_evento || "").slice(0, 10))}">`)}
-        ${campo("Até", `<input type="date" name="ev_data_fim" value="${v(ev.data_fim)}" min="${v(String(p.data_evento || "").slice(0, 10))}">`, "cpj-wd-ate")}</div>
+        ${campo("Até", `<input type="date" name="ev_data_fim" value="${v(ev.data_fim)}" min="${v(String(p.data_evento || "").slice(0, 10))}">`, "cpj-wd-ate")}</div>`}
       <div class="cpj-wd-card"><span class="cpj-wd-tit">Entrega</span>
         ${campo("Data", `<input type="date" name="ev_data_entrega" value="${v(ev.data_entrega)}" max="${v(String(p.data_evento || "").slice(0, 10))}">`)}
         ${campo("Horário", `<input type="time" name="ev_hora_entrega" value="${v(String(ev.hora_entrega || "").slice(0, 5))}">`)}</div>
@@ -1876,7 +1934,7 @@ function ligarBuscaLocal(grupo, input){
     delete ev.place_id;
     const info = { tipo: l.tipo || "", distancia: l.distancia || "", referencia: l.referencia || "", observacoes: Array.isArray(l.observacoes) ? l.observacoes.filter(Boolean) : [] };
     if(info.tipo || info.distancia || info.referencia || info.observacoes.length) ev.local_info = info; else delete ev.local_info;
-    p.noivos = nomePadraoProjeto(grupo.querySelector('input[name="noivos"]')?.value || "", ev, l.nome);
+    p.noivos = nomePadraoProjeto(grupo.closest('[data-cpj-head]')?.querySelector('input[name="noivos"]')?.value ?? p.noivos ?? "", ev, l.nome);
     fechar(); marcarSujo(); pintarCabecalho(); pintarDock();
   };
   input.addEventListener("input", () => {
@@ -1906,13 +1964,17 @@ function ligarBuscaLocal(grupo, input){
 }
 // Linha do nome do projeto (nov/2026): "Casamento  Ana e Bruno" — o tipo do evento e o nome dos noivos são campos
 // editáveis ali mesmo (substituíram o card "Evento" com Tipo/Noivos).
-function nomeEditavelHtml(p){
+function nomeEditavelHtml(p, parte=""){
   const ev = (p.dados && p.dados.evento) || {};
   const noivos = p.noivos && p.noivos !== nomePadraoProjeto("", ev, p.local_evento) ? p.noivos : "";
+  const campo = (rotulo, input) => ctx.cabecalhoCompacto ? `<label class="cpj-nome-campo"><span>${rotulo}</span>${input}</label>` : input;
+  const nome = campo("Nome dos noivos (opcional)", `<input name="noivos" maxlength="120" value="${escapeAttr(noivos)}" placeholder="Nome dos noivos" aria-label="Nome dos noivos (opcional)" size="${Math.max(8, (noivos || "Nome dos noivos").length)}">`);
+  if(ctx.cabecalhoCompacto && !parte) return "";
   return `<div class="cpj-work-nome">
-    <input name="ev_tipo" list="cpjTiposEventoTela" maxlength="80" value="${escapeAttr(ev.tipo || "")}" placeholder="Tipo do evento" aria-label="Tipo do evento" autocomplete="off" size="${Math.max(6, (ev.tipo || "Tipo do evento").length)}">
-    <input name="noivos" maxlength="120" value="${escapeAttr(noivos)}" placeholder="Nome dos noivos" aria-label="Nome dos noivos (opcional)" size="${Math.max(8, (noivos || "Nome dos noivos").length)}">
-    <datalist id="cpjTiposEventoTela">${TIPOS_EVENTO.map((t) => `<option value="${escapeAttr(t)}">`).join("")}</datalist>
+    ${ctx.cabecalhoCompacto && parte === "evento" ? nome : ""}
+    ${parte !== "evento" ? campo("Tipo de evento", `<input name="ev_tipo" list="cpjTiposEventoTela" maxlength="80" value="${escapeAttr(ev.tipo || "")}" placeholder="Tipo do evento" aria-label="Tipo do evento" autocomplete="off" size="${Math.max(6, (ev.tipo || "Tipo do evento").length)}">`) : ""}
+    ${ctx.cabecalhoCompacto ? (parte === "evento" ? `<div class="cpj-nome-datas"><div class="cpj-nome-data-titulo"><span>Data do evento</span><span class="cpj-wd-modo" role="group" aria-label="Duração"><button type="button" data-cpj-wd-modo="um" class="${ev.data_fim || S.wdPeriodo === p.id ? "" : "is-ativo"}">Um dia</button><button type="button" data-cpj-wd-modo="varios" class="${ev.data_fim || S.wdPeriodo === p.id ? "is-ativo" : ""}">Vários dias</button></span></div><div class="cpj-nome-datas-campos">${campo(ev.data_fim || S.wdPeriodo === p.id ? "Primeiro dia" : "Data", `<input type="date" name="data" required aria-label="Data do evento" value="${escapeAttr(String(p.data_evento || "").slice(0,10))}">`)}${ev.data_fim || S.wdPeriodo === p.id ? campo("Até", `<input type="date" name="ev_data_fim" aria-label="Último dia do evento" value="${escapeAttr(ev.data_fim || "")}" min="${escapeAttr(String(p.data_evento || "").slice(0,10))}">`) : ""}</div></div>` : "") : nome}
+    ${parte !== "evento" ? `<datalist id="cpjTiposEventoTela">${TIPOS_EVENTO.map((t) => `<option value="${escapeAttr(t)}">`).join("")}</datalist>` : ""}
   </div>`;
 }
 function ligarDatasCabecalho(host){
@@ -1923,15 +1985,17 @@ function ligarDatasCabecalho(host){
   host.querySelectorAll(".cpj-work-nome input[name]").forEach((i) => {
     elements[i.name] = i;
     i.addEventListener("input", () => { i.size = Math.max(i.name === "ev_tipo" ? 6 : 8, (i.value || i.placeholder).length); });
-    i.addEventListener("change", () => grupo.dispatchEvent(new CustomEvent("cpj-campo", { detail: i })));
+    if(!grupo.contains(i)) i.addEventListener("change", () => grupo.dispatchEvent(new CustomEvent("cpj-campo", { detail: i })));
   });
-  grupo.addEventListener("click", (event) => {
+  const aoModo = (event) => {
     const b = event.target.closest("[data-cpj-wd-modo]"); if(!b || !S.current) return;
-    if(b.dataset.cpjWdModo === "varios"){ S.wdPeriodo = S.current.id; pintarCabecalho(); host.querySelector('[data-cpj-wd-form] input[name="ev_data_fim"]')?.focus(); return; }
+    if(b.dataset.cpjWdModo === "varios"){ S.wdPeriodo = S.current.id; pintarCabecalho(); host.querySelector('input[name="ev_data_fim"]')?.focus(); return; }
     S.wdPeriodo = null;
     if(elements.ev_data_fim?.value){ elements.ev_data_fim.value = ""; elements.ev_data_fim.dispatchEvent(new Event("change", { bubbles: true })); }
     pintarCabecalho();
-  });
+  };
+  grupo.addEventListener("click", aoModo);
+  host.querySelectorAll(".cpj-work-nome").forEach(nome=>{if(!grupo.contains(nome)) nome.addEventListener("click",aoModo);});
   ligarBuscaLocal(grupo, elements.local);
   const aoMudar = (alvo) => {
     if(!alvo.matches("input[name]") || alvo.name === "local") return;
@@ -1992,8 +2056,19 @@ function pintarCabecalho(){
       ${ctx.pedidoComercial ? "" : `<span class="cpj-num-pedido" data-cpj-num-pedido${S.numPedido?.[p.id] ? "" : " hidden"}>${escapeHtml(S.numPedido?.[p.id] || "")}</span>`}
       ${ctx.pedidoComercial ? "" : `<button type="button" class="cpj-btn cpj-btn-ghost cpj-btn-historico" data-cpj-worktab="historico">${ICONE.historico}<span>Histórico</span></button>`}
     </div>`;
+  if(ctx.cabecalhoCompacto){
+    const titulo = host.querySelector(".cpj-site-evento .cpj-site-painel-titulo");
+    const identidade = host.querySelector(".cpj-work-id");
+    const foto = identidade?.querySelector(".cpj-avatar-wrap"), status = identidade?.querySelector(".cpj-status");
+    if(foto) host.querySelector(".cpj-site-evento > .cpj-work-nome")?.prepend(foto);
+    if(status) titulo?.append(status);
+    const acoes = host.querySelector(".cpj-work-actions");
+    if(acoes) titulo?.append(acoes);
+    identidade?.remove();
+  }
   pintarEstadoSalvo();
   ligarDatasCabecalho(host);
+  if(ctx.cabecalhoCompacto) ligarObservacoesLista(host);
   carregarNumeroPedido(host, p);
 }
 
@@ -2565,7 +2640,7 @@ function pintarPainel(){
       + (ctx.pedidoComercial ? servicosHtml() : "")
       // Pedido comercial: sem rodapé (o Salvar fica no topo do pedido e a prévia/PDF na aba Pedido) — out/2026.
       // Projeto: as plantas ficam logo abaixo da Lista Completa (pedido do usuário, nov/2026); abrir uma vai para o editor.
-      + (ctx.pedidoComercial ? '' : `<section class="cpj-plantas-na-lista">${tituloSecao("Plantas")}${plantasNaListaHtml()}</section><section class="cpj-obs-na-lista">${tituloSecao("Observações")}${observacoesNaListaHtml()}</section><section class="cpj-pagamento-na-lista">${tituloSecao("Condições de", "Pagamento")}<div data-cpj-pagamento>${pagamentoNaListaHtml()}</div></section>`)
+      + (ctx.pedidoComercial ? '' : `<section class="cpj-plantas-na-lista">${tituloSecao("Plantas")}${plantasNaListaHtml()}</section>${ctx.cabecalhoCompacto ? "" : `<section class="cpj-obs-na-lista">${tituloSecao("Observações")}${observacoesNaListaHtml()}</section>`}<section class="cpj-pagamento-na-lista">${tituloSecao("Condições de", "Pagamento")}<div data-cpj-pagamento>${pagamentoNaListaHtml()}</div></section>`)
       + (ctx.pedidoComercial ? '' : `<footer class="pa-geral-footer"><button type="button" class="cpj-btn cpj-btn-primary" data-cpj="enviar">${S.current.status === "rascunho" ? "Enviar pedido à Chiavari" : "Reenviar pedido"}</button></footer>`);
 
     vincularOrdemLista(host);
@@ -4308,7 +4383,7 @@ export function initCatalogProjetos(contexto){
 
   // Retoma o projeto em que a pessoa estava (segundo plano — nunca atrasa o catálogo).
   const ativo = lerAtivo();
-  if(!ctx.pedidoComercial && ctx.isStaff() && ativo?.id){
+  if(!ctx.pedidoComercial && (ctx.isStaff() || ctx.restaurarAtivo) && ativo?.id){
     carregarProjeto(ativo.id).then((project) => definirAtual(project, ativo.amb)).catch(() => { try{ localStorage.removeItem(chaveAtivo()); }catch{} });
   }
 }

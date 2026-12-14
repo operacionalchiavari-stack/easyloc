@@ -99,9 +99,9 @@ async function loadThree(){
   if(studio.three) return studio.three;
   if(studio.threePromise) return studio.threePromise;
   studio.threePromise = Promise.all([
-    import(THREE_URL), import(GLTF_URL), import(ORBIT_URL), import(TRANSFORM_URL),
-  ]).then(([THREE, loader, orbit, transform]) => {
-    studio.three = { THREE, GLTFLoader: loader.GLTFLoader, OrbitControls: orbit.OrbitControls, TransformControls: transform.TransformControls };
+    import(THREE_URL), import(GLTF_URL), import(ORBIT_URL), import(TRANSFORM_URL), import("three/addons/libs/meshopt_decoder.module.js"),
+  ]).then(([THREE, loader, orbit, transform, meshopt]) => {
+    studio.three = { THREE, GLTFLoader: loader.GLTFLoader, OrbitControls: orbit.OrbitControls, TransformControls: transform.TransformControls, MeshoptDecoder: meshopt.MeshoptDecoder };
     return studio.three;
   }).catch((error) => {
     studio.threePromise = null;
@@ -177,7 +177,7 @@ async function renderPlacementsCanvas(placements){
   const economy = studio.performance.tier === "economy";
   const renderWidth = economy ? 480 : 960, renderHeight = economy ? 360 : 720;
   try{
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(studio.three.MeshoptDecoder);
     for(const placement of placements){
       const item = placement.item;
       if(!templates.has(item.glb)) templates.set(item.glb, (await loader.loadAsync(item.glb)).scene);
@@ -823,7 +823,7 @@ async function createScene(){
     }
   });
   studio.scene.add(studio.transform);
-  studio.loader = new GLTFLoader();
+  studio.loader = new GLTFLoader().setMeshoptDecoder(studio.three.MeshoptDecoder);
 
   studio.renderer.domElement.addEventListener("pointerdown", selectFromPointer);
   studio.renderer.domElement.addEventListener("pointermove", moveSelectedFromPointer);

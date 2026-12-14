@@ -527,3 +527,9 @@ entrypoint = "./functions/central-metas/index.ts"
 enabled = true
 # O handler valida o login da equipe, a verificação em duas etapas e a permissão de criar pedidos.
 verify_jwt = false
+
+[functions.site-cadastro]
+enabled = true
+# Pública de propósito: é o "Criar conta" do site (o visitante ainda não tem login). Cifra o CPF/CNPJ e cria o cliente.
+verify_jwt = false
+entrypoint = "./functions/site-cadastro/index.ts"
