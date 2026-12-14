@@ -159,7 +159,7 @@
     if (GPS.watch != null || !navigator.geolocation) return;
     GPS.watch = navigator.geolocation.watchPosition((p) => {
       GPS.pos = { lat: p.coords.latitude, lng: p.coords.longitude }; pintarVoce();
-      if (Date.now() - GPS.ultimoEnvio < 20000 || !GPS.rota) return; GPS.ultimoEnvio = Date.now();
+      if (Date.now() - GPS.ultimoEnvio < 8000 || !GPS.rota) return; GPS.ultimoEnvio = Date.now();
       sb.rpc("brindes_app_posicao", { p_rota: GPS.rota, p_lat: GPS.pos.lat, p_lng: GPS.pos.lng, p_precisao: p.coords.accuracy }).then(() => {}, () => {});
     }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
   }

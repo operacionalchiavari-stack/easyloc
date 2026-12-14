@@ -1310,7 +1310,7 @@
     S.motoristas = new Map();
     S.rotas.filter((r) => r.pos_lat != null && minutosDesde(r.pos_em) <= 720).forEach((r) => {
       const foco = !S.rotaAberta || S.rotaAberta === r.id;
-      const m = new g.Marker({ position: { lat: r.pos_lat, lng: r.pos_lng }, map: mapa, zIndex: 50, opacity: foco ? 1 : 0.45, title: (r.entregador_nome || "Entregador") + " · " + r.nome, icon: iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN) });
+      const m = new g.Marker({ position: { lat: r.pos_lat, lng: r.pos_lng }, map: mapa, zIndex: 50, opacity: foco ? 1 : 0.45, title: (r.entregador_nome || "Entregador") + " · " + r.nome, icon: iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN, r._rumo) });
       m.addListener("click", () => { info.setContent('<div style="font:13px Inter,sans-serif"><b>' + esc(r.entregador_nome || "Entregador") + "</b><br>" + esc(r.nome) + "<br><small>Posição " + vistoTexto(r) + "</small></div>"); info.open(mapa, m); });
       S.motoristas.set(r.id, m); if (foco && S.rotaAberta) lim.extend({ lat: r.pos_lat, lng: r.pos_lng });
     });
@@ -1318,12 +1318,32 @@
     if (S.rotaAberta) desenharTrajeto(g, mapa, S.rotaAberta);
     if (rotaFoco?.length) desenharCaminho(g, mapa, [GALPAO, ...rotaFoco.filter((p) => p.lat != null).map((p) => ({ lat: p.lat, lng: p.lng }))]);
   }
-  function iconeMotorista(g, vivo) { return { path: "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z", fillColor: vivo ? "#eb6834" : "#8a8f96", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2, scale: 1.6, anchor: new g.Point(12, 22) }; }
+  // Carro visto de cima, virado para onde está andando (rumo em graus, 0 = norte). Cinza quando parado há mais de 15 min.
+  function iconeMotorista(g, vivo, rumo) {
+    const cor = vivo ? "#1f4fa3" : "#8a8f96", vidro = vivo ? "#bcd3f5" : "#d9dde2";
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><g transform="rotate(' + Math.round(rumo || 0) + ' 28 28)">'
+      + (vivo ? '<circle cx="28" cy="28" r="26" fill="rgba(31,79,163,.16)"/>' : "")
+      + '<rect x="18" y="9" width="20" height="38" rx="8" fill="' + cor + '" stroke="#fff" stroke-width="2.5"/>'
+      + '<rect x="21" y="15" width="14" height="8" rx="3" fill="' + vidro + '"/><rect x="21" y="34" width="14" height="6" rx="2.5" fill="' + vidro + '"/>'
+      + '<rect x="16" y="16" width="3" height="7" rx="1.5" fill="#1f2020"/><rect x="37" y="16" width="3" height="7" rx="1.5" fill="#1f2020"/>'
+      + '<rect x="16" y="33" width="3" height="7" rx="1.5" fill="#1f2020"/><rect x="37" y="33" width="3" height="7" rx="1.5" fill="#1f2020"/>'
+      + '<circle cx="23" cy="10.5" r="1.6" fill="#ffe08a"/><circle cx="33" cy="10.5" r="1.6" fill="#ffe08a"/></g></svg>';
+    return { url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg), anchor: new g.Point(28, 28), scaledSize: new g.Size(56, 56) };
+  }
+  function rumoEntre(a, b) { const r = Math.PI / 180, y = Math.sin((b.lng - a.lng) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r); return (Math.atan2(y, x) / r + 360) % 360; }
+  // Desliza o carro da posição antiga até a nova (1,5 s), em vez de pular.
+  function andarCarro(m, de, para) {
+    if (!de || (de.lat === para.lat && de.lng === para.lng) || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { m.setPosition(para); return; }
+    const t0 = performance.now(), dur = 1500; cancelAnimationFrame(m._anim);
+    const passo = (t) => { const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; m.setPosition({ lat: de.lat + (para.lat - de.lat) * e, lng: de.lng + (para.lng - de.lng) * e }); if (k < 1) m._anim = requestAnimationFrame(passo); };
+    m._anim = requestAnimationFrame(passo);
+  }
   // Caminho já feito pelo entregador (pontos gravados pelo celular), em laranja.
   async function desenharTrajeto(g, mapa, rid) {
     try {
       const { data } = await S.sb.from("brindes_rota_trajeto").select("lat,lng,em").eq("rota_id", rid).order("em").limit(5000);
       if (S.mapa !== mapa || !data?.length) return;
+      { const r = S.rotas.find((y) => y.id === rid); const n0 = data.length; if (r && n0 >= 2) { r._rumo = rumoEntre(data[n0 - 2], data[n0 - 1]); S.motoristas?.get(rid)?.setIcon(iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN, r._rumo)); } }
       S.trajeto = new g.Polyline({ map: mapa, path: data.map((x) => ({ lat: x.lat, lng: x.lng })), strokeColor: "#eb6834", strokeOpacity: 0.9, strokeWeight: 4, zIndex: 40 });
       S.trajetoRota = rid;
     } catch (_) {}
@@ -1342,11 +1362,14 @@
       const g = window.google?.maps;
       rotas.forEach((x) => {
         const r = S.rotas.find((y) => y.id === x.id); if (!r) return;
-        const novo = x.pos_em && x.pos_em !== r.pos_em; Object.assign(r, x);
+        const novo = x.pos_em && x.pos_em !== r.pos_em; const antes = r.pos_lat != null ? { lat: r.pos_lat, lng: r.pos_lng } : null;
+        if (novo && antes && x.pos_lat != null && (Math.abs(antes.lat - x.pos_lat) > 1e-5 || Math.abs(antes.lng - x.pos_lng) > 1e-5)) r._rumo = rumoEntre(antes, { lat: x.pos_lat, lng: x.pos_lng });
+        Object.assign(r, x);
         const sp = document.querySelector('[data-visto-rota="' + r.id + '"]'); if (sp) { sp.outerHTML = vistoHtml(r).replace(/^ · /, ""); }
         if (!g || !S.mapa || r.pos_lat == null) return;
         const m = S.motoristas?.get(r.id);
-        if (m) { m.setPosition({ lat: r.pos_lat, lng: r.pos_lng }); m.setIcon(iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN)); }
+        if (m) { const p0 = m.getPosition(); andarCarro(m, p0 ? { lat: p0.lat(), lng: p0.lng() } : null, { lat: r.pos_lat, lng: r.pos_lng }); m.setIcon(iconeMotorista(g, minutosDesde(r.pos_em) <= AO_VIVO_MIN, r._rumo)); }
+        else if (S.mapa && minutosDesde(r.pos_em) <= 720) pintarEntregas();
         if (novo && S.trajeto && S.trajetoRota === r.id) S.trajeto.getPath().push(new g.LatLng(r.pos_lat, r.pos_lng));
       });
     } catch (_) {}
@@ -1589,7 +1612,7 @@
     S.pode = window.EasyLocPermissions?.hasPermission?.("comercial.brindes.editar") !== false;
     S.quem = ctx?.usuario_nome || window.__CONTEXT?.usuario_nome || "";
     S.galpaoPronto = carregarGalpao();
-    setInterval(atualizarAoVivo, 20000);
+    setInterval(atualizarAoVivo, 8000);
     const a = new URLSearchParams(location.search).get("aba"); if (a && ["ranking", "lista", "kits", "link", "entregas", "historico"].includes(a)) S.aba = a;
     try { await carregarCampanhas(); S.abaDoEndereco = !!a; await carregar(); }
     catch (err) { $("bdConteudo").innerHTML = '<div class="bd-vazio grande"><p>Não foi possível abrir os brindes.</p><p class="bd-ajuda">' + esc(err.message) + "</p></div>"; }
