@@ -74,7 +74,7 @@ const crypto = require('crypto'), assert = require('assert');
       await admin.from('ia_uso').delete().eq('usuario_id', usuario).then(() => {}, () => {});
       await admin.from('usuarios_empresas').delete().eq('user_id', usuario);
       await admin.from('usuarios').delete().eq('id', usuario);
-      await admin.auth.admin.deleteUser(usuario);
+      await admin.from("ia_uso").delete().eq("usuario_id", usuario); await admin.auth.admin.deleteUser(usuario);
     }
   }
 })().catch((e) => { console.error(e); process.exit(1); });

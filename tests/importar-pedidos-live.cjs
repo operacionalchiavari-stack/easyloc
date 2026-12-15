@@ -70,7 +70,7 @@ const ck = (r) => { if (r.error) throw Error(r.error.message || JSON.stringify(r
       for (const i of imps) { const p = i.pedido_id || pedidoId; await admin.from("pedido_importacoes").delete().eq("id", i.id); await admin.storage.from("pedidos-importados").remove([i.arquivo_path]); if (p) { await admin.from("pedido_cronograma_pendencias").delete().eq("pedido_id", p); const r = await admin.from("separacoes_pedidos").delete().eq("id", p); if (r.error) console.error("pedido não apagado", p, r.error.message); await admin.from("comercial_historico").delete().eq("pedido_id", p); } }
       const novos = ck(await admin.from("pedido_importacao_codigos").select("codigo").eq("empresa_id", E).eq("atualizado_por", u.id)).map((x) => x.codigo).filter((c) => !codigosAntes.has(c));
       if (novos.length) await admin.from("pedido_importacao_codigos").delete().eq("empresa_id", E).in("codigo", novos);
-      await admin.from("usuarios_empresas").delete().eq("user_id", u.id); await admin.from("usuarios").delete().eq("id", u.id); await admin.auth.admin.deleteUser(u.id);
+      await admin.from("usuarios_empresas").delete().eq("user_id", u.id); await admin.from("usuarios").delete().eq("id", u.id); await admin.from("ia_uso").delete().eq("usuario_id", u.id); await admin.auth.admin.deleteUser(u.id);
     }
     if (localId) await admin.from("locais_empresas").delete().eq("id", localId);
   }

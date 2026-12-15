@@ -35,6 +35,12 @@ window.itens_aplicarFiltros = function(){
     filtrados = filtrados.filter(i => i.tipo === tipo);
   }
 
+  const foto = document.getElementById("itensFotoFilter")?.value || "";
+  if(foto){
+    const temFoto = i => !!String(i.foto_url || "").trim();
+    filtrados = filtrados.filter(i => foto === "sem" ? !temFoto(i) : temFoto(i));
+  }
+
   if(categoria){
     filtrados = filtrados.filter(i => i.categoria === categoria);
   }

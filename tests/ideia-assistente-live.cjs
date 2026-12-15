@@ -45,7 +45,7 @@ const fs = require("fs"), assert = require("node:assert/strict");
     }
     console.log("todos os testes passaram");
   } finally {
-    if (user) { await admin.from("usuarios_empresas").delete().eq("user_id", user.id); await admin.from("usuarios").delete().eq("id", user.id); await admin.auth.admin.deleteUser(user.id); }
+    if (user) { await admin.from("usuarios_empresas").delete().eq("user_id", user.id); await admin.from("usuarios").delete().eq("id", user.id); await admin.from("ia_uso").delete().eq("usuario_id", user.id); await admin.auth.admin.deleteUser(user.id); }
     if (empresa) await admin.from("empresas").delete().eq("id", empresa);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

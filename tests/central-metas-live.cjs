@@ -116,7 +116,7 @@ async function main() {
       await admin.from('app_sessoes').delete().eq('empresa_id', empresa);
       await admin.from('funcionarios_acesso').delete().eq('empresa_id', empresa);
       await admin.from('usuarios_empresas').delete().eq('empresa_id', empresa);
-      if (usuario) { await admin.from('usuarios').delete().eq('id', usuario); await admin.auth.admin.deleteUser(usuario); }
+      if (usuario) { await admin.from('usuarios').delete().eq('id', usuario); await admin.from("ia_uso").delete().eq("usuario_id", usuario); await admin.auth.admin.deleteUser(usuario); }
       const { error } = await admin.from('empresas').delete().eq('id', empresa);
       if (error) console.error('limpeza da empresa:', error.message);
     }

@@ -12,7 +12,7 @@ import "./itens.colar-foto.mjs?v=20261212-colar";
 // Kit precisa do mesmo upload direto de GLB (ver kits.modal.mjs) — o módulo é
 // genérico por atributo/id de DOM, não amarrado a nenhuma tela específica.
 import "./itens.3d.mjs?v=20261005-otimizar";
-import "./itens.filtros.mjs";
+import "./itens.filtros.mjs?v=20261215-sem-foto";
 import "./itens.print.mjs?v=20261026-acentos";
 import "./kits.modal.mjs?v=20261031-complexidade";
 

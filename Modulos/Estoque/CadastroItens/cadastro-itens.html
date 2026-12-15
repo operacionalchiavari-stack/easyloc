@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="cadastro-itens.css?v=20261212-lugar">
+  <link rel="stylesheet" href="cadastro-itens.css?v=20261215-sem-foto">
 </head>
 <body>
 <div class="container el-page">
@@ -30,6 +30,11 @@
     <option value="Item">Itens</option>
     <option value="Componente">Componentes</option>
     <option value="Kit">Kits</option>
+  </select>
+  <select class="el-select itens-tipo-filtro itens-foto-filtro" id="itensFotoFilter" aria-label="Filtrar por foto" onchange="itens_aplicarFiltros()">
+    <option value="">Com e sem foto</option>
+    <option value="sem">Sem foto</option>
+    <option value="com">Com foto</option>
   </select>
     </div>
 
@@ -862,7 +867,7 @@ alt="Ambientada 03"
 <script src="../../../js/core/permissions.js?v=20261214-site"></script>
 <script src="../../../js/core/qrCode.js"></script>
 <script src="../../../js/ui/complexidade-cadastros.js?v=20261114-automatica"></script>
-<script type="module" src="cadastro-itens.mjs?v=20261212-lugar"></script>
+<script type="module" src="cadastro-itens.mjs?v=20261215-sem-foto"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

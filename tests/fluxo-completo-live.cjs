@@ -447,7 +447,7 @@ async function limpar({ admin, pedidoId, clienteId, localId, mont, owner, suffix
     await tenta("ue", () => admin.from("usuarios_empresas").delete().eq("user_id", id));
     await tenta("usu", () => admin.from("usuarios").delete().eq("id", id));
     await tenta("func", () => admin.from("funcionarios_acesso").delete().eq("id", id));
-    if (!(await admin.auth.admin.getUserById(id)).error) { await admin.auth.admin.deleteUser(id); }
+    if (!(await admin.auth.admin.getUserById(id)).error) { await admin.from("ia_uso").delete().eq("usuario_id", id); await admin.auth.admin.deleteUser(id); }
   }
   console.log("limpeza concluída");
 }

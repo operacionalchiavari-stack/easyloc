@@ -243,7 +243,7 @@ const SAIDA = process.env.CLARA_PRINTS || path.join(require("os").tmpdir(), "cla
       }
     }
     if (empresa) { const { data: arqs } = await admin.storage.from("empresas-logos").list(empresa + "/bancos"); if (arqs?.length) await admin.storage.from("empresas-logos").remove(arqs.map((a) => empresa + "/bancos/" + a.name)); }
-    if (user) { await admin.from("usuarios_empresas").delete().eq("user_id", user.id); await admin.from("usuarios").delete().eq("id", user.id); await admin.auth.admin.deleteUser(user.id); }
+    if (user) { await admin.from("usuarios_empresas").delete().eq("user_id", user.id); await admin.from("usuarios").delete().eq("id", user.id); await admin.from("ia_uso").delete().eq("usuario_id", user.id); await admin.auth.admin.deleteUser(user.id); }
     if (empresa) await admin.from("sistema_erros_operacionais").delete().eq("empresa_id", empresa);
     if (empresa) { const r = await admin.from("empresas").delete().eq("id", empresa); if (r.error) console.error("empresa", r.error.message); }
   }

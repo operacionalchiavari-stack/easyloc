@@ -152,6 +152,6 @@ function juntarWav(lista, silencioSeg = 0.7) {
       await admin.from("usuarios").delete().eq("empresa_id", empresa);
       await admin.from("empresas").delete().eq("id", empresa);
     }
-    for (const u of users) await admin.auth.admin.deleteUser(u);
+    for (const u of users) await admin.from("ia_uso").delete().eq("usuario_id", u); await admin.auth.admin.deleteUser(u);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

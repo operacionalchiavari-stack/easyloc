@@ -2333,3 +2333,7 @@ html:root:is(#cadastro-itens, html) .itens-foto-caixa .itens-foto{object-fit:con
 
 /* Último item aberto: fica marcado ao voltar para a lista. */
 html:root:is(#iu#iu#iu#iu,html) body #itensTableBody tr.itens-ultimo-aberto > td{background:#eaf2fd!important}
+/* 15/12/2026: filtro de foto (só os sem foto) ao lado do tipo. */
+html:root:is(#cadastro-itens, html) .itens-foto-filtro{width:170px}
+html:root #itensListHeader#itensListHeader>.itens-busca-linha{width:min(740px,100%)}
+@media(max-width:650px){html:root #itensListHeader#itensListHeader>.itens-busca-linha{flex-wrap:wrap}}
