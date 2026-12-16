@@ -12,7 +12,7 @@
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const TIPOS = {
     pedido: "Pedido", status: "Situação", itens: "Itens", evento: "Evento e datas", valores: "Valores",
-    financeiro: "Recebimento", operacao: "Operação", contrato: "Contrato", catalogo: "Catálogo"
+    financeiro: "Recebimento", operacao: "Operação", contrato: "Contrato", catalogo: "Catálogo", conversa: "Conversa arquivada", brindes: "Brindes"
   };
   const FUSO = { timeZone: "America/Sao_Paulo" };
   const diaDe = (d) => new Date(d).toLocaleDateString("en-CA", FUSO);
@@ -25,12 +25,12 @@
       p_empresa_id: s.empresa,
       p_pedido: s.pedido || null,
       p_projeto: s.projeto || null,
-      p_tipo: $("hcTipo").value || null,
+      p_tipo: s.brindes ? "brindes" : ($("hcTipo").value || null),
       p_autor: $("hcAutor").value || null,
       p_de: $("hcDe").value || null,
       p_ate: $("hcAte").value || null,
       p_busca: $("hcBusca").value.trim() || null,
-      p_limite: s.pedido || s.projeto ? 5000 : 2000,
+      p_limite: s.pedido || s.projeto || s.brindes ? 5000 : 2000,
       ...extra
     };
   }
@@ -42,6 +42,8 @@
     if (minha !== s.carregando) return;
     if (error) { $("hcStatus").textContent = "Não foi possível carregar o histórico: " + error.message; $("hcLista").innerHTML = ""; return; }
     s.linhas = Array.isArray(data) ? data : [];
+    if (s.brindes) s.linhas = s.linhas.filter((h) => h.detalhe?.campanha_id === s.brindes);
+    if (!s.pedido && !s.projeto && !s.brindes) s.pedidosLinhas = s.linhas;
     pintar();
   }
 
@@ -61,7 +63,8 @@
     $("hcAutor").innerHTML = '<option value="">Todas as pessoas</option>' + pessoas.map((p) => `<option${p === atual ? " selected" : ""}>${esc(p)}</option>`).join("");
   }
 
-  const rotuloPedido = (h) => h.origem === "catalogo" && !h.pedido_numero
+  const chaveDe = (h) => h.pedido_id ? "p:" + h.pedido_id : h.projeto_id ? "c:" + h.projeto_id : h.origem === "brindes" && h.detalhe?.campanha_id ? "b:" + h.detalhe.campanha_id : null;
+  const rotuloPedido = (h) => h.origem === "brindes" ? ("Brindes " + (h.projeto_nome || "")).trim() : h.origem === "catalogo" && !h.pedido_numero
     ? `Projeto ${h.projeto_nome || ""}`.trim()
     : `Pedido ${h.pedido_numero || "—"}`;
   const iniciais = (nome) => String(nome || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -96,16 +99,17 @@
   function pintarPedidos() {
     const filtro = $("hcBuscaPedido").value.trim().toLowerCase();
     const mapa = new Map();
-    s.linhas.forEach((h) => {
-      const chave = h.pedido_id ? "p:" + h.pedido_id : h.projeto_id ? "c:" + h.projeto_id : null;
+    (s.pedidosLinhas || s.linhas).forEach((h) => {
+      const chave = chaveDe(h);
       if (!chave) return;
-      if (!mapa.has(chave)) mapa.set(chave, { chave, pedido: h.pedido_id, projeto: h.pedido_id ? null : h.projeto_id, rotulo: rotuloPedido(h), cliente: h.cliente_nome || "", n: 0, ultimo: h.quando });
+      const bri = chave.startsWith("b:");
+      if (!mapa.has(chave)) mapa.set(chave, { chave, pedido: h.pedido_id, projeto: h.pedido_id ? null : h.projeto_id, rotulo: rotuloPedido(h), cliente: bri ? "Escolhidos, brindes, rotas e entregas" : h.cliente_nome || "", n: 0, ultimo: h.quando });
       mapa.get(chave).n += 1;
     });
     const grupos = [...mapa.values()].filter((g) => !filtro || (g.rotulo + " " + g.cliente).toLowerCase().includes(filtro));
-    const ativo = s.pedido ? "p:" + s.pedido : s.projeto ? "c:" + s.projeto : "";
+    const ativo = s.pedido ? "p:" + s.pedido : s.projeto ? "c:" + s.projeto : s.brindes ? "b:" + s.brindes : "";
     $("hcListaPedidos").innerHTML =
-      `<li><button type="button" class="hc-ped${!ativo ? " is-ativo" : ""}" data-hc-ped=""><strong>Todos os pedidos</strong><span>${s.linhas.length} alteração(ões)</span></button></li>` +
+      `<li><button type="button" class="hc-ped${!ativo ? " is-ativo" : ""}" data-hc-ped=""><strong>Todos</strong><span>${s.linhas.length} alteração(ões)</span></button></li>` +
       grupos.map((g) => { const x = s.extras.get(g.chave) || {}; const foto = /^https?:/i.test(x.foto || "") ? x.foto : "";
         return `<li><button type="button" class="hc-ped hc-ped-v2${ativo === g.chave ? " is-ativo" : ""}" data-hc-ped="${esc(g.chave)}"><span class="hc-ped-foto">${esc(iniciais(g.cliente || g.rotulo))}${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span class="hc-ped-txt"><strong class="hc-ped-num">${esc(g.rotulo)}</strong><span>${esc(g.cliente)}</span>${x.local ? `<small class="hc-ped-local">${esc(x.local)}</small>` : ""}</span><b>${g.n}</b></button></li>`; }).join("");
     buscarExtras(grupos);
@@ -113,14 +117,14 @@
 
   function pintarTopo() {
     const topo = $("hcPedidoTopo");
-    if (!s.pedido && !s.projeto) { topo.hidden = true; topo.innerHTML = ""; return; }
+    if (!s.pedido && !s.projeto && !s.brindes) { topo.hidden = true; topo.innerHTML = ""; return; }
     const h = s.linhas[0] || {};
     const pessoas = new Set(s.linhas.map((x) => x.autor)).size;
     const primeiro = s.linhas.length ? s.linhas[s.linhas.length - 1].inicio : null;
     topo.hidden = false;
-    topo.innerHTML = `<div><small>${s.projeto ? "Projeto do catálogo" : "Pedido"}</small><strong>${esc(s.linhas.length ? rotuloPedido(h) : "Sem alterações registradas")}</strong><span>${esc(h.cliente_nome || "")}</span></div>
+    topo.innerHTML = `<div><small>${s.brindes ? "Brindes de fim de ano" : s.projeto ? "Projeto do catálogo" : "Pedido"}</small><strong>${esc(s.linhas.length ? rotuloPedido(h) : "Sem alterações registradas")}</strong><span>${esc(h.cliente_nome || "")}</span></div>
       <dl><div><dt>Alterações</dt><dd>${s.linhas.length}</dd></div><div><dt>Pessoas</dt><dd>${pessoas}</dd></div><div><dt>Desde</dt><dd>${primeiro ? new Date(primeiro).toLocaleDateString("pt-BR", FUSO) : "—"}</dd></div></dl>
-      <div class="hc-topo-acoes">${s.pedido ? `<button type="button" class="btn primary" data-hc-abrir="${esc(s.pedido)}">Abrir pedido</button>` : ""}<button type="button" class="btn secondary" data-hc-ped="">Ver todos</button></div>`;
+      <div class="hc-topo-acoes">${s.pedido ? `<button type="button" class="btn primary" data-hc-abrir="${esc(s.pedido)}">Abrir pedido</button><button type="button" class="btn secondary" data-hc-arquivar>Arquivar conversa</button>` : ""}<button type="button" class="btn secondary" data-hc-ped="">Ver todos</button></div>`;
   }
 
   function pintar() {
@@ -132,17 +136,20 @@
     const nomeDia = (d) => d === hoje ? "Hoje" : d === ontem ? "Ontem" : new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const grupos = new Map();
     lista.forEach((h) => { const d = diaDe(h.quando); if (!grupos.has(d)) grupos.set(d, []); grupos.get(d).push(h); });
-    const mostrarPedido = !s.pedido && !s.projeto;
+    const mostrarPedido = !s.pedido && !s.projeto && !s.brindes;
     $("hcLista").innerHTML = [...grupos].map(([d, hs]) => `<section class="hc-dia"><h4>${esc(nomeDia(d))}<span>${hs.length}</span></h4><ol>${hs.map((h) => `
       <li class="hc-item is-${esc(h.tipo)}">
         <time datetime="${esc(h.quando)}">${new Date(h.quando).toLocaleTimeString("pt-BR", { ...FUSO, hour: "2-digit", minute: "2-digit" })}</time>
         <span class="hc-ponto" aria-hidden="true"></span>
         <div class="hc-item-corpo">
-          <div class="hc-item-topo"><span class="hc-tipo">${esc(TIPOS[h.tipo] || h.tipo)}</span>${mostrarPedido ? `<button type="button" class="hc-ped-link" data-hc-ped="${esc(h.pedido_id ? "p:" + h.pedido_id : h.projeto_id ? "c:" + h.projeto_id : "")}">${esc(rotuloPedido(h))}${h.cliente_nome ? " · " + esc(h.cliente_nome) : ""}</button>` : ""}</div>
+          <div class="hc-item-topo"><span class="hc-tipo">${esc(TIPOS[h.tipo] || h.tipo)}</span>${mostrarPedido ? `<button type="button" class="hc-ped-link" data-hc-ped="${esc(chaveDe(h) || "")}">${esc(rotuloPedido(h))}${h.cliente_nome ? " · " + esc(h.cliente_nome) : ""}</button>` : ""}</div>
           <p>${esc(h.descricao)}</p>
+          ${h.detalhe?.texto ? `<p class="pedido-historico-texto">${esc(h.detalhe.texto)}</p>` : ""}
+          ${h.tipo === "conversa" && h.detalhe?.imagens?.length ? `<div class="hc-prints" data-hc-imagens="${esc(h.id)}">Carregando imagens…</div>` : ""}
           <span class="hc-autor"><i class="is-${esc(h.autor_tipo)}">${esc(iniciais(h.autor))}</i>${esc(h.autor || "Sistema")}<em>${h.autor_tipo === "decorador" ? "decorador" : h.autor_tipo === "equipe" ? "equipe" : "automático"}</em></span>
         </div>
       </li>`).join("")}</ol></section>`).join("");
+    window.HistoricoConversas.render(lista);
   }
 
   function exportar() {
@@ -158,8 +165,10 @@
   }
 
   function escolherPedido(chave) {
+    if (chave) ["hcDe", "hcAte", "hcBusca", "hcTipo", "hcAutor"].forEach(id => $(id).value = "");
     s.pedido = chave && chave.startsWith("p:") ? chave.slice(2) : null;
     s.projeto = chave && chave.startsWith("c:") ? chave.slice(2) : null;
+    s.brindes = chave && chave.startsWith("b:") ? chave.slice(2) : null;
     carregar();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -175,6 +184,7 @@
     s.sb = window.supabaseClient;
     s.empresa = ctx?.empresa_id || window.__CONTEXT?.empresa_id;
     if (!s.empresa) { $("hcStatus").textContent = "Empresa não identificada."; return; }
+    window.HistoricoConversas.iniciar({ sb: s.sb, empresa: s.empresa, recarregar: carregar });
     const params = new URLSearchParams(location.search);
     if (params.get("pedido")) s.pedido = params.get("pedido");
     $("hcDe").value = s.pedido ? "" : hojeMenos(29);
@@ -184,10 +194,11 @@
     $("hcBuscaPedido").addEventListener("input", pintarPedidos);
     $("hcLimpar").addEventListener("click", () => {
       $("hcTipo").value = ""; $("hcAutor").value = ""; $("hcBusca").value = ""; $("hcAte").value = ""; $("hcDe").value = hojeMenos(29);
-      s.pedido = null; s.projeto = null; carregar();
+      s.pedido = null; s.projeto = null; s.brindes = null; carregar();
     });
     $("hcExportar").addEventListener("click", exportar);
     document.addEventListener("click", (ev) => {
+      if (ev.target.closest("[data-hc-arquivar]")) { window.HistoricoConversas.abrir(s.pedido); return; }
       const abrir = ev.target.closest("[data-hc-abrir]");
       if (abrir) { abrirPedido(abrir.dataset.hcAbrir); return; }
       const ped = ev.target.closest("[data-hc-ped]");

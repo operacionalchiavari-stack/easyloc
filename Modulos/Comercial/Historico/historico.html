@@ -9,7 +9,7 @@
 <script src="../../../js/core/themePrepaint.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="historico.css?v=20261116-ped-foto3">
+  <link rel="stylesheet" href="historico.css?v=20261215-conversas">
 </head>
 <body>
 <div class="container el-page hc-page">
@@ -20,6 +20,7 @@
       <input type="search" id="hcBusca" placeholder="Pedido, cliente, item ou o que mudou" autocomplete="off"></label></div>
     <div class="hc-topo-dir"><label class="hc-campo" hidden><span>Tipo</span><select id="hcTipo">
       <option value="">Todos os tipos</option>
+      <option value="conversa">Conversas arquivadas</option>
       <option value="pedido">Pedido criado / excluído</option>
       <option value="status">Situação</option>
       <option value="itens">Itens</option>
@@ -29,6 +30,7 @@
       <option value="operacao">Operação (separação, etiquetas, conferência)</option>
       <option value="contrato">Contrato</option>
       <option value="catalogo">Projetos do catálogo</option>
+      <option value="brindes">Brindes de fim de ano</option>
     </select></label>
     <label class="hc-campo" hidden><span>Quem</span><select id="hcAutor"><option value="">Todas as pessoas</option></select></label>
     <label class="hc-campo"><span>De</span><input type="date" id="hcDe"></label>
@@ -63,7 +65,8 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/context.js?v=20261026-limpeza"></script>
 <script src="../../../js/core/permissions.js?v=20261214-site"></script>
-<script src="historico.js?v=20261116-ped-foto"></script>
+<script src="historico-conversas.js?v=20261215-helena-revisao"></script>
+<script src="historico.js?v=20261216-brindes"></script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>
 </html>

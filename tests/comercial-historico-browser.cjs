@@ -83,7 +83,7 @@ const mockSupabase = `
   const autores = await page.$$eval("#hcAutor option", (o) => o.map((x) => x.textContent));
   assert.ok(autores.includes("Carol") && autores.includes("Sistema"));
   const peds = await page.$$eval(".hc-ped strong", (l) => l.map((x) => x.textContent));
-  assert.deepStrictEqual(peds, ["Todos os pedidos", "Pedido 2178", "Pedido 2190", "Projeto Elis e Bruno"]);
+  assert.deepStrictEqual(peds, ["Todos", "Pedido 2178", "Pedido 2190", "Projeto Elis e Bruno"]);
   await page.waitForFunction(() => document.querySelectorAll(".hc-ped-local").length === 3);
   assert.deepStrictEqual(await page.$$eval(".hc-ped-local", (l) => l.map((x) => x.textContent)), ["Villa Bisutti", "Casa das Flores", "Espaço Jardim"]);
   assert.strictEqual(await page.locator('.hc-ped[data-hc-ped="p:p1"] .hc-ped-foto img').count(), 1, "foto da cliente");

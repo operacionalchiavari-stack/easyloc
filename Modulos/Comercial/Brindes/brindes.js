@@ -31,7 +31,7 @@
   const ORDENS = { liq: "Locação líquida", loc: "Locação total", eventos: "Eventos" };
   const ORDENS_LISTA = { ranking: "Ranking", nome: "Nome", cidade: "Cidade", entrega: "Entrega" };
   const S = {
-    sb: null, emp: null, pode: false, aba: "ranking", campanhas: [], camp: null,
+    sb: null, emp: null, pode: false, podeSel: false, podeDist: false, podeRot: false, aba: "ranking", campanhas: [], camp: null,
     fat: [], nomes: new Map(), pessoas: [], todas: [], kits: [], respostas: [], rotas: [], entregadores: [],
     ordem: "liq", busca: "", filtroRank: "todos", filtroCat: "todas", filtroSit: "todas", buscaLista: "", ordemLista: (() => { try { return localStorage.getItem("brindes_ordem_lista") || "ranking"; } catch (_) { return "ranking"; } })(),
     respAba: "nova", urls: new Map(), ranking: null, ignorados: [], mapa: null, marcadores: [], rotaAberta: null, buscaHist: "",
@@ -413,7 +413,7 @@
     if (est.temQtd && !b && S.filtroRank === "todos") {
       let cabe = est.sobram, idxCorte = -1;
       for (let i = 0; i < lista.length; i++) { if (pessoaDoRanking(lista[i].chave)) continue; if (cabe <= 0) { idxCorte = i; break; } cabe--; }
-      if (idxCorte >= 0) cortes.set(idxCorte, '<tr class="bd-corte"><td colspan="' + (S.pode ? 8 : 7) + '"><span>' + (est.sobram > 0 ? "Até aqui cabem os " + int(est.sobram) + " brindes que sobram" : "Os brindes acabaram: para incluir mais alguém, aumente a quantidade de um kit") + "</span></td></tr>");
+      if (idxCorte >= 0) cortes.set(idxCorte, '<tr class="bd-corte"><td colspan="' + (S.podeSel ? 8 : 7) + '"><span>' + (est.sobram > 0 ? "Até aqui cabem os " + int(est.sobram) + " brindes que sobram" : "Os brindes acabaram: para incluir mais alguém, aumente a quantidade de um kit") + "</span></td></tr>");
     }
     return { b, lista, pos, max, cortes };
   }
@@ -427,7 +427,7 @@
     // Quantos brindes a pessoa recebe (só para quem está na lista; quem não está mostra "—").
   const qtdRank = (g) => {
     const p = pessoaDoRanking(g.chave); if (p?.status !== "lista") return '<span class="bd-mudo">—</span>';
-      if (!S.pode) return '<b>' + int(p.quantidade) + "</b>";
+      if (!S.podeSel) return '<b>' + int(p.quantidade) + "</b>";
       return '<div class="bd-qtd-passo" role="group" aria-label="Brindes para ' + esc(g.nome) + '"><button type="button" data-qtd-rank="' + esc(g.chave) + '" data-d="-1"' + (p.quantidade <= 1 ? " disabled" : "") + ' aria-label="Menos um">−</button><b>' + int(p.quantidade) + '</b><button type="button" data-qtd-rank="' + esc(g.chave) + '" data-d="1"' + (p.quantidade >= 50 ? " disabled" : "") + ' aria-label="Mais um">+</button></div>';
     };
     // Ações da linha: aprovar (entra na lista) e desmarcar (sai da lista, com motivo). Substituem o menu "⋯" (pedido do usuário, 08/12).
@@ -449,8 +449,8 @@
           + '<td class="num">' + g.eventos + '</td><td><div class="bd-valor-barra"><b>' + brl(g.liq) + '</b><i><em style="width:' + (S.ordem === "liq" ? barra : Math.round((g.liq / Math.max(1, S.ranking[0]?.liq || 1)) * 100)) + '%"></em></i></div></td>'
           + '<td class="num">' + brl(g.loc) + '</td><td class="num">' + brl(g.eventos ? g.liq / g.eventos : 0) + "</td>"
           + '<td class="bd-qtd-td">' + qtdRank(g) + "</td>"
-          + (S.pode ? "<td>" + acoes(g) + "</td>" : "") + "</tr>"
-          + (aberto ? '<tr class="bd-rank-det"><td colspan="' + (S.pode ? 8 : 7) + '">' + pedidosDoDecorador(g) + "</td></tr>" : "");
+          + (S.podeSel ? "<td>" + acoes(g) + "</td>" : "") + "</tr>"
+          + (aberto ? '<tr class="bd-rank-det"><td colspan="' + (S.podeSel ? 8 : 7) + '">' + pedidosDoDecorador(g) + "</td></tr>" : "");
   }
 
   function pintarRanking() { descartarGuardadas(); pintarRanking0(); abaNaTela = S.aba; geracaoNaTela = geracao; }
@@ -470,9 +470,9 @@
       + '<input type="search" class="bd-busca" id="bdBuscaRank" placeholder="Pesquisar decorador" value="' + esc(S.busca) + '" autocomplete="off">'
       + '<label class="bd-ordenar"><span>Ordenar por</span><select id="bdOrdemRank" class="bd-select">' + Object.entries(ORDENS).map(([k, r]) => '<option value="' + k + '"' + (S.ordem === k ? " selected" : "") + ">" + r + "</option>").join("") + "</select></label>"
       + '<div class="bd-seg" role="group" aria-label="Mostrar">' + [["todos", "Todos"], ["lista", "Na lista"], ["fora", "Fora da lista"]].map(([k, r]) => '<button type="button" data-filtro-rank="' + k + '" aria-pressed="' + (S.filtroRank === k) + '">' + r + "</button>").join("") + "</div>"
-      + (S.pode ? '<button type="button" class="bd-btn primario" data-acao="incluir-primeiros">Incluir os primeiros…</button>' : "")
+      + (S.podeSel ? '<button type="button" class="bd-btn primario" data-acao="incluir-primeiros">Incluir os primeiros…</button>' : "")
       + "</div>"
-      + '<div class="bd-cartao bd-tabela-wrap"><table class="bd-tabela bd-rank"><colgroup><col style="width:60px"><col><col style="width:74px"><col style="width:180px"><col style="width:132px"><col style="width:116px"><col style="width:112px">' + (S.pode ? '<col style="width:196px">' : "") + "</colgroup><thead><tr><th>Posição</th><th>Decorador</th><th class=\"num\">Eventos</th><th title=\"Valor de locação já com os descontos\">Locação líquida" + '</th><th class="num" title="Valor de locação antes dos descontos">Locação total</th><th class="num">Ticket médio</th><th class="bd-qtd-th">Brindes</th>' + (S.pode ? "<th>Ações</th>" : "") + "</tr></thead><tbody>"
+      + '<div class="bd-cartao bd-tabela-wrap"><table class="bd-tabela bd-rank"><colgroup><col style="width:60px"><col><col style="width:74px"><col style="width:180px"><col style="width:132px"><col style="width:116px"><col style="width:112px">' + (S.podeSel ? '<col style="width:196px">' : "") + "</colgroup><thead><tr><th>Posição</th><th>Decorador</th><th class=\"num\">Eventos</th><th title=\"Valor de locação já com os descontos\">Locação líquida" + '</th><th class="num" title="Valor de locação antes dos descontos">Locação total</th><th class="num">Ticket médio</th><th class="bd-qtd-th">Brindes</th>' + (S.podeSel ? "<th>Ações</th>" : "") + "</tr></thead><tbody>"
       + (lista.length ? "" : '<tr><td colspan="8" class="bd-vazio">Nenhum decorador encontrado.</td></tr>') + "</tbody></table></div>"
       + (S.ignorados.length ? '<details class="bd-cartao bd-ignorados"><summary>' + S.ignorados.length + " nomes fora do ranking (não são decoradores)</summary><ul>" + S.ignorados.map((g) => "<li><span>" + esc(g.nome) + " <small>" + g.eventos + " ev. · " + brl(g.liq) + "</small></span>" + (S.pode ? '<button type="button" class="bd-btn mini" data-voltar-rank="' + esc(g.chave) + '">Voltar ao ranking</button>' : "") + "</li>").join("") + "</ul></details>" : "")
       + '</section><aside class="bd-cand-outros" aria-label="Outros" id="bdOutros">' + outrosHtml() + "</aside></div>";
@@ -505,12 +505,12 @@
       const st = x.atual?.status; const naL = st === "lista";
       const sub = naL ? '<small class="ok">Na lista</small>' : "<small>Fora da lista</small>";
       return '<li class="bd-out-item' + (naL ? " na-lista" : "") + '"><' + ('span class="bd-out-nome"') + ">" + avatar(x.nome, x.categoria) + "<span><b>" + esc(x.nome) + "</b>" + sub + "</span></span>"
-        + (naL ? (S.pode ? '<span class="bd-qtd-passo" role="group" aria-label="Brindes para ' + esc(x.nome) + '"><button type="button" data-qtd-pessoa="' + x.atual.id + '" data-d="-1"' + (x.atual.quantidade <= 1 ? " disabled" : "") + ' aria-label="Menos um">−</button><b>' + int(x.atual.quantidade) + '</b><button type="button" data-qtd-pessoa="' + x.atual.id + '" data-d="1"' + (x.atual.quantidade >= 50 ? " disabled" : "") + ' aria-label="Mais um">+</button></span>' : '<b class="bd-out-qtd">' + int(x.atual.quantidade) + "</b>") : "")
-        + (S.pode ? '<span class="bd-acoes-rank"><button type="button" class="bd-ac aprovar" data-aprovar-outro="' + esc(x.chave) + '"' + (naL ? " disabled" : "") + ' title="Aprovar">✓</button><button type="button" class="bd-ac desmarcar" data-desmarcar-outro="' + esc(x.chave) + '"' + (naL ? "" : " disabled") + ' title="Desmarcar">✕</button></span>' : "") + "</li>";
+        + (naL ? (S.podeSel ? '<span class="bd-qtd-passo" role="group" aria-label="Brindes para ' + esc(x.nome) + '"><button type="button" data-qtd-pessoa="' + x.atual.id + '" data-d="-1"' + (x.atual.quantidade <= 1 ? " disabled" : "") + ' aria-label="Menos um">−</button><b>' + int(x.atual.quantidade) + '</b><button type="button" data-qtd-pessoa="' + x.atual.id + '" data-d="1"' + (x.atual.quantidade >= 50 ? " disabled" : "") + ' aria-label="Mais um">+</button></span>' : '<b class="bd-out-qtd">' + int(x.atual.quantidade) + "</b>") : "")
+        + (S.podeSel ? '<span class="bd-acoes-rank"><button type="button" class="bd-ac aprovar" data-aprovar-outro="' + esc(x.chave) + '"' + (naL ? " disabled" : "") + ' title="Aprovar">✓</button><button type="button" class="bd-ac desmarcar" data-desmarcar-outro="' + esc(x.chave) + '"' + (naL ? "" : " disabled") + ' title="Desmarcar">✕</button></span>' : "") + "</li>";
     };
     const grupos = CATS.filter(([c]) => CATS_OUTROS.includes(c)).map(([c, rot]) => { const ps = vis.filter((x) => x.categoria === c).sort((a, z) => a.nome.localeCompare(z.nome)); if (!ps.length) return ""; return '<div class="bd-out-grupo"><p class="bd-out-cat"><span class="bd-cat-ponto ' + c + '"></span>' + rot + " <small>" + ps.length + "</small></p><ul>" + ps.map(linha).join("") + "</ul></div>"; }).join("");
     return '<div class="bd-out-topo"><h3 class="bd-cand-tit">Outros <small>' + naLista + " de " + todos.length + " na lista</small></h3>"
-      + (S.pode ? '<button type="button" class="bd-btn primario mini" data-acao="incluir-outro">+ Incluir pessoa</button>' : "") + "</div>"
+      + (S.podeSel ? '<button type="button" class="bd-btn primario mini" data-acao="incluir-outro">+ Incluir pessoa</button>' : "") + "</div>"
       + '<input type="search" class="bd-busca" id="bdBuscaOutros" placeholder="Pesquisar" value="' + esc(S.buscaOutros || "") + '" autocomplete="off">'
       + '<div class="bd-out-lista">' + (grupos || '<p class="bd-vazio">' + (todos.length ? "Ninguém com esse nome." : "Ninguém por aqui ainda. Use “+ Incluir pessoa”.") + "</p>") + "</div>";
   }
@@ -840,7 +840,7 @@
     const kitOpc = (p) => {
       const k = S.kits.find((x) => x.id === p.kit_id);
       const foto = k ? kitFoto(k, "bd-kb-foto") : '<span class="bd-kb-foto vazio" aria-hidden="true">🎁</span>';
-      return '<button type="button" class="bd-kit-btn' + (k ? " tem" : "") + '" data-kit-abrir="' + p.id + '"' + (S.pode ? "" : " disabled") + ' aria-haspopup="listbox">' + foto + '<span class="bd-kb-nome">' + (k ? esc(k.nome) : "Escolher brinde") + '</span><span class="bd-kb-seta" aria-hidden="true">▾</span></button>';
+      return '<button type="button" class="bd-kit-btn' + (k ? " tem" : "") + '" data-kit-abrir="' + p.id + '"' + (S.podeDist ? "" : " disabled") + ' aria-haspopup="listbox">' + foto + '<span class="bd-kb-nome">' + (k ? esc(k.nome) : "Escolher brinde") + '</span><span class="bd-kb-seta" aria-hidden="true">▾</span></button>';
     };
     const linha = (p) => {
       const [se, te] = situacaoEndereco(p); const [sc, tc] = ENTREGA[p.entrega_status]; const g = p.ranking_chave ? posDe.get(p.ranking_chave) : null;
@@ -853,7 +853,7 @@
       const kitCel = "<td>" + (S.kits.length ? kitOpc(p) : '<span class="bd-mudo">Cadastre os brindes</span>') + "</td>";
       const campoTxt = (campo, ph, rot) => '<td class="bd-ref-cel">' + (S.pode ? '<textarea class="bd-ref-input" data-ref-pessoa="' + p.id + '" data-campo="' + campo + '" rows="2" placeholder="' + ph + '" aria-label="' + rot + " de " + esc(p.nome) + '">' + esc(p[campo] || "") + "</textarea>" : (p[campo] ? esc(p[campo]) : '<span class="bd-mudo">—</span>')) + "</td>";
       const refCel = campoTxt("referencia", "Ex.: portão verde, ao lado da padaria", "Ponto de referência") + campoTxt("ausencia", "Ex.: porteiro, a mãe Célia", "Na ausência, podemos entregar para");
-      const entCel = '<td><span class="bd-pill ' + sc + '">' + tc + "</span>" + (rota && p.entrega_status !== "entregue" ? '<small class="bd-end">' + esc(rota.nome) + "</small>" : "") + (p.entrega_status === "entregue" && p.recebido_por ? '<small class="bd-end">Recebido por ' + esc(p.recebido_por) + "</small>" : "") + "</td>";
+      const entCel = entregaCelula(p, rota);
       const dividido = p.extras.length > 0;
       const endExtra = (dividido ? '<small class="bd-end-n">1º endereço · ' + p.qtdEnt + (p.qtdEnt === 1 ? " caixa" : " caixas") + "</small>" : "")
         + (S.pode && p.qtdEnt > 1 ? '<button type="button" class="bd-end-novo" data-end-novo="' + p.id + '">+ Outro endereço</button>' : "");
@@ -861,15 +861,15 @@
         const [sx, tx] = ENTREGA[x.entrega_status]; const rx = S.rotas.find((r) => r.id === x.rota_id);
         const campoX = (campo, ph, rot) => '<td class="bd-ref-cel">' + (S.pode ? '<textarea class="bd-ref-input" data-ref-pessoa="' + x.id + '" data-campo="' + campo + '" rows="2" placeholder="' + ph + '" aria-label="' + rot + " do " + x.ordemEnd + 'º endereço">' + esc(x[campo] || "") + "</textarea>" : (x[campo] ? esc(x[campo]) : '<span class="bd-mudo">—</span>')) + "</td>";
         const passo = S.pode ? '<span class="bd-qtd-passo mini" role="group" aria-label="Caixas do ' + x.ordemEnd + 'º endereço"><button type="button" data-qtd-end="' + x.id + '" data-d="-1"' + (x.quantidade <= 1 ? " disabled" : "") + ' aria-label="Uma caixa a menos">−</button><b>' + x.quantidade + '</b><button type="button" data-qtd-end="' + x.id + '" data-d="1"' + (p.qtdEnt <= 1 ? " disabled" : "") + ' aria-label="Uma caixa a mais">+</button></span>' : "<b>" + x.quantidade + "</b>";
-        return '<tr class="bd-sub-end" data-pessoa="' + x.id + '"><td></td><td class="num"><span class="bd-qtd">' + x.quantidade + "</span></td>"
+        return '<tr class="bd-sub-end' + (x.entrega_status === "entregue" ? " bd-entregue" : "") + '" data-pessoa="' + x.id + '"><td></td><td class="num"><span class="bd-qtd">' + x.quantidade + "</span></td>"
           + '<td><div class="bd-sub-nome"><span class="bd-sub-seta" aria-hidden="true">↳</span><span><b>' + x.ordemEnd + 'º endereço</b><span class="bd-sub-cx">' + passo + "<small>" + (x.quantidade === 1 ? "caixa" : "caixas") + "</small></span></span></div></td>"
           + "<td>" + (S.pode ? '<input type="tel" class="bd-tel-input" data-tel-pessoa="' + x.id + '" value="' + esc(x.telefone ? fone(x.telefone) : "") + '" placeholder="(00) 00000-0000" inputmode="tel" aria-label="Telefone do ' + x.ordemEnd + 'º endereço">' : esc(fone(x.telefone) || "—")) + "</td>"
           + '<td><span class="bd-mudo">Mesmo brinde</span></td><td class="bd-end-cel">' + enderecoCelula(x) + "</td>" + campoX("referencia", "Ex.: portão verde, ao lado da padaria", "Ponto de referência") + campoX("ausencia", "Ex.: porteiro, a mãe Célia", "Na ausência")
-          + '<td><span class="bd-pill ' + sx + '">' + tx + "</span>" + (rx && x.entrega_status !== "entregue" ? '<small class="bd-end">' + esc(rx.nome) + "</small>" : "") + (x.entrega_status === "entregue" && x.recebido_por ? '<small class="bd-end">Recebido por ' + esc(x.recebido_por) + "</small>" : "") + "</td>"
+          + entregaCelula(x, rx)
           + '<td class="bd-foto-cel">' + (x.foto_path && urlDe(x.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + x.id + '"><img src="' + esc(urlDe(x.foto_path)) + '" alt="Foto da entrega"></button>' : (S.pode ? '<button type="button" class="bd-ret-btn" data-end-remover="' + x.id + '" title="Tirar este endereço" aria-label="Tirar o ' + x.ordemEnd + 'º endereço">✕</button>' : "")) + "</td></tr>";
       }).join("");
-      return '<tr data-pessoa="' + p.id + '"' + (dividido ? ' class="bd-com-sub"' : "") + ">" + catCel + qtdCel + quemCel + telCel + kitCel + '<td class="bd-end-cel">' + enderecoCelula(p) + endExtra + "</td>" + refCel + entCel
-        + '<td class="bd-foto-cel">' + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt="Foto da entrega"></button>' : (S.pode ? '<button type="button" class="bd-ret-btn" data-retirar-linha="' + p.id + '" title="Retirar da lista" aria-label="Retirar ' + esc(p.nome) + ' da lista">✕</button>' : "")) + "</td></tr>" + subs;
+      return '<tr data-pessoa="' + p.id + '" class="' + (dividido ? "bd-com-sub" : "") + (p.entrega_status === "entregue" ? " bd-entregue" : "") + '">' + catCel + qtdCel + quemCel + telCel + kitCel + '<td class="bd-end-cel">' + enderecoCelula(p) + endExtra + "</td>" + refCel + entCel
+        + '<td class="bd-foto-cel">' + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt="Foto da entrega"></button>' : (S.podeSel ? '<button type="button" class="bd-ret-btn" data-retirar-linha="' + p.id + '" title="Retirar da lista" aria-label="Retirar ' + esc(p.nome) + ' da lista">✕</button>' : "")) + "</td></tr>" + subs;
     };
     const grupos = vis.length ? "<tbody></tbody>" : "";
     const fora = S.pessoas.filter((p) => p.status === "fora" && p.fora_motivo !== "Candidato");
@@ -880,13 +880,13 @@
       + '<div class="bd-seg" role="group" aria-label="Ordenar por"><span>Ordenar por</span>' + Object.entries(ORDENS_LISTA).map(([k, r]) => '<button type="button" data-ordem-lista="' + k + '" aria-pressed="' + (ordemLista === k) + '">' + r + "</button>").join("") + "</div>"
       + '<select id="bdFiltroSit" class="bd-select"><option value="todas">Todas as situações</option><option value="semkit">Sem brinde</option><option value="semend">Sem endereço</option><option value="entregues">Entregues</option><option value="nao">Não entregues</option></select>'
       + '<span class="bd-espaco"></span>'
-      + (S.pode && S.kits.length && naLista.length ? '<button type="button" class="bd-btn secundario" data-acao="distribuir">Distribuir kits…</button>' : "")
+      + (S.podeDist && S.kits.length && naLista.length ? '<button type="button" class="bd-btn secundario" data-acao="distribuir">Distribuir kits…</button>' : "")
       + '<button type="button" class="bd-btn secundario" data-acao="exportar-lista">Exportar para Excel</button>'
-      + (S.pode ? '<button type="button" class="bd-btn primario" data-acao="incluir-pessoa">+ Incluir pessoa</button>' : "") + "</div>"
+      + (S.podeSel ? '<button type="button" class="bd-btn primario" data-acao="incluir-pessoa">+ Incluir pessoa</button>' : "") + "</div>"
       + (naLista.length ? '<div class="bd-cartao bd-tabela-wrap"><table class="bd-tabela bd-lista"><colgroup><col style="width:108px"><col style="width:48px"><col style="width:12%"><col style="width:144px"><col style="width:200px"><col><col style="width:15%"><col style="width:14%"><col style="width:112px"><col style="width:72px"></colgroup><thead><tr><th>Categoria</th><th class="num">Qtd.</th><th>Quem recebe</th><th>Telefone</th><th>Brinde</th><th>Endereço de entrega</th><th>Ponto de referência</th><th>Na ausência, podemos entregar para</th><th>Entrega</th><th></th></tr></thead>' + (grupos || '<tbody><tr><td colspan="10" class="bd-vazio">Ninguém com esses filtros.</td></tr></tbody>') + "</table></div>"
         : '<div class="bd-vazio grande"><p>Ainda não há ninguém escolhido.</p><p class="bd-ajuda">Inclua os decoradores pela aba <b>Candidatos</b>, traga os parceiros do ano passado ou inclua alguém à mão.</p></div>')
       + (fora.length ? '<details class="bd-cartao bd-retirados"><summary>' + fora.length + (fora.length === 1 ? " pessoa retirada" : " pessoas retiradas") + " da lista</summary><table class=\"bd-tabela\"><thead><tr><th>Quem</th><th>Motivo</th><th>Retirado por</th><th></th></tr></thead><tbody>"
-        + fora.map((p) => '<tr><td><div class="bd-nome">' + avatar(p.nome, p.categoria) + "<span><b>" + esc(p.nome) + "</b><small>" + catNome(p.categoria) + "</small></span></div></td><td>" + esc(p.fora_motivo) + "</td><td>" + esc(p.fora_por || "") + "<small class=\"bd-end\">" + dataHora(p.fora_em) + "</small></td><td>" + (S.pode ? '<button type="button" class="bd-btn mini" data-devolver="' + p.id + '">Devolver à lista</button>' : "") + "</td></tr>").join("") + "</tbody></table></details>" : "");
+        + fora.map((p) => '<tr><td><div class="bd-nome">' + avatar(p.nome, p.categoria) + "<span><b>" + esc(p.nome) + "</b><small>" + catNome(p.categoria) + "</small></span></div></td><td>" + esc(p.fora_motivo) + "</td><td>" + esc(p.fora_por || "") + "<small class=\"bd-end\">" + dataHora(p.fora_em) + "</small></td><td>" + (S.podeSel ? '<button type="button" class="bd-btn mini" data-devolver="' + p.id + '">Devolver à lista</button>' : "") + "</td></tr>").join("") + "</tbody></table></details>" : "");
     $("bdFiltroSit").value = S.filtroSit;
     $("bdFiltroSit").addEventListener("change", (e) => { S.filtroSit = e.target.value; pintarLista(); });
     const tbL = document.querySelector("#bdConteudo .bd-lista tbody");
@@ -1031,17 +1031,43 @@
     await q(S.sb.from("brindes_pessoas").update(up).eq("id", p.id));
     await carregar(); avisar("Salvo.", "ok"); abrirGaveta(p.id);
   }
+  // Entrega manual (16/12/2026): sem rota, pela aba Escolhidos. Quem levou é obrigatório; quem recebeu e a foto, não.
   function dialogoEntrega(p) {
     let arquivo = null;
-    dialogo("Registrar entrega · " + p.nome,
-      '<p class="bd-ajuda">Use quando a entrega foi feita sem o app do celular. A foto de quem recebeu é obrigatória.</p><div class="bd-campos"><label class="larga">Nome de quem recebeu<input type="text" id="bdRecebido" value="' + esc(p.nome) + '"></label></div><label class="bd-foto-escolher"><span id="bdFotoEntPrev">📷 Escolher a foto</span><input type="file" accept="image/*" id="bdFotoEnt" hidden></label>',
-      [{ rotulo: "Cancelar", acao: fecharDialogo }, { rotulo: "Confirmar entrega", classe: "primario", acao: async () => {
-        const nome = $("bdRecebido").value.trim(); if (nome.length < 2) return erroDialogo("Escreva quem recebeu."); if (!arquivo) return erroDialogo("Escolha a foto de quem recebeu.");
-        const path = await subirFoto(arquivo, "entregas");
-        await q(S.sb.from("brindes_pessoas").update({ entrega_status: "entregue", entregue_em: new Date().toISOString(), recebido_por: nome, foto_path: path, entregue_por_nome: null }).eq("id", p.id));
-        fecharDialogo(); await carregar(); abrirGaveta(p.id);
+    const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const levaram = [...new Set(S.pessoas.map((x) => x.entregue_por_nome).concat(S.rotas.map((r) => r.entregador_nome)).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    dialogo("Marcar como entregue · " + p.nome,
+      '<div class="bd-campos"><label class="larga">Quem levou o presente<input type="text" id="bdLevou" list="bdLevouLista" autocomplete="off" placeholder="Nome de quem fez a entrega"><datalist id="bdLevouLista">' + levaram.map((n) => '<option value="' + esc(n) + '">').join("") + '</datalist></label>'
+      + '<label>Quem recebeu <small>(opcional)</small><input type="text" id="bdRecebido" placeholder="Nome de quem recebeu"></label>'
+      + '<label>Data da entrega<input type="date" id="bdEntData" value="' + hoje + '" max="' + hoje + '"></label></div>'
+      + '<label class="bd-foto-escolher"><span id="bdFotoEntPrev">📷 Foto da entrega <small>(opcional)</small></span><input type="file" accept="image/*" id="bdFotoEnt" hidden></label>',
+      [{ rotulo: "Cancelar", acao: fecharDialogo }, { rotulo: "Marcar como entregue", classe: "primario", acao: async () => {
+        const levou = $("bdLevou").value.trim(); if (levou.length < 2) return erroDialogo("Escreva quem levou o presente.");
+        const dia = $("bdEntData").value || hoje; if (dia > hoje) return erroDialogo("A data não pode ser no futuro.");
+        const quando = dia === hoje ? new Date().toISOString() : new Date(dia + "T12:00:00-03:00").toISOString();
+        const up = { entrega_status: "entregue", entregue_em: quando, entregue_por_nome: levou, entregue_por: null, recebido_por: $("bdRecebido").value.trim() || null, nao_entregue_motivo: null };
+        if (arquivo) up.foto_path = await subirFoto(arquivo, "entregas");
+        await q(S.sb.from("brindes_pessoas").update(up).eq("id", p.id));
+        fecharDialogo(); await carregar(); avisar(p.nome + " marcado como entregue.", "ok");
       } }],
-      (corpo) => corpo.querySelector("#bdFotoEnt").addEventListener("change", (e) => { const fl = e.target.files?.[0]; if (!fl) return; arquivo = fl; corpo.querySelector("#bdFotoEntPrev").innerHTML = '<img src="' + URL.createObjectURL(fl) + '" alt="">'; }));
+      (corpo) => { corpo.querySelector("#bdFotoEnt").addEventListener("change", (e) => { const fl = e.target.files?.[0]; if (!fl) return; arquivo = fl; corpo.querySelector("#bdFotoEntPrev").innerHTML = '<img src="' + URL.createObjectURL(fl) + '" alt="">'; }); setTimeout(() => corpo.querySelector("#bdLevou")?.focus(), 50); });
+  }
+  async function desfazerEntrega(p) {
+    if (!(await confirmar("A entrega de " + p.nome + " volta para aguardando.", "Desfazer entrega", "Desfazer"))) return;
+    try { await q(S.sb.from("brindes_pessoas").update({ entrega_status: p.rota_id ? "em_rota" : "pendente", entregue_em: null, entregue_por_nome: null, recebido_por: null }).eq("id", p.id)); await carregar(); }
+    catch (err) { avisar(err.message, "erro"); }
+  }
+  // Célula "Entrega" da aba Escolhidos (pessoa ou endereço extra).
+  function entregaCelula(x, rota) {
+    const [sc, tc] = ENTREGA[x.entrega_status];
+    const ok = x.entrega_status === "entregue";
+    return '<td><span class="bd-pill ' + sc + '">' + tc + "</span>"
+      + (rota && !ok ? '<small class="bd-end">' + esc(rota.nome) + "</small>" : "")
+      + (ok && x.entregue_por_nome ? '<small class="bd-end">Levado por ' + esc(x.entregue_por_nome) + "</small>" : "")
+      + (ok && x.recebido_por ? '<small class="bd-end">Recebido por ' + esc(x.recebido_por) + "</small>" : "")
+      + (ok && x.entregue_em ? '<small class="bd-end">' + esc(new Date(x.entregue_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })) + "</small>" : "")
+      + (S.podeEnt ? (ok ? '<button type="button" class="bd-link bd-ent-desfazer" data-desfazer-ent="' + x.id + '">Desfazer</button>' : '<button type="button" class="bd-btn mini bd-ent-marcar" data-marcar-entregue="' + x.id + '">✓ Marcar entregue</button>') : "")
+      + "</td>";
   }
   function verFotoPessoa(id) {
     const lista = (S.destinos || S.pessoas).filter((p) => p.foto_path && urlDe(p.foto_path)).map((p) => ({ id: p.id, url: urlDe(p.foto_path), legenda: p.nome + (p.recebido_por ? " · recebido por " + p.recebido_por : "") + (p.entregue_em ? " · " + dataHora(p.entregue_em) : "") }));
@@ -1066,7 +1092,7 @@
           + '<div class="bd-kit-corpo"><h3>' + esc(k.nome) + "</h3>" + (k.descricao ? "<p>" + esc(k.descricao) + "</p>" : "")
           + (k.quantidade != null ? (() => { const x = estoque().porKit.get(k.id); const pc = k.quantidade ? Math.min(100, Math.round((x.usados / k.quantidade) * 100)) : 100; return '<div class="bd-kit-estoque' + (x.sobram < 0 ? " neg" : "") + '"><div><b>' + int(k.quantidade) + '</b><small>temos</small></div><div><b>' + int(x.usados) + '</b><small>na lista</small></div><div><b>' + int(Math.abs(x.sobram)) + "</b><small>" + (x.sobram < 0 ? "faltam" : "sobram") + '</small></div><i><em style="width:' + pc + '%"></em></i></div>'; })() : '<p class="bd-ajuda alerta">Informe quantos você tem deste kit.</p>')
           + '<div class="bd-kit-num"><b>' + ps.length + "</b> " + (ps.length === 1 ? "pessoa" : "pessoas") + " · <b>" + ps.reduce((s, p) => s + p.quantidade, 0) + "</b> " + (ps.reduce((s, p) => s + p.quantidade, 0) === 1 ? "brinde" : "brindes") + "</div>"
-          + '<div class="bd-avs">' + ps.slice(0, 9).map((p) => avatar(p.nome, p.categoria, "pequeno")).join("") + (ps.length > 9 ? '<span class="bd-av mais pequeno">+' + (ps.length - 9) + "</span>" : "") + "</div>"
+          + (ps.length ? '<div class="bd-kit-quem"><div class="bd-kit-quem-tit">Com quem está</div><ul>' + [...ps].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((p) => '<li><button type="button" class="bd-kit-quem-p" data-kit-quem="' + p.id + '" title="' + esc(catNome(p.categoria)) + '">' + avatar(p.nome, p.categoria, "pequeno") + "<span>" + esc(p.nome) + "</span>" + (p.quantidade > 1 ? "<em>× " + int(p.quantidade) + "</em>" : "") + "</button></li>").join("") + "</ul></div>" : '<p class="bd-mudo">Ninguém com este brinde ainda.</p>')
           + (S.pode ? '<div class="bd-kit-acoes"><button type="button" class="bd-btn mini" data-editar-kit="' + k.id + '">Editar</button>' + (!ps.length ? '<button type="button" class="bd-btn mini perigo-texto" data-excluir-kit="' + k.id + '">Excluir</button>' : "") + "</div>" : "") + "</div></article>";
       }).join("") || '<div class="bd-vazio grande"><p>Nenhum kit cadastrado nesta campanha.</p>' + (S.pode ? '<button type="button" class="bd-btn primario" data-acao="novo-kit">+ Cadastrar o primeiro kit</button>' : "") + "</div>") + "</div>";
   }
@@ -1255,9 +1281,9 @@
     const rotasHtml = S.rotas.map((r) => {
         const ps = paradasDe(r.id); const ent = ps.filter((p) => p.entrega_status === "entregue").length; const aberta = S.rotaAberta === r.id;
         return '<article class="bd-cartao bd-rota' + (aberta ? " aberta" : "") + '"><header data-abrir-rota="' + r.id + '"><div class="bd-rota-data"><small>rota</small><b>' + (S.rotas.indexOf(r) + 1) + '</b></div><div class="bd-rota-tit"><h4>' + esc(r.nome) + "</h4><p>" + (r.entregador_nome ? avatar(r.entregador_nome, "outro", "pequeno") + esc(r.entregador_nome) + (r.entregador_telefone ? ' · <a href="https://wa.me/55' + esc(String(r.entregador_telefone).replace(/^55/, "")) + '" target="_blank" rel="noopener">' + esc(fone(r.entregador_telefone)) + "</a>" : "") : '<span class="alerta">QR ainda não lido</span>') + vistoHtml(r) +  " · " + ps.length + (ps.length === 1 ? " parada · " : " paradas · ") + Math.round(kmRota(ps)) + ' km</p></div><div class="bd-rota-prog"><b>' + ent + "/" + ps.length + '</b><i><em style="width:' + (ps.length ? (ent / ps.length) * 100 : 0) + '%"></em></i></div><span class="bd-seta" aria-hidden="true">⌄</span></header>'
-          + (aberta ? '<div class="bd-rota-corpo"><div class="bd-rota-acoes">' + (S.pode && !r.entregador_id && !r.entregador_nome ? '<button type="button" class="bd-btn mini" data-ordenar-rota="' + r.id + '">Ordenar pelo menor caminho</button>' : "") + '<button type="button" class="bd-btn mini primario" data-qr-rota="' + r.id + '">QR Code da rota</button><button type="button" class="bd-btn mini" data-imprimir-rota="' + r.id + '">Imprimir roteiro</button>' + (S.pode ? '<button type="button" class="bd-btn mini" data-editar-rota="' + r.id + '">Editar</button><button type="button" class="bd-btn mini perigo-texto" data-excluir-rota="' + r.id + '">Excluir rota</button>' : "") + "</div>"
+          + (aberta ? '<div class="bd-rota-corpo"><div class="bd-rota-acoes">' + (S.podeRot && !r.entregador_id && !r.entregador_nome ? '<button type="button" class="bd-btn mini" data-ordenar-rota="' + r.id + '">Ordenar pelo menor caminho</button>' : "") + '<button type="button" class="bd-btn mini primario" data-qr-rota="' + r.id + '">QR Code da rota</button><button type="button" class="bd-btn mini" data-imprimir-rota="' + r.id + '">Imprimir roteiro</button>' + (S.podeRot ? '<button type="button" class="bd-btn mini" data-editar-rota="' + r.id + '">Editar</button><button type="button" class="bd-btn mini perigo-texto" data-excluir-rota="' + r.id + '">Excluir rota</button>' : "") + "</div>"
             + (r.observacoes ? '<p class="bd-ajuda">' + esc(r.observacoes) + "</p>" : "")
-            + '<ol class="bd-paradas">' + ps.map((p, i) => { const [sc, tc] = ENTREGA[p.entrega_status]; const k = S.kits.find((x) => x.id === p.kit_id); return '<li class="' + p.entrega_status + '"><span class="bd-parada-n">' + (i + 1) + '</span><div class="bd-parada-txt" data-abrir-pessoa="' + p.id + '"><b>' + esc(p.nome) + (p.qtdEnt > 1 ? " <small>× " + p.qtdEnt + "</small>" : "") + "</b><small>" + esc(endCurto(p)) + "</small><small>" + esc(k?.nome || "Sem kit") + (p.ausencia ? " · ausência: " + esc(p.ausencia) : "") + "</small></div><span class=\"bd-pill " + sc + '">' + tc + "</span>" + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt=""></button>' : "<span></span>") + (S.pode ? '<span class="bd-parada-mov"><button type="button" data-mover="' + p.id + '" data-dir="-1" aria-label="Subir"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-mover="' + p.id + '" data-dir="1" aria-label="Descer"' + (i < ps.length - 1 ? "" : " disabled") + '>↓</button><button type="button" data-tirar-rota="' + p.id + '" aria-label="Tirar da rota">×</button></span>' : "") + "</li>"; }).join("") + "</ol>" + (!ps.length ? '<p class="bd-vazio">Rota sem paradas. Em "Prontos para rota", marque pessoas e use "Pôr numa rota".</p>' : "") + "</div>" : "")
+            + '<ol class="bd-paradas">' + ps.map((p, i) => { const [sc, tc] = ENTREGA[p.entrega_status]; const k = S.kits.find((x) => x.id === p.kit_id); return '<li class="' + p.entrega_status + '"><span class="bd-parada-n">' + (i + 1) + '</span><div class="bd-parada-txt" data-abrir-pessoa="' + p.id + '"><b>' + esc(p.nome) + (p.qtdEnt > 1 ? " <small>× " + p.qtdEnt + "</small>" : "") + "</b><small>" + esc(endCurto(p)) + "</small><small>" + esc(k?.nome || "Sem kit") + (p.ausencia ? " · ausência: " + esc(p.ausencia) : "") + "</small></div><span class=\"bd-pill " + sc + '">' + tc + "</span>" + (p.foto_path && urlDe(p.foto_path) ? '<button type="button" class="bd-miniatura" data-ver-foto="' + p.id + '"><img src="' + esc(urlDe(p.foto_path)) + '" alt=""></button>' : "<span></span>") + (S.podeRot ? '<span class="bd-parada-mov"><button type="button" data-mover="' + p.id + '" data-dir="-1" aria-label="Subir"' + (i ? "" : " disabled") + '>↑</button><button type="button" data-mover="' + p.id + '" data-dir="1" aria-label="Descer"' + (i < ps.length - 1 ? "" : " disabled") + '>↓</button><button type="button" data-tirar-rota="' + p.id + '" aria-label="Tirar da rota">×</button></span>' : "") + "</li>"; }).join("") + "</ol>" + (!ps.length ? '<p class="bd-vazio">Rota sem paradas. Em "Prontos para rota", marque pessoas e use "Pôr numa rota".</p>' : "") + "</div>" : "")
           + "</article>";
       }).join("");
     $("bdConteudo").innerHTML =
@@ -1265,7 +1291,7 @@
       + '<div class="bd-ent-grade"><aside class="bd-cartao bd-ent-fila" data-aba-ent="' + abaEnt + '"><div class="bd-ent-abas" role="tablist">'
       + [["prontos", "Prontos para rota", prontos.length], ["rotas", "Rotas", S.rotas.length]].map(([k, r, n0]) => '<button type="button" role="tab" data-aba-ent-btn="' + k + '" aria-selected="' + (abaEnt === k) + '">' + r + " <small>" + n0 + "</small></button>").join("") + "</div>"
       + '<div class="bd-ent-painel" data-painel="prontos"' + (abaEnt === "prontos" ? "" : " hidden") + "><header><small>" + prontos.length + " com endereço do Google</small></header>"
-      + (prontos.length ? '<div class="bd-ent-acoes-sel"><label class="bd-check"><input type="checkbox" id="bdSelTodos"> Marcar todos</label>' + (S.pode ? '<button type="button" class="bd-btn mini primario" data-acao="criar-rota" disabled id="bdCriarRota">Nova rota com os marcados</button>' + (S.rotas.length ? '<button type="button" class="bd-btn mini" data-acao="add-rota" disabled id="bdAddRota">Pôr numa rota…</button>' : "") : "") + "</div>" : "")
+      + (prontos.length ? '<div class="bd-ent-acoes-sel"><label class="bd-check"><input type="checkbox" id="bdSelTodos"> Marcar todos</label>' + (S.podeRot ? '<button type="button" class="bd-btn mini primario" data-acao="criar-rota" disabled id="bdCriarRota">Nova rota com os marcados</button>' + (S.rotas.length ? '<button type="button" class="bd-btn mini" data-acao="add-rota" disabled id="bdAddRota">Pôr numa rota…</button>' : "") : "") + "</div>" : "")
       + [...porCidade.entries()].sort((a, b) => b[1].length - a[1].length).map(([c, ps]) => '<div class="bd-ent-cidade"><h5><label class="bd-check"><input type="checkbox" data-sel-cidade="' + esc(c) + '"> ' + esc(c) + " <small>" + ps.length + "</small></label></h5>" + ps.map((p) => '<label class="bd-ent-item"><input type="checkbox" data-sel="' + p.id + '" data-cidade="' + esc(c) + '"><span><b>' + esc(p.nome) + "</b><small>" + esc([p.endereco, p.numero].filter(Boolean).join(", ") + (p.bairro ? " · " + p.bairro : "")) + "</small></span>" + (p.entrega_status === "nao_entregue" ? '<em class="bd-pill nao">Reagendar</em>' : "") + "</label>").join("") + "</div>").join("")
       + (!prontos.length ? '<p class="bd-vazio">Ninguém aguardando rota.</p>' : "")
       + (semLoc.length || semEnd.length ? '<div class="bd-aviso"><b>Ainda não podem entrar numa rota</b>' + (semEnd.length ? "<p>" + semEnd.length + " sem endereço · peça pelo link de endereços.</p>" : "") + (semLoc.length ? "<p>" + semLoc.length + " com endereço escrito à mão (sem localização do Google). Confirme o endereço pela busca do Google na pessoa.</p>" : "") + '<button type="button" class="bd-link" data-ir-semend>Ver na lista</button></div>' : "")
@@ -1414,7 +1440,7 @@
     dialogo("QR Code · " + r.nome,
       '<div class="bd-qr-rota"><div class="bd-qr-img" id="bdQrRota"></div><div class="bd-qr-txt"><p class="bd-ajuda">O entregador aponta a câmera do celular para este código: abre a rota com o mapa, as paradas e o que levar, sem precisar de login. Ele informa o nome e o telefone e entrega com foto. Enquanto a rota estiver aberta no celular, a posição dele aparece aqui no mapa.</p><p class="bd-ajuda">Quem tiver este QR ou o link consegue abrir a rota. Se ele parar em mãos erradas, use <b>Gerar novo link</b>: o antigo para de funcionar.</p>'
       + "<h5>Levar</h5><ul>" + (levar.map(([n, q0]) => "<li><b>" + q0 + "×</b> " + esc(n) + "</li>").join("") || "<li>Nenhuma parada</li>") + "</ul><p class=\"bd-qr-ent\">" + (r.entregador_nome ? "Com " + esc(r.entregador_nome) : "Ainda ninguém leu este QR") + " · " + ps.length + (ps.length === 1 ? " parada" : " paradas") + "</p></div></div>",
-      [{ rotulo: "Fechar", acao: fecharDialogo }, ...(S.pode ? [{ rotulo: "Gerar novo link", acao: async () => {
+      [{ rotulo: "Fechar", acao: fecharDialogo }, ...(S.podeRot ? [{ rotulo: "Gerar novo link", acao: async () => {
         if (!(await confirmar("O QR e o link atuais desta rota param de funcionar. Quem já estiver com a rota aberta vai precisar do QR novo.", "Gerar novo link", "Gerar novo link"))) return dialogoQrRota(r);
         const novo = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
         await q(S.sb.from("brindes_rotas").update({ link_token: novo }).eq("id", r.id)); r.link_token = novo; dialogoQrRota(r); avisar("Link novo gerado. Imprima o QR de novo.");
@@ -1541,6 +1567,7 @@
       const vk = t.closest("[data-ver-kit]"); if (vk) { const k = S.todosKits.find((x) => x.id === vk.dataset.verKit); return abrirVisor((k.fotos || []).map((f) => ({ url: urlDe(f.path), legenda: k.nome })), Number(vk.dataset.i) || 0); }
       const ek = t.closest("[data-editar-kit]"); if (ek) return dialogoKit(S.kits.find((k) => k.id === ek.dataset.editarKit));
       const xk = t.closest("[data-excluir-kit]"); if (xk) { const k = S.kits.find((x) => x.id === xk.dataset.excluirKit); if (await confirmar('Excluir o kit "' + k.nome + '"?', "Excluir kit", "Excluir")) { await q(S.sb.from("brindes_kits").delete().eq("id", k.id)); S.sb.storage.from("brindes").remove((k.fotos || []).map((f) => f.path)).catch(() => {}); await carregar(); } return; }
+      const kq = t.closest("[data-kit-quem]"); if (kq) { const p = porId(kq.dataset.kitQuem); S.aba = "lista"; S.filtroSit = "todas"; S.buscaLista = p?.nome || ""; history.replaceState(null, "", "?aba=lista"); return pintar(); }
       if (t.closest("[data-ir-kits]")) { S.aba = "kits"; history.replaceState(null, "", "?aba=kits"); return pintar(); }
       if (t.closest("[data-ir-semkit]")) { S.aba = "lista"; S.filtroSit = "semkit"; return pintar(); }
       if (t.closest("[data-ir-semend]")) { S.aba = "lista"; S.filtroSit = "semend"; return pintar(); }
@@ -1580,6 +1607,8 @@
     const es = e.target.closest("[data-kit-escolher]"); if (es && kitPop) { e.preventDefault(); return escolherKit(kitPop.dataset.pessoa, es.dataset.kitEscolher); }
     const qrb = e.target.closest("[data-qr-rota]"); if (qrb) { e.stopPropagation(); const rr = S.rotas.find((x) => x.id === qrb.dataset.qrRota); if (rr) dialogoQrRota(rr); return; }
     const ae = e.target.closest("[data-aba-ent-btn]"); if (ae) { e.stopPropagation(); S.abaEnt = ae.dataset.abaEntBtn; if (S.abaEnt === "prontos") S.rotaAberta = null; pintarEntregas(); return; }
+    const me = e.target.closest("[data-marcar-entregue]"); if (me) { e.stopPropagation(); e.preventDefault(); const pp = porId(me.dataset.marcarEntregue); if (pp) dialogoEntrega(pp); return; }
+    const de = e.target.closest("[data-desfazer-ent]"); if (de) { e.stopPropagation(); e.preventDefault(); const pp = porId(de.dataset.desfazerEnt); if (pp) desfazerEntrega(pp); return; }
     const rl2 = e.target.closest("[data-retirar-linha]"); if (rl2) { e.stopPropagation(); e.preventDefault(); const pp = porId(rl2.dataset.retirarLinha); if (pp) dialogoRetirar(pp); return; }
     const en = e.target.closest("[data-end-novo]"); if (en) { e.stopPropagation(); e.preventDefault(); const pp = porId(en.dataset.endNovo); if (pp) novoEndereco(pp).catch((err) => avisar(err.message, "erro")); return; }
     const er = e.target.closest("[data-end-remover]"); if (er) { e.stopPropagation(); e.preventDefault(); const xx = porId(er.dataset.endRemover); if (xx) removerEndereco(xx); return; }
@@ -1610,7 +1639,8 @@
     const ctx = await window.aguardarContexto?.();
     S.emp = ctx?.empresa_id || window.__CONTEXT?.empresa_id;
     try { await window.EasyLocPermissions?.load?.(); } catch (_) {}
-    S.pode = window.EasyLocPermissions?.hasPermission?.("comercial.brindes.editar") !== false;
+    const tem = (k) => window.EasyLocPermissions?.hasPermission?.("comercial.brindes." + k) !== false;
+    S.pode = tem("editar"); S.podeSel = tem("selecionar"); S.podeDist = tem("distribuir"); S.podeRot = tem("rotas"); S.podeEnt = S.pode || S.podeRot || tem("entregar");
     S.quem = ctx?.usuario_nome || window.__CONTEXT?.usuario_nome || "";
     S.galpaoPronto = carregarGalpao();
     setInterval(atualizarAoVivo, 8000);

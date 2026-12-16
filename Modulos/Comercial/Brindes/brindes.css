@@ -719,3 +719,19 @@ html:root:is(#bdt#bdt#bdt#bdt#bdt,html) body .bd-qtd-passo.mini button{width:22p
 /* Escolhidos: coluna da foto da entrega com espaço próprio (dez/2026) */
 html:root:is(#bdt#bdt#bdt,html) body table.bd-lista td.bd-foto-cel{text-align:center;padding-left:6px;padding-right:10px}
 html:root:is(#bdt#bdt#bdt,html) body table.bd-lista td.bd-foto-cel .bd-miniatura{width:52px;height:52px}
+
+/* Aba Brindes: com quem está cada brinde (16/12/2026; no lugar das bolinhas com iniciais) */
+.bd-kit-quem{border-top:1px solid #eef0f3;padding-top:8px}
+.bd-kit-quem-tit{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6b6b6b;margin-bottom:4px}
+.bd-kit-quem ul{list-style:none;margin:0;padding:0;max-height:220px;overflow-y:auto}
+.bd-kit-quem-p{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:4px 6px;border-radius:8px;font:inherit;font-size:13.5px;color:var(--bd-texto,#1f2020);text-align:left;cursor:pointer}
+.bd-kit-quem-p:hover,.bd-kit-quem-p:focus-visible{background:#f3f5f8}
+.bd-kit-quem-p span:not(.bd-av){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-kit-quem-p em{font-style:normal;font-size:12px;font-weight:600;color:#123f86;background:#eaf0fa;border-radius:999px;padding:1px 7px}
+
+/* Escolhidos: linha verde quando já foi entregue + entrega manual (16/12/2026) */
+html:root .bd-tabela tbody tr.bd-entregue > td{background:#e8f6ec}
+html:root .bd-tabela tbody tr.bd-entregue > td:first-child{box-shadow:inset 3px 0 0 #2f9e5b}
+html:root .bd-tabela tbody tr.bd-entregue textarea,html:root .bd-tabela tbody tr.bd-entregue input[type=tel]{background:#f6fbf8}
+.bd-ent-marcar{display:block;margin-top:6px;white-space:nowrap}
+.bd-ent-desfazer{display:block;margin-top:4px;font-size:12px}
