@@ -341,5 +341,11 @@
     try { await carregar(); }
     catch (e) { console.error(e); $("crConteudo").innerHTML = '<div class="fin-vazio">Não foi possível carregar: ' + esc(e.message || e) + "</div>"; }
     finally { window.finalizarCarregamentoModulo?.(); }
+    // Ao vivo (dez/2026): relê quando uma parcela, recebimento, troca de data ou pedido muda no banco.
+    window.EasyLocAoVivo?.vigiar({
+      nome: "comercial-contas-receber",
+      tabelas: ["fin_receber", "fin_baixas", "comercial_reagendamentos", "separacoes_pedidos"],
+      aoMudar: async () => { const y = window.scrollY; await carregar(); window.scrollTo({ top: y, behavior: "instant" }); },
+    });
   })();
 })();

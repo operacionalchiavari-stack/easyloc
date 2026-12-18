@@ -1,0 +1,36 @@
+/* Gestão › Integrações › E-mail (16/12/2026) */
+.em-conteudo{max-width:1180px;margin:0 auto;padding:6px 24px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1000px){.em-conteudo{grid-template-columns:1fr}}
+.em-card{background:#fff;border:1px solid #e3e7ec;border-radius:16px;box-shadow:0 0 8px rgba(15,23,42,.12),0 0 2px rgba(15,23,42,.1);padding:20px 22px}
+.em-card h3{margin:0 0 4px;font-size:17px;font-weight:600;color:#1f2020;font-family:Inter,sans-serif}
+.em-card > p.em-ajuda{margin:0 0 14px;color:#6b6b6b;font-size:13.5px;line-height:1.5}
+.em-situacao{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:14px}
+.em-situacao.ok{background:#e8f6ec;color:#1f6b3c}.em-situacao.pend{background:#fdf6dd;color:#7a5a06}.em-situacao.nao{background:#f3f5f6;color:#4f4f4f}
+.em-situacao > div > b:first-child{display:block;font-size:15px}
+.em-bola{width:12px;height:12px;border-radius:50%;flex:none;background:currentColor}
+.em-campos{display:grid;gap:12px}
+.em-campos label{display:grid;gap:5px;font-size:12.5px;font-weight:500;color:#4f4f4f}
+.em-campos input{height:40px;border:1px solid #dfe4ea;border-radius:10px;padding:0 12px;font-size:14px;font-family:Inter,sans-serif}
+.em-campos small{color:#6b6b6b;font-weight:400}
+.em-acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.em-btn{height:40px;border-radius:10px;padding:0 18px;font:600 13px Inter,sans-serif;cursor:pointer;border:1px solid #123f86;background:#fff;color:#1f2020}
+.em-btn.pri{background:var(--el-button-primary-bg,#123f86);border-color:var(--el-button-primary-bg,#123f86);color:#fff}
+.em-btn:disabled{opacity:.5;cursor:default}
+.em-status{font-size:13px;color:#6b6b6b}
+.em-passos{margin:0;padding-left:20px;display:grid;gap:10px;font-size:14px;line-height:1.5;color:#1f2020}
+.em-passos a{color:#123f86}
+.em-dns{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px;table-layout:fixed}
+.em-dns th{text-align:left;font-size:11px;text-transform:uppercase;color:#6b6b6b;padding:6px;border-bottom:1px solid #e3e7ec}
+.em-dns td{padding:6px;border-bottom:1px solid #f0f2f5;vertical-align:top;word-break:break-all}
+.em-dns td.st-ok{color:#1f6b3c}.em-dns td.st-pend{color:#7a5a06}
+.em-copiar{border:1px solid #dfe4ea;background:#fff;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer;margin-left:4px}
+.em-teste{display:flex;gap:8px;margin-top:10px}.em-teste input{flex:1;height:40px;border:1px solid #dfe4ea;border-radius:10px;padding:0 12px}
+
+/* o tema põe rótulos em caixa alta; a explicação embaixo fica normal */
+html:root:is(#em#em#em#em,html) .em-campos small{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;color:#6b6b6b!important;font-weight:400!important}
+
+/* Enviar um teste: lista estreita, e-mail ocupando o resto (o tema esticava a lista e espremia o campo) */
+html:root:is(#em#em#em#em,html) .em-teste{display:grid!important;grid-template-columns:170px minmax(0,1fr) auto;gap:8px;align-items:center}
+html:root:is(#em#em#em#em,html) .em-teste select,html:root:is(#em#em#em#em,html) .em-teste input{width:100%!important;min-width:0!important;height:40px!important;border:1px solid #dfe4ea!important;border-radius:10px!important;padding:0 10px!important;font:14px Inter,sans-serif!important;box-sizing:border-box}
+html:root:is(#em#em#em#em,html) .em-teste .em-btn{white-space:nowrap}
+@media(max-width:560px){html:root:is(#em#em#em#em,html) .em-teste{grid-template-columns:1fr}}

@@ -1,5 +1,5 @@
 import { renderizarFreteCard } from "./pedido.ui-frete.mjs?v=20261118-descontos";
-import { atualizarMontagemSugerida } from "./pedido.montagem.mjs?v=20261118-descontos";
+import { atualizarMontagemSugerida } from "./pedido.montagem.mjs?v=20261216-congelamento";
 
 export function initFrete(ctx){
 
@@ -8,11 +8,14 @@ export function initFrete(ctx){
   // Categorias de caminhão quase nunca mudam: guardadas por 5 minutos (antes cada recálculo do frete ia ao banco,
   // várias vezes por troca de aba). Chamadas ao mesmo tempo esperam a mesma busca.
   let cacheCategorias = null;
+  // Congelamento (16/12/2026): pedido em Pré-reserva/Reservado usa as categorias gravadas nele (observacoes.regras_logistica).
   const buscarCategorias = (empresaId) => {
+    const congeladas = window.__regrasLogisticaCongeladas?.caminhao;
+    if(Array.isArray(congeladas) && congeladas.length) return Promise.resolve({ data: congeladas, error: null });
     if(cacheCategorias && cacheCategorias.empresa === empresaId && Date.now() - cacheCategorias.em < 300000) return cacheCategorias.promessa;
     const promessa = supabase.from("categorias_caminhao").select("id, nome, volume_maximo, valor_km, ativo")
       .eq("empresa_id", empresaId).eq("ativo", true)
-      .then(r => { if(r.error) cacheCategorias = null; return r; });
+      .then(r => { if(r.error) cacheCategorias = null; else (window.__regrasLogisticaAtuais ||= {}).caminhao = r.data || []; return r; });
     cacheCategorias = { empresa: empresaId, em: Date.now(), promessa };
     return promessa;
   };

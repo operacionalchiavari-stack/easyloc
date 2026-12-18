@@ -1,4 +1,4 @@
-import { carregarAcervo, esc, foto, caminhoItem, sessao, chamar, sairDaConta, acessoConta, EMPRESA } from "./site.js?v=20261214-sem-inspire";
+import { carregarAcervo, esc, foto, caminhoItem, sessao, chamar, sairDaConta, acessoConta, EMPRESA } from "./site.js?v=20261215-marketing";
 
 const host = document.getElementById("item");
 const id = new URLSearchParams(location.search).get("id");
@@ -99,6 +99,7 @@ function pintar(p) {
 
   host.innerHTML = `<div class="item-painel"><div class="item-apresentacao">
     <div class="item-texto"><h1>${esc(titulo(p))}</h1>
+      ${p.personalizable || p.customizavel ? '<button type="button" class="site-personalizar site-personalizar-item" data-personalizar title="Personalizar: escolha o tecido ou a cor">✦ Personalizar</button>' : ""}
       ${variantes.length > 1 ? `<div class="item-variantes" role="group" aria-label="Variações disponíveis">${variantes.map(v => `<a href="${esc(linkItem(v))}" ${v.id === p.id ? 'aria-current="true"' : ""} aria-label="${esc(rotuloVariante(v, variantes) || titulo(v))}"><img src="${esc(foto(v.foto_url,180))}" alt=""><span>${esc(rotuloVariante(v, variantes) || "Variação")}</span></a>`).join("")}</div>` : ""}
       <dl class="item-especificacoes">${specs.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       ${p.descricao_complementar ? `<p class="item-descricao">${esc(p.descricao_complementar)}</p>` : ""}
@@ -121,7 +122,17 @@ function pintar(p) {
     botaoPausa.setAttribute("aria-pressed",String(pausado)); botaoPausa.textContent = pausado ? "Retomar" : "Pausar";
     host.querySelector(".item-combinacoes-trilha").classList.toggle("pausada",pausado);
   });
+  window.dispatchEvent(new CustomEvent("site-item", { detail: p })); // modo edição do site (editar.js)
 }
+// Modo edição do site: o marketing trocou as fotos ambientadas deste item (gerais ou de um decorador) e vê na hora.
+window.siteItem = {
+  atual: () => atual,
+  fotos(itemId, lista, cliente) {
+    const p = acervo.find((x) => x.id === itemId); if (!p) return;
+    p.itens_fotos = lista; clienteFotos = cliente || null;
+    if (atual?.id === itemId) pintar(p);
+  },
+};
 
 // A inclusão é salva diretamente num pedido e ambiente escolhidos pelo cliente.
 let projetosItem;
@@ -130,10 +141,10 @@ async function prepararPedidoItem(){
     const quem = await acessoConta;
     if(!quem || !sessao()) throw new Error("Entre novamente para adicionar ao pedido.");
     const [contexto,projetos] = await Promise.all([
-      import("./projetos-contexto.js?v=20261214-vinculado"),
-      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261214-area-pessoal")
+      import("./projetos-contexto.js?v=20261215-marketing"),
+      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261215-dock-foto")
     ]);
-    await Promise.all(["../Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261210-status-numero","pedidos.css?v=20261214-vinculado"].map(href=>new Promise((resolve,reject)=>{
+    await Promise.all(["../Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261215-dock-foto","pedidos.css?v=20261215-titulo-linha"].map(href=>new Promise((resolve,reject)=>{
       const link=document.createElement("link"); link.rel="stylesheet"; link.href=href;
       link.onload=resolve; link.onerror=()=>reject(new Error("Não foi possível abrir os pedidos.")); document.head.append(link);
     })));
@@ -175,6 +186,10 @@ const dialog = document.querySelector(".item-zoom"), ampliada = dialog.querySele
 let escala = 1;
 const aplicarZoom = () => { ampliada.style.width = `${escala * 100}%`; ampliada.style.height = `${escala * 100}%`; };
 host.addEventListener("click", e => {
+  if (e.target.closest("[data-personalizar]") && atual) {
+    import("./personalizar.js?v=20261215-marketing").then(m => m.personalizar({ ...atual, nome: titulo(atual), foto: atual.foto_url, fotos: galeria(atual, "detalhe").map(f => f.url), personalizavel: atual.personalizable === true }, prepararPedidoItem));
+    return;
+  }
   const botao = e.target.closest(".item-ampliar"); if (!botao) return;
   const img = botao.querySelector("img"); ampliada.src = foto(img.dataset.original,2400); ampliada.alt = img.alt;
   escala = 1; aplicarZoom(); dialog.showModal();

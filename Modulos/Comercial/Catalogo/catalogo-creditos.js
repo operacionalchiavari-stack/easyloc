@@ -34,7 +34,7 @@
   async function showWallet(){
     try{await refresh();await dialog('Sua liberdade para criar',`<div class="credit-hero"><small>Saldo disponível</small><strong>${wallet.saldo.toLocaleString('pt-BR')} <span>créditos</span></strong></div><p>Use seus créditos para transformar ideias em imagens. Para adicionar mais, fale com a Chiavari.</p>${costs()}<h3>Últimas movimentações</h3><div class="credit-history">${wallet.historico.length?wallet.historico.map(m=>`<div><span>${escape(m.tipo==='recarga'?'Créditos adicionados':names[m.recurso])}<small>${new Date(m.created_at).toLocaleDateString('pt-BR')} · ${m.status==='estornado'?'Devolvido':m.status==='reservado'?'Em processamento':'Concluído'}</small></span><b>${m.tipo==='recarga'?'+':m.status==='estornado'?'↩':'−'}${m.quantidade}</b></div>`).join(''):'<p>Seu histórico aparecerá aqui.</p>'}</div>`);}catch(e){await dialog('Créditos indisponíveis',`<p>${escape(e.message)}</p>`);}
   }
-  const original=(name,options)=>client.functions.invoke(name,options);
+  const original=(name,options)=>{const {onStart,...request}=options||{};onStart?.();return client.functions.invoke(name,request);};
   let fabricQuote=null, fabricQuoteError=false;
   // Achado testando com Playwright (não pedido, mas necessário: o usuário
   // reportou "seleciono a foto e nada acontece" em "Experimente seu

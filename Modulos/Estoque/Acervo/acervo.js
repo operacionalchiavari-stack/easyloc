@@ -91,7 +91,16 @@
  async function contarDivergencias(){try{
   const ocorrencias=await s.sb.from('separacao_ocorrencias').select('id',{count:'exact',head:true}).eq('empresa_id',s.empresa).eq('estado','acervo');const badge=document.querySelector('[data-aba="ocorrencias"] .tab-badge');if(badge)badge.textContent=ocorrencias.count||'';
 const {count}=await s.sb.from('acervo_contagens_gerais').select('id',{count:'exact',head:true}).eq('empresa_id',s.empresa).eq('status','pendente');const b=document.querySelector('[data-aba="divergencias"] .tab-badge');if(b)b.textContent=count||'';}catch{}}
- const atualizarPainel=()=>{if(s.empresa&&!document.hidden&&s.aba==='retorno'&&!document.querySelector('.ac-dialogo[open]')&&!document.activeElement?.matches('input,select'))carregar().catch(e=>msg(e.message,true));};setInterval(atualizarPainel,30000);document.addEventListener('visibilitychange',atualizarPainel);
+ // Ao vivo (dez/2026): sem consulta em intervalo. Quando uma saída, divergência, problema da separação ou peça muda
+ // no banco, as bolinhas são recontadas e a aba de lista aberta é redesenhada. Inventário e Miguel não são mexidos
+ // (contagem em andamento / conversa); campo em edição dentro da tela também segura a atualização.
+ function vigiarAcervo(){
+  window.EasyLocAoVivo?.vigiar({nome:'acervo',empresa:s.empresa,
+   tabelas:['acervo_contagens_gerais','operacao_ocorrencias','separacao_ocorrencias','acervo_retornos','acervo_os','separacoes_pedidos','operacao_etapas'],
+   ocupado:()=>!!document.querySelector('.ac-dialogo[open]')||!!document.activeElement?.closest?.('#acConteudo')?.matches&&!!document.activeElement.matches('input,select,textarea'),
+   aoMudar:async()=>{contarDivergencias();window.AcervoSaidas?.contar({sb:s.sb,empresa:s.empresa});
+    if(s.aba==='saidas'||s.aba==='divergencias'){const y=window.scrollY;render();setTimeout(()=>window.scrollTo({top:y,behavior:'instant'}),300);}}});
+ }
  document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{if(b.dataset.aba==='inventario'&&s.aba!=='inventario')s.inv=null;s.aba=b.dataset.aba;render();});
- (async()=>{const c=await window.aguardarContexto();s.sb=window.supabaseClient;s.empresa=c.empresa_id;await carregar();contarDivergencias();window.AcervoSaidas?.contar({sb:s.sb,empresa:s.empresa});window.finalizarCarregamentoModulo?.();})().catch(e=>msg(e.message,true));
+ (async()=>{const c=await window.aguardarContexto();s.sb=window.supabaseClient;s.empresa=c.empresa_id;await carregar();contarDivergencias();window.AcervoSaidas?.contar({sb:s.sb,empresa:s.empresa});window.finalizarCarregamentoModulo?.();vigiarAcervo();})().catch(e=>msg(e.message,true));
 })();

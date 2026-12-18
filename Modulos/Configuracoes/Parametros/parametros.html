@@ -28,12 +28,14 @@
   <div class="pr-abas-grupo" role="presentation"><span class="pr-abas-rotulo" aria-hidden="true">Operação</span><div class="pr-abas-botoes" role="presentation"><button type="button" role="tab" id="pr-tab-logistica" aria-controls="pr-painel-logistica" aria-selected="false" data-parametro-aba="logistica">Logística e operação</button><button type="button" role="tab" id="pr-tab-acervo" aria-controls="pr-painel-acervo" aria-selected="false" data-parametro-aba="acervo">Acervo</button><button type="button" role="tab" id="pr-tab-almoxarifado" aria-controls="pr-painel-almoxarifado" aria-selected="false" data-parametro-aba="almoxarifado">Almoxarifado</button><button type="button" role="tab" id="pr-tab-producao" aria-controls="pr-painel-producao" aria-selected="false" data-parametro-aba="producao">Produção</button><button type="button" role="tab" id="pr-tab-complexidade" aria-controls="pr-painel-complexidade" aria-selected="false" data-parametro-aba="complexidade">Complexidade</button><button type="button" role="tab" id="pr-tab-ocorrencias" aria-controls="pr-painel-ocorrencias" aria-selected="false" data-parametro-aba="ocorrencias">Ocorrências</button></div></div>
   <div class="pr-abas-equipe-ia" role="presentation">
   <div class="pr-abas-grupo" role="presentation"><span class="pr-abas-rotulo" aria-hidden="true">Equipe e acesso</span><div class="pr-abas-botoes" role="presentation"><button type="button" role="tab" id="pr-tab-rh" aria-controls="pr-painel-rh" aria-selected="false" data-parametro-aba="rh">Recursos humanos</button><button type="button" role="tab" id="pr-tab-seguranca" aria-controls="pr-painel-seguranca" aria-selected="false" data-parametro-aba="seguranca">Segurança</button></div></div>
+<div class="pr-abas-grupo" role="presentation"><span class="pr-abas-rotulo" aria-hidden="true">Comunicação</span><div class="pr-abas-botoes" role="presentation"><button type="button" role="tab" id="pr-tab-emails" aria-controls="pr-painel-emails" aria-selected="false" data-parametro-aba="emails">E-mails</button></div></div>
 <div class="pr-abas-grupo" role="presentation"><span class="pr-abas-rotulo">Inteligência artificial</span><div class="pr-abas-botoes"><button type="button" role="tab" id="pr-tab-ia" aria-controls="pr-painel-ia" aria-selected="false" data-parametro-aba="ia">Agentes de IA</button></div></div>
   </div>
 </nav>
 </details></aside>
 <div class="pr-conteudo">
 <section id="pr-painel-ia" role="tabpanel" aria-labelledby="pr-tab-ia" hidden></section>
+<section id="pr-painel-emails" role="tabpanel" aria-labelledby="pr-tab-emails" hidden><p>Carregando e-mails...</p></section>
 <div id="parametrosEmpresa" class="pr-empresa"><section class="pr-empresa-painel pr-card" role="tabpanel" id="pr-painel-dados" aria-labelledby="pr-tab-dados"  data-empresa-secao="dados"></section><section class="pr-empresa-painel pr-card" role="tabpanel" id="pr-painel-tributacao" aria-labelledby="pr-tab-tributacao" hidden data-empresa-secao="tributacao"></section><section class="pr-empresa-painel pr-card" role="tabpanel" id="pr-painel-logistica" aria-labelledby="pr-tab-logistica" hidden data-empresa-secao="logistica"></section><section class="pr-empresa-painel pr-card" role="tabpanel" id="pr-painel-financeiro" aria-labelledby="pr-tab-financeiro" hidden data-empresa-secao="financeiro"></section><section class="pr-empresa-painel pr-card" role="tabpanel" id="pr-painel-comercial" aria-labelledby="pr-tab-comercial" hidden data-empresa-secao="comercial"></section><section class="pr-empresa-painel pr-card" role="tabpanel" id="pr-painel-identidade" aria-labelledby="pr-tab-identidade" hidden data-empresa-secao="identidade"></section><div class="pr-acoes"><span id="empresaParametrosStatus" role="status">Carregando...</span><button type="button" class="btn primary" id="salvarEmpresaParametros" disabled>Salvar</button></div></div>
 <section id="pr-painel-rh" role="tabpanel" aria-labelledby="pr-tab-rh" hidden></section>
 <section id="pr-painel-seguranca" class="ps" role="tabpanel" aria-labelledby="pr-tab-seguranca" hidden><p>Carregando segurança...</p></section>
@@ -184,7 +186,7 @@
 <script src="parametros-modos-separacao.js?v=20261027"></script>
 <script src="parametros-setores-separacao.js?v=20261108-auditoria"></script>
 <script src="parametros-motivos-logistica.js?v=20261108-auditoria"></script>
-<script src="parametros-qualidade-acervo.js?v=20261105-contagem-cega"></script><script src="parametros-etiquetas.js?v=20261026"></script><script src="parametros-rh.js?v=20261209-setores-os"></script><script src="parametros-menu.js?v=20261108-sem-cabecalho"></script><script src="parametros-ia.js?v=20261121-agentes-fotos"></script><script src="parametros-empresa.js?v=20261202-minimo-km"></script>
+<script src="parametros-qualidade-acervo.js?v=20261105-contagem-cega"></script><script src="parametros-etiquetas.js?v=20261026"></script><script src="parametros-rh.js?v=20261209-setores-os"></script><script src="parametros-menu.js?v=20261108-sem-cabecalho"></script><script src="parametros-ia.js?v=20261121-agentes-fotos"></script><script src="parametros-empresa.js?v=20261218-emails"></script>
 <script src="../../../js/shared/complexidade.js?v=20261114-automatica"></script>
 <script src="parametros-complexidade.js?v=20261114-cores"></script><script src="parametros-desempenho.js?v=20261123-responsabilidade"></script><script src="parametros-ocorrencias.js?v=20261123-desempenho"></script>
 <script src="parametros.js?v=20261108-auditoria"></script>
@@ -192,7 +194,7 @@
 <link rel="stylesheet" href="../../Comercial/produtividade.css?v=20261115-foto-cliente">
 <script src="../../Comercial/produtividade.js?v=20261115-foto-cliente"></script>
 <script src="parametros-motivos-cancelamento.js?v=20261118-motivos-bv"></script>
-<script src="parametros-acompanhamento.js?v=20261105-avisos-pedido"></script><script src="parametros-confirmar-datas.js?v=20261128-reagendar"></script><script src="parametros-minimo-km.js?v=20261202-minimo-km"></script><script src="parametros-assinatura.js?v=20261115-assinatura"></script>
+<script src="parametros-acompanhamento.js?v=20261105-avisos-pedido"></script><script src="parametros-confirmar-datas.js?v=20261128-reagendar"></script><script src="parametros-minimo-km.js?v=20261202-minimo-km"></script><script src="parametros-email.js?v=20261216-pedido-no-email"></script><script src="parametros-relatorios-financeiro.js?v=20261218-emails"></script><script src="parametros-emails.js?v=20261218-emails"></script><script src="parametros-pesquisa.js?v=20261218-emails"></script><script src="parametros-assinatura.js?v=20261115-assinatura"></script>
 <script src="parametros-condicoes-pagamento.js?v=20261108-auditoria"></script>
 <script src="parametros-posvenda.js?v=20261210-status-numero"></script>
 <script src="parametros-divergencias.js?v=20261108-auditoria"></script>
@@ -201,7 +203,7 @@
 <script src="../../../js/core/doisFatores.js?v=20261023-2fa"></script>
 <script src="parametros-backup.js?v=20261024-nuvem"></script>
 <script src="parametros-seguranca.js?v=20261023-2fa"></script>
-<script src="parametros-almoxarifado.js?v=20261120-teto"></script><script src="parametros-central-metas.js?v=20261120-central"></script>
+<script src="parametros-almoxarifado.js?v=20261120-teto"></script><script src="parametros-central-metas.js?v=20261218-regras-bonus"></script>
 <script type="module" src="parametros-insumos-custos.mjs?v=20261116-almox-tipos"></script><script type="module" src="parametros-personalizacoes.mjs?v=20261115-tipos"></script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 <script type="module" src="parametros-producao.mjs?v=20261022-ordens"></script>

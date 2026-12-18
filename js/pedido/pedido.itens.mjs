@@ -3,7 +3,7 @@ const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, wi
 import { colorirValor } from "./pedido.valores-ui.mjs";
 import { anoDoEvento, carregarPrecosEvento, exigirPrecoEvento, aplicarPrecosEvento } from './precos-evento.mjs?v=20261130-implantacao-comercial';
 import { parseCurrency, formatCurrency } from "./pedido.utils.mjs";
-import { iniciarEntradaComercial } from "./pedido.entrada.mjs?v=20261130-implantacao-comercial";
+import { iniciarEntradaComercial } from "./pedido.entrada.mjs?v=20261215-colar-prints";
 
 export function initItens({ supabase, els }){
 
@@ -69,6 +69,33 @@ export function initItens({ supabase, els }){
       recalcularLinha(tr);
     });
     anoItens = ano;
+  };
+  // Orçamento acompanha a tabela (16/12/2026): ao abrir, cada linha pega o preço de hoje da tabela do ano do evento.
+  // Pré-reserva e Reservado não passam por aqui (ficam com o preço gravado no pedido).
+  // Preço de cada item como está nas linhas do pedido (o catálogo do pedido usa no documento, na Lista Completa e no PDF).
+  window.__pedidoPrecosLinhas = () => {
+    const mapa = {};
+    document.querySelectorAll('tr.item-row[data-item-id]').forEach(tr => {
+      const id = String(tr.dataset.itemId);
+      if(!(id in mapa)) mapa[id] = { locacao: Number(tr.dataset.valorUnitario), reposicao: Number(tr.dataset.valorReposicao) };
+    });
+    return mapa;
+  };
+  window.__pedidoRepricarTabela = async () => {
+    const linhas = [...document.querySelectorAll('tr.item-row[data-item-id]')];
+    if(!linhas.length || !dataPrecos()) return 0;
+    const tabela = await window.pedidoConsultarPrecosEvento();
+    if(tabela.valores === false) return 0;
+    let mudou = 0;
+    linhas.forEach(tr => {
+      const preco = tabela.precos[String(tr.dataset.itemId)];
+      if(preco == null || !Number.isFinite(Number(preco)) || Number(preco) === Number(tr.dataset.valorUnitario)) return;
+      tr.dataset.valorUnitario = Number(preco);
+      tr.querySelector('.valor-unitario').textContent = formatCurrency(tr.dataset.valorUnitario);
+      recalcularLinha(tr); mudou++;
+    });
+    anoItens = anoDoEvento(dataPrecos());
+    return mudou;
   };
   document.getElementById('dataEvento')?.addEventListener('change', () => {
     chavePrecos = ''; consultaPrecos = null;

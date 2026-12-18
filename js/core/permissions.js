@@ -228,6 +228,7 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     [/Financeiro|fluxodecaixa/i, 'financeiro.fluxo.visualizar'],
     [/GestaoPessoas|RH\/Pessoas/i, 'rh.colaboradores.visualizar'],
     [/Permissoes/i, 'configuracoes.permissoes.visualizar'],
+    [/Integracoes\/Email/i, 'configuracoes.integracoes.email.visualizar'],
     [/WhatsApp/i, 'configuracoes.integracoes.whatsapp.visualizar'],
     [/GatewaysPagamento/i, 'configuracoes.integracoes.gateways_pagamento.visualizar'],
     [/Parametros/i, 'configuracoes.empresa.visualizar'],

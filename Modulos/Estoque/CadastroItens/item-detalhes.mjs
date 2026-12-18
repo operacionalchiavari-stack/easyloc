@@ -371,9 +371,23 @@ function abrirAba(tab){
 }
 
 /* 15/11/2026: "3D com IA" é uma aba: a tela de criação abre aqui dentro (iframe), na área das outras abas. */
+// Modelo 3D só para Item e Kit: componente nunca tem a aba "3D com IA" (gastaria créditos do Meshy à toa).
+function ehComponente(){
+  return document.querySelector(".item-tipo-toggle-row .tipo-btn.active")?.textContent.trim() === "Componente";
+}
+function sincronizarAbaIa3d(){
+  const aba = document.querySelector('[data-item-tab="ia3d"]');
+  if(!aba) return;
+  const esconder = ehComponente();
+  aba.hidden = esconder;
+  if(esconder && aba.classList.contains("active")) abrirAba("dados");
+}
+new MutationObserver(sincronizarAbaIa3d).observe(document.querySelector(".item-tipo-toggle-row") || document.body, { attributes: true, subtree: true, attributeFilter: ["class"] });
+
 function carregarIa3d(){
   const host = $("itemIa3dHost");
   if(!host) return;
+  if(ehComponente()){ host.innerHTML = '<p class="item-ia3d-aviso">Componente não tem modelo 3D. O modelo 3D é só para Item e Kit.</p>'; state.loadedTabs.delete("ia3d"); return; }
   const itemId = state.itemId || window.itemAtualId;
   if(!itemId){ host.innerHTML = '<p class="item-ia3d-aviso">Salve o item antes de criar o modelo 3D com IA.</p>'; state.loadedTabs.delete("ia3d"); return; }
   if(host.querySelector("iframe")) return;

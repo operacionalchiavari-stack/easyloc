@@ -253,10 +253,7 @@ $('#setores').onchange=e=>{setor=e.target.value;pintar();};
 $('#busca').oninput=()=>{if(dados)pintar();};$('#situacao').onchange=()=>{if(dados)pintar();};$('#atualizar').onclick=carregar;
 try{
  const ctx=await window.aguardarContexto();empresa=ctx.empresa_id;sb=window.supabaseClient;await carregar();
- if(!pedidoAberto&&typeof sb.channel==='function'){
-  sb.channel('producao-triagem-'+empresa).on('postgres_changes',{event:'UPDATE',schema:'public',table:'separacoes_pedidos',filter:'empresa_id=eq.'+empresa},()=>{if(!document.hidden)carregar();}).subscribe();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregar();});
- }
- // Mantém a equipe informada de novos pedidos sem interromper leitura de QR ou formulários.
- setInterval(()=>{if(setor!=='almoxarifado'&&!document.hidden&&!document.querySelector('.producao-dialog[open],.op-lightbox[open]'))carregar();},30000);
+ // Sem consulta em intervalo (dez/2026): relê só quando a produção ou o pedido muda no banco,
+ // sem interromper leitura de QR, janelas ou formulários.
+ window.EasyLocAoVivo?.vigiar({nome:'producao',empresa,tabelas:['producao_itens','producao_etapas','separacoes_pedidos','warehouse_movements'],ocupado:()=>setor==='almoxarifado'||!!document.querySelector('.producao-dialog[open],.op-lightbox[open]'),aoMudar:()=>carregar()});
 }catch(e){$('#retorno').textContent=e.message;}

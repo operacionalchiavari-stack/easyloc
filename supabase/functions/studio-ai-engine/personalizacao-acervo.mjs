@@ -20,6 +20,12 @@ export async function prepararPersonalizacao(client, input) {
 }
 
 // Persiste no servidor antes de devolver a geração ao navegador.
+/**
+ * @param {*} client
+ * @param {*} input
+ * @param {*} image
+ * @param {{clienteId?: string|null, usuarioId?: string|null}} [owner]
+ */
 export async function guardarPersonalizacao(client, input, image, { clienteId = null, usuarioId = null } = {}) {
   const personalizacao = input.scene?.personalizacao;
   if (input.scene?.referencePolicy !== 'fabric_customization' || !personalizacao?.item_id) return null;
@@ -49,6 +55,12 @@ export async function guardarPersonalizacao(client, input, image, { clienteId = 
 
 // Renderizações do Módulo 3D (21/11/2026): toda imagem gerada a partir de uma cena 3D (3D Livre, composições da Helena)
 // fica guardada em Comercial › Renderizações, pasta "Módulo 3D". Nunca impede a resposta: se falhar, só vira aviso.
+/**
+ * @param {*} client
+ * @param {*} input
+ * @param {*} image
+ * @param {{clienteId?: string|null, usuarioId?: string|null}} [owner]
+ */
 export async function guardarRender3d(client, input, image, { clienteId = null, usuarioId = null } = {}) {
   if (input.scene?.referencePolicy === 'fabric_customization') return null;
   const dataUrl = image.base64 && (image.base64.startsWith('data:') ? image.base64 : `data:image/png;base64,${image.base64}`);

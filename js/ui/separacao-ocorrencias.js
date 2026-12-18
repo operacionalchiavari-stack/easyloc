@@ -6,6 +6,10 @@
  const raizChat=document.currentScript?.src?new URL('../../',document.currentScript.src):null;
  const fotoMiguel=raizChat?new URL('assets/agentes/miguel.jpg',raizChat).href:'/assets/agentes/miguel.jpg';
  let recursosChat;
+ // Ao vivo (dez/2026): as conversas e os estados chegam quando mudam no banco, sem consulta a cada 10 s.
+ const urlAoVivo=raizChat?new URL('js/core/aoVivo.js?v=20261217',raizChat).href:null;
+ function aoVivoPronto(){if(window.EasyLocAoVivo||!urlAoVivo)return Promise.resolve();if(!aoVivoPronto.p)aoVivoPronto.p=new Promise(ok=>{const s=document.createElement('script');s.src=urlAoVivo;s.onload=ok;s.onerror=ok;document.head.append(s);});return aoVivoPronto.p;}
+ function ouvirOcorrencias(empresa,fn){let vivo=null,parado=false;aoVivoPronto().then(()=>{if(parado||!window.EasyLocAoVivo)return;vivo=window.EasyLocAoVivo.vigiar({nome:'separacao-ocorrencias',empresa,tabelas:['separacao_ocorrencias'],livre:true,espera:400,aoMudar:fn});});return{parar(){parado=true;vivo?.parar();}};}
  async function rpc(sb,n,args){const r=await sb.rpc(n,args);if(r.error)throw Error(r.error.message);return r.data;}
  function dialogo(titulo){
   const d=document.createElement('dialog');d.className='so-dialog';d.innerHTML=`<header><h2>${esc(titulo)}</h2><button type="button" data-fechar aria-label="Fechar">×</button></header><div data-corpo></div>`;
@@ -75,7 +79,10 @@
  async function painelPedidos(opcoes,lista){
   const {host,sb,empresa,fila}=opcoes;
   host._soLayoutCleanup?.();
-  if(!lista.length){host.innerHTML='<p class="so-vazio">'+(opcoes.resolvidas?'Nenhum problema de separação resolvido ainda.':'Nenhuma ocorrência nesta fila.')+'</p>';return;}
+  // uma ocorrência nova (ou que saiu desta fila) redesenha o painel; mudança só na conversa atualiza as mensagens
+  const mesmaLista=novas=>{const f=opcoes.resolvidas?novas.filter(o=>o.estado==='resolvida'):novas.filter(o=>fila==='triagem'||o.estado===fila);return f.map(o=>o.id).sort().join()===lista.map(o=>o.id).sort().join();};
+  if(!lista.length){host.innerHTML='<p class="so-vazio">'+(opcoes.resolvidas?'Nenhum problema de separação resolvido ainda.':'Nenhuma ocorrência nesta fila.')+'</p>';
+   const marca=host.firstElementChild;const vazio=ouvirOcorrencias(empresa,async()=>{if(!marca.isConnected){vazio.parar();return;}try{const novas=await listar(sb,empresa);if(marca.isConnected&&!mesmaLista(novas)){vazio.parar();painel(opcoes);}}catch{}});return;}
   const grupos=new Map();lista.forEach(o=>{const chave=o.pedido_id||o.pedido_numero;if(!grupos.has(chave))grupos.set(chave,[]);grupos.get(chave).push(o);});
   let chave=host.dataset.soSelecionado;if(!grupos.has(chave))chave=grupos.keys().next().value;
   host.dataset.soSelecionado=chave;
@@ -110,12 +117,13 @@
   host.querySelectorAll('[data-so-pedido]').forEach(b=>b.onclick=()=>selecionar(b.dataset.soPedido));
   await selecionar(chave);
   const raiz=host.querySelector('.so-pedidos');
-  const timer=setInterval(async()=>{
-   if(!raiz.isConnected){clearInterval(timer);return;}if(document.hidden)return;
+  const vivo=ouvirOcorrencias(empresa,async()=>{
+   if(!raiz.isConnected){vivo.parar();return;}
    try{const novas=await listar(sb,empresa);if(!raiz.isConnected)return;
+    if(!mesmaLista(novas)&&!host.contains(document.activeElement)){vivo.parar();painel(opcoes);return;}
     raiz.querySelectorAll('.so-detalhe').forEach(sec=>{const o=novas.find(o=>o.id===sec.dataset.ocorrencia);if(!o)return;const log=sec.querySelector('.so-chat-mensagens'),html=conversa(o,sb,empresa,true);if(log.innerHTML!==html){const fim=log.scrollHeight-log.scrollTop-log.clientHeight<60;log.innerHTML=html;log.querySelectorAll('.so-avatar img').forEach(img=>img.onerror=()=>img.remove());if(fim)log.scrollTop=log.scrollHeight;}});
    }catch{}
-  },10000);
+  });
  }
  // resolvidas=true (16/11/2026): mostra os problemas já resolvidos (histórico), do mais recente para o mais antigo
  async function painel({host,sb,empresa,fila='acervo',pedido=null,item=null,ocorrencia=null,layout=null,resolvidas=false}){
@@ -202,7 +210,7 @@
      await rpc(sb,'separacao_ocorrencia_mensagem',{p_empresa:empresa,p_id:atual.id,p_texto:texto,p_equipe:fila});
      document.dispatchEvent(new CustomEvent('separacao-ocorrencias-atualizadas'));return atualizar();
     },
-    aoFechar:()=>{ativa=false;clearInterval(timer);},
+    aoFechar:()=>{ativa=false;timer?.parar?.();},
     acao:async ev=>{
      if(ev.type==='change'&&ev.target.matches('[data-chat-ocorrencia]')){await abrirPainel({...opcoes,ocorrencia:ev.target.value});return;}
      const b=ev.target.closest('[data-so-acao]');if(!b||ev.type!=='click')return;
@@ -211,7 +219,7 @@
     }
    });
    let carregando=false;
-   timer=setInterval(async()=>{if(!ativa||!d.isConnected){clearInterval(timer);return;}if(carregando||!d.open||document.hidden)return;carregando=true;try{const msgs=await atualizar();if(!ativa)return;window.EasyLocAssistenteSolicitacao.atualizarMensagens(d,msgs,atual.estado==='resolvida');d.querySelector('.as-contexto').innerHTML=barra();}catch{}finally{carregando=false;}},10000);
+   const vivoChat=ouvirOcorrencias(empresa,async()=>{if(!ativa||!d.isConnected){vivoChat.parar();return;}if(carregando||!d.open)return;carregando=true;try{const msgs=await atualizar();if(!ativa)return;window.EasyLocAssistenteSolicitacao.atualizarMensagens(d,msgs,atual.estado==='resolvida');d.querySelector('.as-contexto').innerHTML=barra();}catch{}finally{carregando=false;}});timer={parar:vivoChat.parar};
    return d;
   }catch(e){window.alerta?.(e.message,'Acompanhar problema','erro');console.error(e);}
  }

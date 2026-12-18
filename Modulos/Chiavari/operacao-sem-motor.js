@@ -63,6 +63,7 @@
     return p;
   }
   function esquecerMemos() { memos.clear(); }
+  L.__esquecerMemos = esquecerMemos; // telas "ao vivo" limpam a memória curta antes de reler
   // Consultas de cada item em paralelo (no máximo 6 ao mesmo tempo), em vez de uma esperando a outra.
   async function emParalelo(lista, fn, max) {
     var saida = new Array(lista.length), i = 0;

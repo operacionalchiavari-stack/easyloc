@@ -31,6 +31,13 @@
       state.purchaseLeadDays = Number(pcpParams?.purchase_quotation_lead_days ?? 5);
       await reloadAll();
       openAgendaNeed();
+      // Ao vivo (dez/2026): relê só quando uma solicitação, cotação, pedido ou conta muda no banco.
+      // Só nas listas; nas telas de cotação/pedido aberto não mexe. Mantém as solicitações marcadas.
+      if (!document.body.dataset.comprasPagina) window.EasyLocAoVivo?.vigiar({
+        nome: "compras",
+        tabelas: ["compras_registros", "compras_creditos", "manutencao_predial_solicitacoes", "fin_pagar"],
+        aoMudar: () => reloadAll({ manterSelecao: true }),
+      });
     } catch (e) {
       console.error(e);
       notify(e?.message || "Não foi possível carregar Compras.", "error");window.ComprasNavegacao?.erro(e?.message || "Não foi possível carregar Compras.");
@@ -63,7 +70,8 @@
     row.scrollIntoView({ block: 'center' }); row.focus();
   }
   window.addEventListener('compras-recarregar', () => reloadAll().catch(() => {}));
-  async function reloadAll() {
+  async function reloadAll(op = {}) {
+    const marcadas = op.manterSelecao ? new Set(state.selectedNeedIds) : null;
     const [needs, quotations, orders, classificacao] = await Promise.all([
       window.AcervoComprasAPI.listPurchaseNeeds(),
       window.AcervoComprasAPI.listQuotationRequests(),
@@ -76,6 +84,7 @@
     state.classificacaoCats = classificacao?.categorias || [];
     window.ComprasClassificacao?.definirDados?.({categorias:state.classificacaoCats,necessidades:state.needs,pedidos:state.orders});
     state.selectedNeedIds.clear();
+    if (marcadas) marcadas.forEach((id) => { if (state.needs.some((n) => n.id === id)) state.selectedNeedIds.add(id); });
     carregarOpInfo().then(() => { if (typeof renderNeeds === "function") renderNeeds(); });
     try { state.needQuotations = await window.AcervoComprasAPI.listNeedsInOpenQuotation(); }
     catch (e) { state.needQuotations = new Map(); console.warn("[Compras] cotações das necessidades", e); }

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { situacaoPagamentoPessoa } from '../Modulos/Chiavari/CentralMetas/bonus-pagamentos.mjs';
+const pessoa = { chave: 'RH:ana', valorPagoFechado: 200 };
+const pagamentos = (pago) => ({ pessoas: [{ chave: 'RH:ana', valores: { '2026-12': { pago } } }] });
+const status = (pago) => situacaoPagamentoPessoa(pessoa, pagamentos(pago), '2026-12', true).texto;
+assert.equal(status(null), 'Não pago');
+assert.equal(status(0), 'Não pago');
+assert.equal(status(75.5), 'Parcial');
+assert.equal(status(200), 'Pago');
+assert.equal(status(250), 'Pago');
+assert.equal(status('inválido'), 'Indisponível');
+assert.equal(situacaoPagamentoPessoa(pessoa, pagamentos(200), '2026-11', true).texto, 'Não pago');
+assert.equal(situacaoPagamentoPessoa({ chave: 'RH:bIA', valorPagoFechado: 200 }, pagamentos(200), '2026-12', true).texto, 'Não pago');
+assert.equal(situacaoPagamentoPessoa(pessoa, null, '2026-12', true).texto, 'Indisponível');
+assert.equal(situacaoPagamentoPessoa(pessoa, pagamentos(200), '2026-12', false).texto, 'Em apuração');
+assert.equal(situacaoPagamentoPessoa({ ...pessoa, valorPagoFechado: 0 }, pagamentos(0), '2026-12', true).texto, 'Sem valor a pagar');
+console.log('OK: pagamento usa registros do mês, distingue quitação, parcial, ausência de valor e prévia.');

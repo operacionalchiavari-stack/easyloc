@@ -54,8 +54,7 @@
           { rotulo: "Solicitação de manutenção", href: "Modulos/Geral/SolicitacoesManutencao/solicitacoes.html" },
           // Cronograma era uma categoria própria; com o menu no topo foi para dentro de Geral (pedido do usuário).
           { rotulo: "Cronograma", href: "Modulos/Chiavari/Cronograma/cronograma.html" },
-          { rotulo: "Catálogo", href: "Modulos/Comercial/Catalogo/catalogo.html" },
-          // Site novo da Chiavari (dez/2026): abre numa aba nova; selo "Em construção" até ficar pronto.
+          // Site da Chiavari (dez/2026): abre numa aba nova. O catálogo saiu do menu (15/12/2026): a vitrine é o site, editado pelo marketing nele mesmo.
           { rotulo: "Site", href: "site/index.html", novaAba: true, selo: "Em construção" },
           { rotulo: "Painel de Complexidade", href: "Modulos/Chiavari/Costura/costura.html" },
           { rotulo: "Ocorrências operacionais", href: "Modulos/Chiavari/Ocorrencias/OcorrenciasOperacionais.html" },
@@ -189,6 +188,8 @@
                   css: "Modulos/Configuracoes/Integracoes/WhatsApp/whatsapp.css?v=20261128-arquivo",
                 },
               },
+              // E-mails do pedido para o cliente (16/12/2026): conexão com o Resend, feita pela própria empresa.
+              { rotulo: "E-mail", href: "Modulos/Configuracoes/Integracoes/Email/email.html" },
             ],
           },
         ],

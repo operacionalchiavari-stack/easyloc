@@ -1,4 +1,5 @@
 import { imagemOriginalProjeto, configurarImagensRender } from "./projeto-imagens.mjs";
+import { prepararRevisaoPedido } from './assistente-pedido-revisao.mjs?v=20261215-helena';
 import { escolherPersonalizacaoComFotos, chaveEscolha } from './catalogo-personalizacao-modal.mjs?v=20261118-reuso';
 import { carregarCenaSalva } from './projeto-cena-salva.mjs';
 import { guardarRenderPendente, removerRenderPendente, listarRendersPendentes } from './projeto-render-pendentes.mjs';
@@ -1620,6 +1621,16 @@ function pedidoStatusHtml(project, staff){
   </div>`;
 }
 
+// Congelamento (16/12/2026): o pedido já enviado mostra o preço de quando foi enviado (pedido_snapshot);
+// item colocado depois do envio usa o preço de hoje.
+function achadorEnviado(project){
+  const mapa = new Map();
+  (project?.pedido_snapshot?.ambientes || []).forEach((a) => (a.itens || []).forEach((i) => { if(i?.item_id && !mapa.has(String(i.item_id))) mapa.set(String(i.item_id), i); }));
+  if(!mapa.size) return ctx.findItem;
+  const num = (v) => v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null;
+  return (id) => { const item = ctx.findItem(id); const g = mapa.get(String(id)); if(!item || !g) return item;
+    return { ...item, rentalPrice: num(g.valor_locacao) ?? item.rentalPrice, replacementPrice: num(g.valor_reposicao) ?? item.replacementPrice }; };
+}
 async function fluxoVerPedido(id){
   let project;
   try{
@@ -1635,15 +1646,15 @@ async function fluxoVerPedido(id){
     confirmar: null,
     cancelar: "Fechar",
     extra: '<button type="button" class="cpj-btn cpj-btn-ghost cpj-btn-link" data-cpj-pedido-pdf>Baixar PDF</button>',
-    corpo: `<div data-cpj-pedido-status>${pedidoStatusHtml(project, staff)}</div>${pedidoPreviewHtml(dadosApresentacao(project, ctx.findItem), { decorador: ctx.getDecorator?.(), empresa: ctx.getCompany?.() })}`,
+    corpo: `<div data-cpj-pedido-status>${pedidoStatusHtml(project, staff)}</div>${pedidoPreviewHtml(dadosApresentacao(project, achadorEnviado(project)), { decorador: ctx.getDecorator?.(), empresa: ctx.getCompany?.() })}`,
     onMount({ dialog, erro }){
       dialog.classList.add("cpj-order-preview");
-      seletorLayoutNoModal(dialog, () => pedidoPreviewHtml(dadosApresentacao(project, ctx.findItem), { decorador: ctx.getDecorator?.(), empresa: ctx.getCompany?.() }));
+      seletorLayoutNoModal(dialog, () => pedidoPreviewHtml(dadosApresentacao(project, achadorEnviado(project)), { decorador: ctx.getDecorator?.(), empresa: ctx.getCompany?.() }));
       dialog.querySelector('[data-cpj-pedido-pdf]')?.addEventListener('click', async (event) => {
         const botao = event.currentTarget;
         botao.disabled = true; botao.textContent = 'Preparando PDF…'; erro('');
         try{
-          await imprimirPedido(dadosApresentacao(project, ctx.findItem), { decorador: ctx.getDecorator?.(), empresa: ctx.getCompany?.(), observacao: project.pedido_observacao || '' });
+          await imprimirPedido(dadosApresentacao(project, achadorEnviado(project)), { decorador: ctx.getDecorator?.(), empresa: ctx.getCompany?.(), observacao: project.pedido_observacao || '' });
         }catch(error){ erro(mensagemDe(error)); }
         finally{ botao.disabled = false; botao.textContent = 'Baixar PDF'; }
       });
@@ -3733,7 +3744,9 @@ function pintarAbaPedido(host){
   const assinaturaProjeto=JSON.stringify(project.dados);
   const d = ctx.decoradoraPedido?.();
   const decorador = d?.nome ? { nome: d.nome, logo_url: d.foto || "" } : null;
-  const empresa = ctx.getCompany?.();
+  // empresa congelada no pedido quando ele saiu do orçamento (observacoes.empresa_snapshot)
+  let empresa = ctx.getCompany?.();
+  try { empresa = window.parent?.__PEDIDO_DADOS_ATUAL?.observacoes?.empresa_snapshot || empresa; } catch (_) {}
   const temPlanta = (project.dados?.plantas || []).some((p) => p.url);
   let model = { ...modeloPedidoComercial(project), plantas: [] };
   // O que entra no pedido impresso (18/11/2026): renderizações e planta podem ficar de fora. Lembrado no navegador.
@@ -3820,7 +3833,7 @@ function pintarDock(){
   const dir = mudou ? (total > anterior.total ? "up" : "down") : "";
   dock.classList.remove("hidden");
   // Pedido comercial (nov/2026): só o ambiente, sem o "Projeto" (o pedido já está na barra de cima), para os itens subirem.
-  const html = `${ctx.pedidoComercial ? "" : `<button type="button" class="cpj-dock-main" data-cpj-dock="abrir" title="Abrir o projeto"><span class="cpj-dock-icon">${ICONE.layers}</span><span class="cpj-dock-text"><small>Projeto</small><strong>${escapeHtml(p.noivos)}</strong></span></button>`}
+  const html = `${ctx.pedidoComercial ? "" : `<button type="button" class="cpj-dock-main" data-cpj-dock="abrir" title="Abrir o projeto">${fotoCasalDe(p) ? `<span class="cpj-dock-foto"><img src="${escapeAttr(fotoCasalDe(p))}" alt=""></span>` : `<span class="cpj-dock-icon">${ICONE.layers}</span>`}<span class="cpj-dock-text"><small>Projeto</small><strong>${escapeHtml(p.noivos)}</strong></span></button>`}
     <button type="button" class="cpj-dock-amb" data-cpj-dock="ambiente" aria-expanded="${S.dockPop}" aria-haspopup="listbox"><span class="cpj-dock-text"><small>Ambiente</small><strong>${escapeHtml(amb?.nome || "Escolher…")}</strong></span><b class="cpj-dock-count${mudou ? " is-bump" : ""}" data-dir="${dir}" aria-label="${total} itens no projeto"><span>${total}</span></b><i aria-hidden="true">▾</i></button>
     ${S.dockPop ? `<div class="cpj-dock-pop" role="listbox" aria-label="Ambientes do projeto">${ambientesDe(p).map((a) => `<button type="button" role="option" aria-selected="${a.id === S.activeAmb}" class="${a.id === S.activeAmb ? "is-active" : ""}" data-cpj-dock-amb="${escapeAttr(a.id)}"><span>${escapeHtml(a.nome)}</span><b>${a.itens.reduce((s, i) => s + (Number(i.quantidade) || 1), 0)}</b></button>`).join("")}<button type="button" data-cpj-dock="novo-ambiente">＋ Novo ambiente</button>${ctx.pedidoComercial ? "" : `<button type="button" data-cpj-dock="trocar">Trocar de projeto</button>`}</div>` : ""}`;
   // Repintar com o mesmo conteúdo (ex.: salvamento automático logo depois de adicionar) não recria o dock —
@@ -4392,11 +4405,33 @@ export function initCatalogProjetos(contexto){
 // Ponte com a assistente comercial (catalogo-assistente.mjs): ela lê o projeto aberto e devolve "ações" que caem aqui,
 // pelos MESMOS caminhos do "＋"/quantidade (mudarQuantidade → autosave). Nada é gravado por fora do autosave.
 const assistenteProjeto = {
+  baseRevisao(){
+    return {projeto:structuredClone(S.current),pai:window.parent.__pedidoHelenaEstado?.()};
+  },
+  prepararRevisao(acoes,base){
+    if(!ctx.pedidoComercial || itensTravados())throw Error('Este pedido não está disponível para alterações pela Helena.');
+    if(JSON.stringify(S.current)!==JSON.stringify(base?.projeto))throw Error('O pedido mudou durante a análise. Peça à Helena para revisar novamente.');
+    return {...prepararRevisaoPedido(S.current,acoes,id=>ctx.findItem(id)),pai:base.pai};
+  },
+  async salvarRevisao(revisao,evidencia){
+    if(!ctx.pedidoComercial || itensTravados())throw Error('O pedido não está disponível para alterar os itens.');
+    if(JSON.stringify(S.current)!==revisao.base)throw Error('O pedido mudou depois da análise. Peça uma nova revisão.');
+    if(typeof window.parent.__pedidoSalvarRevisaoHelena!=='function')throw Error('Recarregue o pedido para habilitar a revisão da Helena.');
+    clearTimeout(S.saveTimer);if(S.savePromise)await S.savePromise;
+    const r=await window.parent.__pedidoSalvarRevisaoHelena(revisao,evidencia);
+    S.current=normalizar(revisao.projeto);S.save='saved';S.saveError='';
+    pintarDock();atualizarBotoes();pintarEstadoSalvo();if(S.open && S.view==='work')pintarPainel();
+    return r;
+  },
   retrato(){
     const p = S.current;
     if(!p) return null;
-    return { id: p.id, noivos: p.noivos, data_evento: p.data_evento, local_evento: p.local_evento, evento: p.dados?.evento || {}, status: p.status, ambiente_ativo: S.activeAmb,
-      ambientes: ambientesDe(p).map((amb) => ({ id: amb.id, nome: amb.nome, itens: amb.itens.map((i) => ({ item_id: String(i.item_id), quantidade: Number(i.quantidade) || 1 })) })) };
+    const decorador=ctx.pedidoComercial?ctx.decoradoraPedido?.():ctx.getDecorator?.();
+    return { id: p.id, noivos: p.noivos, data_evento: p.data_evento, local_evento: p.local_evento, evento: p.dados?.evento || {}, status: p.status, ambiente_ativo: S.activeAmb,decorador:decorador||null,
+      ambientes: ambientesDe(p).map((amb) => ({ id: amb.id, nome: amb.nome, itens: amb.itens.map((i) => {
+        const item=ctx.findItem(String(i.item_id)),preco=Number.isFinite(item?.rentalPrice)?item.rentalPrice:null;
+        return { item_id: String(i.item_id), quantidade: Number(i.quantidade) || 1,valor_unitario:preco===null?null:preco+(i.personalizacao_id?(Number(i.personalizacao_valor)||0):0),foto_url:i.personalizacao_foto||item?.photo||'' };
+      }) })) };
   },
   async montarPlanta(acao){
     if(!S.current || itensTravados())throw Error('O pedido não está disponível para alterar os itens.');

@@ -331,6 +331,8 @@
   let pintura = 0;
   async function pintar() {
     const atual = ++pintura, aba = S.aba;
+    // algo mudou no banco enquanto a pessoa estava numa aba de trabalho: relê antes de mostrar a aba nova
+    if (S.desatualizado && ABAS_AO_VIVO.has(aba)) { S.desatualizado = false; S.histMes = null; try { await carregar(); } catch (e) { console.error(e); } if (atual !== pintura) return; }
     $('finConteudo').classList.toggle('fin-bv-extrato', S.aba === 'bv');
     document.querySelectorAll("#finAbas [data-aba]").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === abaDoGrupo(S.aba)));
     pintarSubAbas();
@@ -2124,6 +2126,25 @@
     if (aba && document.querySelector('#finAbas [data-aba="' + abaDoGrupo(aba) + '"]')) S.aba = aba;
     await recarregar();
     window.finalizarCarregamentoModulo?.();
+    vigiarMudancas();
+  }
+
+  // Ao vivo (dez/2026): sem consulta em intervalo. Quando uma conta, recebimento, pagamento ou pedido muda no banco,
+  // as abas de lista são relidas na hora (mantendo a rolagem). Nas abas de trabalho (conciliação, Clara, posição final,
+  // DRE, plano de contas…) nada é mexido: os dados novos entram quando a pessoa trocar de aba.
+  const ABAS_AO_VIVO = new Set(["geral", "receber", "recebidos", "previstos", "pagar", "pagos", "bv", "lucro", "ponto"]);
+  function vigiarMudancas() {
+    window.EasyLocAoVivo?.vigiar({
+      nome: "financeiro",
+      empresa: S.emp,
+      tabelas: ["fin_receber", "fin_pagar", "fin_baixas", "fin_movimentos", "fin_contas", "fin_cartao_faturas", "fin_fechamentos", "fin_posicoes_finais", "comercial_reagendamentos", "separacoes_pedidos"],
+      aoMudar: async () => {
+        if (!ABAS_AO_VIVO.has(S.aba)) { S.desatualizado = true; return; }
+        const y = window.scrollY;
+        await recarregar();
+        window.scrollTo({ top: y, behavior: "instant" });
+      },
+    });
   }
   iniciar().catch((e) => { console.error(e); $("finConteudo").innerHTML = '<div class="fin-vazio">Não foi possível abrir o financeiro.</div>'; });
 })();

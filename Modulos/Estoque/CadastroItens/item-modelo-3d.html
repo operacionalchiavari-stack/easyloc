@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="item-modelo-3d.css?v=20261115-3d-320">
+  <link rel="stylesheet" href="item-modelo-3d.css?v=20261215-botao-gerar">
 </head>
 <body>
 <section class="ai3d-page el-page" data-module-root data-stage="foto">
@@ -66,8 +66,8 @@
             Selecionar
           </button>
           <button type="button" class="btn btn-primary" id="ai3dRemoveBgBtn" disabled>
-            <i data-lucide="sparkles"></i>
-            Remover fundo
+            <i data-lucide="check"></i>
+            Usar esta foto
           </button>
         </div>
       </section>
@@ -75,31 +75,27 @@
       <section class="ai3d-card ai3d-current-card">
         <div class="ai3d-card-head">
           <div>
-            <h2>Imagem preparada</h2>
-            <p>Prévia usada para gerar o GLB.</p>
+            <h2>Foto para o Meshy</h2>
+            <p>O Meshy tira o fundo sozinho. Use a foto do móvel inteiro, de lado.</p>
           </div>
           <span class="ai3d-chip muted" id="ai3dBgChip">Pendente</span>
         </div>
 
         <div class="ai3d-bg-preview">
-          <img id="ai3dBackgroundPreview" alt="Imagem sem fundo" hidden>
+          <img id="ai3dBackgroundPreview" alt="Foto enviada ao Meshy" hidden>
           <div class="ai3d-placeholder" id="ai3dBackgroundPlaceholder">
             <i data-lucide="scissors"></i>
-            <span>Aguardando preparo</span>
+            <span>Escolha a foto</span>
           </div>
         </div>
 
-        <button type="button" class="btn btn-primary ai3d-wide" id="ai3dGenerateBtn" disabled>
-          <i data-lucide="box"></i>
-          Gerar modelo 3D
-        </button>
       </section>
 
       <section class="ai3d-card ai3d-status-card">
         <h2>Status</h2>
         <ul id="ai3dCreationStatus">
           <li data-status="foto" class="done"><i data-lucide="check"></i> Foto carregada</li>
-          <li data-status="fundo"><i data-lucide="circle"></i> Fundo preparado</li>
+          <li data-status="fundo"><i data-lucide="circle"></i> Foto escolhida</li>
           <li data-status="modelo"><i data-lucide="circle"></i> Modelo gerado</li>
           <li data-status="medidas"><i data-lucide="circle"></i> Medidas conferidas</li>
           <li data-status="salvo"><i data-lucide="circle"></i> GLB salvo no item</li>
@@ -129,7 +125,7 @@
         <div class="ai3d-viewer-empty" id="ai3dViewerEmpty">
           <i data-lucide="box"></i>
           <strong>Nenhum GLB gerado ainda.</strong>
-          <span>Remova o fundo e gere o modelo para visualizar aqui.</span>
+          <span>Escolha a foto e gere o modelo para ver aqui.</span>
         </div>
         <div class="ai3d-loading" id="ai3dLoading" hidden>Processando...</div>
         <div class="ai3d-measure-label ai3d-measure-width" id="ai3dMeasureWidth" hidden>0 cm</div>
@@ -156,7 +152,11 @@
     <aside class="ai3d-right">
       <section class="ai3d-card ai3d-process-card">
         <h2>Gerar o modelo GLB</h2>
-        <p>A imagem preparada vira uma malha GLB baseada nas proporções reais do item.</p>
+        <p>O Meshy transforma a foto num modelo 3D. Leva de 2 a 5 minutos; pode sair desta tela que a geração continua.</p>
+        <button type="button" class="btn btn-primary ai3d-wide ai3d-gerar-btn" id="ai3dGenerateBtn" disabled>
+          <i data-lucide="box"></i>
+          Gerar modelo 3D
+        </button>
         <div class="ai3d-progress">
           <div class="ai3d-progress-top">
             <span id="ai3dGenerationLabel">Aguardando</span>
@@ -165,10 +165,10 @@
           <div class="ai3d-progress-bar"><span id="ai3dGenerationBar"></span></div>
         </div>
         <ul class="ai3d-process-list" id="ai3dGenerationSteps">
-          <li data-process="prepare"><i data-lucide="circle"></i> Preparando imagem</li>
-          <li data-process="geometry"><i data-lucide="circle"></i> Gerando geometria</li>
-          <li data-process="texture"><i data-lucide="circle"></i> Aplicando materiais</li>
-          <li data-process="convert"><i data-lucide="circle"></i> Convertendo para GLB</li>
+          <li data-process="prepare"><i data-lucide="circle"></i> Foto enviada ao Meshy</li>
+          <li data-process="geometry"><i data-lucide="circle"></i> Gerando a geometria</li>
+          <li data-process="texture"><i data-lucide="circle"></i> Aplicando as texturas</li>
+          <li data-process="convert"><i data-lucide="circle"></i> Finalizando o GLB</li>
           <li data-process="done"><i data-lucide="circle"></i> Modelo pronto</li>
         </ul>
       </section>
@@ -216,7 +216,7 @@
 <script src="../../../js/core/context.js?v=20261026-limpeza"></script>
 <script src="../../../js/core/permissions.js?v=20261214-site"></script>
 <script src="../../../js/core/qrCode.js"></script>
-<script type="module" src="item-modelo-3d.mjs?v=20261115-3d-320"></script>
+<script type="module" src="item-modelo-3d.mjs?v=20261215-chao"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

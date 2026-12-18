@@ -344,6 +344,8 @@
     if (!modalSeparacaoAberto()) {
       document.body.classList.remove("separacao-modal-open");
       state.activeMode = null;
+      // algo mudou na fila enquanto a separação estava aberta: relê agora
+      if (state.filaPendente) { state.filaPendente = false; setTimeout(() => carregarFila(), 50); }
     }
   }
 
@@ -2203,24 +2205,14 @@
     await carregarMeusSetores();
     await carregarFila();
     await abrirPedidoDaUrl();
-    // Sem botão Atualizar (out/2026): a fila se atualiza sozinha a cada 30 s e ao voltar para a aba,
-    // nunca enquanto uma janela de separação está aberta (para não mexer na tela de quem está bipando).
-    state.autoTimer = setInterval(async () => {
-      if(document.visibilityState !== "visible" || state.verificandoRevisao) return;
-      if(!modalSeparacaoAberto()){ carregarFila(); return; }
-      if(document.activeElement?.matches("[data-manual-qty]")) return;
-      const pedido = getPedidoAtual();
-      if(!pedido) return;
-      state.verificandoRevisao = true;
-      try {
-        const {data,error} = await state.supabase.from(TABLES.pedidos).select("revisao").eq("id",pedido.id).eq("empresa_id",state.empresaId).maybeSingle();
-        if(!error && data && Number(data.revisao || 0)!==Number(pedido.revisao || 0)){
-          await carregarFila();
-          setScannerStatus("Lista atualizada pelo comercial. Confira os novos itens.","ok");
-        }
-      } finally { state.verificandoRevisao = false; }
-    }, 10000);
-    state.autoVisivel = () => { if (document.visibilityState === "visible" && !modalSeparacaoAberto()) carregarFila(); };
+    // Sem botão Atualizar e sem consulta em intervalo (dez/2026): o banco avisa quando algo muda (ligarTempoReal).
+    // Ao voltar depois de muito tempo com a aba escondida (o aviso pode ter se perdido), confere uma vez.
+    let escondidaEm = 0;
+    state.autoVisivel = () => {
+      if (document.visibilityState !== "visible") { escondidaEm = Date.now(); return; }
+      const fora = escondidaEm ? Date.now() - escondidaEm : 0; escondidaEm = 0;
+      if (fora > 300000 && !modalSeparacaoAberto()) carregarFila();
+    };
     document.addEventListener("visibilitychange", state.autoVisivel);
     ligarTempoReal();
   }
@@ -2234,18 +2226,26 @@
     const pedidoDepois = (id) => { clearTimeout(tPedido); tPedido = setTimeout(() => atualizarPedidoAberto(id), 250); };
     const aoMudarLinha = (payload) => {
       const id = payload?.new?.separacao_pedido_id || payload?.old?.separacao_pedido_id;
-      if (modalSeparacaoAberto()) { if (id && String(id) === String(state.pedidoAtualId)) pedidoDepois(id); }
+      if (modalSeparacaoAberto()) { if (id && String(id) === String(state.pedidoAtualId)) pedidoDepois(id); else state.filaPendente = true; }
       else filaDepois();
     };
     const filtro = "empresa_id=eq." + state.empresaId;
     state.canalTempoReal = state.supabase.channel("separacao-" + state.empresaId + "-" + Math.random().toString(36).slice(2, 8))
       .on("postgres_changes", { event: "*", schema: "public", table: TABLES.itens, filter: filtro }, aoMudarLinha)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "separacoes_etiquetas", filter: filtro }, aoMudarLinha)
+      // divergências da volta e problemas da separação mudam as colunas da fila (e a bolinha do problema)
+      .on("postgres_changes", { event: "*", schema: "public", table: "operacao_ocorrencias", filter: filtro }, () => { if (modalSeparacaoAberto()) state.filaPendente = true; else filaDepois(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "separacao_ocorrencias", filter: filtro }, () => { if (modalSeparacaoAberto()) state.filaPendente = true; else filaDepois(); })
       .on("postgres_changes", { event: "*", schema: "public", table: TABLES.pedidos, filter: filtro }, (payload) => {
         const id = payload?.new?.id || payload?.old?.id;
         if (modalSeparacaoAberto()) {
           const pedido = getPedidoAtual();
-          if (!pedido || String(id) !== String(pedido.id) || !payload.new) return;
+          if (!pedido || String(id) !== String(pedido.id) || !payload.new) { state.filaPendente = true; return; }
+          // o Comercial mudou os itens do pedido aberto (revisão nova): relê a lista e avisa quem está separando
+          if (payload.new.revisao != null && Number(payload.new.revisao) !== Number(pedido.revisao || 0)) {
+            carregarFila().then(() => setScannerStatus("Lista atualizada pelo comercial. Confira os novos itens.", "ok"));
+            return;
+          }
           const mudouStatus = payload.new.status && payload.new.status !== pedido.status;
           ["status", "status_operacional", "modo_separacao"].forEach((k) => { if (k in payload.new) pedido[k] = payload.new[k]; });
           if (mudouStatus) pedidoDepois(id);

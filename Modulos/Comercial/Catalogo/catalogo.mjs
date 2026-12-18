@@ -3,7 +3,7 @@ import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
 import { aplicarPrecosEvento } from '../../../js/pedido/precos-evento.mjs?v=20261130-implantacao-comercial';
 import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261029-mesma-conta";
 import { iniciarVitrineLogin } from "./catalogo-login-vitrine.mjs?v=20260926-login-nomes";
-import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs?v=20261214-meshopt";
+import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs?v=20261215-painel-render";
 import {prepararImagemPersonalizacao} from './catalogo-personalizacao-imagem.mjs?v=20261118-personalizacao';
 
 
@@ -32,9 +32,9 @@ let registrarPersonalizacaoGerada = () => {};
 let adicionarPersonalizacaoAoProjeto = () => {};
 let buscarPersonalizacoesGeradas = async () => [];
 async function carregarFerramentasCatalogo(visitante){
-  if (!visitante) { const m = await import("./catalogo-assistente.mjs?v=20261121-pedido-helena"); initCatalogAssistente = m.initCatalogAssistente; }
+  if (!visitante) { const m = await import("./catalogo-assistente.mjs?v=20261215-print-historico-auto"); initCatalogAssistente = m.initCatalogAssistente; }
   { const m = await import("./catalogo-biblioteca.mjs?v=20261021-subpastas"); initCatalogBiblioteca = m.initCatalogBiblioteca; openCatalogBiblioteca = m.openCatalogBiblioteca; backCatalogBiblioteca = m.backCatalogBiblioteca; }
-  if (!visitante) { const m = await import("./catalogo-projetos.mjs?v=20261210-status-numero"); definirProjetoComercialPedido = m.definirProjetoComercialPedido; sincronizarProjetoComercialPedido = m.sincronizarProjetoComercialPedido; initCatalogProjetos = m.initCatalogProjetos; escolherProjetoNaEntrada = m.escolherProjetoNaEntrada; openCatalogProjetos = m.openCatalogProjetos; closeCatalogProjetos = m.closeCatalogProjetos; setProjetoDockVisible = m.setProjetoDockVisible; projetoAddMarkupOriginal = m.projetoAddMarkup; atualizarBotoesProjeto = m.atualizarBotoes; backCatalogProjetos = m.backCatalogProjetos; beforeLeaveProjetos = m.beforeLeaveProjetos; personalizacoesDoItem = m.personalizacoesDoItem; abrirPersonalizarItem = m.abrirPersonalizarItem; registrarPersonalizacaoGerada = m.registrarPersonalizacaoGerada; adicionarPersonalizacaoAoProjeto = m.adicionarPersonalizacaoAoProjeto; buscarPersonalizacoesGeradas = m.buscarPersonalizacoesGeradas; }
+  if (!visitante) { const m = await import("./catalogo-projetos.mjs?v=20261216-congelamento"); definirProjetoComercialPedido = m.definirProjetoComercialPedido; sincronizarProjetoComercialPedido = m.sincronizarProjetoComercialPedido; initCatalogProjetos = m.initCatalogProjetos; escolherProjetoNaEntrada = m.escolherProjetoNaEntrada; openCatalogProjetos = m.openCatalogProjetos; closeCatalogProjetos = m.closeCatalogProjetos; setProjetoDockVisible = m.setProjetoDockVisible; projetoAddMarkupOriginal = m.projetoAddMarkup; atualizarBotoesProjeto = m.atualizarBotoes; backCatalogProjetos = m.backCatalogProjetos; beforeLeaveProjetos = m.beforeLeaveProjetos; personalizacoesDoItem = m.personalizacoesDoItem; abrirPersonalizarItem = m.abrirPersonalizarItem; registrarPersonalizacaoGerada = m.registrarPersonalizacaoGerada; adicionarPersonalizacaoAoProjeto = m.adicionarPersonalizacaoAoProjeto; buscarPersonalizacoesGeradas = m.buscarPersonalizacoesGeradas; }
 }
 
 const supabase = window.supabaseClient;
@@ -4490,7 +4490,13 @@ async function init(){
         await window.parent.__pedidoGarantirPrecosEvento?.();
         const tabela = await window.parent.pedidoConsultarPrecosEvento();
         const itens = [...state.items.flatMap(item => item.variantGroup || [item]), ...itensExtras.values()];
-        for(const item of itens) item.rentalPrice = tabela.precos[String(item.id)] ?? null;
+        // item que já está no pedido: vale o preço das linhas do pedido (congelado em Pré-reserva/Reservado)
+        const linhas = window.parent.__pedidoPrecosLinhas?.() || {};
+        for(const item of itens){
+          const l = linhas[String(item.id)];
+          item.rentalPrice = l && Number.isFinite(l.locacao) ? l.locacao : (tabela.precos[String(item.id)] ?? null);
+          if(l && Number.isFinite(l.reposicao) && l.reposicao > 0) item.replacementPrice = l.reposicao;
+        }
         if(!state.overlay) renderCurrentView();
         const project = await sincronizarProjetoComercialPedido(window.parent.pedidoMetadadosCatalogo());
         await window.parent.pedidoSincronizarProjetoCatalogo(project);
@@ -4541,6 +4547,7 @@ async function init(){
     if(!ehVisitante()) initCatalogAssistente({
       supabase, getSession: () => state.catalogSession, modoPedido, cenaEditor, notify, temProjetos: true,
       findItem: findItemById, abrirItem: abrirItemPelaAssistente, mostrarNoCatalogo: mostrarPelaHelena,
+      getDecorator:()=>modoPedido?window.parent.__pedidoClienteAtual:state.decorator,
     });
     initCatalogBiblioteca({
       supabase, empresaId, token: state.catalogSession.token,

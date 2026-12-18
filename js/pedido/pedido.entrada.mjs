@@ -2,7 +2,8 @@
 // A barra de cima (out/2026, pedido do usuário) segue o cabeçalho do catálogo: as etapas já vistas ficam à esquerda,
 // a atual no centro em destaque e as próximas à direita; trocar de etapa anima o nome (técnica FLIP, sem biblioteca).
 // "Módulo 3D" (out/2026): o 3D Livre dentro do pedido; o que for adicionado ao projeto lá entra no pedido da cliente.
-const ETAPAS=[{id:'dados',nome:'Dados do pedido'},{id:'catalogo',nome:'Catálogo'},{id:'modulo3d',nome:'3D'},{id:'plantas',nome:'Plantas'},{id:'lista',nome:'Ambientes e lista'},{id:'financeiro',nome:'Financeiro e pagamentos'},{id:'contrato',nome:'Contrato'},{id:'pedido',nome:'Pedido'}];
+import {criarHistoricoPedido} from './pedido.historico.mjs?v=20261215-colar-prints';
+const ETAPAS=[{id:'dados',nome:'Dados do pedido'},{id:'catalogo',nome:'Catálogo'},{id:'modulo3d',nome:'3D'},{id:'plantas',nome:'Plantas'},{id:'lista',nome:'Ambientes e lista'},{id:'financeiro',nome:'Financeiro e pagamentos'},{id:'contrato',nome:'Contrato'},{id:'pedido',nome:'Pedido'},{id:'historico',nome:'Histórico'}];
 
 export function iniciarEntradaComercial(vitrine){
   const tela=document.querySelector('.pedido-screen');
@@ -79,6 +80,7 @@ export function iniciarEntradaComercial(vitrine){
   const contratoCard=tela.querySelector('#pedidoContratoCard');
   if(contratoCard)contrato.append(contratoCard);
   tela.append(contrato);
+  const historico=criarHistoricoPedido(tela);
   let etapaAtual='dados';
   const reduzido=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // Avisos da barra (dado faltando, financeiro pendente, erro ao salvar) vão para o alerta global do sistema (out/2026);
@@ -97,7 +99,7 @@ export function iniciarEntradaComercial(vitrine){
   function pintarTrilha(animar){
     const antes=animar && !reduzido()?medir():null;
     // Etapas da barra (out/2026): Catálogo logo depois de Dados do pedido e Plantas depois de Ambientes e lista; o 3D continua como ferramenta.
-    const passos=['dados','catalogo','lista','plantas','financeiro','contrato','pedido'].map(id=>ETAPAS.find(e=>e.id===id));
+    const passos=['dados','catalogo','lista','plantas','financeiro','contrato','pedido','historico'].map(id=>ETAPAS.find(e=>e.id===id));
     const i=passos.findIndex(e=>e.id===etapaAtual);
     const ferramenta=i<0;
     trilha.querySelectorAll('.ct-ferramentas button').forEach(b=>{b.classList.toggle('is-active',b.dataset.etapa===etapaAtual);b.setAttribute('aria-pressed',String(b.dataset.etapa===etapaAtual));});
@@ -419,6 +421,7 @@ export function iniciarEntradaComercial(vitrine){
   }
   window.__pedidoValidarDados=validarDados;
   function mostrarCatalogo(){
+    historico.host.hidden=true;tela.classList.remove('em-historico');
     contrato.hidden=true;tela.classList.remove('em-contrato');
     financeiro.hidden=true;tela.classList.remove('em-financeiro');
     origem.insertBefore(info,seguinte);
@@ -427,6 +430,7 @@ export function iniciarEntradaComercial(vitrine){
     window.scrollTo({top:0,behavior:'instant'});
   }
   function mostrarDados(){
+    historico.host.hidden=true;tela.classList.remove('em-historico');
     contrato.hidden=true;tela.classList.remove('em-contrato');
     financeiro.hidden=true;tela.classList.remove('em-financeiro');
     entrada.querySelector('.entrada-campos').appendChild(info);entrada.hidden=false;
@@ -434,6 +438,7 @@ export function iniciarEntradaComercial(vitrine){
     tela.classList.remove('em-catalogo-comercial');tela.classList.add('em-entrada');window.scrollTo({top:0,behavior:'instant'});
   }
   function mostrarFinanceiro(){
+    historico.host.hidden=true;tela.classList.remove('em-historico');
     contrato.hidden=true;tela.classList.remove('em-contrato');
     entrada.hidden=true;financeiro.hidden=false;
     tela.classList.remove('em-entrada','em-catalogo-comercial');tela.classList.add('em-financeiro');
@@ -448,11 +453,16 @@ export function iniciarEntradaComercial(vitrine){
     const clicados=[...trilha.querySelectorAll('[data-etapa="'+destino+'"]')];clicados.forEach(b=>b.classList.add('is-abrindo'));
     try{
       // Catálogo, lista, 3D, plantas e financeiro só depois dos dados do pedido (a disponibilidade depende deles).
-      if(destino!=='dados'){
+      if(destino!=='dados' && destino!=='historico'){
         const erro=validarDados();
         if(erro){if(etapaAtual!=='dados'){mostrarDados();etapaAtual='dados';pintarTrilha(true);}const el=document.activeElement;throw Object.assign(Error(erro),{campo:el});}
       }
-      if(destino==='contrato'){
+      if(destino==='historico'){
+        entrada.hidden=true;financeiro.hidden=true;contrato.hidden=true;historico.host.hidden=false;
+        tela.classList.remove('em-entrada','em-catalogo-comercial','em-financeiro','em-contrato');tela.classList.add('em-historico');
+        await historico.carregar();window.scrollTo({top:0,behavior:'instant'});
+      }else if(destino==='contrato'){
+        historico.host.hidden=true;tela.classList.remove('em-historico');
         const cw=frame()?.contentWindow;
         if(cw?.sincronizarPedidoCatalogo)await cw.sincronizarPedidoCatalogo();
         await window.__pedidoContratoInitPromise;
@@ -512,6 +522,7 @@ export function iniciarEntradaComercial(vitrine){
   // Voltar navega pelas etapas; nos dados retorna para a Central de pedidos.
   trilha.querySelector('.ct-voltar').onclick=async()=>{
     if(ocupado)return;
+    if(etapaAtual==='historico')return irPara('dados');
     if(etapaAtual==='pedido')return irPara('contrato');
     if(etapaAtual==='contrato')return irPara('financeiro');
     if(etapaAtual==='financeiro')return irPara('plantas');
@@ -543,7 +554,7 @@ export function iniciarEntradaComercial(vitrine){
     e.preventDefault();window.__pedidoAtalho(acao);
   });
   // Atalhos de teclado da montagem do pedido (nov/2026): lista no botão flutuante do canto inferior esquerdo (js/ui/atalhos.js).
-  const ORDEM=['dados','catalogo','lista','plantas','financeiro','contrato','pedido'];
+  const ORDEM=['dados','catalogo','lista','plantas','financeiro','contrato','pedido','historico'];
   const passo=d=>{const i=ORDEM.indexOf(etapaAtual);const alvo=i<0?(d>0?'plantas':'lista'):ORDEM[i+d];if(alvo)irPara(alvo);};
   const naLista=async seletor=>{
     if(etapaAtual!=='lista')await irPara('lista');

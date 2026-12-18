@@ -4,6 +4,7 @@ import { arquivosDoBucket } from './catalogo-arquivos.mjs';
 // pelo diálogo antigo de "Montagem automática"/PRESETS, assinatura totalmente diferente — um regex solto, não
 // um papel de formato) — nomes iguais, propósitos diferentes, mantidos os dois sem tocar no que já existia.
 import { studioFormats, studioFormatPlacements, matchingItems as formatoRoleItems } from './catalogo-formatos.mjs?v=20261029-sem-embutido';
+import { fitCameraToBox } from './studio-camera.mjs';
 const THREE_URL = "three";
 const GLTF_URL = "three/addons/loaders/GLTFLoader.js";
 const ORBIT_URL = "three/addons/controls/OrbitControls.js";
@@ -45,6 +46,7 @@ const studio = {
   wallDrawPoints: [], wallDrawPreview: null, wallSequence: 0,
   gridVisible: true,
   zoomFocus: null,
+  cameraFrame: null,
   directDrag: null,
   grouping: false, groupSelection: new Set(), groupHelpers: [],
   performance: detectPerformanceProfile(), lastFrameAt: 0,
@@ -517,6 +519,7 @@ async function insertStudioFormat(format, selection, status, disableTargets){
     }
     cancelGrouping();
     selectObject(added[0]);
+    frameCamera("composition");
     window.catalogNotify?.({ title: "Formato inserido", message: `${format.title} — mova e gire o bloco pra posicionar.`, status: "success" });
     return true;
   }catch(error){
@@ -575,7 +578,7 @@ function renderFormatApplyList(query = ""){
   const normalized = normalizeSearch(query.trim());
   const chosenId = formatApplySelection[role.key]?.id;
   list.innerHTML = options.length ? options.map((item) => {
-    const search = normalizeSearch(`${item.name} ${item.catLabel || ""}`);
+    const search = normalizeSearch(`${nomeNaBiblioteca(item)} ${item.catLabel || ""}`);
     const hidden = normalized && !search.includes(normalized);
     const active = String(item.id) === String(chosenId);
     return `
@@ -688,6 +691,13 @@ function initStudioLibraryTabs(){
 // com o mesmo botão `data-studio-add`; quem decide se o clique ADICIONA
 // (biblioteca lateral) ou TROCA (diálogo de swap) é o listener de cada
 // lista, não a marcação em si.
+// Cor do móvel ao lado do nome quando há mais de uma cor do mesmo móvel (senão ficariam nomes iguais).
+function nomeNaBiblioteca(item){
+  if(!(item.variantGroup?.length > 1)) return item.name;
+  const cor = [item.cor, item.desc].filter((v) => String(v || "").trim()).join(" ");
+  return cor ? `${item.name} · ${cor}` : item.name;
+}
+
 function libraryItemsMarkup(query = ""){
   const normalized = normalizeSearch(query.trim());
   const available = studio.items.filter((item) => item.glb);
@@ -698,7 +708,7 @@ function libraryItemsMarkup(query = ""){
     return `
     <button type="button" class="studio-library-item ${loading ? "is-loading" : ""} ${hidden ? "hidden" : ""}" data-studio-add="${escapeHtml(item.id)}" data-search="${escapeHtml(search)}" title="${loading ? "Carregando" : "Adicionar"} ${escapeHtml(item.name)}" ${loading ? 'disabled aria-busy="true"' : ""}>
       <img src="${escapeHtml(otimizarFoto(item.photo, 120))}" alt="" loading="lazy">
-      <span class="studio-library-item-text"><span>${escapeHtml(item.name)}</span><small class="studio-item-stock" data-stock-item="${escapeHtml(item.id)}" hidden></small></span><b aria-hidden="true">${loading ? "" : "+"}</b>
+      <span class="studio-library-item-text"><span>${escapeHtml(nomeNaBiblioteca(item))}</span><small class="studio-item-stock" data-stock-item="${escapeHtml(item.id)}" hidden></small></span><b aria-hidden="true">${loading ? "" : "+"}</b>
     </button>`;
   }).join("") + `<div class="studio-library-empty ${available.some((item) => !normalized || normalizeSearch(`${item.name} ${item.catLabel || ""}`).includes(normalized)) ? "hidden" : ""}">Nenhum modelo 3D disponível.</div>`
     : `<div class="studio-library-empty">Nenhum modelo 3D disponível.</div>`;
@@ -801,11 +811,12 @@ async function createScene(){
   studio.orbit.target.set(0, .8, 0);
   studio.orbit.maxPolarAngle = Math.PI * .495;
   studio.orbit.screenSpacePanning = true;
-  studio.orbit.zoomToCursor = true;
+  studio.orbit.zoomToCursor = false;
   studio.orbit.zoomSpeed = 1.15;
   studio.orbit.panSpeed = .9;
   studio.orbit.minDistance = .5;
   studio.orbit.maxDistance = 3000;
+  studio.orbit.addEventListener("start", () => { studio.cameraFrame = null; });
   studio.transform = new TransformControls(studio.camera, studio.renderer.domElement);
   studio.transform.setMode("translate"); studio.transform.setSpace("world");
   studio.transform.showY = false;
@@ -832,6 +843,8 @@ async function createScene(){
   studio.renderer.domElement.addEventListener("dblclick", focusCameraFromPointer);
   window.addEventListener("resize", resize);
   resize();
+  frameCamera("room", new THREE.Vector3(.72, .58, .82));
+  new ResizeObserver(resize).observe(host);
   const loop = (time = 0) => {
     studio.raf = requestAnimationFrame(loop);
     // Com o editor de cena do projeto aberto (cenaEditor), o canvas mora no modal e o overlay do 3D Livre fica escondido.
@@ -881,6 +894,33 @@ function resize(){
   studio.camera.aspect = rect.width / rect.height;
   studio.camera.updateProjectionMatrix();
   studio.renderer.setSize(rect.width, rect.height, false);
+  if(studio.cameraFrame) frameCamera(studio.cameraFrame.scope, null, false);
+}
+
+function frameCamera(scope = "composition", direction = null, measure = true){
+  if(!studio.camera || !studio.orbit || !studio.three) return;
+  if(measure) resize();
+  const { THREE } = studio.three;
+  const box = new THREE.Box3();
+  const objects = scope === "selection" && studio.selected ? groupMembers(studio.selected) : studio.objects;
+  if(scope !== "room") objects.forEach(object => box.union(new THREE.Box3().setFromObject(object)));
+  if(box.isEmpty()){
+    box.set(new THREE.Vector3(-studio.roomWidth / 2, 0, -studio.roomDepth / 2),
+      new THREE.Vector3(studio.roomWidth / 2, .1, studio.roomDepth / 2));
+    studio.objects.forEach(object => box.union(new THREE.Box3().setFromObject(object)));
+  }
+  const offset = direction || studio.camera.position.clone().sub(studio.orbit.target);
+  // Clear pending pan/rotation damping before applying an exact camera pose.
+  const damping = studio.orbit.enableDamping;
+  studio.orbit.enableDamping = false;
+  studio.orbit.update();
+  const target = fitCameraToBox(THREE, studio.camera, box, offset);
+  studio.orbit.target.copy(target);
+  studio.zoomFocus = null;
+  studio.orbit.update();
+  studio.orbit.enableDamping = damping;
+  studio.cameraFrame = { scope };
+  studio.renderer?.render(studio.scene, studio.camera);
 }
 
 function seededRandom(seed = 73421){
@@ -1071,36 +1111,25 @@ function validateRoomFit(){
   status.classList.toggle("has-overflow", outside > 0);
   status.textContent = outside
     ? `Espaço: ${studio.roomWidth} × ${studio.roomDepth} m • ${outside} ${outside === 1 ? "item fora da planta" : "itens fora da planta"}`
-    : `Espaço: ${studio.roomWidth} × ${studio.roomDepth} m • Tudo dentro da planta`;
+    : `Espaço: ${studio.roomWidth} × ${studio.roomDepth} m${status.dataset.compact === "true" ? "" : " • Tudo dentro da planta"}`;
   if(studio.roomBorder) studio.roomBorder.material.color.setHex(outside ? 0xb43b31 : 0x8b6a45);
 }
 
 function showTopView(){
   if(!studio.camera || !studio.orbit) return;
   resize();
-  const halfFov = studio.three.THREE.MathUtils.degToRad(studio.camera.fov / 2);
-  const distanceForDepth = studio.roomDepth / (2 * Math.tan(halfFov));
-  const distanceForWidth = studio.roomWidth / (2 * Math.tan(halfFov) * Math.max(studio.camera.aspect, .25));
-  const distance = Math.max(8, distanceForDepth, distanceForWidth) * 1.2;
-  studio.camera.up.set(0, 0, -1);
-  // Vista quase vertical, como uma planta fotografada de cima, com uma leve
-  // perspectiva para manter a leitura de volume dos móveis.
-  studio.camera.position.set(0, distance, distance * .1);
-  studio.orbit.target.set(0, 0, 0);
-  studio.camera.lookAt(studio.orbit.target);
-  studio.camera.updateMatrixWorld(true);
-  studio.camera.updateProjectionMatrix();
+  studio.camera.up.set(0, 1, 0);
   studio.orbit.enableRotate = false;
   studio.orbit.minPolarAngle = 0;
   studio.orbit.maxPolarAngle = Math.PI;
   studio.orbit.enablePan = true;
   studio.orbit.enableZoom = true;
-  studio.orbit.zoomToCursor = true;
+  studio.orbit.zoomToCursor = false;
   studio.orbit.mouseButtons.LEFT = studio.three.THREE.MOUSE.PAN;
   studio.orbit.mouseButtons.RIGHT = studio.three.THREE.MOUSE.PAN;
   studio.orbit.touches.ONE = studio.three.THREE.TOUCH.PAN;
   studio.orbit.touches.TWO = studio.three.THREE.TOUCH.DOLLY_PAN;
-  studio.orbit.update();
+  frameCamera("room", new studio.three.THREE.Vector3(0, 1, .001));
   studio.cameraLocked = true;
   studio.orbit.enabled = !studio.rulerActive && !studio.cropActive;
   const lockButton = $("studioCameraLock");
@@ -1119,18 +1148,12 @@ function showTopView(){
 function showPerspectiveView(){
   if(!studio.camera || !studio.orbit || !studio.three) return;
   resize();
-  const span = Math.max(8, Math.hypot(studio.roomWidth, studio.roomDepth) * .72);
   studio.camera.up.set(0, 1, 0);
-  studio.orbit.target.set(0, Math.min(1.2, studio.wallHeight * .25), 0);
-  studio.camera.position.set(span * .72, span * .58, span * .82);
-  studio.camera.lookAt(studio.orbit.target);
-  studio.camera.updateMatrixWorld(true);
-  studio.camera.updateProjectionMatrix();
   studio.orbit.enabled = !studio.rulerActive && !studio.cropActive && !studio.wallDrawActive;
   studio.orbit.enableRotate = true;
   studio.orbit.enablePan = true;
   studio.orbit.enableZoom = true;
-  studio.orbit.zoomToCursor = true;
+  studio.orbit.zoomToCursor = false;
   studio.orbit.screenSpacePanning = true;
   studio.orbit.mouseButtons.LEFT = studio.three.THREE.MOUSE.ROTATE;
   studio.orbit.mouseButtons.RIGHT = studio.three.THREE.MOUSE.PAN;
@@ -1138,7 +1161,7 @@ function showPerspectiveView(){
   studio.orbit.touches.TWO = studio.three.THREE.TOUCH.DOLLY_PAN;
   studio.orbit.minPolarAngle = 0;
   studio.orbit.maxPolarAngle = Math.PI * .495;
-  studio.orbit.update();
+  frameCamera("composition", new studio.three.THREE.Vector3(.72, .58, .82));
   studio.cameraLocked = false;
   $("studioCanvasHost")?.classList.remove("is-map-view");
   $("studioTopView")?.classList.remove("active");
@@ -1162,9 +1185,7 @@ function toggleGrid(){
 
 function zoomPlan(factor){
   if(!studio.camera || !studio.orbit) return;
-  if(factor < 1 && studio.zoomFocus){
-    studio.orbit.target.lerp(studio.zoomFocus, .45);
-  }
+  studio.cameraFrame = null;
   const offset = studio.camera.position.clone().sub(studio.orbit.target);
   const nextLength = Math.max(.8, Math.min(180, offset.length() * factor));
   offset.setLength(nextLength);
@@ -1174,10 +1195,13 @@ function zoomPlan(factor){
 
 function focusCameraFromPointer(event){
   if(studio.cameraLocked || studio.rulerActive || studio.cropActive) return;
+  if(studio.selected){ frameCamera("selection"); return; }
   const point = floorPointFromPointer(event);
   if(!point) return;
+  const offset = studio.camera.position.clone().sub(studio.orbit.target);
   studio.orbit.target.set(point.x, 0, point.z);
-  studio.zoomFocus = point.clone();
+  studio.camera.position.copy(studio.orbit.target).add(offset);
+  studio.cameraFrame = null;
   studio.orbit.update();
 }
 
@@ -1770,6 +1794,7 @@ function calibrateFromRuler(){
 }
 
 function selectFromPointer(event){
+  if(event.button !== 0) return;
   if(studio.cenaModal) return; // no editor de cena do projeto a seleção é por clique (cenaModalPointerUp), sem arrastar nada
   if(beginWallDrag(event)) return;
   if(studio.wallDrawActive){ drawWallFromPointer(event); return; }
@@ -2125,6 +2150,7 @@ async function addItem(item, attempt = 0, placement = null){
     rememberValidTransform(root);
     trimModelTemplateCache();
     setModelLoading(item, false);
+    if(!placement && !studio.cenaModal) frameCamera("composition");
     return root;
   }catch(error){
     console.warn("Falha ao carregar GLB no estúdio:", error);
@@ -2581,6 +2607,7 @@ async function buildPreset(form){
     }
     if(!placePresetWithoutOverlap(added, existing)) throw new Error("NO_FREE_PRESET_SPACE");
     $("studioPresetDialog").close();
+    frameCamera("composition");
     window.catalogNotify?.({ title: "Ambiente adicionado", message: "A nova composição foi posicionada sem remover os móveis que já estavam na planta.", status: "success" });
   }catch(error){
     console.error(error);
@@ -3120,7 +3147,7 @@ function toggleCameraLock(){
       studio.orbit.enableRotate = true;
       studio.orbit.enablePan = true;
       studio.orbit.enableZoom = true;
-      studio.orbit.zoomToCursor = true;
+      studio.orbit.zoomToCursor = false;
       studio.orbit.screenSpacePanning = true;
       studio.orbit.mouseButtons.LEFT = studio.three.THREE.MOUSE.ROTATE;
       studio.orbit.mouseButtons.RIGHT = studio.three.THREE.MOUSE.PAN;
@@ -3219,8 +3246,8 @@ function montarCorpoIA(renderOptions = { iluminacao: "suave" }){
   };
 }
 
-async function executarIA(corpo){
-  const { data, error } = await window.CatalogCredits.invoke("studio-ai-engine", { body: corpo });
+async function executarIA(corpo, {onStart} = {}){
+  const { data, error } = await window.CatalogCredits.invoke("studio-ai-engine", { body: corpo, onStart });
   if(error){
     let details = "";
     try{
@@ -3232,6 +3259,14 @@ async function executarIA(corpo){
   if(data?.providerStatus !== "ok") throw new Error(data?.error?.message || data?.error?.error?.message || data?.erro || "O Studio IA não conseguiu concluir a imagem.");
   const src = extractResult(data?.images?.[0]);
   if(!src) throw new Error(data?.erro || "A IA não retornou uma imagem.");
+  const references = data.catalogReferences;
+  if(references && references.used < references.total){
+    window.catalogNotify?.({
+      title: "Alguns móveis usaram apenas o 3D como referência",
+      message: `Foram incluídas fotos reais de ${references.used} dos ${references.total} modelos. Os demais mantiveram a referência 3D porque suas fotos estavam ausentes, indisponíveis ou excederam o limite da renderização.`,
+      duration: 15000,
+    });
+  }
   return src;
 }
 
@@ -3251,21 +3286,21 @@ async function renderWithAI(renderOptions = { iluminacao: "suave" }){
     const objects = corpo.scene.objects;
     button.textContent = "Renderizando…";
     workingToast = window.catalogNotify?.({
+      kind: "render",
       title: "Renderização em andamento",
-      message: "A IA está fotografando sua composição em estúdio, preservando rigorosamente todos os móveis.",
+      message: "A IA está combinando a composição 3D com as fotos reais disponíveis dos móveis do catálogo.",
       status: "working",
       duration: 0,
     });
-    const src = await executarIA(corpo);
+    const src = await executarIA(corpo, {onStart:()=>workingToast?.start?.()});
     // Quais móveis estão nesta imagem — o projeto (catalogo-projetos.mjs) leva os mesmos móveis junto ao salvar a renderização.
     window.catalogRegisterRenderItems?.(src, objects, cena);
-    if(salvarAutomaticamente) await salvarAutomaticamente(src,cena,objects);
-    workingToast?.close();
-    window.catalogNotify?.({
+    const completedNotice = {
+      kind: "render",
       title: "Sua renderização ficou pronta",
       message: "O cenário já pode ser visualizado e baixado.",
       actionLabel: "Ver resultado",
-      duration: 15000,
+      duration: 0,
       // Pedido explícito do usuário: "quero que a notificação de todos
       // os módulos apareça a imagem, igual é em troca de tecido" — a
       // MESMA imagem já usada no diálogo de resultado, sem gerar nada
@@ -3287,19 +3322,25 @@ async function renderWithAI(renderOptions = { iluminacao: "suave" }){
         if(salvar){ salvar.dataset.origem = "3D Livre"; salvar.__printBatch = null; }
         $("studioResultDialog").showModal();
       },
-    });
+    };
+    if(workingToast?.complete) await workingToast.complete(completedNotice);
+    else { workingToast?.close(); window.catalogNotify?.(completedNotice); }
+    if(salvarAutomaticamente){
+      try{ await salvarAutomaticamente(src,cena,objects); }
+      catch(error){ window.catalogNotify?.({ title:"Imagem pronta; o projeto não foi atualizado", message:error?.message || "Baixe a imagem e tente salvá-la no projeto novamente.", status:"error", duration:0 }); }
+    }
   }catch(error){
     console.error("Erro ao renderizar composição:", error);
-    workingToast?.close();
-    window.catalogNotify?.({
+    if(workingToast?.fail) workingToast.fail(error?.message || "Não foi possível concluir a renderização com IA.");
+    else { workingToast?.close(); window.catalogNotify?.({
       title: "Renderização não concluída",
       message: error?.message || "Não foi possível concluir a renderização com IA.",
       status: "error",
       duration: 12000,
-    });
+    }); }
   }finally{
     button.disabled = false;
-    button.textContent = "Renderizar com IA";
+    button.textContent = button.dataset.idleLabel || "Renderizar com IA";
   }
 }
 
@@ -3312,6 +3353,8 @@ async function handleToolbarAction(event){
     if(action !== "fullscreen") await ensureScene();
     if(action === "top-view") showTopView();
     else if(action === "perspective-view") showPerspectiveView();
+    else if(action === "frame-all") frameCamera();
+    else if(action === "frame-selection") frameCamera("selection");
     else if(action === "wall-draw") toggleWallDraw();
     else if(action === "ruler") toggleRuler();
     else if(action === "crop") toggleCrop();
@@ -3340,7 +3383,14 @@ async function handleToolbarAction(event){
 export function initCatalogStudio3D({ items, supabase, empresaId, ownerId, token, pedidoComercial = false }){
   studio.pedidoComercial = pedidoComercial;
   if(studio.initialized) return;
-  studio.initialized = true; studio.items = items; studio.supabase = supabase; studio.empresaId = empresaId;
+  // 15/12/2026: o catálogo junta as cores do mesmo móvel num cartão só (variantGroup), mas aqui cada cor
+  // tem o próprio modelo 3D: a biblioteca lista cada cor separada.
+  const soltos = [];
+  const vistos = new Set();
+  (items || []).forEach((item) => (item.variantGroup?.length ? item.variantGroup : [item]).forEach((v) => {
+    if(!vistos.has(String(v.id))){ vistos.add(String(v.id)); soltos.push(v); }
+  }));
+  studio.initialized = true; studio.items = soltos; studio.supabase = supabase; studio.empresaId = empresaId;
   studio.ownerId = ownerId;
   studio.token = token || null;
   $("studioSaveFormatButton")?.addEventListener("click", openSaveFormat);
@@ -3478,6 +3528,12 @@ export function initCatalogStudio3D({ items, supabase, empresaId, ownerId, token
   $("studioLibraryList")?.addEventListener("focusin", warmLibraryItem);
   $("studioCanvasHost")?.addEventListener("click", (event) => {
     if(event.target.closest("[data-studio-retry]")) openStudioScene();
+    const action = event.target.closest("[data-studio-camera]")?.dataset.studioCamera;
+    if(action === "frame-all") frameCamera();
+    if(action === "frame-selection") frameCamera("selection");
+    if(action === "perspective-view") showPerspectiveView();
+    if(action === "top-view") showTopView();
+    if(action) refreshToolbarSummaries();
   });
   $("studioEasyControls")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-studio-action]");
@@ -3509,6 +3565,13 @@ export function initCatalogStudio3D({ items, supabase, empresaId, ownerId, token
   // Q / E giram o móvel selecionado (Shift = 90°), fora de campos de texto e só com o 3D Livre aberto.
   document.addEventListener("keydown", (event) => {
     const tecla = event.key.toLowerCase();
+    if((tecla === "c" || tecla === "f") && !event.ctrlKey && !event.metaKey && !event.altKey
+      && !$("catalogStudio")?.classList.contains("hidden") && !document.querySelector("dialog[open]")
+      && !event.target.closest?.("input, textarea, select, [contenteditable=true]")){
+      event.preventDefault();
+      frameCamera(tecla === "f" ? "selection" : "composition");
+      return;
+    }
     if((tecla !== "q" && tecla !== "e") || event.ctrlKey || event.metaKey || event.altKey) return;
     if(!studio.selected || $("catalogStudio")?.classList.contains("hidden") || document.querySelector("dialog[open]")) return;
     if(event.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
@@ -3648,11 +3711,11 @@ async function carregarCena(data,{validar=true}={}){
     for(const saved of data.objects){
       const item=itemPorId(saved.itemId);
       if(!item?.glb){missing++;continue;}
-      try{const o=await addItem(item);o.position.fromArray(saved.position);o.rotation.fromArray(saved.rotation);o.scale.fromArray(saved.scale);o.userData.catalogGroupId=saved.group;rememberValidTransform(o);}catch{missing++;}
+      try{const o=await addItem(item,0,{position:saved.position});o.position.fromArray(saved.position);o.rotation.fromArray(saved.rotation);o.scale.fromArray(saved.scale);o.userData.catalogGroupId=saved.group;rememberValidTransform(o);}catch{missing++;}
     }
     if(data.camera?.topView) showTopView();
     else showPerspectiveView();
-    if(data.camera){studio.camera.position.fromArray(data.camera.position);studio.orbit.target.fromArray(data.camera.target);studio.orbit.update();}
+    if(data.camera){studio.cameraFrame=null;studio.camera.position.fromArray(data.camera.position);studio.orbit.target.fromArray(data.camera.target);studio.orbit.update();}
     selectObject(null);updateCount();refreshToolbarSummaries();refreshCustomWallSelection();
     return missing;
 }

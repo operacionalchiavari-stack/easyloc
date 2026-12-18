@@ -1243,12 +1243,12 @@ function renderExtrato(meses){
 
     let chips = "";
 
-    if(item.setorAtingiuMeta !== null){
+    if(item.setorAtingiuMeta != null){
       chips +=
         '<span class="chip ' + (item.setorAtingiuMeta ? "sim" : "nao") + '">' + (item.setorAtingiuMeta ? "✓ Setor bateu a meta" : "Setor não bateu a meta") + "</span>";
     }
 
-    if(item.rhAtingiuMeta !== null){
+    if(item.rhAtingiuMeta != null){
       chips +=
         '<span class="chip ' + (item.rhAtingiuMeta ? "sim" : "nao") + '">' + (item.rhAtingiuMeta ? "✓ Avaliação individual ok" : "Avaliação individual pendente") + "</span>";
     }

@@ -156,7 +156,8 @@
     } catch (e) { console.warn("Controle de qualidade:", e); }
     const pedido = new URLSearchParams(location.search).get("aba");
     if (pedido === "qualidade" || (!pedido && sessionStorage.getItem("triagem_aba") === "qualidade")) trocar("qualidade");
-    setInterval(() => { if (document.visibilityState === "visible" && S.empresa) (S.aba === "qualidade" ? pintar() : carregar()).catch(() => {}); }, 60000);
+    // Sem consulta em intervalo (dez/2026): relê quando uma O.S ou peça danificada muda no banco.
+    if (S.empresa) window.EasyLocAoVivo?.vigiar({ nome: "qualidade-triagem", empresa: S.empresa, tabelas: ["acervo_os", "acervo_retornos"], aoMudar: () => carregar() });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 })();

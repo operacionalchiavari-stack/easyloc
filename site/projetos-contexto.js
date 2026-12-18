@@ -1,4 +1,6 @@
-import { API, CHAVE, esc } from "./site.js?v=20261214-sem-inspire";
+import { API, CHAVE, esc } from "./site.js?v=20261215-marketing";
+import { criarRenderNotificacao } from "./render-notificacao.js?v=20261215-persistente";
+export { prepararNotificacoesRender } from "./render-notificacao.js?v=20261215-persistente";
 
 export async function clienteEditor() {
   if (!window.supabase?.createClient) await new Promise((resolve,reject) => {
@@ -22,19 +24,25 @@ export function item3d(row) {
     dimensions:{width:Number(row.largura) || null,height:Number(row.altura) || null,depth:Number(row.profundidade) || null}};
 }
 
-export function notify({title="",message="",actionLabel,onAction,duration=6000}={}) {
+export function notify({title="",message="",actionLabel,onAction,duration=6000,image,kind,status}={}) {
+  if(kind === "render" || /renderiz/i.test(title) && (image || status === "working")){
+    const card=criarRenderNotificacao({title,message,actionLabel,onAction,image,status});
+    if(kind !== "render" && status === "working") card.start();
+    return card;
+  }
   const caixa = document.createElement("div"); caixa.className = "site-notificacao";
   caixa.innerHTML = `<strong>${esc(title)}</strong><p>${esc(message)}</p><button type="button" aria-label="Fechar aviso">×</button>`;
   const close = () => caixa.remove(); caixa.querySelector("button").onclick = close;
+  if(image){const foto=document.createElement("img");foto.src=image;foto.alt=title;foto.className="site-notificacao-foto";caixa.append(foto);}
   if (actionLabel && onAction) { const b = document.createElement("button"); b.className="site-notificacao-acao"; b.textContent=actionLabel; b.onclick=onAction; caixa.append(b); }
   document.getElementById("studioNotificacoes")?.append(caixa);
   if (duration) setTimeout(close,duration);
-  return {close};
+  return {close,update:next=>{if(next.title)caixa.querySelector("strong").textContent=next.title;if(next.message)caixa.querySelector("p").textContent=next.message;}};
 }
 
 
 export async function carregarInterfaceEditor(){
-  const resposta = await fetch(new URL("./editor-interface.html?v=20261214-pedidos",import.meta.url));
+  const resposta = await fetch(new URL("./editor-interface.html?v=20261215-camera",import.meta.url));
   if(!resposta.ok) throw new Error("Não foi possível carregar a interface 3D. Tente novamente.");
   const pagina = new DOMParser().parseFromString(await resposta.text(),"text/html");
   return document.importNode(pagina.getElementById("modulo3dInterface").content,true);

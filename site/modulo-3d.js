@@ -1,4 +1,4 @@
-import { acessoConta, sessao, EMPRESA, carregarAcervo, prepararCreditos, esc } from "./site.js?v=20261214-sem-inspire";
+import { acessoConta, sessao, EMPRESA, carregarAcervo, prepararCreditos, esc } from "./site.js?v=20261215-marketing";
 const host = document.getElementById("modulo3dConteudo");
 function bloquear() {
   host.className = "modulo3d-estado";
@@ -8,7 +8,8 @@ function bloquear() {
 }
 window.addEventListener("site-saiu",() => location.replace("entrar.html?volta=modulo-3d.html"));
 
-import { clienteEditor, item3d, notify, carregarInterfaceEditor } from "./projetos-contexto.js?v=20261214-vinculado";
+import { clienteEditor, item3d, notify, carregarInterfaceEditor, prepararNotificacoesRender } from "./projetos-contexto.js?v=20261215-marketing";
+import { montarPainelModulo3D } from "./modulo-3d-layout.js?v=20261215-paineis-contextuais";
 
 const quem = await acessoConta, s = sessao();
 if (quem?.modulo3d !== true || !s) bloquear();
@@ -19,9 +20,11 @@ else try {
     sessionStorage.setItem("catalogo_token",s.token);
     host.className = "modulo3d-editor";
     host.replaceChildren(await carregarInterfaceEditor());
+    montarPainelModulo3D();
+    await prepararNotificacoesRender(`${EMPRESA}:${quem.cliente_id}`);
     const [editor,projetos] = await Promise.all([
-      import("../Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261214-meshopt"),
-      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261214-area-pessoal"),
+      import("../Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261215-comandos-diretos"),
+      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261215-dock-foto"),
     ]);
     if (sessao()?.token !== s.token) bloquear();
     else {

@@ -74,12 +74,15 @@ async function sugerirMontagemPorCombinacao(empresaId, combinacaoPedido){
 
   const pedidoNorm = normalizarCombinacao(combinacaoPedido);
 
-  const { data: regras, error } = await window.supabaseClient
+  // Congelamento (16/12/2026): pedido em Pré-reserva/Reservado usa as regras de montagem gravadas nele.
+  const congeladas = window.__regrasLogisticaCongeladas?.montagem;
+  const { data: regras, error } = Array.isArray(congeladas) && congeladas.length ? { data: congeladas, error: null } : await window.supabaseClient
     .from("categorias_montagem")
     .select("id, combinacao, qtd_montadores, ordem, ativo")
     .eq("empresa_id", empresaId)
     .eq("ativo", true)
     .order("ordem", { ascending: true });
+  if(!error && !(Array.isArray(congeladas) && congeladas.length)) (window.__regrasLogisticaAtuais ||= {}).montagem = regras || [];
 
   if(error){
     console.error("❌ Erro ao buscar categorias_montagem:", error);
@@ -106,8 +109,10 @@ async function sugerirMontagemPorCombinacao(empresaId, combinacaoPedido){
 }
 
 async function obterConfigMontagem(empresaId){
+  const cfgCongelada = window.__regrasLogisticaCongeladas?.montagem_cfg;
+  if(cfgCongelada) return cfgCongelada;
   window.__MONTAGEM_CONFIG_CACHE = window.__MONTAGEM_CONFIG_CACHE || {};
-  if(window.__MONTAGEM_CONFIG_CACHE[empresaId]) return window.__MONTAGEM_CONFIG_CACHE[empresaId];
+  if(window.__MONTAGEM_CONFIG_CACHE[empresaId]) return (window.__regrasLogisticaAtuais ||= {}).montagem_cfg = window.__MONTAGEM_CONFIG_CACHE[empresaId];
 
   const { data, error } = await window.supabaseClient
     .from("empresas_configuracoes")
@@ -128,6 +133,7 @@ async function obterConfigMontagem(empresaId){
   };
 
   window.__MONTAGEM_CONFIG_CACHE[empresaId] = cfg;
+  (window.__regrasLogisticaAtuais ||= {}).montagem_cfg = cfg;
   return cfg;
 }
 

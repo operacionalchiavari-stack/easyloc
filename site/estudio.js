@@ -4,6 +4,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { rpc, foto } from "./site.js?v=20261215-marketing";
 
 // l = largura real em metros (os modelos vêm em escalas diferentes)
 const PECAS = {
@@ -11,6 +12,15 @@ const PECAS = {
   elo: { n: "Mesa Elô", g: "centro", l: 1.1 }, carvalho: { n: "Mesa Carvalho", g: "lateral", l: .6 }, cerimony: { n: "Aparador Cerimony", g: "fundo", l: 1.67 },
 };
 // peça, x, z, giro em graus
+// O marketing pode trocar cada lugar por outro móvel com 3D do acervo (modo edição do site, tabela site_estudio_pecas).
+const ORIGINAIS = Object.fromEntries(Object.entries(PECAS).map(([k, v]) => [k, { ...v }]));
+function aplicarTroca(k, d) {
+  PECAS[k] = { ...ORIGINAIS[k] };
+  if (!d?.glb) return;
+  Object.assign(PECAS[k], { n: d.nome || PECAS[k].n, url: d.glb, img: d.foto ? foto(d.foto, 200) : null, item: d.item_id });
+  if (Number(d.largura) > 0.015) PECAS[k].l = Number(d.largura);
+}
+const trocas = rpc("site_estudio").then((t) => { for (const [k, d] of Object.entries(t || {})) if (PECAS[k]) aplicarTroca(k, d); }).catch(() => {});
 const LOUNGE = [["gomus", 0, -.75, 0], ["elo", 0, .75, 0], ["haus", -1.85, .85, 62], ["haus", 1.85, .85, -62], ["carvalho", 1.85, -.75, 0]];
 const PISOS = [["branco", "#ffffff", "branco"], ["madeira", "#b98d5f", "de madeira"], ["pedra", "#b9b5ac", "de pedra"], ["grama", "#7d9a58", "de grama"], ["bege", "#e6dac8", "carpete claro"], ["verde", "#2f5a45", "carpete verde"]];
 const LIMITE = 8;
@@ -23,7 +33,7 @@ const ocultarGesto = () => { gestoUsado = true; raiz.classList.remove("com-gesto
 raiz.addEventListener("pointerdown", ocultarGesto, { capture: true, once: true });
 raiz.addEventListener("keydown", ocultarGesto, { once: true });
 
-function iniciar() {
+async function iniciar() {
   const render = new T.WebGLRenderer({ antialias: true, alpha: true });
   render.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   render.shadowMap.enabled = true; render.shadowMap.type = T.VSMShadowMap; render.shadowMap.autoUpdate = false;
@@ -84,7 +94,7 @@ function iniciar() {
   };
 
   const carregador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), modelos = {};
-  const modelo = (id) => modelos[id] ??= carregador.loadAsync(`modelos/${id}.glb`).then(({ scene }) => {
+  const modelo = (id) => modelos[id] ??= carregador.loadAsync(PECAS[id].url || `modelos/${id}.glb`).then(({ scene }) => {
     const cx = new T.Box3().setFromObject(scene), tam = cx.getSize(new T.Vector3()), meio = cx.getCenter(new T.Vector3());
     scene.traverse((o) => {
       if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
@@ -119,7 +129,18 @@ function iniciar() {
     if (a === "trocar") trocar(sel); else if (a === "tirar") tirar(sel);
     else sel.userData.giro = (sel.userData.giro ?? sel.rotation.y) + (a === "dir" ? 1 : -1) * Math.PI / 8;
   });
-  bandeja.innerHTML = Object.entries(PECAS).map(([id, p]) => `<button type="button" data-peca="${id}"><img src="modelos/${id}.webp" alt="" width="84" height="62">${p.n}</button>`).join("");
+  const pintarBandeja = () => { bandeja.innerHTML = Object.entries(PECAS).map(([id, p]) => `<button type="button" data-peca="${id}"><img src="${p.img || `modelos/${id}.webp`}" alt="" width="84" height="62">${p.n}</button>`).join(""); };
+  pintarBandeja();
+  // Modo edição: o marketing trocou o móvel de um lugar; troca na bandeja e nas peças que já estão no ambiente.
+  window.addEventListener("site-estudio", async (e) => {
+    const { chave, dados } = e.detail; if (!PECAS[chave]) return;
+    aplicarTroca(chave, dados); delete modelos[chave]; pintarBandeja();
+    for (const g of pecas.filter((p) => p.userData.id === chave)) {
+      const m = (await modelo(chave)).clone(); g.clear(); g.add(m); g.userData.t = 0; mexer();
+    }
+    if (sel?.userData.id === chave) escolher(sel);
+  });
+  window.siteEstudio = { pecas: PECAS, originais: ORIGINAIS };
   bandeja.addEventListener("click", async (e) => {
     const id = e.target.closest("button")?.dataset.peca; if (!id) return;
     if (pecas.length >= LIMITE) tirar(pecas[0]);
@@ -173,6 +194,7 @@ function iniciar() {
   new ResizeObserver(enquadrar).observe(cena); enquadrar(); pisar("madeira"); quadro();
 
   let n = 0;
+  await trocas;
   Promise.allSettled(LOUNGE.map((l) => modelo(l[0]).finally(() => espera.style.setProperty("--p", ++n / LOUNGE.length)))).then(async () => {
     raiz.classList.add("pronto");
     for (const l of LOUNGE) { await por(...l).catch(() => {}); if (!calmo) await new Promise((r) => setTimeout(r, 130)); }
@@ -180,4 +202,4 @@ function iniciar() {
   });
   window.__estudio = { pecas, camera, escolher: (i) => escolher(pecas[i]) };
 }
-try { iniciar(); } catch (e) { console.error(e); espera.textContent = "Seu navegador não abriu o 3D. Conheça os móveis no catálogo."; }
+iniciar().catch((e) => { console.error(e); espera.textContent = "Seu navegador não abriu o 3D. Conheça os móveis no catálogo."; });

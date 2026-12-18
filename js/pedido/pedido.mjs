@@ -2,6 +2,7 @@ import '../core/imagens.js';
 const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, width);
 import { iniciarLogisticaManual, restaurarLogisticaManual, validarObservacoesLogisticaManual } from './pedido.logistica-manual.mjs?v=20261118-descontos';
 import {instalarProtecaoSaida} from './pedido.saida.mjs?v=20261108-sair-sem-salvar';
+import {iniciarRevisaoHelena} from './pedido.helena-revisao.mjs?v=20261215-helena';
 console.log("✅ pedido.mjs carregado");
 import { pendenciaCubagemFrete } from './pedido.prontidao.mjs?v=20261130-implantacao-comercial';
 
@@ -13,8 +14,8 @@ import { initBvPedido } from "./pedido.bv.mjs?v=20261118-varios";
 import {iniciarExibicaoFinanceira,aplicarExibicaoFinanceira} from './pedido.exibicao-financeiro.mjs?v=20261118-fixo';
 import {linhasDescontoComercial} from './pedido.desconto-area.mjs?v=20261118-resumo-areas';
 import { initAutocompleteLocaisEKm } from "./pedido.locais-km.mjs?v=20261202-midia-obs";
-import { initItens } from "./pedido.itens.mjs?v=20261130-implantacao-comercial";
-import { initFrete } from "./pedido.frete.mjs?v=20261118-descontos";
+import { initItens } from "./pedido.itens.mjs?v=20261216-congelamento";
+import { initFrete } from "./pedido.frete.mjs?v=20261216-congelamento";
 import { initServicos } from "./pedido.servicos.mjs";
 import { carregarLogoEmpresa, imprimirPedido, abrirModalAvisoFrete } from "./pedido.misc.mjs?v=20261108-identidade-global";
 import { dadosNovoExtra, prepararPedidoExtra } from "./pedido.extra.mjs?v=20261105-extra-botao";
@@ -108,6 +109,7 @@ export async function initPedido(){
 
     window.__ABS_FRETE_PERCENT = frete;
     window.__ABS_MONTAGEM_PERCENT = montagem;
+    Object.assign(window.__regrasLogisticaAtuais ||= {}, { abs_frete: frete, abs_montagem: montagem });
 
     console.log("💰 Financeiro carregado:", {
       frete: window.__ABS_FRETE_PERCENT,
@@ -117,6 +119,9 @@ export async function initPedido(){
 
   await carregarFinanceiro();
   await iniciarLogisticaManual();
+  // Dados da empresa no documento: congelados no pedido quando ele sai do orçamento (observacoes.empresa_snapshot).
+  supabase.from("empresas").select("nome,logo_url").eq("id", window.__CONTEXT.empresa_id).maybeSingle()
+    .then(({ data }) => { if(data) window.__empresaDocumento = { nome: data.nome || "", logo_url: data.logo_url || "" }; });
 
   const els = getEls();
 
@@ -872,6 +877,7 @@ async function setupPedidoWorkspace({ supabase }){
       ? { ...anterior, ...pedido, id: anterior.id, revisao: anterior.revisao, atualizado_em: anterior.atualizado_em, observacoes: observacoesPedido }
       : { ...pedido, observacoes: observacoesPedido };
     if(pedidoId) setupPedidoRealtime(pedidoId);
+    if(pedido?.id && !rascunho) window.__pedidoMostrarUltimoEmail?.(pedido.id);
     aplicarBloqueioComercialSeparacao(pedido);
 
     setTextValue("orcamentoNumero", pedido.numero_pedido || "");
@@ -952,6 +958,14 @@ async function setupPedidoWorkspace({ supabase }){
     }
     aplicarLogisticaSnapshot(observacoesPedido.logistica_snapshot || null);
     restaurarLogisticaManual(observacoesPedido.logistica_manual);
+    // Congelamento (16/12/2026): a partir de Pré-reserva/Reservado o pedido usa os preços e as regras de frete e montagem
+    // gravados nele (observacoes.itens_comerciais / regras_logistica). Orçamento acompanha a tabela do ano do evento.
+    const congelado = String(pedido.status_comercial || "orcamento") !== "orcamento";
+    window.__pedidoCongelado = congelado;
+    window.__regrasLogisticaCongeladas = congelado && observacoesPedido.regras_logistica && typeof observacoesPedido.regras_logistica === "object" ? observacoesPedido.regras_logistica : null;
+    const rl = window.__regrasLogisticaCongeladas;
+    if(rl && Number.isFinite(Number(rl.abs_frete))) window.__ABS_FRETE_PERCENT = Number(rl.abs_frete);
+    if(rl && Number.isFinite(Number(rl.abs_montagem))) window.__ABS_MONTAGEM_PERCENT = Number(rl.abs_montagem);
 
     const { data: itens, error: itensError } = rascunho ? { data: [], error: null } : await supabase
       .from("separacoes_itens")
@@ -982,6 +996,8 @@ async function setupPedidoWorkspace({ supabase }){
         observacao_operacional: encontrarObservacaoItem(observacoesItens, item, index)
       }));
       window.__restaurarItensPedido?.(itensTela);
+      // Orçamento acompanha a tabela: ao abrir, as linhas pegam o preço de hoje da tabela do ano do evento.
+      if(!congelado && !rascunho) await window.__pedidoRepricarTabela?.().catch((e) => console.warn("Preços do orçamento:", e));
     }
 
     document.getElementById("tipoEventoSelect")?.dispatchEvent(new Event("change"));
@@ -1073,6 +1089,9 @@ async function setupPedidoWorkspace({ supabase }){
         itens_operacionais: coletarObservacoesItensOperacionais(),
         itens_comerciais: coletarItensParaReserva(),
         logistica_snapshot: coletarLogisticaSnapshot(),
+        // regras usadas no frete/montagem (vira a "foto" quando o pedido sai do orçamento; congelado = mantém a gravada)
+        regras_logistica: window.__regrasLogisticaCongeladas || (window.__regrasLogisticaAtuais ? { ...(observacoesAtuais.regras_logistica || {}), ...window.__regrasLogisticaAtuais, em: new Date().toISOString() } : (observacoesAtuais.regras_logistica || null)),
+        empresa_snapshot: statusComercial === "orcamento" ? null : (observacoesAtuais.empresa_snapshot || window.__empresaDocumento || null),
         logistica_manual: window.__PEDIDO_LOGISTICA_MANUAL || {},
         valores: window.__PEDIDO_VALORES || observacoesAtuais.valores || null,
         cancelamento: window.__PEDIDO_CANCELAMENTO || ((window.__PEDIDO_STATUS_ATUAL || "") === "cancelado" ? observacoesAtuais.cancelamento || null : null),
@@ -1315,9 +1334,10 @@ async function setupPedidoWorkspace({ supabase }){
       payloadPedido.numero_pedido = numeroPedido;
       setTextValue("orcamentoNumero", numeroPedido);
     }
-    const gravar = () => supabase.rpc("pedido_salvar_integrado", {
+    const gravar = () => supabase.rpc(opts.evidenciaHelena ? "pedido_salvar_revisao_helena" : "pedido_salvar_integrado", {
       p_id: pedidoId, p_pedido: payloadPedido, p_itens: itensReserva,
-      p_revisao: pedidoId ? (window.__PEDIDO_DADOS_ATUAL?.revisao ?? 0) : null
+      p_revisao: pedidoId ? (window.__PEDIDO_DADOS_ATUAL?.revisao ?? 0) : null,
+      ...(opts.evidenciaHelena ? {p_evidencia:opts.evidenciaHelena} : {})
     });
     result = await gravar();
     if(!pedidoId && result.error?.code === "23505"){
@@ -1332,6 +1352,7 @@ async function setupPedidoWorkspace({ supabase }){
       return;
     }
 
+    if(opts.evidenciaHelena)opts.helenaResultado=result.data;
     const eraNovo = !window.__PEDIDO_ATUAL_ID;
     pedidoId = result.data?.id || pedidoId;
     window.__PEDIDO_ATUAL_ID = pedidoId;
@@ -1380,6 +1401,7 @@ async function setupPedidoWorkspace({ supabase }){
     }
 
     marcarPedidoComoSalvo();
+    await perguntarEmailPedido(pedidoId);
     if(opts.silencioso) return true;
     avisar(
       (deveReservar
@@ -1392,7 +1414,52 @@ async function setupPedidoWorkspace({ supabase }){
     return true;
   }
 
+  // E-mail para o cliente (16/12/2026): depois de salvar, pergunta se manda o e-mail de confirmação (modelo da situação,
+  // com o que mudou desde o último e-mail). Configuração em Gestão › Integrações › E-mail e Parâmetros › Comercial.
+  async function perguntarEmailPedido(pedidoId){
+    const empresaId = window.__CONTEXT?.empresa_id;
+    if(!pedidoId || !empresaId ) return;
+    try{
+      const chamar = async (action, extra) => {
+        const { data, error } = await supabase.functions.invoke("email-envio", { body: { action, empresa_id: empresaId, pedido_id: pedidoId, ...extra } });
+        if(error){ let m = error.message; try{ const j = await error.context?.json?.(); if(j?.error) m = j.error; }catch(_){} throw new Error(m); }
+        if(data?.error) throw new Error(data.error);
+        return data;
+      };
+      const previa = await chamar("previa");
+      if(!previa?.enviar) return;
+      const NOMES = { criado: "Pedido criado", pre_reserva: "Pré-reserva", reservado: "Pedido reservado", alterado: "Pedido alterado", cancelado: "Pedido cancelado" };
+      const linhas = [`Para: ${previa.cliente ? previa.cliente + " · " : ""}${previa.para}`, `Assunto: ${previa.assunto}`];
+      if((previa.alteracoes || []).length) linhas.push("", "O que mudou desde o último e-mail:", ...previa.alteracoes.slice(0, 12).map((x) => "• " + x), ...(previa.alteracoes.length > 12 ? [`• e mais ${previa.alteracoes.length - 12}`] : []));
+      if(previa.verificado === false) linhas.push("", "Atenção: o domínio do e-mail ainda não foi confirmado em Gestão › Integrações › E-mail; o envio pode não chegar ao cliente.");
+      const pergunta = window.confirmarGlobal?.(linhas.join("\n"), `Deseja enviar um e-mail de confirmação? (${NOMES[previa.tipo] || "Pedido"})`, { tipo: "info", confirmarTexto: "Enviar e-mail", cancelarTexto: "Não enviar" });
+      setTimeout(() => { const p = document.querySelector(".el-alert-confirm #el-confirm-message"); if(p) p.style.whiteSpace = "pre-line"; }, 0);
+      if(!(await pergunta)) return;
+      const r = await chamar("enviar");
+      avisar(`E-mail enviado para ${r.para}.`, "E-mail", "sucesso");
+      window.__pedidoMostrarUltimoEmail?.(pedidoId);
+    }catch(e){
+      avisar("Pedido salvo, mas o e-mail não foi enviado: " + (e?.message || e), "E-mail", "aviso");
+    }
+  }
+
+  // "Último e-mail" ao lado do número do pedido, na barra de cima.
+  window.__pedidoMostrarUltimoEmail = async (pedidoId) => {
+    const empresaId = window.__CONTEXT?.empresa_id;
+    if(!pedidoId || !empresaId) return;
+    let data = null; try{ ({ data } = await supabase.rpc("pedido_email_ultimo", { p_empresa: empresaId, p_pedido: pedidoId })); }catch(_){}
+    const numero = document.querySelector(".comercial-trilha .ct-numero");
+    if(!numero || !data) return;
+    let el = numero.parentElement.querySelector(".ct-email");
+    if(!el){ el = document.createElement("span"); el.className = "ct-email"; numero.after(el); }
+    const quando = new Date(data.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    el.textContent = (data.status === "erro" ? "✉ falhou " : "✉ ") + quando;
+    el.title = `Último e-mail ao cliente: ${quando} · ${data.para}${data.por ? " · enviado por " + data.por : ""}${data.status === "erro" ? " (não foi entregue)" : ""}`;
+    el.classList.toggle("is-erro", data.status === "erro");
+  };
+
   window.__salvarPedidoOperacional = salvarPedidoOperacional;
+  iniciarRevisaoHelena({salvar:salvarPedidoOperacional,estaSalvando:()=>Boolean(salvamentoComercialEmCurso)});
 
   function isCampoDigitavel(target){
     const tag = target?.tagName?.toLowerCase();
@@ -1444,7 +1511,7 @@ async function setupPedidoWorkspace({ supabase }){
   });
 
   document.getElementById("btnHistoricoPedido")?.addEventListener("click", () => {
-    avisar("Historico operacional sera exibido aqui quando houver registros do pedido.", "Historico", "info");
+    window.__pedidoIrPara?.('historico');
   });
 
   document.getElementById("btnAddDropItem")?.addEventListener("click", () => {

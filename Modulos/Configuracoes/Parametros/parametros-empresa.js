@@ -5,7 +5,7 @@
   const salvar = document.getElementById('salvarEmpresaParametros');
   const abas = [...document.querySelectorAll('[data-parametro-aba]')];
   // Abas com formulário e botão Salvar próprios (fora do bloco dos dados da empresa).
-  const PROPRIAS = ['operacao', 'catalogo', 'acervo', 'almoxarifado', 'producao', 'complexidade', 'ocorrencias', 'seguranca', 'rh', 'ia'];
+  const PROPRIAS = ['operacao', 'catalogo', 'acervo', 'almoxarifado', 'producao', 'complexidade', 'ocorrencias', 'seguranca', 'rh', 'ia', 'emails'];
   let atual = 'dados', pronto = false, ocupado = false;
   const podeEditar=()=>window.EasyLocPermissions?.hasPermission?.('configuracoes.empresa.editar')!==false;
   const state = { parametros: true, sections: {}, refs: {} };

@@ -336,7 +336,7 @@
       }
       await window.AcervoComprasAuth?.ready;await refresh();
       document.querySelector('[data-pv-tab="rnc"]').addEventListener('click',refresh);
-      setInterval(()=>{if(!document.hidden)refresh();},30000);
+      window.EasyLocAoVivo?.vigiar({nome:'compras-divergencias',tabelas:['compras_registros','almox_recebimentos'],aoMudar:()=>refresh()});
     } else if(typeof renderReceiptDivergenceStep==='function') {
       // (2026-10-10) RNC fica na etapa 4 (Resolver divergências): bloco com cada item recebido e o botão Abrir RNC
       // (vale também para problema de qualidade sem diferença de quantidade).

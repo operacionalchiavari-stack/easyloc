@@ -17,7 +17,7 @@
   };
 
   const T = {
-    catalogo: "Modulos/Comercial/Catalogo/catalogo.html",
+    catalogo: "site/catalogo.html",
     central: "Modulos/Comercial/Pedidos/CentralPedidos.html",
     painel: "Modulos/Logistica/PainelLogistico/painel-logistico.html",
     cronograma: "Modulos/Chiavari/Cronograma/cronograma.html",

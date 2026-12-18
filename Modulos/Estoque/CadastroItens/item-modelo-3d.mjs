@@ -238,6 +238,8 @@ function setImagePreview(url){
     dom.ai3dPhotoChip.classList.toggle("muted", !url);
   }
   if(dom.ai3dRemoveBgBtn) dom.ai3dRemoveBgBtn.disabled = !url;
+  // A foto do item já serve para o Meshy (ele tira o fundo sozinho): o Gerar fica liberado sem passo extra.
+  setPreparedPreview(url || "");
 }
 
 function setPreparedPreview(url){
@@ -251,7 +253,7 @@ function setPreparedPreview(url){
     dom.ai3dBgChip.textContent = url ? "Pronta" : "Pendente";
     dom.ai3dBgChip.classList.toggle("muted", !url);
   }
-  if(dom.ai3dGenerateBtn) dom.ai3dGenerateBtn.disabled = !url;
+  if(dom.ai3dGenerateBtn) dom.ai3dGenerateBtn.disabled = !url || Boolean(state.semModelo3d);
 }
 
 function blobToBase64(blob){
@@ -275,61 +277,18 @@ async function getImageBlobForBackgroundRemoval(){
   return response.blob();
 }
 
-async function getAuthToken(){
-  const { data } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
-  if(!token) throw new Error("Sessao expirada. Entre novamente no sistema.");
-  return token;
-}
-
-function apiBases(){
-  const currentOrigin = window.location.origin || "";
-  const bases = [
-    window.ACERVO_API_BASE,
-    currentOrigin.includes(":5500") ? "http://localhost:3000" : "",
-    "",
-  ].filter((base) => typeof base === "string");
-  return [...new Set(bases.map((base) => base.replace(/\/$/, "")))];
-}
-
-async function callRemoveBackgroundApi(){
-  const blob = await getImageBlobForBackgroundRemoval();
-  if(blob.size > 5 * 1024 * 1024){
-    throw new Error("A imagem deve ter no maximo 5 MB.");
-  }
-
-  const token = await getAuthToken();
-  const imageBase64 = await blobToBase64(blob);
-  const payload = {
-    empresa_id: state.empresaId,
-    image_base64: imageBase64,
-    mime_type: blob.type || state.imageMime || "image/png",
-    filename: state.imageFilename || "item.png",
-  };
-
-  let lastError = null;
-  for(const base of apiBases()){
-    try{
-      const response = await fetch(`${base}/api/images/remove-background`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if(response.ok && data?.data_url) return data.data_url;
-
-      lastError = new Error(data?.error || `Falha HTTP ${response.status}`);
-      if(response.status !== 404) break;
-    }catch(error){
-      lastError = error;
+// Fala com a Edge Function meshy-3d (a chave do Meshy fica só no servidor).
+async function chamarMeshy(body){
+  const { data, error } = await supabase.functions.invoke("meshy-3d", { body: { empresa_id: state.empresaId, ...body } });
+  if(error){
+    let msg = error.message || "Não foi possível falar com o Meshy.";
+    if(error.context && typeof error.context.json === "function"){
+      try{ msg = (await error.context.json()).erro || msg; }catch(_){}
     }
+    throw new Error(msg);
   }
-
-  throw lastError || new Error("Nao foi possivel remover o fundo.");
+  if(data?.erro) throw new Error(data.erro);
+  return data || {};
 }
 
 function updateMeasureInputs(){
@@ -517,9 +476,25 @@ function fitCameraToObject(object){
   state.controls.update();
 }
 
+// O modelo do Meshy chega com o centro na altura zero e a grade (o chão) cortava a peça no meio:
+// apoia a base no chão e centraliza na grade. Vale também depois de ajustar a escala.
+function apoiarNoChao(){
+  if(!state.model || !state.three) return;
+  const { THREE } = state.three;
+  state.model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(state.model);
+  if(box.isEmpty()) return;
+  const centro = box.getCenter(new THREE.Vector3());
+  state.model.position.x -= centro.x;
+  state.model.position.z -= centro.z;
+  state.model.position.y -= box.min.y;
+  state.model.updateMatrixWorld(true);
+}
+
 function calcularMedidasModelo(){
   if(!state.model || !state.three) return null;
   const { THREE } = state.three;
+  apoiarNoChao();
   const box = new THREE.Box3().setFromObject(state.model);
   const size = box.getSize(new THREE.Vector3());
   state.currentMeasures = {
@@ -573,93 +548,6 @@ function atualizarReguasELabels(){
   [dom.ai3dMeasureWidth, dom.ai3dMeasureHeight, dom.ai3dMeasureDepth].forEach((label) => {
     if(label) label.hidden = hidden || !state.model;
   });
-}
-
-function createProceduralFurniture(){
-  const { THREE } = state.three;
-  const group = new THREE.Group();
-  const name = itemName().toLowerCase();
-  const real = readRealMeasures();
-  const width = real.width / 100;
-  const height = real.height / 100;
-  const depth = real.depth / 100;
-
-  const fabric = new THREE.MeshStandardMaterial({
-    color: name.includes("azul") ? 0x315f8f : name.includes("off") ? 0xf3eee7 : 0xd8cec1,
-    roughness: 0.82,
-    metalness: 0.03,
-  });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a31, roughness: 0.58, metalness: 0.05 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x9a815f, roughness: 0.34, metalness: 0.42 });
-
-  function box(w, h, d, material, position, radius = 0){
-    const geometry = new THREE.BoxGeometry(w, h, d, 8, 8, 8);
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(position.x, position.y, position.z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    if(radius) mesh.scale.setScalar(1);
-    group.add(mesh);
-    return mesh;
-  }
-
-  function cylinder(radiusTop, radiusBottom, h, material, position, radial = 48){
-    const geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, h, radial);
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(position.x, position.y, position.z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  }
-
-  if(name.includes("mesa") || name.includes("bar") || name.includes("aparador")){
-    const topHeight = Math.max(0.05, height * 0.08);
-    box(width, topHeight, depth, name.includes("ferro") ? metal : wood, { x: 0, y: height - topHeight / 2, z: 0 });
-    const legHeight = Math.max(0.1, height - topHeight);
-    const legW = Math.max(0.035, Math.min(width, depth) * 0.045);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-      box(legW, legHeight, legW, metal, {
-        x: sx * (width / 2 - legW * 1.7),
-        y: legHeight / 2,
-        z: sz * (depth / 2 - legW * 1.7),
-      });
-    });
-    if(name.includes("redonda")){
-      group.clear?.();
-      cylinder(width / 2, width / 2, topHeight, name.includes("ferro") ? metal : wood, { x: 0, y: height - topHeight / 2, z: 0 });
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-        box(legW, legHeight, legW, metal, {
-          x: sx * width * 0.28,
-          y: legHeight / 2,
-          z: sz * width * 0.28,
-        });
-      });
-    }
-  }else{
-    const seatH = Math.max(0.10, height * 0.14);
-    const seatY = Math.max(0.28, height * 0.42);
-    const backH = Math.max(0.28, height * 0.48);
-    const armW = Math.max(0.06, width * 0.11);
-    const legW = Math.max(0.035, width * 0.045);
-
-    box(width, seatH, depth * 0.78, fabric, { x: 0, y: seatY, z: 0.02 });
-    box(width, backH, Math.max(0.07, depth * 0.12), fabric, { x: 0, y: seatY + backH * 0.48, z: -depth * 0.36 });
-    box(armW, Math.max(0.18, height * 0.38), depth * 0.72, fabric, { x: -width / 2 + armW / 2, y: seatY + height * 0.12, z: 0.03 });
-    box(armW, Math.max(0.18, height * 0.38), depth * 0.72, fabric, { x: width / 2 - armW / 2, y: seatY + height * 0.12, z: 0.03 });
-    box(width * 0.82, Math.max(0.055, height * 0.05), depth * 0.10, wood, { x: 0, y: seatY - seatH * 0.65, z: depth * 0.35 });
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-      box(legW, seatY, legW, wood, {
-        x: sx * (width / 2 - legW * 1.6),
-        y: seatY / 2,
-        z: sz * (depth / 2 - legW * 1.8),
-      });
-    });
-  }
-
-  group.name = "modelo_gerado_acervo";
-  group.scale.setScalar(0.985);
-  return group;
 }
 
 async function carregarGLB(url){
@@ -717,93 +605,140 @@ function handleImageUpload(event){
 }
 
 async function removerFundoImagem(){
+  // O Meshy tira o fundo da foto sozinho: aqui só confirma a foto que vai para ele.
   if(!state.imageUrl){
-    notify("Selecione uma foto antes de remover o fundo.", "erro");
+    notify("Selecione uma foto do móvel.", "erro");
     return;
   }
-  setButtonLoading(dom.ai3dRemoveBgBtn, true, "Preparando...");
-  if(dom.ai3dBgChip){
-    dom.ai3dBgChip.textContent = "Processando";
-    dom.ai3dBgChip.classList.add("processing");
-  }
-  setStep("fundo", "active");
-  setCreationStatus("fundo", "active");
+  setPreparedPreview(state.imageUrl);
+  setStep("fundo", "done");
+  setStep("gerar", "active");
+  setStage("gerar");
+  setCreationStatus("fundo", "done");
+}
 
+const ETAPAS_MESHY = [
+  ["prepare", 5],
+  ["geometry", 40],
+  ["texture", 80],
+  ["convert", 99],
+  ["done", 100],
+];
+
+function pintarAndamento(progresso, status){
+  const p = Math.max(0, Math.min(100, Number(progresso) || 0));
+  let rotulo = "Na fila do Meshy";
+  if(status === "IN_PROGRESS") rotulo = p < 40 ? "Gerando a geometria" : p < 80 ? "Aplicando as texturas" : "Finalizando o modelo";
+  if(status === "SUCCEEDED") rotulo = "Modelo pronto";
+  setProgress(status === "PENDING" ? Math.max(p, 3) : p, rotulo);
+  ETAPAS_MESHY.forEach(([key, ate], i) => {
+    const antes = i ? ETAPAS_MESHY[i - 1][1] : 0;
+    const feito = status === "SUCCEEDED" || p >= ate;
+    setProcessStatus(key, feito ? "done" : p >= antes ? "active" : "");
+  });
+}
+
+function limparAndamento(){
+  ETAPAS_MESHY.forEach(([key]) => setProcessStatus(key, ""));
+  setProgress(0, "Aguardando");
+}
+
+async function acompanharMeshy(tarefa){
+  state.tarefaMeshy = tarefa;
+  const minha = (state.acompanhando = (state.acompanhando || 0) + 1);
+  setButtonLoading(dom.ai3dGenerateBtn, true, "Gerando...");
+  setStage("gerar");
+  setStep("gerar", "active");
+  setCreationStatus("modelo", "active");
   try{
-    const transparentImageUrl = await callRemoveBackgroundApi();
-    setPreparedPreview(transparentImageUrl);
-    setStep("fundo", "done");
-    setStep("gerar", "active");
-    setStage("gerar");
-    setCreationStatus("fundo", "done");
+    let t = tarefa;
+    while(t && (t.status === "PENDING" || t.status === "IN_PROGRESS" || (t.status === "SUCCEEDED" && !t.glb_url))){
+      pintarAndamento(t.progresso, t.status);
+      await delay(5000);
+      if(minha !== state.acompanhando || !state.scene) return; // saiu da tela ou começou outra
+      t = (await chamarMeshy({ acao: "consultar", tarefa_id: t.id })).tarefa;
+    }
+    if(!t) throw new Error("A geração não foi encontrada.");
+    if(t.status !== "SUCCEEDED") throw new Error(t.erro || "O Meshy não conseguiu gerar o modelo com esta foto.");
+    pintarAndamento(100, "SUCCEEDED");
+    await carregarGLB(t.glb_url);
+    state.saved = false; // modelo novo: ainda não está no item
+    setStep("medidas", "active");
+    setCreationStatus("medidas", "active");
+    notify("Modelo 3D gerado. Confira as medidas e salve.", "sucesso");
   }catch(error){
-    console.error("Erro ao remover fundo com IA:", error);
-    setPreparedPreview(state.imageUrl);
-    setStep("fundo", "active");
-    setCreationStatus("fundo", "active");
-    notify(
-      `${error.message || "Nao foi possivel remover o fundo com IA."} A imagem original foi mantida para teste.`,
-      "erro"
-    );
+    console.error("Erro ao gerar modelo 3D:", error);
+    setCreationStatus("modelo", "active");
+    setProgress(0, "Não foi gerado");
+    notify(error.message || "Não foi possível gerar o modelo 3D.", "erro");
   }finally{
-    if(dom.ai3dBgChip) dom.ai3dBgChip.classList.remove("processing");
-    setButtonLoading(dom.ai3dRemoveBgBtn, false);
+    if(minha === state.acompanhando) setButtonLoading(dom.ai3dGenerateBtn, false);
   }
 }
 
 async function gerarModelo3D(){
-  if(!state.preparedImageUrl){
-    notify("Prepare a imagem antes de gerar o modelo 3D.", "erro");
+  if(state.semModelo3d){
+    notify("Componente não tem modelo 3D. O modelo 3D é só para Item e Kit.", "erro");
     return;
   }
+  if(!state.preparedImageUrl){
+    notify("Escolha a foto antes de gerar o modelo 3D.", "erro");
+    return;
+  }
+  if(state.model && !state.saved && !confirm("O modelo que está na tela ainda não foi salvo. Gerar outro mesmo assim?")) return;
 
-  setStage("gerar");
-  setButtonLoading(dom.ai3dGenerateBtn, true, "Gerando...");
-  showLoading(true, "Gerando GLB...");
-  setStep("gerar", "active");
-  setCreationStatus("modelo", "active");
-  setProgress(4, "Iniciando");
-
+  setButtonLoading(dom.ai3dGenerateBtn, true, "Enviando...");
+  limparAndamento();
+  setProgress(2, "Enviando a foto ao Meshy");
+  setProcessStatus("prepare", "active");
   try{
-    clearSceneModel();
-    const flow = [
-      ["prepare", 18, "Preparando imagem"],
-      ["geometry", 44, "Gerando geometria"],
-      ["texture", 68, "Aplicando materiais"],
-      ["convert", 88, "Convertendo para GLB"],
-      ["done", 100, "Finalizado"],
-    ];
-
-    for(const [key, percent, label] of flow){
-      setProcessStatus(key, "active");
-      setProgress(percent, label);
-      await delay(220);
-      setProcessStatus(key, "done");
-    }
-
-    state.model = createProceduralFurniture();
-    state.scene.add(state.model);
-    dom.ai3dViewerEmpty.hidden = true;
-    state.generated = true;
-    calcularMedidasModelo();
-    criarBoundingBox();
-    criarReguasMedidas();
-    fitCameraToObject(state.model);
-    setStep("gerar", "done");
-    setStep("medidas", "active");
-    setStage("medidas");
-    setCreationStatus("modelo", "done");
-    setCreationStatus("medidas", "active");
-    if(dom.ai3dAdjustBtn) dom.ai3dAdjustBtn.disabled = false;
-    if(dom.ai3dSaveBtn) dom.ai3dSaveBtn.disabled = false;
-    if(dom.ai3dSaveTop) dom.ai3dSaveTop.disabled = false;
-    state.saved = false;
+    const blob = await getImageBlobForBackgroundRemoval();
+    if(blob.size > 20 * 1024 * 1024) throw new Error("A foto deve ter no máximo 20 MB.");
+    const mime = ["image/jpeg", "image/png", "image/webp"].includes(blob.type) ? blob.type : (state.imageMime || "image/png");
+    const r = await chamarMeshy({
+      acao: "criar",
+      item_id: state.itemId,
+      image_base64: await blobToBase64(blob),
+      mime_type: mime,
+    });
+    if(r.ja_existia) notify("Já havia uma geração em andamento para este item. Acompanhando ela.", "info");
+    await acompanharMeshy(r.tarefa);
   }catch(error){
-    console.error("Erro ao gerar modelo 3D:", error);
-    notify("Nao foi possivel gerar o modelo 3D.", "erro");
-  }finally{
+    console.error("Erro ao pedir o modelo 3D:", error);
+    setProgress(0, "Não foi gerado");
+    setProcessStatus("prepare", "");
+    notify(error.message || "Não foi possível pedir o modelo ao Meshy.", "erro");
     setButtonLoading(dom.ai3dGenerateBtn, false);
-    showLoading(false);
+  }
+}
+
+// Ao abrir a tela: continua uma geração em andamento ou mostra um modelo pronto que ainda não foi salvo.
+async function retomarMeshy(){
+  try{
+    const r = await chamarMeshy({ acao: "ultima", item_id: state.itemId });
+    state.meshyConfigurado = r.configurado !== false;
+    if(!state.meshyConfigurado && dom.ai3dGenerateBtn){
+      dom.ai3dGenerateBtn.title = "A chave do Meshy ainda não foi cadastrada no servidor.";
+    }
+    const t = r.tarefa;
+    if(!t) return;
+    if(t.status === "PENDING" || t.status === "IN_PROGRESS"){
+      setPreparedPreview(state.imageUrl || "");
+      setStep("fundo", "done");
+      acompanharMeshy(t);
+      return;
+    }
+    const salvoEm = state.modeloExistente?.atualizado_em || state.modeloExistente?.criado_em;
+    if(t.status === "SUCCEEDED" && t.glb_url && (!salvoEm || new Date(t.criado_em) > new Date(salvoEm))){
+      setPreparedPreview(state.imageUrl || "");
+      setStep("fundo", "done");
+      pintarAndamento(100, "SUCCEEDED");
+      await carregarGLB(t.glb_url);
+      state.saved = false;
+      notify("Há um modelo gerado pelo Meshy que ainda não foi salvo no item.", "info");
+    }
+  }catch(error){
+    console.warn("Não foi possível conferir as gerações do Meshy:", error);
   }
 }
 
@@ -956,6 +891,15 @@ async function carregarItem(){
 
   state.item = data;
   const name = itemName(data);
+  // Modelo 3D só para Item e Kit: componente nunca (gastaria créditos do Meshy à toa).
+  if(!["item", "kit"].includes(String(data.tipo || "").trim().toLowerCase())){
+    state.semModelo3d = true;
+    if(dom.ai3dTitle) dom.ai3dTitle.textContent = `Modelo 3D - ${name}`;
+    document.querySelector(".ai3d-page")?.setAttribute("data-bloqueado", "componente");
+    [dom.ai3dRemoveBgBtn, dom.ai3dGenerateBtn, dom.ai3dSelectPhotoBtn].forEach((b) => { if(b){ b.disabled = true; b.title = "Componente não tem modelo 3D."; } });
+    notify("Componente não tem modelo 3D. O modelo 3D é só para Item e Kit.", "erro");
+    return;
+  }
   if(dom.ai3dTitle) dom.ai3dTitle.textContent = `Criar modelo 3D - ${name}`;
   if(dom.ai3dSubtitle) dom.ai3dSubtitle.textContent = `Foto e medidas do item ${text(data.codigo, "")}`.trim();
 
@@ -977,6 +921,7 @@ async function carregarItem(){
   }
 
   await carregarModeloExistente();
+  await retomarMeshy();
 }
 
 async function carregarModeloExistente(){
@@ -1082,6 +1027,7 @@ function bindEvents(){
 }
 
 function destroyModelo3DIA(){
+  state.acompanhando = (state.acompanhando || 0) + 1;
   window.removeEventListener("resize", resizeRenderer);
   stopAnimation();
   clearSceneModel();

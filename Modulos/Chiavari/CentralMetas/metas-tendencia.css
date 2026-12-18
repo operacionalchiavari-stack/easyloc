@@ -1,0 +1,54 @@
+/* Tendência dos indicadores: cartão e demonstrativo do "Como funciona" */
+.cm-tend { margin: 2px 0 14px; min-height: 92px; }
+.mt-carregando { color: var(--cm-muted); font-size: 13px; padding: 30px 0; text-align: center; }
+.mt-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mt-cab > span { font-size: 13px; color: var(--cm-muted); }
+.mt-chip {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 9px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.mt-chip i { font-style: normal; font-weight: 800; }
+.mt-chip small { font-size: 13px; font-weight: 500; opacity: 0.85; }
+.mt-melhor { background: #e6f4ea; color: #157a34; }
+.mt-pior { background: #fdecec; color: #b42318; }
+.mt-estavel, .mt-neutro { background: #eef1f0; color: #3f4a48; }
+.mt-vazio { background: #f3f5f4; color: var(--cm-muted); font-weight: 500; }
+
+.mt-barras { display: flex; align-items: flex-end; gap: 6px; height: 64px; }
+.mt-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; cursor: default; outline: none; }
+.mt-col span {
+  width: 100%; max-width: 34px; min-height: 2px; border-radius: 4px 4px 0 0; background: #a9c8ee;
+  transition: background 0.15s; animation: mt-sobe 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mt-col.mt-ultimo span { background: #257de0; }
+.mt-col.mt-parcial span {
+  background: repeating-linear-gradient(135deg, #cfdff3 0 4px, #e7eff9 4px 8px);
+  outline: 1px dashed #9dbbe0; outline-offset: -1px;
+}
+.mt-col:hover span, .mt-col:focus-visible span { filter: brightness(0.9); }
+.mt-col b { font-size: 13px; font-weight: 500; color: var(--cm-muted); line-height: 1; }
+@keyframes mt-sobe { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); transform-origin: bottom; } }
+
+/* Demonstrativo (Como funciona) */
+.mt-det-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mt-det-topo h3 { margin: 0; }
+.mt-leitura { margin: 8px 0 14px; font-size: 14px; color: var(--cm-ink); line-height: 1.5; }
+.mt-barras.mt-alto { height: 170px; gap: 10px; margin-bottom: 14px; }
+.mt-alto .mt-col span { max-width: 56px; border-radius: 6px 6px 0 0; }
+.mt-alto .mt-col em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--cm-ink); white-space: nowrap; }
+.mt-alto .mt-col b { font-size: 13px; }
+.mt-dre { overflow-x: auto; border: 1px solid var(--cm-border); border-radius: 12px; }
+.mt-dre table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mt-dre th, .mt-dre td { padding: 9px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid #eef1f0; }
+.mt-dre thead th { background: #f6f8f7; font-weight: 600; color: var(--cm-muted); font-size: 13px; }
+.mt-dre thead th small { display: block; font-weight: 500; font-size: 13px; }
+.mt-dre tbody th { text-align: left; font-weight: 600; color: var(--cm-ink); }
+.mt-dre tbody tr:last-child th, .mt-dre tbody tr:last-child td { border-bottom: 0; }
+.mt-dre .mt-th-parcial { background: #fbfcfc; }
+.mt-v-melhor { color: #157a34; font-weight: 700; }
+.mt-v-pior { color: #b42318; font-weight: 700; }
+.mt-v-estavel, .mt-v-neutro { color: #3f4a48; }
+@media (prefers-reduced-motion: reduce) { .mt-col span { animation: none; } }
+/* a regra geral das tabelas do sistema pinta todo td; aqui a cor da variação vale */
+html:root:is(#mt#mt#mt#mt#mt#mt,html) .mt-dre td.mt-v-melhor { color: #157a34 !important; }
+html:root:is(#mt#mt#mt#mt#mt#mt,html) .mt-dre td.mt-v-pior { color: #b42318 !important; }

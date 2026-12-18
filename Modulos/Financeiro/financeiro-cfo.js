@@ -597,8 +597,10 @@
     document.addEventListener("fullscreenchange", () => document.body.classList.toggle("cfo-cheio", !!document.fullscreenElement));
     await atualizar();
     relogio = setInterval(tick, 15000);
-    // atualiza sozinho a cada 5 minutos (TV da sala), sem fechar a prova aberta à toa: só se ninguém estiver olhando uma
-    timer = setInterval(() => { if (!document.hidden && document.getElementById("cfoProva")?.hidden !== false) atualizar(); }, 5 * 60 * 1000);
+    // Ao vivo (dez/2026): relê quando uma conta, recebimento ou pagamento muda no banco (TV da sala), sem fechar a
+    // prova aberta: com uma prova na tela, espera ela fechar.
+    window.EasyLocAoVivo?.vigiar({ nome: "painel-cfo", tabelas: ["fin_receber", "fin_pagar", "fin_baixas", "fin_movimentos", "fin_contas", "fin_custos_evento", "separacoes_pedidos"],
+      ocupado: () => document.getElementById("cfoProva")?.hidden === false, aoMudar: () => atualizar() });
   }
 
   // (28/11) a aba "Ponto de equilíbrio" do Financeiro mostra o mesmo quadro (gráfico e números) em cima da tabela.

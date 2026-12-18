@@ -633,3 +633,124 @@ main:has(>.contornos-pagina) :is(.estilos-fixo,.duas,.estudio,.midia-home){isola
 .cat-barra .cpj-dock{--ink:#2b2b28;--line:#e4ddd0;--muted:#77716a}
 /* A barra (filtro + Projeto/Ambiente) fica presa logo abaixo do menu ao rolar, como no catálogo. */
 @media(min-width:761px){.cat-barra{position:sticky;top:76px;z-index:30;padding-bottom:12px;background:linear-gradient(#fff 80%,rgba(255,255,255,0))}.cat-barra .cpj-dock{box-shadow:0 8px 22px rgba(31,24,19,.18)}}
+
+/* Título na mesma linha de "Voltar · Início / Catálogo" (14/12/2026): centralizado na tela, por cima da linha. */
+.navegacao:has(.navegacao-titulo){position:relative;min-height:64px}
+.navegacao .navegacao-titulo{position:absolute;left:50%;top:calc(50% + 6px);transform:translate(-50%,-50%);max-width:38%;margin:0;color:var(--tinta);font:500 clamp(1.8rem,2.8vw,2.4rem)/1.1 "Cormorant Garamond",serif;letter-spacing:-.01em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+body[data-pagina="catalogo"] .navegacao+#acervo{padding-top:18px}
+@media(max-width:1000px){.navegacao:has(.navegacao-titulo){flex-wrap:wrap;min-height:0}.navegacao .navegacao-titulo{position:static;transform:none;order:10;flex-basis:100%;max-width:none;white-space:normal;margin-top:6px}}
+/* Categorias: filtro + peças agrupadas por categoria quando há filtro. */
+.cat-barra.cat-barra-capas{position:static;padding:0 0 clamp(22px,2.6vw,36px);min-height:0;background:none}
+.cf-botao .cf-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#efebe2;color:var(--suave);font:600 .7rem Manrope,sans-serif;letter-spacing:0}
+.cf-botao.ativo .cf-n{background:#fff;color:#5a5a55}
+.cf-resultado[hidden],.capas[hidden]{display:none}
+.cf-resumo{margin:0 0 clamp(18px,2vw,28px);color:var(--suave);font-size:.85rem}
+.cf-grupo+.cf-grupo{margin-top:clamp(40px,4.4vw,64px)}
+.cf-grupo h2{display:flex;align-items:baseline;gap:10px;padding-bottom:10px;border-bottom:1px solid #ece6dc;font:500 clamp(1.4rem,2vw,1.8rem)/1.2 "Cormorant Garamond",serif}
+.cf-grupo h2 a:hover{color:var(--terra)}
+.cf-grupo h2 small{color:var(--suave);font:500 .8rem Manrope,sans-serif}
+.cf-grupo .pecas-cat{padding:clamp(22px,2.4vw,32px) 0 0}
+@media(max-width:700px){.cat-filtro{flex-wrap:wrap;width:auto;max-width:100%;border-radius:20px;row-gap:2px}.cf-rotulo{padding-inline:8px 10px;font-size:.95rem}.cf-botao,.cf-limpar{margin:0 2px;padding:9px 10px}.cf-painel{max-width:calc(100vw - 48px)}}
+.cf-botao:disabled{opacity:.45;cursor:default;background:none}
+.cat-barra.cat-barra-capas{justify-content:center}
+.cat-barra-capas .cat-filtro{margin-inline:auto}
+/* Dentro de uma categoria: filtro no centro; a pílula Projeto/Ambiente continua à direita. */
+@media(min-width:761px){.cat-barra:not(.cat-barra-capas){display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.cat-barra:not(.cat-barra-capas) .cat-filtro{grid-column:2}.cat-barra:not(.cat-barra-capas) .cpj-dock{grid-column:3;justify-self:end;margin-left:0}}
+@media(max-width:760px){.cat-barra:not(.cat-barra-capas){justify-content:center}}
+/* Um pouco menores (14/12/2026): título da linha do Voltar e o filtro. */
+.navegacao .navegacao-titulo{font-size:clamp(1.5rem,2.3vw,2rem)}
+.cf-rotulo{padding:6px 12px 6px 10px;font-size:.95rem}
+.cf-botao,.cf-limpar{padding:7px 11px;font-size:.7rem}
+.cf-limpar{font-size:.76rem}
+.cat-filtro{padding:3px 6px}
+.cat-filtro>*+*::before{height:18px}
+
+/* Linha dos estilos da Início no mesmo jeito da trilha de "Como trabalhamos" (15/12/2026): nomes grandes,
+   linha que cresce continuamente até o próximo estilo, bolinhas cheias no que já passou e brilho no da vez. */
+.estilos-opcoes button{color:#9a938a;font-size:clamp(1.35rem,1.9vw,1.8rem);padding-bottom:34px;transition:color .7s ease}
+.estilos-opcoes button>span{display:inline-block;transition:transform .7s var(--ease)}
+.estilos-opcoes button.percorrido{color:#6a645c}
+.estilos-opcoes button[aria-pressed=true]{color:var(--tinta)}
+.estilos-opcoes button[aria-pressed=true]>span{transform:translateY(-3px)}
+.estilos-opcoes button:hover{color:var(--terra)}
+.estilos-opcoes button::before{left:calc(50% - 5px);top:calc(100% - 10px);width:10px;height:10px;border:1px solid #cdbfa8;background:#fff;z-index:2;transition:background .6s,box-shadow .6s,border-color .6s}
+.estilos-opcoes button.percorrido::before{background:var(--terra);border-color:var(--terra)}
+.estilos-opcoes button[aria-pressed=true]::before{box-shadow:0 0 0 5px rgba(138,108,72,.14),0 0 18px rgba(138,108,72,.45)}
+.estilos-progresso{height:2px;margin-top:-.5px;background:#eee8de;border-radius:2px}
+.estilos-progresso>span{border-radius:2px;transition:transform .9s var(--ease)}
+.estilos-contagem{position:absolute;left:var(--cont-ini,0);top:var(--linha-y,50px);width:var(--cont-tam,0);height:2px;margin-top:-.5px;border-radius:2px;background:var(--terra);transform:scaleX(0);transform-origin:left;pointer-events:none;z-index:1}
+.estilos-opcoes.contando .estilos-contagem{animation:estiloConta var(--cont-tempo,7s) linear forwards}
+@keyframes estiloConta{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.estilos-contagem{display:none}.estilos-opcoes button>span,.estilos-progresso>span{transition:none}}
+@media(max-width:760px){.estilos-opcoes button{font-size:1.2rem;padding-bottom:28px}}
+/* Foto ambientada: a nova aparece por cima da anterior (que fica inteira embaixo) com um leve aproximar. */
+.estilos-ambiente img{transition:opacity 1.2s ease,transform 6s cubic-bezier(.22,1,.36,1);transform:scale(1.04)}
+.estilos-ambiente img.ativa{transform:scale(1)}
+@media(prefers-reduced-motion:reduce){.estilos-ambiente img{transform:none}}
+.estilos-opcoes{padding-bottom:20px}
+/* 15/12/2026: chip "− ＋ Qtd." dos cartões em cinza clarinho (o branco sumia na foto) e botão "✦ Personalizar". */
+.pecas-cat .cpj-add-chip{background:#eeede9;border-color:#d9d5cc;color:#2b2b28}
+.pecas-cat .cpj-add-chip:hover{background:#e4e2dc;border-color:#c9c4b9}
+.pecas-cat .cpj-add-chip:not(.is-added) .cpj-add-count{color:#5f5a52}
+.site-personalizar{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 12px;border:1px solid #d9d5cc;border-radius:999px;background:#eeede9;color:#2b2b28;font:600 .76rem/1 Manrope,sans-serif;letter-spacing:.02em;cursor:pointer;transition:background-color .2s,border-color .2s}
+.site-personalizar:hover{background:#e4e2dc;border-color:#c9c4b9}
+.site-personalizar[hidden]{display:none}
+.pecas-cat .site-personalizar{position:absolute;left:10px;top:10px;z-index:4;opacity:0;transform:scale(.92);transition:opacity .2s,transform .2s,background-color .2s}
+.pecas-cat .p:hover .site-personalizar,.pecas-cat .p:focus-within .site-personalizar{opacity:1;transform:none}
+@media(hover:none){.pecas-cat .site-personalizar{opacity:1;transform:none}}
+.site-personalizar-item{margin:2px 0 10px}
+/* Rodapé mais compacto (15/12/2026). */
+.contato{padding:24px var(--lado) 12px;line-height:1.45;font-size:.9rem}
+.contato .g{gap:18px clamp(20px,3vw,48px);align-items:start}
+.contato h2{font-size:1.5rem}.contato h3{font-size:1.05rem;margin-bottom:4px}
+.contato .bt{margin-top:10px;padding:6px 16px;font-size:.84rem}
+.contato iframe{height:118px}
+.contato .fim{margin-top:14px;padding-top:9px;font-size:.82rem}
+/* Página do item: "Voltar" no canto esquerdo e a logo no centro da faixa (15/12/2026). */
+.item-tela-cheia .navegacao{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.item-tela-cheia .navegacao .item-marca{grid-column:2;grid-row:1;justify-self:center}
+.item-tela-cheia .navegacao .navegacao-voltar{grid-column:1;grid-row:1;justify-self:start}
+.item-tela-cheia .navegacao{padding-right:var(--lado)}
+/* Botão "Personalizar" fixo embaixo do item, sempre visível (15/12/2026). */
+.pecas-cat .site-personalizar.site-personalizar-card{position:static;opacity:1;transform:none;display:flex;width:max-content;margin:10px auto 0;height:28px;padding:0 12px;font-size:.72rem}
+.pecas-cat .site-personalizar.site-personalizar-card[hidden]{display:none}
+/* Card do pedido (Projeto/Ambiente) fixo no canto inferior direito da tela, a lista abre para cima (15/12/2026). */
+html body .cat-barra .cpj-dock{position:fixed;left:auto;right:clamp(14px,2vw,28px);top:auto;bottom:clamp(14px,2vw,24px);margin:0;z-index:45;box-shadow:0 10px 28px rgba(31,24,19,.25)}
+html body .cat-barra .cpj-dock-pop{left:auto;right:0;top:auto;bottom:calc(100% + 10px)}
+/* Selo "✦ Personalizável": peça marcada Customizável ainda sem cartela cadastrada (sem clique). */
+.site-personalizavel{display:flex;width:max-content;margin:10px auto 0;padding:5px 11px;border:1px dashed #d4cfc4;border-radius:999px;color:#6a645c;font:600 .7rem/1 Manrope,sans-serif;letter-spacing:.03em}
+.site-personalizavel[hidden]{display:none}
+.item-texto .site-personalizavel{margin:2px 0 10px}
+.site-pers-aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;margin:0;padding:10px 16px;border-radius:12px;background:#2b2b28;color:#fff;font:500 .85rem Manrope,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.2)}
+.site-pers-aviso[hidden]{display:none}
+/* Janela "Experimente seu tecido / sua cor" (IA), igual à do catálogo (15/12/2026, site/personalizar.js). */
+.sp-dlg{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:28px clamp(18px,3vw,34px) 24px;border:0;border-radius:20px;background:#fff;color:var(--tinta,#2b2b28);box-shadow:0 30px 80px rgba(31,24,19,.3)}
+.sp-dlg::backdrop{background:rgba(25,22,18,.55)}
+.sp-fechar{position:absolute;top:14px;right:16px;width:36px;height:36px;border:0;border-radius:50%;background:#f1efea;font-size:1.4rem;line-height:1;cursor:pointer}
+.sp-sobre{margin:0;color:#a08a64;font:600 .7rem Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.sp-dlg h2{margin:4px 0 12px;font:500 clamp(1.6rem,3vw,2.1rem) "Cormorant Garamond",serif}
+.sp-modo{display:inline-flex;padding:3px;border:1px solid #e4ded4;border-radius:999px;margin-bottom:10px}
+.sp-modo button{padding:6px 16px;border:0;border-radius:999px;background:none;font:600 .78rem Manrope,sans-serif;cursor:pointer}
+.sp-modo button[aria-pressed="true"]{background:var(--grafite,#5a5a55);color:#fff}
+.sp-modo[hidden],.sp-imagens[hidden],.sp-resultado[hidden],.sp-gerar[hidden]{display:none}
+.sp-intro{margin:0 0 12px;color:var(--suave,#77716a);font-size:.9rem;line-height:1.5}
+.sp-creditos{margin-bottom:12px;padding:10px 14px;border-radius:12px;background:#f7f5f0;font-size:.85rem}
+.sp-creditos>div{display:flex;gap:24px}.sp-creditos small{display:block;color:var(--suave,#77716a);font-size:.7rem}.sp-creditos strong{display:flex;align-items:center;gap:4px}.sp-creditos svg{width:16px;height:16px}
+.sp-imagens{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.sp-imagens figure{margin:0;display:grid;gap:6px;text-align:center}
+.sp-imagens figure img{width:100%;aspect-ratio:4/3;object-fit:contain;border:1px solid #eee9e0;border-radius:14px;background:#fff}
+.sp-imagens figcaption{font-size:.8rem;color:var(--suave,#77716a)}
+.sp-envio{position:relative;display:grid;place-content:center;gap:4px;aspect-ratio:4/3;border:1.5px dashed #cfc8bb;border-radius:14px;background:#faf9f6;text-align:center;cursor:pointer;overflow:hidden}
+.sp-envio span{font-weight:600}.sp-envio small{color:var(--suave,#77716a);font-size:.75rem}
+.sp-envio:hover{border-color:#a08a64}
+.sp-envio img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sp-envio img[hidden]{display:none}
+.sp-gerar{width:100%;justify-content:center}
+.sp-gerar:disabled{opacity:.5;cursor:not-allowed}
+.sp-status{min-height:1.2em;margin:10px 0 0;color:var(--suave,#77716a);font-size:.85rem}
+.sp-resultado img{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:14px;background:#fff}
+.sp-resultado>div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+@media(max-width:600px){.sp-imagens{grid-template-columns:1fr}}
+.site-pers-aviso{display:flex;align-items:center;gap:12px}
+.site-pers-aviso button{border:1px solid rgba(255,255,255,.5);border-radius:999px;background:none;color:#fff;padding:5px 12px;font:600 .78rem Manrope,sans-serif;cursor:pointer}
+.sp-dlg[open]{position:fixed;inset:0;margin:auto;height:fit-content;overflow:auto}

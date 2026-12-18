@@ -13864,3 +13864,145 @@ Home de categorias, edição inline de fotos) ficam só como histórico.**
   já usados; quem recebeu, data e foto opcionais) grava a entrega sem rota (`entregue_por_nome` = quem levou); entregue mostra
   "Levado por / Recebido por / data" e "Desfazer" (a foto continua guardada). Aparece para quem pode editar, montar rotas ou
   entregar (`S.podeEnt`, mesma regra da trava do banco).
+
+## Congelamento dos pedidos (16/12/2026, como na Tecnoweld)
+Regra combinada com o usuário: **orçamento acompanha a tabela de preços; a partir de Pré-reserva/Reservado o pedido fica
+congelado** (preço de locação e reposição, regras de frete e montagem, dados da empresa). Nome e foto do item NÃO são
+congelados (vêm sempre do cadastro).
+- **Preços**: já gravados em `observacoes.itens_comerciais`. Orçamento: ao abrir, `__pedidoRepricarTabela` (pedido.itens.mjs)
+  repõe cada linha com o preço de hoje da tabela do ano do evento. Fora do orçamento, as linhas mantêm o gravado.
+- **Documentos usam o preço gravado**, nunca o cadastro: Central "Visualizar" (`precosGravados`/`comPrecosGravados` em
+  CentralPedidos.js), link do cliente (`pagamento_link_pedido_base`: `cadastro.valor_*` vem de itens_comerciais), catálogo
+  dentro do pedido (Lista Completa, aba Pedido, PDF: `__pedidoPrecosLinhas` sobrepõe o preço da tabela para itens que já estão
+  no pedido; item novo entra com o preço da tabela).
+- **Frete e montagem**: o pedido grava a cada salvamento `observacoes.regras_logistica` {caminhao, montagem, montagem_cfg,
+  abs_frete, abs_montagem}; pedido congelado aberto usa as gravadas (`__regrasLogisticaCongeladas`, lidas em
+  pedido.frete.mjs `buscarCategorias`, pedido.montagem.mjs e no desconto). Mudar itens/local continua recalculando, mas com as
+  regras gravadas.
+- **Empresa**: `observacoes.empresa_snapshot` {nome, logo_url} gravado ao salvar fora do orçamento e usado na Central, no link
+  (`pagamento_link_abrir`) e na aba Pedido.
+- **Pedido do decorador** (projeto do catálogo): `projeto_enviar_pedido` grava `valor_locacao`/`valor_reposicao` de cada item no
+  `pedido_snapshot`; Central (valor da linha "Veio do catálogo" e Visualizar) e o "Ver pedido" do decorador (`achadorEnviado`)
+  usam esses preços. Reenviar refaz a foto.
+- Migration `20261216000200_congelamento_pedidos.sql` (aplicada e registrada; foto de hoje para o que existia — em 16/12 não
+  havia pedido fora do orçamento nem projeto enviado). Contrato já congelava no Reservado; parcelas/contas a receber, BV,
+  sublocação e serviços já eram gravados. **Função/tela nova que mostre preço de um pedido: ler o gravado no pedido.**
+
+## E-mails do pedido para o cliente (16/12/2026)
+Pedido: e-mail automático do pedido (criado, pré-reserva, reservado, alterado, cancelado), modelos editáveis, liga/desliga
+em Parâmetros, e a configuração feita pelo próprio cliente do sistema. Decisões do usuário: **ao salvar o pedido o sistema
+pergunta "Deseja enviar um e-mail de confirmação?"** (Enviar e-mail / Não enviar); vai **só para o e-mail do Cadastro de
+Clientes** (`clientes_empresas.email`); alterações salvas sem enviar se acumulam e vão juntas no próximo e-mail.
+- **Conexão** (Gestão › Integrações › E-mail, `Modulos/Configuracoes/Integracoes/Email/`, permissões
+  `configuracoes.integracoes.email.visualizar/editar`, copiadas de quem tinha as do WhatsApp): serviço **Resend**, conta da
+  própria empresa. A pessoa cola a chave de API, remetente (nome + e-mail do domínio da empresa) e o e-mail que recebe as
+  respostas (`reply_to`); a tela mostra os registros DNS do domínio (cadastrado sozinho no Resend) e "Verificar agora".
+  Até o domínio ser confirmado os e-mails saem de `onboarding@resend.dev` (no Resend isso só chega no e-mail da conta).
+- **Modelos** (Parâmetros › Comercial › "E-mails do pedido", `parametros-email.js`): chave geral (nasce desligada) e, por
+  situação, liga/desliga, assunto e texto com variáveis ({cliente} {numero} {data_evento} {local} {alteracoes} …).
+- **Banco** (migration `20261216000300`, aplicada e registrada): `email_config` (chave cifrada pelo cofre, contexto
+  `email:<empresa>:api_key`; sem políticas), `email_pedido_config`, `pedido_email_estado` (o que foi comunicado no último
+  e-mail), `email_envios` (registro); RPCs `email_config_ler`, `email_pedido_modelos_padrao`, `email_pedido_config_ler/_salvar`,
+  `pedido_email_ultimo`.
+- **Envio**: Edge Function `email-envio` (publicada; login + 2FA): `config_salvar`, `dominio_verificar`, `teste`, `previa`,
+  `enviar`. Tipo do e-mail: sem e-mail anterior = pela situação (orçamento → criado); situação mudou → modelo da situação nova;
+  senão "alterado" com a lista do que mudou (datas, local, situação, itens, valor). E-mail = texto do modelo + dados do evento +
+  **o pedido completo dentro do e-mail** (`pedidoHtml`: itens por ambiente com foto, medidas, qtd., valor un. e total, sublocados
+  e serviços; resumo Locação/Frete/Montagem/Descontos/Total; pagamentos), sem botão nem link (pedido do usuário). Logo quadrada
+  com a arte no meio (Chiavari) sai recortada na faixa do meio (`logoInfo` lê o tamanho do PNG/JPEG). Migration
+  `20261216000400` tirou o "No link abaixo…" dos textos padrão.
+- Pedido (`pedido.mjs`, `perguntarEmailPedido` logo depois de `marcarPedidoComoSalvo`): pergunta com para quem, assunto e o
+  que mudou; ao lado do número na barra de cima aparece "✉ dd/mm hh:mm" do último e-mail (`__pedidoMostrarUltimoEmail`).
+- **Modo de teste**: remetente de e-mail comum (gmail, hotmail…, lista `PUBLICOS`) salva sem domínio (`dominio_status='sem_dominio'`) e sai do `onboarding@resend.dev`, que só entrega no e-mail da conta Resend. "Enviar teste" (Integrações) manda o e-mail de pedido de exemplo da situação escolhida (função `exemplo`, a mesma da visualização).
+- **Ver como o cliente recebe** (botão em cada modelo de Parâmetros): ação `modelo_previa` da `email-envio` monta o e-mail com o mesmo `montarHtml` do envio, um pedido de exemplo e o texto que está na tela (mesmo sem salvar), e mostra numa caixa de entrada simulada (De, Para, Assunto e o e-mail num iframe).
+- Teste: `RUN_EMAIL_LIVE=1 node tests/email-pedido-live.cjs` (conexão falsa, nenhum e-mail enviado; apaga tudo). Envio real
+  ainda não testado (falta uma conta Resend).
+
+## Parâmetros: pesquisa (16/12/2026)
+Campo "Pesquisar" no topo do menu da esquerda de Parâmetros (`parametros-pesquisa.js`): acha qualquer card de qualquer aba
+pelo título ou pelos campos de dentro (sem acento, sem maiúscula, hífen ignorado, todas as palavras), mostra a lista no lugar
+do menu (setas, Enter, Esc) e, ao escolher, abre a aba, rola até o card (de novo enquanto a aba ainda monta) e destaca com
+uma borda azul. Usa `INDICE` (99 cards de 14 abas, levantado em 16/12/2026 abrindo cada aba no navegador) + os cards das abas
+já abertas na tela. **Card novo: acrescentar uma linha no `INDICE`** (senão só é achado depois de a aba ser aberta).
+
+## Relatórios do Financeiro por e-mail para a diretoria (17/12/2026)
+Parâmetros › Financeiro › "Relatórios por e-mail" (`parametros-relatorios-financeiro.js`): quatro relatórios, cada um com
+liga/desliga (nascem desligados), vários e-mails (chips), horário e o que entra; "Ver com os dados de hoje", "Ver com dados
+de exemplo" e "Enviar agora para estes e-mails" (manda com "[Teste]"). Vai para e-mails internos, nunca para clientes.
+- **Resumo diário** (padrão 07:00): saldos, ontem (entrou/saiu com os maiores), vence hoje, vencidos, próximos 7 dias
+  (saldo previsto), pré-reservas/orçamentos que podem entrar, contas aguardando aprovação.
+- **Resumo semanal** (segunda 07:00): semana passada (entrou, saiu, eventos realizados, pedidos fechados pelo
+  `comercial_historico` "→ Reservado"), semana que vem dia a dia, eventos da semana, inadimplência, pagar vencido, menor
+  saldo previsto em 30 dias.
+- **Fechamento do mês** (dia 1 às 08:00, sobre o mês que terminou): resultado por competência e caixa, comparação com o
+  mês anterior, maiores despesas, eventos (receita − créditos + reposição, custos lançados, sobra), entrada por CNPJ, vencidos.
+- **Alertas** (conferidos a cada 15 min, cada situação uma vez só): saldo previsto negativo em N dias, conta abaixo do saldo
+  mínimo, conta a pagar acima de R$ X vencendo em N dias, recebimento acima de R$ X (verde), pedido cancelado acima de R$ X,
+  recebimento atrasado há N dias acima de R$ X.
+- **Banco** (migration `20261217000100`, aplicada e registrada): `fin_relatorios_config` (config jsonb; padrão em
+  `fin_relatorios_padrao()`, junção em `fin_relatorios_mesclar`), `fin_relatorios_envios` (unique empresa+tipo+referência:
+  nunca repete o mesmo dia/semana/mês/alerta), RPCs `fin_relatorios_config_ler/_salvar` (salvar: configuracoes.empresa.editar
+  ou financeiro.fluxo.editar). **`fin_relatorio_dados(empresa, tipo, ref, opcoes)`** (só service_role) junta os números
+  com as funções das telas; para isso **`fin_pode` aceita `acervo.relatorio_financeiro='sim'`**, marca ligada só dentro
+  dessa função. pg_cron `fin-relatorios-email` (*/15) → `fin_relatorios_disparar()` → pg_net com o segredo do app-push.
+- **Envio**: Edge Function `financeiro-relatorios` (publicada, `--no-verify-jwt`; `rotina` pelo segredo
+  `APP_PUSH_SEGREDO`, `previa`/`enviar_agora` pelo login), pela conexão de e-mail da empresa (Integrações › E-mail). Hora
+  de São Paulo; manda quando passou do horário no dia certo. Envio que falhou fica com status `erro` (aparece "Último envio
+  falhou" no card) e não é tentado de novo no mesmo dia.
+
+## Telas que se atualizam sozinhas: só quando algo muda (17/12/2026)
+Pedido do usuário: "prefiro que só mude quando teve mudança, senão vai ficar rodando o dia inteiro". Regra: **nenhuma consulta
+em intervalo**; a tela relê quando o banco avisa (Supabase Realtime).
+- **`js/core/aoVivo.js`** (`EasyLocAoVivo.vigiar({nome, tabelas, aoMudar, ocupado?, livre?, empresa?, espera?})`):
+  assina INSERT/UPDATE com filtro `empresa_id` e DELETE (sem filtro: só o id chega) de cada tabela; várias mudanças
+  seguidas viram uma recarga (700 ms); **não recarrega enquanto a pessoa digita** (campo em foco que recebeu algo nos
+  últimos 4 s), arrasta ou tem `dialog[open]` — guarda e recarrega quando ela termina; aba escondida: guarda para a volta;
+  conexão caiu e voltou, internet voltou ou aba escondida por mais de 5 min: confere uma vez. `livre:true` ignora digitação
+  e janela (para trocar só um pedaço, ex. mensagens de uma conversa). **Tela nova que precisa se atualizar: usar isto.**
+- **Tabelas com aviso** (migrations `20261217000200` e `…000300`, aplicadas e registradas; 54 tabelas): financeiro
+  (fin_receber, fin_pagar, fin_baixas, fin_movimentos, fin_extrato, fin_contas, fin_fechamentos, fin_cartao_faturas,
+  fin_posicoes_finais, fin_custos_evento), comercial (reagendamentos, followups, confirmações de datas, projetos,
+  projetos_presenca), operação (operacao_etapas, _etapa_pessoas, _etapa_caminhoes, _ocorrencias, _registros,
+  logistica_confirmacoes, free/uber/frete), compras, almoxarifado, acervo, produção, pós-venda, reuniões, além das que já
+  existiam (separacoes_*). **Tabela nova que uma tela acompanha: incluir na publicação `supabase_realtime`.** O aviso
+  respeita o RLS (quem não pode ler a tabela não recebe). Atualizar uma linha com os mesmos valores não gera aviso.
+- **Ligadas**: Central de Pedidos (pedidos, recebimentos, acompanhamento, catálogo, presença — o selo "Montando agora" só
+  é redesenhado a cada minuto sem consulta enquanto há alguém —, ocorrências), Painel Logístico (escala; com outra aba
+  aberta só marca e relê ao voltar para a escala; Fretes/Free/Uber/Divergências sem os 60 s), Entregas e Coletas, Expedição,
+  Triagem (sem a consulta de 10 s; ganhou aviso de `operacao_ocorrencias` e `separacao_ocorrencias`; fila relê ao fechar a
+  separação se algo mudou), Ordens de produção, Ocorrências operacionais, O.S, Controle de qualidade, Financeiro (abas de
+  lista; nas de trabalho — conciliação, Clara, posição final, DRE — marca e relê ao trocar de aba), Fechamentos, Painel do
+  CFO, Compras (mantém as solicitações marcadas; só na lista), divergências de Compras, Almoxarifado (mesma regra de abas;
+  EPI sem os 5 min), Gestão do acervo (bolinhas + Próximas saídas/Divergências), conversa dos problemas da separação,
+  Comercial › Contas a receber, Pós-venda, Solicitações de compra e manutenção, Reuniões.
+- **Limite**: solicitante sem permissão de ler `compras_registros`/`manutencao_predial_solicitacoes` não recebe o aviso
+  (a lista dele vem por RPC). Os intervalos que sobraram no sistema são animação/relógio, sem consulta ao banco.
+- Testes: `node tests/ao-vivo-browser.cjs` (regras) e `RUN_AOVIVO_LIVE=1 node tests/ao-vivo-live.cjs` (banco real: chega
+  para a empresa, não chega para outra).
+
+## Central de Metas: detalhe completo de cada registro (17/12/2026)
+Ao abrir uma linha em "Cumprimento por meta" ou no Histórico, a tabela mostra Data (+ de onde veio) · Pedido (número vermelho, tipo, data do evento) · Cliente (foto e local) · Item (foto e código) · Responsável (foto e setor) · Registro (descrição + os dados da origem em etiquetas: situação, quantidade, O.S., motivo, custo, valores…) · Fotos (clicar amplia, setas e Esc) · Valor na conta; coluna sem nenhum dado não aparece. Com o detalhe aberto, o quadro ocupa a largura toda ("Por área" desce). RPC `metas_evidencias(p_empresa, p_id, p_limite)` (migration `20261217000500`, aplicada e registrada): refaz os fatos da meta (fechada: os registros guardados no fechamento) e liga cada um à tabela de origem pelo mapa indicador → tabela embutido na função. **Indicador novo: incluir a linha dele no mapa e, se a tabela for nova, o bloco da origem.** Fotos de bucket privado são assinadas na tela (`MetasHistorico.ligarDetalhe`); pessoa sem foto de cadastro usa a da conta (`avatares`).
+- **Criação de meta simplificada (17/12/2026)**: duas telas. (1) "O que você quer acompanhar?": busca + áreas em pílulas + cartões com a descrição; clicar já avança. (2) Uma página só (a etapa Revisão saiu): quem (Toda a empresa / Um setor / Uma pessoa), objetivo (Pelo menos / No máximo / Entre dois valores + número grande), período (Este mês / Próximo mês / Este trimestre / Este ano / Outras datas), nome sugerido sozinho até a pessoa mexer, "Recado para a equipe" opcional (peso e mínimo de registros saíram da tela: ficam 1; rascunho antigo mantém o que tinha). À direita "Sua meta" em frase e "Se fosse hoje" calculado sozinho com os dados reais (`metas_simular`, 0,6 s depois de mudar). Rodapé: Voltar · Salvar rascunho · Ativar meta. CSS em `metas-criar.css`. Teste: `tests/central-metas-indicadores-browser.cjs` (atualizado para o painel atual).
+- **Sem o botão "Criar meta" no topo (17/12/2026)**: a meta começa clicando no cartão do indicador (aba Indicadores; `data-card-create`, Enter também); "Como funciona" e "Criar meta" do cartão continuam. Sem permissão de editar, o cartão não é clicável.
+- **Início › "Nossas metas" (17/12/2026)**: o quadro antigo "Metas por setor" (taças por mês, equipe por setor) saiu do `portalMural.js` e o teste `portal-conquistas-browser.cjs` foi apagado. No lugar, o mesmo painel de "Minhas metas" da Central (`MetasPainel.html`, só metas ativas, sem o detalhe que abre), lido de `metas_contexto` depois de a Início montar (`carregarMetasInicio`; `metas-painel.js/.css` carregados na hora). Quem não tem acesso à Central de Metas não vê a parte das metas; clicar numa meta abre a Central. "Premiações da equipe" continua embaixo; a seção vem logo depois do Resumo do dia, antes de Feedback dos decoradores. O servidor (`central-metas` › `muralDados`) ainda calcula o `metasSetores` antigo, que só serve para as premiações. Teste: `tests/portal-metas-inicio-browser.cjs`.
+- **Janela da meta refeita (17/12/2026)**: topo com área, quem e período; quadro do resultado (valor grande na cor da situação, objetivo, barra com o % e registros válidos); abas **Registros** (a mesma tabela completa do detalhe, de `metas_evidencias`) · **Como é calculado** (cartões: indicador, cálculo, fonte, quem, objetivo, período, recado) · **Histórico** (linha do tempo). Botões de pausar/fechar/duplicar no rodapé, como antes. CSS em `metas-meta.css`. A tabela de registros não tem mais barra horizontal: as colunas quebram linha e o "Registro" mostra até 4 informações numa linha (sem repetir setor, O.S. e "pediu"; o resto em "+N"); no celular cada registro vira um bloco.
+- **Apuração do mês (17/12/2026)**: sem "Exportar CSV" (continua em Pagamentos e nas outras abas); os botões Manutenção e supervisão / Operação / Almoxarifado sobem para a linha do mês de referência, que fica no canto direito (`render()` em bonus.js move o `.bn-subnav` para dentro do `.bn-toolbar`).
+
+## Bônus sem as metas antigas (17/12/2026)
+Pedido do usuário: "tudo que é das metas antigas podemos remover"; fica só o dinheiro. Escolhido por ele: ficam a **comissão dos eventos** (locação × nota de complexidade × % do grupo estofados/estrutura), a **comissão das O.S.** e a **comissão do supervisor**; saem os critérios por setor (peças, qualidade, prazo, tempo, teto de gastos — tabela `central_metas`), as metas individuais do RH (atrasos, faltas…) e as abas **Operação** e **Almoxarifado** da Apuração.
+- `central-metas` (Edge Function, **alterada e NÃO publicada**): `distribuicao` sem elegibilidade (todo integrante de um setor com grupo de comissão participa; continua o teto de 25% do salário, 30% do supervisor); `centralBonusPrevia` devolve `setores: []`; `centralConfigSalvar/Obter` só comissões; saíram `getMetasConfiguradas`, `salvarMetasEmLote`, `calcularStatusSetores`, `getAvaliacaoIndividualRH`, `getMetasAlmoxarifadoCentral`, `operacao*` e as funções delas; `metasSetoresPortal` só serve as premiações da Início. **Publicar a função junto com o site**: o site antigo no ar chama as funções removidas ao abrir o Bônus. A tabela `central_metas` e as chaves `metasRH`/`almoxarifado`/`operacao` de `central_config` ficaram no banco, sem uso.
+- Tela: Apuração só com Manutenção e supervisão (sem "Critérios por setor", sem coluna Elegibilidade); Regras de bônus só com as comissões; Parâmetros › RH › Central de Metas só com as comissões. Meu Bônus não mostra mais "Setor bateu a meta"/"Avaliação individual" para meses novos. `operacao.js/.css` (sem uso) apagados.
+- Testes: `tests/bonus-browser.cjs`; `RUN_CENTRAL_LIVE=1 node tests/central-metas-live.cjs` (precisa da função publicada).
+- **Apuração do mês com os pedidos (17/12/2026)**: a 1ª coisa da aba é "Pedidos e complexidade". Cada pedido do mês aparece com cliente (com foto), data, locação, nota e comissão de Estofados e de Estrutura · pintura, e o total. Clicar (ou Enter) abre embaixo a conta "locação × nota × comissão" de cada grupo, a divisão por setor (o dinheiro do grupo é dividido por pessoa, então cada setor recebe na proporção das pessoas), a matriz com as perguntas de Estofados, Pintura e Fatores gerais (Sim/Não, pontos e o motivo) e as notas sem comissão (montagem, triagem, carregamento). Depois vêm "Quanto vai para cada setor" (dos eventos, das O.S., calculado e a receber com o teto), "Por pessoa" e as O.S. num bloco recolhido. `centralBonusPrevia` devolve agora em cada evento `pedidoId`, `clienteFoto`, `local` e `matriz` {pesos, respostas, setores}, mais `perguntas`/`setoresCx`/`gerais` (função **não publicada**; sem ela a tela mostra as notas e avisa que a matriz aparece depois de publicar).
+- Apuração (17/12, depois): o 1º card tem só os **Pedidos** (data e local embaixo do cliente, sem coluna Evento) e as **Ordens de serviço**; o pedido escolhido (o 1º de início) abre num card ao lado, "Pedido N", com as contas, a divisão por setor e a matriz (`S.evSel`, `eventoEscolhido`; abaixo de 1200px desce para baixo). Os 4 números do mês ficam na linha do "Mês de referência" (`render()` move o `.cm-summary` para `.bn-toolbar`, classe `.bn-resumo-linha`).
+- Apuração (17/12): o 1º card tem as abas **Pedidos | Ordens de serviço** (`S.apuAba`, `data-apu-aba`); o detalhe do pedido só aparece na aba Pedidos; lista mais larga que o detalhe (1,9 × 1).
+- **Pedidos de teste do Bônus (17/12/2026, empresa Acervo Demonstração)**: 18 pedidos (nº 2 a 19) criados por `pedido_salvar_integrado`, com `observacoes.teste_bonus='TESTE-BONUS-20261217'`: 12 reservados em dezembro/2026 (02 a 30/12), 3 reservados em janeiro/2027, 2 pré-reservas (22/12 e 09/01) e 1 orçamento (30/01); clientes, locais e móveis da própria demonstração, ambientes Lounge/Mesa de convidados/Bar/Cerimônia, 2 parcelas cada. 7 personalizações de teste (Forração em Inn, Cecília, Ellie e Medalhão com Braço; Pintura em Dora, Bossa Nova e Empório Entalhada) geram as ordens de produção e mexem na nota de Estofados/Pintura. **Apagar: `npx supabase db query --linked -f Scripts/remover-teste-bonus.sql`** (ensaio feito).
+- Apuração (17/12): o card do pedido escolhido começa com **o documento do pedido igual ao que vai para o cliente** (o mesmo do PDF/link, `pedidoPreviewHtml`), reduzido para caber no card; clicar ou "Abrir o pedido" abre em tamanho real (`abrirVisualizacaoPedido`). A montagem do documento saiu da Central de Pedidos para `Modulos/Comercial/Pedidos/pedido-documento.mjs` (`montarDocumentoPedido(sb, empresa, pedidoId)`), usado pelo "Visualizar" da Central e pelo Bônus — **mudou o documento do pedido salvo? É nesse arquivo.** Ele também passa a mostrar o nome da personalização de cada item. A conta da comissão e a matriz saíram do card (pedido do usuário); a comissão do pedido fica nas colunas Estofados/Estrutura da lista e o total por setor no card "Quanto vai para cada setor".
+- Bônus (17/12): aba nova **Distribuição** (depois de Apuração do mês, `renderDistribuicao`) com "Quanto vai para cada setor" e "Por pessoa" (+ "Revisar fechamento" e "Ver cálculo"); a Apuração ficou só com os números do mês, os pedidos/O.S. e o documento do pedido. O rodapé "Dados da sua empresa · Atualizado às" saiu da Central de Metas (`footer.cm-footer` com `hidden`; os spans continuam para o JS).
+- Apuração › aba **Ordens de serviço** (17/12): igual à de Pedidos — lista à esquerda (nº, item com a foto do dano, data/pedido, setor, qtd., reposição, comissão, bônus) e, à direita, a O.S. escolhida (`osDetalheHtml`): fotos do dano (clicar amplia, setas), item, dano, setores, aberta/concluída, quem enviou e "O que foi feito" (linha do tempo do `historico` da O.S.). Lido pela tela com a RPC `acervo_ordens` (a mesma da tela de O.S.), casado pelo número.
+- Bônus › Distribuição e fechamentos (18/12): card Fechamentos com 400px; cada mês mostra o selo **Fechado** (verde, "Fechado em …") ou **Em aberto** (amarelo, "Ainda não foi fechado" / "Mês atual, ainda em apuração"). Lista do primeiro mês fechado do ano até o mês atual (`historicoFechamentos` em bonus.js). O teste `tests/bonus-browser.cjs` está parado no `#bonusAtualizar`, que outra conversa tirou da tela.
+
+## Parâmetros › E-mails e o e-mail do fechamento da Central de Metas (18/12/2026)
+Aba nova **E-mails** (grupo "Comunicação", `pr-painel-emails`, em `PROPRIAS`), montada por `parametros-emails.js` ao abrir: card **Fechamento do mês (Central de Metas)** + o card "E-mails do pedido" (saiu de Comercial, mesmo `parametros-email.js`) + "Relatórios do Financeiro por e-mail" (saiu de Financeiro, mesmo `parametros-relatorios-financeiro.js`, título renomeado). Card novo: liga/desliga, lista de e-mails (chips), "Ver como fica" (último mês fechado, senão exemplo) e "Enviar agora (teste)", último envio.
+- Banco (migration `20261218000900`, aplicada e registrada): `central_email_config` (ativo, emails; sem políticas), `central_email_config_ler/_salvar` (editar: `configuracoes.empresa.editar` ou `rh.colaboradores.editar`). Gatilho `central_email_fechamento` em INSERT de `central_fechamentos` chama por pg_net a Edge Function **`central-metas-email`** (publicada, `--no-verify-jwt`; ações `fechamento` pelo segredo do app-push, `previa`/`enviar_agora` pelo login). O e-mail usa o retrato gravado no fechamento (resumo, quanto vai para cada setor, por pessoa) e a conexão de Integrações › E-mail; o envio fica em `fin_relatorios_envios` tipo `metas_fechamento` (um por fechamento; o mês só pode ser fechado uma vez, então sai um e-mail por mês).
+- Teste: `RUN_EMAILS_LIVE=1 node tests/parametros-emails-live.cjs`. Envio real ainda não testado (a empresa não tem conexão Resend). Site não publicado.

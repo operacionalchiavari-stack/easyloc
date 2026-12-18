@@ -49,8 +49,12 @@ const mock = `(() => {
   const cliente = {
     auth: { getSession: async () => ({ data: { session: { access_token: "t", user: { id: "u1" } } } }), getUser: async () => ({ data: { user: { id: "u1" } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }) },
     from: consulta,
-    rpc: (n, args) => rpcOperacao(banco, n, args)
+    rpc: (n, args) => rpcOperacao(banco, n, args),
+    // tempo real simulado: o teste dispara o aviso de mudança com window.__avisoBanco(tabela)
+    channel(){ const c = { on(_t, f, cb){ (window.__ouvintesBanco ||= []).push({ tabela: f.table, cb }); return c; }, subscribe(){ return c; } }; return c; },
+    removeChannel(){}
   };
+  window.__avisoBanco = (tabela) => (window.__ouvintesBanco || []).filter((o) => o.tabela === tabela).forEach((o) => o.cb({ new: {}, old: {} }));
   window.supabase = { createClient: () => cliente };
   // Câmera e leitor nativo simulados: o leitor "vê" o código que o teste colocar em window.__qr.
   window.BarcodeDetector = class { static async getSupportedFormats(){ return ["qr_code"]; } async detect(){ const v = window.__qr; window.__qr = ""; return v ? [{ rawValue: v }] : []; } };
@@ -131,7 +135,7 @@ const mock = `(() => {
   assert.ok(medidas.altura<=outraAltura+24,'card divergente usa a mesma altura compacta dos demais');
   assert.ok(medidas.resumoX>=medidas.fotoX,'resumo fica junto aos dados, fora da coluna estreita da foto');
   await page.evaluate(async()=>{await window.supabaseClient.from('operacao_ocorrencias').update({resolvida_em:new Date().toISOString()}).eq('pedido_id','pd');});
-  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.evaluate(()=>window.__avisoBanco('operacao_ocorrencias'));
   await page.waitForFunction(()=>document.querySelectorAll('#separacaoColunaDivergencias [data-pedido-id=pd]').length===0);
   console.log('ok 6b - divergencias ficam na Triagem ate o estoque finalizar a contagem');
   assert.equal(await page.locator('#separacaoKanban [data-pedido-id=p1] .sep-problema-dot').count(),1,'pedido com problema aberto tem a bolinha');

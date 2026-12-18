@@ -533,3 +533,8 @@ enabled = true
 # Pública de propósito: é o "Criar conta" do site (o visitante ainda não tem login). Cifra o CPF/CNPJ e cria o cliente.
 verify_jwt = false
 entrypoint = "./functions/site-cadastro/index.ts"
+
+[functions.meshy-3d]
+enabled = true
+# O handler confere o login, a 2FA e a permissao de itens.
+verify_jwt = false

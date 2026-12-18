@@ -48,6 +48,6 @@
  $('opAnterior').onclick=()=>{pagina--;render();};$('opProxima').onclick=()=>{pagina++;render();};
  // nov/2026: "Consultar registros anteriores" (arquivo da planilha antiga) saiu da tela a pedido do usuário.
  (async()=>{const ctx=await window.aguardarContexto?.();empresa=ctx?.empresa_id||window.__CONTEXT?.empresa_id;sb=window.supabaseClient;if(!empresa)throw Error('Entre no sistema para visualizar as ocorrências.');
-  carregarFotos();await carregar();setInterval(carregar,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)carregar();});
+  carregarFotos();await carregar();window.EasyLocAoVivo?.vigiar({nome:'ocorrencias',empresa,tabelas:['operacao_ocorrencias','operacao_etapas','operacao_etapa_pessoas','logistica_confirmacoes','operacao_registros','separacoes_pedidos','posvenda_contatos','separacao_ocorrencias'],aoMudar:()=>carregar()});
  })().catch(e=>$('opStatus').textContent=e.message);
 })();

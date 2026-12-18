@@ -7,7 +7,7 @@
 // Navegação de app: abas embaixo, telas empilhadas com o "voltar" do celular (history), folhas que sobem de baixo.
 import { arquivosDoBucket } from "./catalogo-arquivos.mjs";
 import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
-import { initCatalogAssistente, abrirCatalogAssistente } from "./catalogo-assistente.mjs?v=20261121-pedido-helena";
+import { initCatalogAssistente, abrirCatalogAssistente } from "./catalogo-assistente.mjs?v=20261215-helena-valores";
 
 const supabase = window.supabaseClient;
 const fotoHelena = new URL("../../../assets/agentes/helena.jpg", import.meta.url).href;
@@ -910,7 +910,7 @@ async function prepararMotor3D(){
     const host = $("appStudioHost");
     const pecas = [doc.getElementById("catalogStudio"), ...doc.querySelectorAll("dialog[id^='studio']")].filter(Boolean);
     pecas.forEach((p) => host.appendChild(document.importNode(p, true)));
-    const m = await import("./catalogo-studio3d.mjs?v=20261121-formatos");
+    const m = await import("./catalogo-studio3d.mjs?v=20261215-cores-3d");
     m.initCatalogStudio3D({ items: S.itens, supabase, empresaId: S.sessao.empresa_id, ownerId: S.sessao.cliente_id, token: S.sessao.token });
     ctxHelena.cenaEditor = m.cenaEditor;
   }catch(error){ console.warn("Motor 3D indisponível no app:", error); }

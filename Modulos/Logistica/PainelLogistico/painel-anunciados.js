@@ -298,7 +298,9 @@
     document.body.append(d);d.querySelector('[data-fechar]').onclick=()=>d.close();d.onclose=()=>d.remove();d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();
   }
 
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ativo&&!document.getElementById(HOST[ativo])?.hidden)carregar(ativo);});
-  setInterval(()=>{if(ativo&&!document.hidden&&!document.querySelector('dialog[open]')&&!document.getElementById(HOST[ativo])?.hidden)carregar(ativo);},60000);
+  // Sem consulta em intervalo (dez/2026): o banco avisa quando muda (assinar). Só ao voltar depois de muito tempo
+  // com a aba escondida (o aviso pode ter se perdido) é que confere uma vez.
+  let escondidaEm=0;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){escondidaEm=Date.now();return;}const fora=escondidaEm?Date.now()-escondidaEm:0;escondidaEm=0;if(fora>300000&&ativo&&!document.getElementById(HOST[ativo])?.hidden)carregar(ativo);});
   window.PainelAnunciados={async abrir(tipo){ativo=tipo;preparar(tipo);await carregar(tipo);}};
 })();

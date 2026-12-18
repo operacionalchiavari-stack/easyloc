@@ -126,8 +126,47 @@
     return '<section class="secao cheia" id="resumoDia"><div class="secao-topo rd-resumo-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Resumo <em>do dia</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div><div class="rd-topo-acoes"><p>'+linhas.length+' atividade(s) hoje</p><button class="rd-abrir" type="button" onclick="shellNavigate(\'Modulos/Chiavari/Cronograma/cronograma.html\')"><i data-lucide="calendar"></i>Abrir o cronograma</button></div></div>'+tabela+'</section>';
   }
 
+  // Metas (dez/2026): o mesmo painel de "Minhas metas" da Central de Metas, carregado depois da Início.
   function metasSetoresVisaoHtml(dados){
-    return metasSetoresHtml(dados);
+    return '<section class="secao cheia" id="metasSetores"><div class="secao-topo metas-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Nossas <em>metas</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div></div>'
+      +'<div class="inicio-metas" id="inicioMetas"><p class="metas-vazio">Carregando as metas…</p></div>'
+      +premiacoesSetoresHtml(dados)+'</section>';
+  }
+
+  const METAS_BASE='Modulos/Chiavari/CentralMetas/';
+  function carregarArquivo(tipo,url){
+    return new Promise((ok,erro)=>{
+      if(document.querySelector('[data-inicio-metas="'+url+'"]'))return ok();
+      const el=tipo==='css'?Object.assign(document.createElement('link'),{rel:'stylesheet',href:url}):Object.assign(document.createElement('script'),{src:url});
+      el.dataset.inicioMetas=url;el.onload=()=>ok();el.onerror=erro;document.head.appendChild(el);
+    });
+  }
+  async function carregarMetasInicio(){
+    const host=document.getElementById('inicioMetas');
+    if(!host)return;
+    const sumir=()=>{host.remove();};
+    try{
+      const ctx=window.aguardarContexto?await window.aguardarContexto():window.__CONTEXT;
+      const sb=window.supabaseClient;
+      if(!ctx?.empresa_id||!sb)return sumir();
+      await Promise.all([carregarArquivo('css',METAS_BASE+'metas-painel.css?v=20261217-inicio'),carregarArquivo('js',METAS_BASE+'metas-painel.js?v=20261217-inicio')]);
+      const {data:d,error}=await sb.rpc('metas_contexto',{p_empresa:ctx.empresa_id});
+      if(error||!d||!window.MetasPainel)return sumir(); // sem acesso à Central de Metas: a seção não aparece
+      const ind=k=>(d.indicadores||[]).find(i=>i.chave===k);
+      const num=v=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(Number(v));
+      const valor=(v,u)=>v==null?'Sem resultado':u==='moeda'?new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v):num(v)+(u==='percentual'?'%':u==='horas'?' h':u==='dias'?' dias':'');
+      const pessoa=id=>(d.pessoas||[]).find(p=>p.id===id)?.nome||'Pessoa cadastrada';
+      const quem=m=>m.escopo==='pessoa'?pessoa(m.pessoa_id):m.escopo==='setor'?m.setor:'Toda a empresa';
+      const objetivo=m=>(m.regra==='minimo'?'Pelo menos':m.regra==='maximo'?'No máximo':'Entre')+' '+valor(m.alvo,ind(m.indicador)?.unidade)+(m.regra==='faixa'?' e '+valor(m.limite,ind(m.indicador)?.unidade):'');
+      const ativas=(d.metas||[]).filter(m=>m.status==='ativa');
+      if(!ativas.length){host.innerHTML='<p class="metas-vazio">Nenhuma meta em acompanhamento no momento.</p>';return;}
+      host.innerHTML=window.MetasPainel.html(ativas,{hoje:d.hoje,indicador:ind,quem,objetivo,valor});
+      host.querySelectorAll('.mh-det').forEach(x=>x.remove());
+      window.MetasPainel.ligar(host);
+      // Clicar numa meta abre a Central de Metas
+      host.addEventListener('click',e=>{if(e.target.closest('.mp-linha'))window.shellNavigate?.(METAS_BASE+'central.html');});
+      host.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.mp-linha')){e.preventDefault();window.shellNavigate?.(METAS_BASE+'central.html');}});
+    }catch(e){sumir();}
   }
 
   function premiacoesSetoresHtml(dados){
@@ -149,43 +188,6 @@
     const presente='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z"/></svg>';
     const fotos=itens.length?'<div class="premiacoes-grade" role="region" aria-label="Fotos da equipe recebendo as premiações" tabindex="0">'+itens.map(p=>'<figure class="premiacoes-item"><div class="premiacoes-foto"><span class="premiacoes-sem-foto" aria-hidden="true">'+presente+'<small>Foto indisponível</small></span><img src="'+esc(p.foto)+'" alt="'+esc(p.nome+' recebendo a premiação')+'" loading="lazy" onerror="this.remove()"></div><figcaption><b>'+esc(p.nome)+'</b><span class="premiacoes-setor">'+esc(setorPremiado(p))+'</span>'+(p.titulo?'<span>'+esc(p.titulo)+'</span>':'')+'<small>'+esc(mesCurto(p.mes))+'</small></figcaption></figure>').join('')+'</div>'+(itens.length>1?'<div class="premiacoes-controles"><button type="button" data-premiacoes-anterior aria-label="Fotos anteriores">‹</button><button type="button" class="premiacoes-pausa" data-premiacoes-pausa>Pausar fotos</button><button type="button" data-premiacoes-proxima aria-label="Próximas fotos">›</button></div>':''):'<div class="premiacoes-vazio">'+presente+'<p>'+esc(dados?.premiacoes?.indisponivel?'Não foi possível carregar as fotos das premiações agora.':'As fotos da equipe recebendo os presentes aparecerão aqui após o registro da entrega na Central de Metas.')+'</p></div>';
     return '<section class="quadro-premiacoes" aria-labelledby="premiacoesEquipeTitulo"><div class="premiacoes-topo"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h3 id="premiacoesEquipeTitulo">Premiações <em>da equipe</em></h3><span class="rd-titulo-orn" aria-hidden="true"></span></div>'+acao+'</div>'+fotos+'</section>';
-  }
-
-  function metasSetoresHtml(dados){
-    const chaveSetor=nome=>String(nome || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ');
-    const equipes=new Map((Array.isArray(dados?.equipes)?dados.equipes:[]).map(g=>[chaveSetor(g.setor),g.equipe]));
-    const setores = (Array.isArray(dados?.setores) ? dados.setores : []).slice().sort((a,b)=>String(a.setor).localeCompare(String(b.setor),'pt-BR'));
-    const mes = /^\d{4}-\d{2}$/.test(dados?.mes || '') ? dados.mes : new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()).slice(0,7);
-    const ano = Number(mes.slice(0,4)), mesAtual = Number(mes.slice(5,7))-1;
-    const trofeu = '<svg viewBox="0 0 100 112" fill="none" aria-hidden="true"><path class="trofeu-alca" d="M27 19H11v13c0 17 11 26 27 26M73 19h16v13c0 17-11 26-27 26"/><path class="trofeu-copo" d="M23 10h54v26c0 21-12 34-27 34S23 57 23 36V10Z"/><path class="trofeu-brilho" d="M33 17v20c0 11 3 18 9 23"/><path class="trofeu-haste" d="M46 69h8v23h-8z"/><path class="trofeu-base" d="M35 90h30l8 12H27l8-12Z"/><path class="trofeu-estrela" d="m50 26 4 9 10 1-8 7 2 11-8-6-8 6 2-11-8-7 10-1 4-9Z"/><path class="trofeu-pedestal" d="M24 103h52v5H24z"/></svg>';
-    const valor = (v,u) => v==null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+(u==='%'?'%':u?' '+u:'');
-    const linhas = setores.map(function(s,si){
-      const equipe=(equipes.get(chaveSetor(s.setor)) || []).map(p=>{
-        const nome=String(p.nome || ''),iniciais=nome.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
-        const foto=/^https?:\/\//i.test(p.foto || '')?'<img src="'+esc(p.foto)+'" alt="" loading="lazy" onerror="this.remove()">':'';
-        return '<span class="quadro-equipe-avatar" role="listitem" aria-label="'+esc(nome)+'" title="'+esc(nome)+'"><span aria-hidden="true">'+esc(iniciais)+'</span>'+foto+'</span>';
-      }).join('');
-      const fotos=equipe?'<div class="quadro-equipe" role="list" aria-label="Equipe de '+esc(s.setor)+'" tabindex="0">'+equipe+'</div>':'';
-      let painelInicial = '';
-      const historico = new Map((s.historicoDisponivel===true && Array.isArray(s.historico) ? s.historico : []).filter(h=>/^\d{4}-\d{2}$/.test(h.mes || '') && h.mes.slice(0,4)===String(ano) && h.mes<=mes).map(h=>[h.mes,h]));
-      const trofeus = s.historicoDisponivel===true ? [...historico.values()].filter(h=>h.status===true).length : null;
-      const celulas = MESES_CURTOS.map(function(n,mi){
-        const iso = ano+'-'+String(mi+1).padStart(2,'0'), h=historico.get(iso), atual=mi===mesAtual, futuro=mi>mesAtual;
-        const fechado = !!h, status = fechado ? h.status : atual ? s.status : null;
-        const indicadores = (fechado ? h.indicadores : atual ? s.indicadores : null) || [];
-        const atingidos = indicadores.filter(i=>i.atingiu===true).length;
-        const classe = status===true ? fechado?'ganho':'parcial' : status===false ? 'pendente' : futuro?'futuro':'sem-registro';
-        const situacao = status===true ? fechado?'Meta atingida · fechamento confirmado':'Meta atingida · parcial do mês' : status===false ? fechado?'Meta não atingida no fechamento':'Em busca da meta' : futuro?'Mês futuro' : fechado?'Resultado indisponível no fechamento' : atual?(s.motivo || 'Sem avaliação neste mês'):'Sem resultado fechado disponível';
-        const detalhe = (indicadores.length ? '<ol class="quadro-timeline">'+indicadores.map(i=>'<li class="'+(i.atingiu===true?'atingido':i.atingiu===false?'pendente':'sem-resultado')+'"><span class="quadro-marco" aria-hidden="true">'+(i.atingiu===true?'✓':i.atingiu===false?'·':'—')+'</span><b>'+esc(i.nome)+'</b><p>'+esc(valor(i.real,i.unidade))+'<small> / '+esc(valor(i.meta,i.unidade))+'</small></p><span class="quadro-criterio-status">'+(i.atingiu===true?'Atingido':i.atingiu===false?'Em busca':'Sem resultado')+'</span></li>').join('')+'</ol>' : '<p class="quadro-sem-indicadores">'+esc(futuro?'As metas deste mês aparecerão quando o período começar.':fechado?'O fechamento registra o resultado do setor, mas não contém o detalhamento dos indicadores.':atual?(s.motivo === 'Resultados indisponíveis'?'Os resultados deste mês estão indisponíveis no momento.':'Ainda não há indicadores disponíveis para este setor neste mês.'):'Não há metas e resultados fechados disponíveis para este mês.')+'</p>');
-        const selecionada = atual;
-        if(selecionada) painelInicial=detalhe;
-        return '<div class="quadro-celula"><button type="button" class="quadro-taca '+classe+'" data-quadro-setor="'+si+'" data-quadro-mes="'+mi+'" aria-pressed="'+selecionada+'" aria-controls="quadroMetasDetalhe-'+si+'" aria-label="'+esc(s.setor+' · '+MESES[mi]+' '+ano+': '+situacao)+'" title="'+esc(situacao)+'" tabindex="'+(selecionada?'0':'-1')+'"><span class="quadro-mes-nome" aria-hidden="true">'+n+'</span>'+trofeu+'<small aria-hidden="true">'+(indicadores.length?atingidos+'/'+indicadores.length:status===true?'✓':status===false?'—':'·')+'</small></button><template>'+detalhe+'</template></div>';
-      }).join('');
-      return '<article class="quadro-setor" aria-labelledby="quadroSetorNome-'+si+'"><header class="quadro-setor-topo"><div class="quadro-setor-identidade"><h3 id="quadroSetorNome-'+si+'">'+esc(s.setor)+'</h3>'+fotos+'</div><small class="quadro-total" title="'+(trofeus==null?'Histórico indisponível':'Conquistas confirmadas nos fechamentos do ano')+'">'+(trofeus==null?'Histórico indisponível':trofeus+' '+(trofeus===1?'troféu no ano':'troféus no ano'))+'</small></header><div class="quadro-tabela-caixa" role="group" aria-label="Taças dos doze meses de '+esc(s.setor)+'"><div class="quadro-tacas-grade">'+celulas+'</div></div><div class="quadro-detalhe" id="quadroMetasDetalhe-'+si+'" role="region" aria-label="Metas de '+esc(s.setor)+'" aria-live="polite">'+painelInicial+'</div></article>';
-    }).join('');
-    const topo = '<section class="secao cheia" id="metasSetores"><div class="secao-topo metas-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Metas <em>por setor</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div></div>';
-    if(!setores.length) return topo+'<p class="metas-vazio revelar">As metas dos setores estão indisponíveis no momento.</p>'+premiacoesSetoresHtml(dados)+'</section>';
-    return topo+'<div class="quadro-metas"><div class="quadro-setores-grade">'+linhas+'</div></div>'+(dados?.avisos?.length?'<p class="quadro-nota">'+dados.avisos.map(esc).join(' ')+'</p>':'')+premiacoesSetoresHtml(dados)+'</section>';
   }
 
   function iniciarGaleriaPremiacoes(secao){
@@ -258,31 +260,7 @@
     iniciarGaleriaPremiacoes(secao);
     if(!secao) return;
     secao.querySelector('[data-premiacoes-abrir]')?.addEventListener('click',()=>window.shellNavigate?.('Modulos/Chiavari/CentralMetas/central.html'));
-    const botoes=[...secao.querySelectorAll('[data-quadro-setor]')];
-    function selecionar(botao,focar,inicial){
-      if(!botao)return;
-      botoes.filter(b=>b.dataset.quadroSetor===botao.dataset.quadroSetor).forEach(b=>{const ativo=b===botao;b.setAttribute('aria-pressed',String(ativo));b.tabIndex=ativo?0:-1;});
-      const painel=document.getElementById(botao.getAttribute('aria-controls'));
-      painel.innerHTML=botao.parentElement.querySelector('template').innerHTML;
-      painel.setAttribute('aria-label',botao.getAttribute('aria-label'));
-      // Ao montar a tela não mede nada: medir aqui obrigava o navegador a recalcular a página inteira para cada
-      // setor (17 vezes, segundos de tela travada logo depois da abertura; nov/2026).
-      if(inicial)return;
-      const caixa=botao.closest('.quadro-tabela-caixa'),limites=caixa.getBoundingClientRect(),r=botao.getBoundingClientRect();
-      if(r.left<limites.left)caixa.scrollLeft-=limites.left-r.left+6;
-      else if(r.right>limites.right)caixa.scrollLeft+=r.right-limites.right+6;
-      if(focar)botao.focus();
-    }
-    botoes.forEach(b=>{
-      b.addEventListener('click',()=>selecionar(b,false));
-      b.addEventListener('keydown',e=>{
-        const si=Number(b.dataset.quadroSetor),mi=Number(b.dataset.quadroMes);
-        let setor=si,mes=mi;
-        if(e.key==='ArrowRight')mes=Math.min(11,mi+1);else if(e.key==='ArrowLeft')mes=Math.max(0,mi-1);else if(e.key==='ArrowDown')setor=si+1;else if(e.key==='ArrowUp')setor=Math.max(0,si-1);else if(e.key==='Home')mes=0;else if(e.key==='End')mes=11;else return;
-        e.preventDefault();selecionar(botoes.find(x=>Number(x.dataset.quadroSetor)===setor&&Number(x.dataset.quadroMes)===mes),true);
-      });
-    });
-    botoes.filter(b=>b.getAttribute('aria-pressed')==='true').forEach(b=>selecionar(b,false,true));
+    carregarMetasInicio();
   }
 
 
@@ -596,14 +574,26 @@
       (outras.length ? '<div class="cel-outras">Também premiadas: ' + outras.map(function(o){ return '<b>' + esc(o.titulo) + '</b> (' + esc(o.autor) + ')'; }).join(' · ') + '</div>' : '') +
       '</div></div></div>';
   }
-  // Nov/2026: "Nossos últimos números" lido do Supabase (só eventos do mês). O mural antigo lia a planilha do Cronograma, parada.
+  function numerosHeroHtml(n) {
+    const itens = [
+      { chave:'eventos', nome:'Eventos', valor:n.eventos },
+      { chave:'metas', nome:'Metas alcançadas', valor:n.metas?.atingidas, total:n.metas?.total, dica:'Metas ativas ou fechadas cujo período inclui este mês.' },
+      { chave:'elogios', nome:'Elogios recebidos', valor:n.elogios, dica:'Elogios registrados nas conversas concluídas do Pós-venda neste mês.' },
+      { chave:'carregamentos', nome:'Carregamentos sem erros', valor:n.carregamentos?.sem_erros, total:n.carregamentos?.total, dica:'Carregamentos concluídos no mês, com conferência sem faltas e sem ocorrências registradas de carregamento.' }
+    ];
+    return itens.map(function(i){
+      const disponivel = i.valor != null && Number.isFinite(Number(i.valor));
+      return '<div data-numero="'+i.chave+'"'+(i.dica?' title="'+esc(i.dica)+'"':'')+'><div class="hero-numero-valor"><b'+(disponivel?' data-contar="'+Math.max(0,Number(i.valor))+'"':'')+'>'+(disponivel?'0':'—')+'</b>'+(i.total != null?'<small>de '+esc(Math.max(0,Number(i.total)||0))+'</small>':'')+'</div><span>'+i.nome+'</span></div>';
+    }).join('');
+  }
+  // Conquistas do mês, lidas dos registros operacionais do Supabase.
   async function buscarNumeros(){
     const sb = window.supabaseClient; if(!sb){ return null; }
     const contexto = window.__CONTEXT || await window.aguardarContexto?.(); const empresa = contexto && contexto.empresa_id;
     if(!empresa){ return null; }
     const { data, error } = await sb.rpc("portal_numeros_mes", { p_empresa: empresa });
     if(error){ throw error; }
-    return data && data.mes ? { mes: data.mes, eventos: Number(data.eventos) || 0 } : null;
+    return data && data.mes ? { mes: data.mes, eventos: Number(data.eventos) || 0, metas: data.metas || null, elogios: data.elogios ?? null, carregamentos: data.carregamentos || null } : null;
   }
   async function buscarCelebracao(){
     const sb = window.supabaseClient; if(!sb){ return null; }
@@ -653,7 +643,7 @@
           '<div class="hero-atalhos"><button class="atalho atalho-ideia" type="button" onclick="shellNavigate(\'Modulos/RH/IdeiaPremiada/ideia-premiada.html\')"><i data-lucide="lightbulb"></i>Quero participar<i data-lucide="arrow-up-right"></i></button></div></div>') +
         (aniversariantesHero.length ? '<div class="hero-conteudo hero-slide hero-aniversario hero-aniversarios" role="group" aria-roledescription="slide" aria-label="Aniversariantes de ' + MESES[new Date().getMonth()] + '" aria-hidden="true" inert><div class="hero-aniversario-texto"><div class="hero-data">Aniversariantes de ' + MESES[new Date().getMonth()] + '</div><h1>Parabéns,<br>' + (aniversariantesHero.length === 1 ? esc(aniversariantesHero[0].nome) : 'aniversariantes') + '!</h1><p>Que o novo ano venha cheio de conquistas. É uma alegria ter vocês na nossa equipe.</p><div class="aniver-lista">' + aniversariantesHero.map(a => '<div class="aniver-pessoa' + (a.hoje ? ' is-hoje' : '') + '"><span class="aniver-pessoa-foto">' + fotoOuInicial(a.foto,a.nome) + '</span><b>' + esc(a.nome) + '</b><small>' + (a.hoje ? 'Hoje!' : 'Dia ' + esc(a.dia)) + (a.setor && !/^sem setor$/i.test(a.setor) ? ' · ' + esc(a.setor) : '') + '</small></div>').join('') + '</div></div>' + parabensHtml({ id: 'todos', titulo: aniversariantesHero.length === 1 ? 'Carinho da equipe' : 'Carinho para todos', mensagens: m.parabensTodos || aniversariantesHero.flatMap(a => a.mensagens || []) }) + '</div>' : '') +
         paginasAvisos.map(avisosSlideHtml).join('') +
-        (m.numeros ? '<div class="hero-conteudo hero-slide hero-numeros" role="group" aria-roledescription="slide" aria-label="Nossos últimos números" aria-hidden="true" inert><div class="hero-numeros-texto"><div class="hero-data">' + esc(mesCurto(m.numeros.mes)) + ' &middot; Em equipe, vamos mais longe</div><h1>Nossos últimos números.</h1><p>Cada entrega é uma conquista de todos nós.</p><div class="hero-numeros-indicadores">' + [['eventos','Eventos']].map(n=>'<div><b data-contar="' + Math.max(0,Number(m.numeros[n[0]]) || 0) + '">0</b><span>' + n[1] + '</span></div>').join('') + '</div></div></div>' : '') +
+        (m.numeros ? '<div class="hero-conteudo hero-slide hero-numeros" role="group" aria-roledescription="slide" aria-label="Nossos últimos números" aria-hidden="true" inert><div class="hero-numeros-texto"><div class="hero-data">' + esc(mesCurto(m.numeros.mes)) + ' &middot; Em equipe, vamos mais longe</div><h1>Nossos últimos números.</h1><p>Cada entrega é uma conquista de todos nós.</p><div class="hero-numeros-indicadores">' + numerosHeroHtml(m.numeros) + '</div></div></div>' : '') +
         (m.numeros ? '<div class="hero-subida" aria-hidden="true"><svg viewBox="0 0 420 300" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="subidaBarra" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#b08d57" stop-opacity=".05"/><stop offset="1" stop-color="#b08d57" stop-opacity=".32"/></linearGradient><linearGradient id="subidaLinha" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#c9a24f" stop-opacity=".35"/><stop offset="1" stop-color="#9b793f"/></linearGradient><radialGradient id="subidaLuz"><stop stop-color="#e9cf9f" stop-opacity=".9"/><stop offset="1" stop-color="#e9cf9f" stop-opacity="0"/></radialGradient></defs><g class="subida-grade"><line x1="20" y1="260" x2="400" y2="260"/><line x1="20" y1="200" x2="400" y2="200"/><line x1="20" y1="140" x2="400" y2="140"/><line x1="20" y1="80" x2="400" y2="80"/></g><rect class="subida-barra" style="--i:0" x="38" y="220" width="28" height="40" rx="3"/><rect class="subida-barra" style="--i:1" x="98" y="190" width="28" height="70" rx="3"/><rect class="subida-barra" style="--i:2" x="158" y="164" width="28" height="96" rx="3"/><rect class="subida-barra" style="--i:3" x="218" y="122" width="28" height="138" rx="3"/><rect class="subida-barra" style="--i:4" x="278" y="84" width="28" height="176" rx="3"/><rect class="subida-barra" style="--i:5" x="338" y="38" width="28" height="222" rx="3"/><path class="subida-area" d="M30 238 C 110 225, 150 200, 200 160 S 300 70, 372 34 L372 260 L30 260 Z"/><path class="subida-linha" pathLength="1" d="M30 238 C 110 225, 150 200, 200 160 S 300 70, 372 34"/><path class="subida-seta" d="M356 30 L374 33 L366 49"/><circle class="subida-luz" cx="372" cy="34" r="30"/><circle class="subida-anel" cx="372" cy="34" r="6"/><circle class="subida-ponto" cx="372" cy="34" r="4.5"/></svg><span class="subida-traco" style="--i:0"></span><span class="subida-traco" style="--i:1"></span><span class="subida-traco" style="--i:2"></span></div>' : '') +
         '<button type="button" class="hero-novo-aviso" onclick="abrirAvisoPortal()" aria-label="Novo comunicado" title="Novo comunicado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
         '<div class="hero-controles"><button class="hero-anterior" type="button" aria-label="Destaque anterior">‹</button><div class="hero-pontos">' + fotosHero.map((_, i) => '<button class="hero-ponto" type="button" aria-label="Ir para destaque ' + (i + 1) + '" aria-pressed="' + (i === 0) + '"></button>').join('') + '</div><button class="hero-proximo" type="button" aria-label="Próximo destaque">›</button><button class="hero-pausa" type="button">Pausar</button></div>' +
@@ -662,8 +652,8 @@
 
     // Resumo do dia (out/2026): etapas do Cronograma de hoje + agenda interna (banco, operacao_resumo_dia)
     html += resumoDiaHtml(m.resumoDia);
-    html += feedbacksDecoradoresHtml(m.feedbacksDecoradores);
     html += metasSetoresVisaoHtml(m.metasSetores);
+    html += feedbacksDecoradoresHtml(m.feedbacksDecoradores);
 
     // Reconhecimentos e premiações (sem valores)
     if((m.reconhecimentos || []).length){

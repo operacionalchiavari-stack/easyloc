@@ -214,7 +214,8 @@
     const dias = $("plDias");
     if (dias) new MutationObserver(() => document.querySelectorAll(".pl-etapa.pl-painel[data-id]").forEach(pintarEm)).observe(dias, { childList: true, subtree: true });
     await carregar();
-    setInterval(() => { if (!document.hidden && !$("plUberDialog")?.open) carregar(); }, 30000);
+    // Sem consulta em intervalo (dez/2026): relê quando uma corrida ou vaga muda no banco.
+    window.EasyLocAoVivo?.vigiar({ nome: "painel-uber", empresa: S.emp, tabelas: ["uber_vagas", "uber_corridas"], aoMudar: () => carregar() });
   }
   window.PainelUber = { recarregar: carregar,
     resumo(id){const vagas=S.vagas.filter(v=>v.etapa_id===id),quantidade=vagas.reduce((s,v)=>s+Number(v.quantidade||0),0),confirmadas=vagas.reduce((s,v)=>s+Number(v.confirmadas||0),0);return {quantidade,confirmadas,texto:quantidade?confirmadas+' / '+quantidade+' carro(s)':'\u2014'};},

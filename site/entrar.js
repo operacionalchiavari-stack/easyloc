@@ -1,6 +1,6 @@
 /* Site: Entrar / Criar conta (13/12/2026). Mesma conta do catálogo (catalogo_acessos); o cadastro pelo site cria o
    cliente no nosso Cadastro de Clientes com a etiqueta "Origem: Site" e o perfil (decorador ou cliente final). */
-import { rpc, SESSAO, EMPRESA } from "./site.js?v=20261214-sem-inspire";
+import { rpc, SESSAO, EMPRESA } from "./site.js?v=20261215-marketing";
 import { iniciarVitrineLogin } from "../Modulos/Comercial/Catalogo/catalogo-login-vitrine.mjs?v=20261213-site";
 
 // Os móveis do acervo surgindo atrás do formulário, como no login do catálogo.

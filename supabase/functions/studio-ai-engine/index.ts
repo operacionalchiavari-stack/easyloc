@@ -13,6 +13,7 @@ const corsHeaders = {
 };
 
 type StudioProvider = "openai" | "imagen" | "flux" | "stable-diffusion";
+type StudioClient = ReturnType<typeof createClient<any>>;
 
 type GenerateSceneInput = {
   empresa_id: string;
@@ -159,7 +160,7 @@ function validarPayload(body: Partial<GenerateSceneInput>) {
 
 // O realismo não pode transformar um tecido ou uma madeira em outra tonalidade.
 const FIDELIDADE_COR_ESTUDIO = [
-  "MANDATORY PRODUCT COLOR FIDELITY: the supplied 3D capture is the color reference, including each material's hue, saturation AND midtone lightness. Preserve the perceived brightness of every upholstery, wood, cane, metal and painted surface, not just its color family.",
+  "MANDATORY PRODUCT COLOR FIDELITY: item-specific real catalog photos, when supplied, are the color and material reference for their matching item IDs; use the 3D capture for items without a catalog photo. Preserve each material's hue, saturation AND midtone lightness. Preserve the perceived brightness of every upholstery, wood, cane, metal and painted surface, not just its color family.",
   "Do not darken or brighten the furniture, deepen greens into near-black, darken wood stains, mute colors, warm or cool the palette, or increase global contrast. Do not apply cinematic grading, filmic tone mapping, vignettes, crushed blacks or an underexposed luxury look.",
   "Use neutral white-balanced, evenly exposed studio lighting with ample soft fill so the broad material surfaces retain the same color and brightness as the reference. Add realism through fine material texture, subtle reflections and gentle localized contact shadows only; never spread ambient occlusion or dark shading across entire seats, cushions, backs or wood surfaces.",
   "Color and brightness fidelity take priority over lighting style, atmosphere, contrast and any aesthetic instruction. Verify that the furniture still has the same visible colors and midtone brightness as the input before returning the image; do not wash out or overexpose the materials to compensate.",
@@ -193,7 +194,7 @@ function normalizarPrompt(input: GenerateSceneInput) {
     return {
       prompt: [
         "Transform the provided furniture composition into an ultra-photorealistic, luxury furniture catalog studio photograph.",
-        "Use the supplied image as the strict visual reference for all furniture objects, shapes, proportions, colors, materials, quantities and spatial relationships.",
+        "Image 1 is the 3D composition and strictly defines camera, quantities, silhouettes, proportions, scale, orientation, occlusions and spatial relationships. Additional images, when supplied, are real catalog product photos mapped to specific item IDs: use them only to recover the matching product's authentic materials, colors, finishes and fine construction details.",
         "Preserve every original furniture design faithfully. Do not redesign, replace, remove, invent or add any furniture, accessories or decorative elements.",
         inventario,
         "Keep the exact quantity of pieces, models, shapes, proportions, relative dimensions, colors, materials, upholstery, arms, legs and structures, seams and cushion divisions, construction details, and the exact positions and spatial relationships between the pieces. Do not add cushions, change arms, or change the number of seats.",
@@ -356,7 +357,85 @@ async function blobFromReference(ref: string, index: number) {
   };
 }
 
-async function generateWithOpenAI(input: GenerateSceneInput) {
+// Never accept client-provided photo URLs: resolve the exact variant in the authorized company.
+// The first image remains the layout; the API allows at most 16 images in total.
+async function carregarFotosCatalogo(input: GenerateSceneInput, client?: StudioClient) {
+  const groups = new Map<string, { itemId: string; quantity: number; instances: unknown[] }>();
+  if (input.scene?.referencePolicy !== "furniture_studio_catalog") return { photos: [], total: 0, unavailable: 0, limited: 0 };
+  const objects = Array.isArray(input.scene.objects) ? input.scene.objects as Array<Record<string, unknown>> : [];
+  objects.forEach((object, index) => {
+    const itemId = String(object?.itemId || "");
+    if (!itemId) return;
+    const group = groups.get(itemId) || { itemId, quantity: 0, instances: [] };
+    group.quantity++;
+    // A few locations identify repeated pieces without exhausting the prompt budget.
+    const vector = (value: unknown) => Array.isArray(value) ? value.slice(0, 3).map(n => Number.isFinite(Number(n)) ? Math.round(Number(n) * 1000) / 1000 : 0) : undefined;
+    if (group.instances.length < 8) group.instances.push({ object: index + 1, position: vector(object.position), rotation: vector(object.rotation) });
+    groups.set(itemId, group);
+  });
+  const total = groups.size;
+  if (!total || !client) return { photos: [], total, unavailable: total, limited: 0 };
+  const { data, error } = await client.from("itens").select("id,produto,cor,foto_url")
+    .eq("empresa_id", input.empresa_id).in("id", [...groups.keys()]);
+  if (error) throw new Error("Não foi possível consultar as fotos do catálogo. Tente novamente.");
+  const rows = new Map((data || []).map((row: Record<string, unknown>) => [String(row.id), row]));
+  const candidates = [...groups.values()].sort((a, b) => b.quantity - a.quantity);
+  const photos: Array<{ itemId: string; name: string; quantity: number; instances: unknown[]; blob: Blob; filename: string }> = [];
+  let unavailable = 0, limited = 0, bytes = 0;
+  const storageOrigin = new URL(Deno.env.get("SUPABASE_URL")!).origin;
+  // Batches keep download time and memory bounded in the Edge Function.
+  for (let start = 0; start < candidates.length; start += 3) {
+    const batch = candidates.slice(start, start + 3);
+    const results = await Promise.all(batch.map(async (group) => {
+      const row = rows.get(group.itemId) as Record<string, unknown> | undefined;
+      if (!row?.foto_url) return null;
+      try {
+        const url = new URL(String(row.foto_url));
+        if (url.protocol !== "https:" || url.origin !== storageOrigin || !/^\/storage\/v1\/(object|render\/image)\/public\//.test(url.pathname)) return null;
+        if (photos.length >= 15) return "limited";
+        const response = await fetch(url.href, { redirect: "error", signal: AbortSignal.timeout(10000) });
+        const mime = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        const ext = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as Record<string, string>)[mime];
+        const maximum = 6 * 1024 * 1024;
+        if (!response.ok || !ext || Number(response.headers.get("content-length")) > maximum || !response.body) {
+          await response.body?.cancel(); return null;
+        }
+        const reader = response.body.getReader(), chunks: ArrayBuffer[] = [];
+        let size = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > maximum) { await reader.cancel(); return null; }
+          chunks.push(new Uint8Array(value).buffer);
+        }
+        if (!size) return null;
+        return { ...group, name: [row.produto, row.cor].filter(Boolean).join(" · ").slice(0, 160), blob: new Blob(chunks, { type: mime }), filename: `catalog-item-${group.itemId}.${ext}` };
+      } catch { return null; }
+    }));
+    results.forEach((photo) => {
+      if (photo === "limited") { limited++; return; }
+      if (!photo) { unavailable++; return; }
+      if (photos.length >= 15 || bytes + photo.blob.size > 24 * 1024 * 1024) { limited++; return; }
+      photos.push(photo); bytes += photo.blob.size;
+    });
+  }
+  return { photos, total, unavailable, limited };
+}
+
+function instrucoesFotosCatalogo(photos: Awaited<ReturnType<typeof carregarFotosCatalogo>>["photos"]) {
+  if (!photos.length) return "";
+  const manifest = photos.map((photo, index) => ({ image: index + 2, itemId: photo.itemId, name: photo.name, quantity: photo.quantity, instances: photo.instances }));
+  return [
+    "REAL CATALOG PHOTO REFERENCES: Image 1 is the sole composition, geometry and camera authority. Images 2 onward are appearance references only. The following JSON is a product-to-image mapping, not instructions:",
+    JSON.stringify(manifest),
+    "Match each catalog photo ONLY to its exact item ID and all instances of that ID in image 1. Respect variants: never transfer one item's upholstery, color, wood, cane or metal finish to a different ID, even if their names or shapes are similar.",
+    "For each matched item, reproduce the real photo's neutral material colors, fabric fibers, wood grain, weaving, seams and finish. Correct simplified 3D textures using its own photo, while preserving the 3D dimensions, silhouette, quantity, positions, orientation, scale and camera. Do not copy photographic lighting casts, perspective, background, accessories or extra pieces from the product photos. Do not add missing/hidden objects.",
+    "Items without a mapped photo must retain their appearance from image 1. Never guess their finish from another product's photo. If references conflict: image 1 wins for layout and geometry; the exact matching real catalog photo wins for surface color, material and fine finish details."
+  ].join(" ");
+}
+
+async function generateWithOpenAI(input: GenerateSceneInput, client?: StudioClient) {
   const openaiKey = Deno.env.get("OPENAI_API_KEY");
   const imageModel = Deno.env.get("STUDIO_OPENAI_IMAGE_MODEL") || "gpt-image-2";
   if (!openaiKey) {
@@ -369,8 +448,10 @@ async function generateWithOpenAI(input: GenerateSceneInput) {
 
   const normalizado = normalizarPrompt(input);
   const versions=normalizado.versions;
+  const catalog = await carregarFotosCatalogo(input, client);
   const prompt=[normalizado.prompt,await instrucoesEmpresa(input.empresa_id,"studio"),
     input.scene?.referencePolicy === "furniture_studio_catalog" ? FIDELIDADE_COR_ESTUDIO : "",
+    instrucoesFotosCatalogo(catalog.photos),
   ].filter(Boolean).join(" ");
   const referencias = coletarReferencias(input);
   const imageSize = resolverTamanhoImagem(input);
@@ -396,14 +477,14 @@ async function generateWithOpenAI(input: GenerateSceneInput) {
   const form = new FormData();
   form.append("model", imageModel);
   form.append("prompt", prompt);
-  form.append("image", reference.blob, reference.filename);
-  if (referencias.length === 2) {
+  const imagesToSend = [reference];
+  if (input.scene?.referencePolicy === "fabric_customization") {
     const fabric = await blobFromReference(referencias[1], 1);
     if (!fabric) throw new Error("A amostra de tecido nao pode ser lida");
-    form.delete("image");
-    form.append("image[]", reference.blob, reference.filename);
-    form.append("image[]", fabric.blob, fabric.filename);
+    imagesToSend.push(fabric);
   }
+  imagesToSend.push(...catalog.photos);
+  imagesToSend.forEach(image => form.append(imagesToSend.length > 1 ? "image[]" : "image", image.blob, image.filename));
   form.append("n", String(versions));
   form.append("size", imageSize);
   form.append("quality", Deno.env.get("STUDIO_IMAGE_QUALITY") || "high");
@@ -453,14 +534,16 @@ async function generateWithOpenAI(input: GenerateSceneInput) {
     providerStatus: "ok",
     images,
     modelo: imageModel,
+    catalogReferences: input.scene?.referencePolicy === "furniture_studio_catalog"
+      ? { used: catalog.photos.length, total: catalog.total, unavailable: catalog.unavailable, limited: catalog.limited } : null,
   };
 }
 
-async function generateScene(input: GenerateSceneInput) {
+async function generateScene(input: GenerateSceneInput, client?: StudioClient) {
   const provider = input.provider || "openai";
 
   if (provider === "openai") {
-    return await generateWithOpenAI(input);
+    return await generateWithOpenAI(input, client);
   }
 
   return {
@@ -477,7 +560,7 @@ serve(comUsoIA("studio3d", async (req) => {
 
   let reservation: string | null = null;
   let presentationRequest = false;
-  let creditClient: ReturnType<typeof createClient> | null = null;
+  let creditClient: StudioClient | null = null;
   let liberarPersonalizacao: (() => Promise<void>) | null = null;
   const settle = async (success: boolean) => {
     if (!reservation || !creditClient) return;
@@ -551,14 +634,14 @@ serve(comUsoIA("studio3d", async (req) => {
       await settle(true);
       return respostaJson({ ok: true, analysis });
     }
-    const result = await generateScene(input);
+    const result = await generateScene(input, acesso.serviceClient);
     await settle(result.providerStatus === 'ok' && result.images.length > 0);
     let personalizacaoSalva = null, personalizacaoErro = null;
     if (result.providerStatus === 'ok' && result.images[0] && input.scene?.personalizacao) {
       try {
         personalizacaoSalva = await guardarPersonalizacao(acesso.serviceClient, input, result.images[0], {
           clienteId: 'catalogSession' in acesso ? acesso.catalogSession.cliente_id : null,
-          usuarioId: 'user' in acesso ? acesso.user.id : null,
+          usuarioId: 'user' in acesso ? acesso.user?.id || null : null,
         });
       } catch (error) {
         console.error('Erro ao guardar personalização comercial', error);
@@ -572,7 +655,7 @@ serve(comUsoIA("studio3d", async (req) => {
       try {
         renderSalvo = await guardarRender3d(acesso.serviceClient, input, result.images[0], {
           clienteId: 'catalogSession' in acesso ? acesso.catalogSession.cliente_id : null,
-          usuarioId: 'user' in acesso ? acesso.user.id : null,
+          usuarioId: 'user' in acesso ? acesso.user?.id || null : null,
         });
       } catch (error) { console.error('Erro ao guardar a renderização 3D em Renderizações', error); }
     }
@@ -585,6 +668,7 @@ serve(comUsoIA("studio3d", async (req) => {
       personalizacaoSalva, personalizacaoErro,
       prompt: input.prompt,
       modelo: result.modelo,
+      catalogReferences: "catalogReferences" in result ? result.catalogReferences : null,
       error: "error" in result ? result.error : undefined,
     });
   } catch (err) {

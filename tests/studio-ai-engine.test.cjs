@@ -4,12 +4,17 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {stripTypeScriptTypes}=require('node:module');
 const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/studio-ai-engine/index.ts','utf8').replace(/^import .*;\r?\n/gm,''));
-function engine({session={valido:true,empresa_id:'empresa',site_exclusivo:true}}={}){
-  const calls=[];
-  const context=vm.createContext({comUsoIA:(_,handler)=>handler,createClient:()=>({rpc:async()=>({data:session,error:null})}),instrucoesEmpresa:async()=>'\nDiretrizes da empresa',Deno:{env:{get:()=> 'test-key'}},serve:()=>{},FormData,Blob,Uint8Array,atob,console,
-    fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>({data:[{b64_json:'result'}]})};}});
+function engine({session={valido:true,empresa_id:'empresa',site_exclusivo:true},rows=[],photoResponse,queryError=null}={}){
+  const calls=[],queries=[];
+  const client={rpc:async()=>({data:session,error:null}),from:table=>{
+    const query={table};queries.push(query);
+    const builder={select:columns=>(query.columns=columns,builder),eq:(key,value)=>(query[key]=value,builder),in:async(key,ids)=>{query[key]=ids;return {data:rows.filter(row=>ids.includes(row.id)&&(!row.empresa_id||row.empresa_id===query.empresa_id)),error:queryError};}};
+    return builder;
+  }};
+  const context=vm.createContext({comUsoIA:(_,handler)=>handler,createClient:()=>client,instrucoesEmpresa:async()=>'\nDiretrizes da empresa',Deno:{env:{get:name=>name==='SUPABASE_URL'?'https://storage.test':'test-key'}},serve:()=>{},FormData,Blob,Uint8Array,atob,console,URL,AbortSignal,
+    fetch:async(url,options)=>{calls.push({url,options});if(!String(url).startsWith('https://api.openai.com/'))return photoResponse?photoResponse(url,options):new Response(new Uint8Array([1,2,3]),{headers:{'Content-Type':'image/jpeg'}});return {ok:true,json:async()=>({data:[{b64_json:'result'}]})};}});
   vm.runInContext(source,context);
-  return {context,calls};
+  return {context,calls,client,queries};
 }
 const image='data:image/png;base64,AA==';
 
@@ -97,4 +102,77 @@ test('convidados opcionais mantem protecao de moveis e camera',()=>{
       assert.doesNotMatch(prompt,/Nao adicionar pessoas/);
     }else assert.match(prompt,/Nao adicionar pessoas/);
   }
+});
+
+const photoUrl=id=>`https://storage.test/storage/v1/object/public/itens/${id}.jpg`;
+const catalogScene=objects=>({preview:image,referencePolicy:'furniture_studio_catalog',objects});
+
+test('combina 3D e fotos reais por variante, sem repetir a foto de móveis iguais',async()=>{
+  const {context,calls,client,queries}=engine({rows:[{id:'verde',produto:'Sofá',cor:'Verde',foto_url:photoUrl('verde')},{id:'branco',produto:'Sofá',cor:'Branco',foto_url:photoUrl('branco')}]});
+  const objects=[{itemId:'verde',itemName:'Sofá',position:[-2,0,0]},{itemId:'branco',itemName:'Sofá',position:[2,0,0]},{itemId:'verde',itemName:'Sofá',position:[0,0,1]}];
+  const result=await context.generateWithOpenAI({empresa_id:'empresa',prompt:'Suave',scene:catalogScene(objects)},client);
+  const form=calls.find(c=>c.url.includes('api.openai.com')).options.body;
+  assert.equal(form.get('image'),null);const images=form.getAll('image[]');assert.equal(images.length,3);
+  assert.deepEqual([...new Uint8Array(await images[0].arrayBuffer())],[0],'captura 3D é a primeira imagem');
+  assert.equal(images[1].name,'catalog-item-verde.jpg');assert.equal(images[2].name,'catalog-item-branco.jpg');
+  const prompt=form.get('prompt');assert.match(prompt,/sole composition, geometry and camera authority/);
+  assert.match(prompt,/"image":2,"itemId":"verde"/);assert.match(prompt,/"quantity":2/);
+  assert.match(prompt,/"image":3,"itemId":"branco"/);assert.match(prompt,/"position":\[-2,0,0\]/);
+  assert.match(prompt,/never transfer one item's upholstery/);assert.ok(prompt.indexOf('REAL CATALOG PHOTO REFERENCES')>prompt.indexOf('Diretrizes da empresa'));
+  assert.equal(queries[0].table,'itens');assert.equal(queries[0].empresa_id,'empresa');
+  assert.deepEqual([...queries[0].id],['verde','branco']);assert.equal(result.catalogReferences.used,2);
+  assert.equal(calls.filter(c=>c.url===photoUrl('verde')).length,1);
+});
+
+test('foto ausente, ilegível ou de outra empresa mantém o 3D sem desalinhar o mapa',async()=>{
+  const {context,calls,client}=engine({rows:[
+    {id:'ausente',foto_url:null},{id:'quebrada',foto_url:photoUrl('quebrada')},
+    {id:'outra',empresa_id:'outra-empresa',foto_url:photoUrl('outra')},{id:'valida',produto:'Mesa',foto_url:photoUrl('valida')}
+  ],photoResponse:url=>new Response(new Uint8Array([1]),{status:url.includes('quebrada')?404:200,headers:{'Content-Type':'image/jpeg'}})});
+  const scene=catalogScene(['ausente','quebrada','outra','valida'].map(itemId=>({itemId,photo:'https://evil.test/private'})));
+  const result=await context.generateWithOpenAI({empresa_id:'empresa',prompt:'Suave',scene},client);
+  const form=calls.find(c=>c.url.includes('api.openai.com')).options.body;
+  assert.equal(form.getAll('image[]').length,2);
+  assert.match(form.get('prompt'),/"image":2,"itemId":"valida"/);
+  assert.doesNotMatch(form.get('prompt'),/"image":\d+,"itemId":"quebrada"/);
+  assert.equal(result.catalogReferences.unavailable,3);assert.equal(result.catalogReferences.used,1);
+  assert.equal(calls.some(c=>/evil|\/outra.jpg/.test(c.url)),false);
+});
+
+test('limita a quinze fotos e prioriza os modelos com mais instâncias',async()=>{
+  const rows=Array.from({length:18},(_,i)=>({id:`item${i}`,produto:`Modelo ${i}`,foto_url:photoUrl(`item${i}`)}));
+  const objects=rows.map(row=>({itemId:row.id}));objects.push({itemId:'item17'});
+  const {context,calls,client}=engine({rows});
+  const result=await context.generateWithOpenAI({empresa_id:'empresa',prompt:'Suave',scene:catalogScene(objects)},client);
+  const form=calls.find(c=>c.url.includes('api.openai.com')).options.body;
+  assert.equal(form.getAll('image[]').length,16);assert.equal(form.getAll('image[]')[1].name,'catalog-item-item17.jpg');
+  assert.equal(result.catalogReferences.used,15);assert.equal(result.catalogReferences.limited,3);
+});
+
+test('recusa URLs externas, redirecionamentos, formatos indevidos e fotos grandes',async()=>{
+  const rows=[{id:'externa',foto_url:'https://evil.test/storage/v1/object/public/x.jpg'},
+    ...['redirect','mime','grande'].map(id=>({id,foto_url:photoUrl(id)}))];
+  const {context,calls,client}=engine({rows,photoResponse:(url,options)=>{
+    assert.equal(options.redirect,'error');assert.ok(options.signal);
+    if(url.includes('redirect'))throw Error('redirect');
+    return new Response('x',{headers:{'Content-Type':url.includes('mime')?'image/svg+xml':'image/png','Content-Length':url.includes('grande')?String(7*1024*1024):'1'}});
+  }});
+  const result=await context.generateWithOpenAI({empresa_id:'empresa',prompt:'Suave',scene:catalogScene(rows.map(r=>({itemId:r.id})))},client);
+  assert.equal(result.providerStatus,'ok');assert.equal(result.catalogReferences.unavailable,4);
+  assert.ok(calls.at(-1).options.body.get('image'));assert.equal(calls.some(c=>c.url.includes('evil.test')),false);
+});
+
+test('falha na consulta do catálogo não gera imagem sem avisar',async()=>{
+  const {context,calls,client}=engine({queryError:{message:'Banco indisponível'}});
+  await assert.rejects(context.generateWithOpenAI({empresa_id:'empresa',prompt:'Suave',scene:catalogScene([{itemId:'x'}])},client),/consultar as fotos/);
+  assert.equal(calls.length,0);
+});
+
+test('cliente avisa sobre cobertura parcial e preserva o resultado',async()=>{
+  const text=fs.readFileSync('Modulos/Comercial/Catalogo/catalogo-studio3d.mjs','utf8');
+  const fn=text.slice(text.indexOf('async function executarIA('),text.indexOf('async function renderWithAI('));
+  const notices=[];
+  const context=vm.createContext({extractResult:()=>image,window:{CatalogCredits:{invoke:async()=>({data:{providerStatus:'ok',images:[{}],catalogReferences:{used:1,total:3}}})},catalogNotify:n=>notices.push(n)}});
+  vm.runInContext(fn,context);assert.equal(await context.executarIA({}),image);
+  assert.equal(notices.length,1);assert.match(notices[0].message,/1 dos 3 modelos/);
 });

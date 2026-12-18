@@ -19,6 +19,7 @@
     ideia: { foto: "ideia", nome: "Sofia", papel: "Recursos humanos", cor: "#857b69" },
     reunioes: { nome: "Reuniões", papel: "Transcrição e atas", cor: "#0f8a8a" },
     studio3d: { nome: "3D e renderizações", papel: "Fotos com IA e tecido", cor: "#8a5a2b" },
+    modelo3d: { nome: "Modelo 3D do item", papel: "Meshy: foto vira 3D", cor: "#7c5a3a" },
     compras: { nome: "Propostas de compra", papel: "Leitura dos orçamentos", cor: "#c2410c" },
     montagem: { foto: "montagem", nome: "Luísa", papel: "Auxiliar de logística", cor: "#4b5563" },
     avaria: { nome: "Setor da avaria", papel: "Sugere o setor da O.S.", cor: "#9a3412" },

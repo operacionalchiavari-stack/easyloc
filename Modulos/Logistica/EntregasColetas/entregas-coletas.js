@@ -281,7 +281,8 @@
     window.addEventListener('beforeunload',e=>{if(s.sujo){e.preventDefault();e.returnValue='';}});
     await carregar();if(params.get('pedido'))await abrir(params.get('pedido'));
     const atualizar=()=>{if(!document.hidden&&!s.sujo&&!s.salvando)carregar();};
-    document.addEventListener('visibilitychange',atualizar);setInterval(atualizar,30000);
+    // Sem consulta em intervalo (dez/2026): relê quando muda no banco (confirmação, registro do App do Montador, pedido).
+    if(window.EasyLocAoVivo)window.EasyLocAoVivo.vigiar({nome:'entregas-coletas',tabelas:['logistica_confirmacoes','operacao_registros','separacoes_pedidos','operacao_etapas'],ocupado:()=>s.sujo||s.salvando,aoMudar:()=>carregar()});
   }
   function definirDia(dia){
     s.dia=dia;if(!s.iniciado)return;

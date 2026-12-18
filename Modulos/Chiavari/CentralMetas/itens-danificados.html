@@ -13,7 +13,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="os-visualizacao.js?v=20261115-titulo-os"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="../../../js/core/supabase.js"></script><script src="../../../js/core/context.js?v=20261026-limpeza"></script><script src="os-historico.js?v=20261024-1"></script><script src="os-operacao.js?v=20261209-setores-cadastro"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="../../../js/core/supabase.js"></script><script src="../../../js/core/context.js?v=20261026-limpeza"></script><script src="os-historico.js?v=20261024-1"></script><script src="os-operacao.js?v=20261209-setores-cadastro"></script><script src="../../../js/core/aoVivo.js?v=20261217"></script>
 <title>Ordens de serviço</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1898,22 +1898,15 @@ function carregar(forcar){
 
 }
 
-/* Atualiza sozinho, mas não no meio de um formulário ou digitação */
-setInterval(function(){
-
-  if(document.hidden){ return; }
-  if(algumModalAberto()){ return; }
-
-  const foco = document.activeElement;
-  if(foco && foco.classList && foco.classList.contains("data-urgencia-input")){ return; }
-
-  carregar(false);
-
-}, ATUALIZAR_A_CADA);
-
-document.addEventListener("visibilitychange", function(){
-  if(!document.hidden){ carregar(false); }
-});
+/* Atualiza só quando uma O.S muda no banco (dez/2026), nunca no meio de um formulário ou digitação. */
+if(window.EasyLocAoVivo){
+  window.EasyLocAoVivo.vigiar({
+    nome: "ordens-servico",
+    tabelas: ["acervo_os", "acervo_retornos"],
+    ocupado: function(){ const f=document.activeElement; return algumModalAberto() || !!(f && f.classList && f.classList.contains("data-urgencia-input")); },
+    aoMudar: function(){ carregar(false); }
+  });
+}
 
 
 /* =========================================================

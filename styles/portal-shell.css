@@ -122,12 +122,15 @@ body.portal-shell.portal-em-inicio #portalInicio{ display:block; }
 #portalInicio .hero .hero-numeros{top:50%;bottom:auto;transform:translateY(-50%);padding-top:0;padding-bottom:0;display:flex;align-items:center;gap:40px}
 #portalInicio .hero-numeros-texto{flex:1;min-width:0}
 #portalInicio .hero .hero-numeros h1{font-size:clamp(32px,4vw,58px);max-width:700px}
-#portalInicio .hero-numeros-indicadores{display:flex;gap:clamp(24px,4vw,64px);margin-top:28px}
+#portalInicio .hero-numeros-indicadores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2vw,32px);margin-top:28px;max-width:860px}
+#portalInicio .hero-numero-valor{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+#portalInicio .hero-numero-valor small{font:400 18px/1.2 var(--sans);color:var(--portal-hero-muted,#c5c9bb)}
 #portalInicio .hero-numeros-indicadores>div{display:flex;flex-direction:column;gap:6px}
 #portalInicio .hero-numeros-indicadores b{font:400 clamp(40px,4vw,64px)/1 var(--serif);color:#e3cea6;font-variant-numeric:tabular-nums}
 #portalInicio .hero-numeros-indicadores span{font-size:13px;color:#c5c9bb}
-@media(max-width:700px){#portalInicio .hero .hero-numeros{gap:10px}#portalInicio .hero-numeros-indicadores{gap:18px}}
+@media(max-width:700px){#portalInicio .hero .hero-numeros{gap:10px}#portalInicio .hero-numeros-indicadores{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}#portalInicio .hero-numero-valor small{font-size:16px}}
 @media(max-width:450px){#portalInicio .hero-numeros-texto{position:relative;z-index:1}}
+@media(max-width:600px){#portalInicio .hero:has(.hero-numeros.ativo) .hero-saudacao{top:24px}}
 #portalInicio .hero-aviso-fundo{background:radial-gradient(ellipse at 85% 30%,#d3d8de,transparent 60%),linear-gradient(120deg,#eceef0,#dddfe1)}
 #portalInicio .hero:has(.hero-aviso.ativo) .hero-sombra{opacity:0}
 #portalInicio .hero:has(.hero-aviso.ativo) :is(.hero-conteudo,.hero-saudacao,.hero-controles){color:#393b32;text-shadow:none}
@@ -1583,3 +1586,18 @@ html:root:is(#pm#pm#pm#pm#pm#pm,html) #portalInicio .parabens-recados .parabens-
 html:root:is(#pm#pm#pm#pm#pm#pm,html) #portalInicio .parabens-recados .parabens-recado .parabens-avatar{flex-basis:36px;width:36px;height:36px}
 @media(max-width:850px){html:root:is(#pm#pm#pm#pm#pm#pm,html) #portalInicio .parabens-recados{max-height:200px}}
 @media(max-width:600px){html:root:is(#pm#pm#pm#pm#pm#pm,html) #portalInicio .parabens-recados{grid-template-columns:1fr;max-height:140px}}
+
+/* Início › Nossas metas (dez/2026): o painel da Central de Metas (metas-painel.css, carregado na hora) */
+.inicio-metas{--cm-ink:#24312f;--cm-muted:#56625f;--cm-border:#e5eae9;--cm-accent:#526e60;margin:0 auto 28px;max-width:1500px;color:var(--cm-ink)}
+.inicio-metas .mp{margin-bottom:0}
+.inicio-metas .mp-linha{cursor:pointer}
+.inicio-metas .mh-seta{display:none}
+.inicio-metas .metas-vazio{text-align:center;color:#56625f}
+html body #inicioMetas .mp-card{padding:22px 24px!important;margin:0!important}
+html body #inicioMetas .mp-nums div{padding:10px 12px!important}
+html body #inicioMetas .mp-leg{margin:16px 0 0!important;padding:0!important}
+html body #inicioMetas .mp-linha{padding:9px 8px!important;margin:0 -8px!important}
+html body #inicioMetas .mp-area{padding:8px 0!important}
+html body #inicioMetas .mp-tit{margin-bottom:14px}
+html body #portalInicio #metasSetores{padding-top:24px!important;margin-top:0!important}
+html body #portalInicio #metasSetores .metas-topo{margin-bottom:22px!important}

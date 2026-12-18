@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script src="catalogo-entrada-site.js?v=20261214-acessos"></script>
+<script src="catalogo-entrada-site.js?v=20261215-sem-catalogo"></script>
 <link rel="stylesheet" href="catalogo-site.css?v=20261214-acessos">
 <script src="../../../js/core/performance.js"></script>
 <link rel="stylesheet" href="../../../styles/tokens.css?v=20261019-globais">
@@ -34,10 +34,10 @@
   <link rel="icon" type="image/png" href="../../../logo%20nova%20-%20com%20fundo%20branco.png">
   <link rel="stylesheet" href="catalogo.css?v=20261212-capa-menor">
   <link rel="stylesheet" href="projeto-apresentacao.css?v=20261130-implantacao-comercial">
-  <link rel="stylesheet" href="catalogo-studio3d.css?v=20261121-formatos">
+  <link rel="stylesheet" href="catalogo-studio3d.css?v=20261215-camera">
   <link rel="stylesheet" href="catalogo-biblioteca.css?v=20261021-subpastas">
-  <link rel="stylesheet" href="catalogo-projetos.css?v=20261210-status-numero">
-  <link rel="stylesheet" href="catalogo-assistente.css?v=20261122-chat-suave">
+  <link rel="stylesheet" href="catalogo-projetos.css?v=20261215-dock-foto">
+  <link rel="stylesheet" href="catalogo-assistente.css?v=20261215-helena-valores">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
   <script src="../../../js/core/supabase.js"></script>
   <script src="../../../js/ui/atalhos.js?v=20261130-implantacao-comercial"></script>
@@ -269,6 +269,13 @@
         <button type="button" class="studio-render-button" id="studioRenderButton" data-studio-toolbar-action="render">Renderizar com IA</button>
       </div>
       <div class="studio-canvas-host" id="studioCanvasHost">
+        <div class="studio-camera-controls" role="group" aria-label="Controles da câmera">
+          <button type="button" data-studio-camera="frame-all" title="Centralizar todos os móveis (C)">Centralizar</button>
+          <button type="button" data-studio-camera="frame-selection" title="Aproximar o móvel ou bloco selecionado (F)">Focar seleção</button>
+          <button type="button" data-studio-camera="perspective-view" title="Restaurar o ângulo e enquadrar os móveis">Restaurar 3D</button>
+          <button type="button" data-studio-camera="top-view" title="Ver a planta de cima">Vista superior</button>
+        </div>
+        <p class="studio-camera-help">Arraste o fundo para girar · Botão direito para deslocar · Role para zoom</p>
         <div class="studio-room-status" id="studioRoomStatus">Espaço: 10 × 10 m</div>
         <div class="studio-ruler-status hidden" id="studioRulerStatus">
           <span id="studioRulerMessage">Clique no primeiro ponto</span>
@@ -523,6 +530,6 @@
   <div class="catalog-empty hidden" id="catalogEmpty">Nenhum item disponível para exibição no catálogo.</div>
   <div class="cpj-dock hidden" id="catalogProjetoDock" aria-label="Projeto ativo"></div>
   <div class="catalog-notifications" id="catalogNotifications" aria-live="polite" aria-label="Notificações"></div>
-  <script type="module" src="catalogo.mjs?v=20261214-site-acessos"></script>
+  <script type="module" src="catalogo.mjs?v=20261216-congelamento"></script>
 </body>
 </html>

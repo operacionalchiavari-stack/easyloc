@@ -89,7 +89,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (new URLSearchParams(window.location.search).get("recebimento") === "compras") switchTab("receiving");
   document.addEventListener("almox:recarregar", () => loadWarehouse());
   refreshIcons();
+  // Ao vivo (dez/2026): sem consulta em intervalo. Relê quando um material, movimento, recebimento ou solicitação
+  // muda no banco. Nas abas de trabalho (cadastro, entrada/saída, contagem, recebimento) não mexe: relê ao trocar de aba.
+  window.EasyLocAoVivo?.vigiar({
+    nome: "almoxarifado",
+    tabelas: ["warehouse_materials", "warehouse_movements", "almox_solicitacoes_compra", "almox_recebimentos", "compras_registros"],
+    aoMudar: async () => {
+      window.TecnoweldAPI?.clearCache?.();
+      if (!ALMOX_ABAS_AO_VIVO.has(activeTab)) { almoxDesatualizado = true; return; }
+      const y = window.scrollY;
+      await loadWarehouse({ silencioso: true });
+      window.scrollTo({ top: y, behavior: "instant" });
+    },
+  });
 });
+const ALMOX_ABAS_AO_VIVO = new Set(["stock", "movements", "purchases", "epi", "supplier-links"]);
+let almoxDesatualizado = false;
 
 function cacheAlmoxElements() {
   [
@@ -531,8 +546,8 @@ function bindAlmoxEvents() {
   });
 }
 
-async function loadWarehouse() {
-  renderLoading();
+async function loadWarehouse(op = {}) {
+  if (!op.silencioso) renderLoading();
   try {
     [warehouseData, sectors, employees, purchaseRequests, loans] = await Promise.all([
       TecnoweldAPI.listWarehouseData(),
@@ -2816,6 +2831,7 @@ function switchTab(tab) {
   if(recebidos) tab = "receiving";
   if(tab!=='toseparate')window.AlmoxMateriaisProducao?.suspender?.();
   activeTab = tab;
+  if (almoxDesatualizado && ALMOX_ABAS_AO_VIVO.has(tab)) { almoxDesatualizado = false; window.TecnoweldAPI?.clearCache?.(); setTimeout(() => loadWarehouse({ silencioso: true }), 0); }
   document.querySelectorAll(".almox-tabs > button[data-tab]").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab));
   document.querySelectorAll(".almox-so-insumos").forEach((b) => { b.hidden = tab !== "stock"; });
   document.querySelectorAll(".almox-tab-panel").forEach((panel) => panel.classList.add("hidden"));

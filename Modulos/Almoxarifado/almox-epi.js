@@ -179,6 +179,5 @@
     if (b) { b.textContent = n; b.hidden = !n; }
   }
   setTimeout(paintBadge, 1800);
-  setInterval(load, 300000);
   window.AlmoxEpi = { load };
 })();

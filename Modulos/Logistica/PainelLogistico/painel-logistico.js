@@ -13,6 +13,7 @@
   let salvando = false;
   const filaSalvamentos=[];
   let versaoEdicao=0;
+  let escalaDesatualizada=false;
   const edicoesLiberadas=new Set();
   const podeEditar=e=>!!e&&window.EasyLocPermissions?.hasPermission?.('logistica.planejamento.editar')!==false&&!e.somente_consulta&&(!e.passada||edicoesLiberadas.has(e.id));
   let diaSelecionado=null,etapaSelecionada=null;
@@ -272,7 +273,20 @@
   window.addEventListener('escala-parametros-alterados',()=>carregar(false));
   window.addEventListener('rh-disponibilidade-alterada',()=>carregar(false));
   window.addEventListener('storage',e=>{if(e.key==='rh-disponibilidade-atualizada')carregar(false);});
-  window.addEventListener('focus',()=>{if(dados&&!document.querySelector('#plEscolhaFlutuante[open]'))carregar(false);});
+  // Ao vivo (dez/2026): relê a escala só quando ela muda no banco (outra pessoa escalou, pedido novo gerou etapa,
+  // free confirmou), sem recarregar a cada foco da janela.
+  if(window.EasyLocAoVivo){
+    window.EasyLocAoVivo.vigiar({
+      nome:'painel-escala',
+      tabelas:['operacao_etapas','operacao_etapa_pessoas','operacao_etapa_caminhoes','free_inscricoes','free_vagas'],
+      ocupado:()=>salvando||filaSalvamentos.length>0||!!document.querySelector('#plEscolhaFlutuante[open]'),
+      aoMudar:async()=>{if(!dados)return;window.ACERVO_LOCAL?.__esquecerMemos?.();
+        // com outra aba do painel aberta, só marca; relê quando a pessoa voltar para a escala
+        if(document.getElementById('plModuloEquipe')?.hidden){escalaDesatualizada=true;return;}
+        await carregar(false);}
+    });
+    document.addEventListener('click',ev=>{if(escalaDesatualizada&&ev.target.closest?.('[data-modulo="equipe"]')){escalaDesatualizada=false;setTimeout(()=>carregar(false),50);}});
+  }
   window.PainelLogisticoEquipe = { infoEtapa:id=>{const e=dados?.etapas.find(e=>e.id===id);return e?{local:e.detalhes?.endereco||e.local,hora:e.hora}:null;}, iniciar: () => carregar(false), carregarMais, definirDia: dia => { diaSelecionado=dia||dados?.hoje;etapaSelecionada=null;if(dados)desenhar(); } };
   if (!document.getElementById("plModuloAbas")) carregar(false);
 })();

@@ -38,7 +38,7 @@
     "relatorio-a4.js?v=20261111-clara-cfo",
     "../../js/logistica/divergencias-tabela.js?v=20261123-uber-interna",
     "financeiro-importar-cobranca.js?v=20261128-periodo",
-    "financeiro-fechamentos.js?v=20261209-sem-ilustrativa"
+    "financeiro-fechamentos.js?v=20261217-ao-vivo"
   ],
   "cnpjs": [
     "financeiro-cnpjs.js?v=20261128-cnpj-sel2"

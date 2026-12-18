@@ -138,58 +138,7 @@ function tipoRH(v: any) {
   if (t.includes("ausencia") || t.includes("jornada")) return "ausenciaJornada";
   return "";
 }
-const TIPOS_RH = ["atraso", "semUniforme", "semEpi", "usoCelular", "falta", "advertencia", "ausenciaJornada"];
 
-async function avaliacaoRH(ctx: any, mes: string, extras: any[] = [], pessoas?: any[]) {
-  const cfg = ctx.cfg, metas = cfg.metasRH, { ini, fim } = limitesMes(mes);
-  const permitidos = setoresProducao(ctx).map(setorChave);
-  (Array.isArray(extras) ? extras : []).forEach((x) => { const k = setorChave(x); if (k && !permitidos.includes(k)) permitidos.push(k); });
-  const lista = pessoas || await funcionarios(ctx.emp);
-  const mapa: Record<string, any> = {};
-  for (const f of lista) {
-    const k = setorChave(f.setor);
-    if (!permitidos.includes(k)) continue;
-    mapa[f.id] = { nome: f.nome, setor: nomeSetor(ctx, f.setor), id: f.id, atraso: 0, semUniforme: 0, semEpi: 0, usoCelular: 0, falta: 0, advertencia: 0, ausenciaJornada: 0 };
-  }
-  const ocorrencias = await sel(admin.from("controle_rh_ocorrencias").select("funcionario_id,funcionario_nome,setor,tipo")
-    .eq("empresa_id", ctx.emp).gte("data_ocorrencia", ini).lt("data_ocorrencia", fim));
-  for (const o of ocorrencias || []) {
-    const tipo = tipoRH(o.tipo); if (!tipo) continue;
-    let alvo = o.funcionario_id ? mapa[o.funcionario_id] : null;
-    if (!alvo) alvo = Object.values(mapa).find((m: any) => texto(m.nome) === texto(o.funcionario_nome));
-    if (!alvo) {
-      const k = setorChave(o.setor); if (!o.funcionario_nome || !permitidos.includes(k)) continue;
-      alvo = mapa["nome:" + texto(o.funcionario_nome)] = { nome: o.funcionario_nome, setor: nomeSetor(ctx, o.setor), id: null, atraso: 0, semUniforme: 0, semEpi: 0, usoCelular: 0, falta: 0, advertencia: 0, ausenciaJornada: 0 };
-    }
-    alvo[tipo]++;
-  }
-  return Object.values(mapa).map((f: any) => {
-    const ultrapassou = TIPOS_RH.some((t) => f[t] > num(metas[t]));
-    const possui = TIPOS_RH.some((t) => f[t] > 0);
-    const r: any = { id: f.id, nome: f.nome, setor: f.setor };
-    TIPOS_RH.forEach((t) => { r[t] = f[t]; r["meta" + t[0].toUpperCase() + t.slice(1)] = num(metas[t]); });
-    r.status = ultrapassou ? "Meta não atingida" : possui ? "Atenção" : "OK";
-    r.apto = !ultrapassou;
-    return r;
-  }).sort((a: any, b: any) => String(a.setor).localeCompare(String(b.setor), "pt-BR") || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
-}
-function motivosRH(a: any) {
-  if (!a) return [];
-  const nomes: Record<string, string> = { atraso: "atraso", semUniforme: "sem uniforme", semEpi: "sem EPI", usoCelular: "uso de celular", falta: "falta", advertencia: "advertência", ausenciaJornada: "ausência de jornada" };
-  return TIPOS_RH.filter((t) => num(a[t]) > num(a["meta" + t[0].toUpperCase() + t.slice(1)])).map((t) => nomes[t] + " acima da meta");
-}
-
-async function metasDoMes(ctx: any, mes: string) {
-  const n = Number(mes.split("-")[1]);
-  const linhas = await sel(admin.from("central_metas").select("*").eq("empresa_id", ctx.emp).eq("mes", n));
-  const rh = ctx.cfg.metasRH;
-  return setoresProducao(ctx).map((setor) => {
-    const l = (linhas || []).find((x: any) => setorChave(x.setor) === setorChave(setor)) || {};
-    return { setor, producao: l.producao ?? "", tempo: l.tempo ?? "", qualidade: l.qualidade ?? "", prazo: l.prazo ?? "", ...rh };
-  });
-}
-
-/* O.S do acervo concluídas no mês (com o item e o pedido de origem). */
 async function ordensDoMes(ctx: any, mes: string) {
   const { ini, fim } = limitesMes(mes);
   const lista = await sel(admin.from("acervo_os").select("id,numero,setor,fluxo,status,prazo,quantidade,criado_em,concluido_em,historico,item_id,retorno_id")
@@ -211,61 +160,18 @@ async function ordensDoMes(ctx: any, mes: string) {
   });
 }
 
-async function realSetores(ctx: any, mes: string) {
-  const os = await ordensDoMes(ctx, mes), r: Record<string, any> = {};
-  for (const s of setoresProducao(ctx)) r[setorChave(s)] = { concluidas: 0, tempos: [] as number[], noPrazo: 0, comPrazo: 0, aprovadas: 0, total: 0 };
-  for (const o of os) {
-    const setoresFluxo = [...new Set(o.fluxoLista.map(setorChave))];
-    setoresFluxo.forEach((k: any) => { if (r[k]) r[k].concluidas += num(o.quantidade) || 1; });
-    if (setoresFluxo.length === 1 && r[setoresFluxo[0] as string] && o.criado_em && o.concluido_em) r[setoresFluxo[0] as string].tempos.push((Date.parse(o.concluido_em) - Date.parse(o.criado_em)) / 86400000);
-    const kf = setorChave(o.setorFinal);
-    if (r[kf]) {
-      r[kf].total++; if (!o.reprovada) r[kf].aprovadas++;
-      if (o.prazo) { r[kf].comPrazo++; if (String(o.concluido_em).slice(0, 10) <= String(o.prazo).slice(0, 10)) r[kf].noPrazo++; }
-    }
-  }
-  const saida: Record<string, any> = {};
-  for (const [k, v] of Object.entries(r)) {
-    saida[k] = { concluidas: v.concluidas, tempo: v.tempos.length ? r2(v.tempos.reduce((a: number, b: number) => a + b, 0) / v.tempos.length) : 0,
-      prazo: v.comPrazo ? r2(v.noPrazo / v.comPrazo * 100) : 100, qualidade: v.total ? r2(v.aprovadas / v.total * 100) : 100 };
-  }
-  return saida;
-}
-
-async function tetoGastos(ctx: any, mes: string) {
-  try {
-    const t = await rpc("almox_teto_gastos", { p_empresa: ctx.emp, p_mes: mes + "-01" }, ctx.comoUsuario || admin);
-    return ((t && t.setores) || []).map((s: any) => ({ setor: s.setor, teto: num(s.teto), gasto: num(s.gasto), percentual: num(s.teto) > 0 ? Math.min(100, num(s.gasto) / num(s.teto) * 100) : 0 }));
-  } catch (_) { return []; }
-}
-
-async function statusSetores(ctx: any, mes: string) {
-  const metas = await metasDoMes(ctx, mes), real = await realSetores(ctx, mes), gastos = await tetoGastos(ctx, mes);
-  return metas.map((m: any) => {
-    const rl = real[setorChave(m.setor)] || {}, g = gastos.find((x: any) => setorChave(x.setor) === setorChave(m.setor)) || {};
-    const producao = num(rl.concluidas), qualidade = num(rl.qualidade), prazo = num(rl.prazo), tempo = num(rl.tempo), gasto = r2(num(g.percentual));
-    const mp = num(m.producao), mq = num(m.qualidade), mz = num(m.prazo), mt = num(m.tempo);
-    const ok = (mp === 0 || producao >= mp) && (mq === 0 || qualidade >= mq) && (mz === 0 || prazo >= mz) && (mt === 0 || tempo <= mt) && gasto < 100;
-    return { setor: m.setor, producao, qualidade, prazo, tempo, metaProducao: mp, metaQualidade: mq, metaPrazo: mz, metaTempo: mt, gasto, metaGasto: 100, status: ok };
-  });
-}
-function motivosSetor(a: any) {
-  if (!a) return [];
-  const m = [];
-  if (a.metaProducao > 0 && a.producao < a.metaProducao) m.push("produção abaixo da meta");
-  if (a.metaQualidade > 0 && a.qualidade < a.metaQualidade) m.push("qualidade abaixo da meta");
-  if (a.metaPrazo > 0 && a.prazo < a.metaPrazo) m.push("prazo abaixo da meta");
-  if (a.metaTempo > 0 && a.tempo > a.metaTempo) m.push("tempo acima da meta");
-  if (a.gasto >= 100) m.push("gasto no limite ou acima");
-  if (a.status !== true && !m.length) m.push("meta operacional não atingida");
-  return m;
-}
-
-/* Eventos do mês com a nota de complexidade de cada setor (mesma regra do Painel de Complexidade). */
 async function eventosMes(ctx: any, mes: string) {
   const { ini, fim } = limitesMes(mes);
   const contextos = await rpc("central_eventos_mes", { p_empresa: ctx.emp, p_ini: ini, p_fim: fim });
   const c = ctx.cfg.comissoes;
+  // Foto e local do cliente para a Apuração (dez/2026).
+  const ids = (contextos || []).map((x: any) => x.id).filter(Boolean);
+  const peds = ids.length ? await sel(admin.from("separacoes_pedidos").select("id,cliente_id,cliente_nome,local_nome").in("id", ids)) || [] : [];
+  const cliIds = [...new Set(peds.map((x: any) => x.cliente_id).filter(Boolean))];
+  const clis = cliIds.length ? await sel(admin.from("clientes_empresas").select("id,catalogo_logo_url").in("id", cliIds)) || [] : [];
+  const fotoCli = new Map(clis.map((x: any) => [x.id, x.catalogo_logo_url || ""]));
+  const infoPed = new Map(peds.map((x: any) => [x.id, { foto: fotoCli.get(x.cliente_id) || "", local: x.local_nome || "" }]));
+  const pad = CX.padrao();
   return (contextos || []).map((ctxPedido: any) => {
     const p = CX.paraPainel(ctxPedido), set = p.complexidade?.setores || {};
     const nota = (id: string) => (set[id] && set[id].status === "completo") ? num(set[id].score) : 0;
@@ -276,6 +182,12 @@ async function eventosMes(ctx: any, mes: string) {
       scorePintura, comissaoPintura: num(c.pintura), valorComissaoPintura: r2(valor * scorePintura / 100 * num(c.pintura) / 100),
       scores: { triagem: set.triagem?.status === "completo" ? num(set.triagem.score) : null, carregamento: set.carregamento?.status === "completo" ? num(set.carregamento.score) : null, montagem: set.montagem?.status === "completo" ? num(set.montagem.score) : null },
       pedidoId: ctxPedido.id, complexidade: set,
+      clienteFoto: (infoPed.get(ctxPedido.id) as any)?.foto || "", local: (infoPed.get(ctxPedido.id) as any)?.local || p.local || "",
+      matriz: {
+        pesos: { ...pad.pesos, ...(ctxPedido.config?.pesos || {}) },
+        respostas: Object.fromEntries(Object.entries(p.complexidade?.respostas || {}).map(([k, v]: any) => [k, { v: v?.valor ?? null, d: v?.detalhe || v?.fonte || "" }])),
+        setores: Object.fromEntries(Object.entries(set).map(([k, v]: any) => [k, { status: v?.status, score: v?.score ?? null, aplica: v?.aplica ?? null, acrescimo: num(v?.ajuste_personalizacao?.acrescimo_percentual) }])),
+      },
     };
   });
 }
@@ -299,31 +211,23 @@ async function supervisor(ctx: any, pessoas?: any[]) {
     tetoSupervisor: r2((s?.salario || 0) * 0.30), aviso: s ? "" : 'Nenhum funcionário com o cargo "Supervisor Departamento de Manutenção".' };
 }
 
+// Bônus da manutenção (dez/2026): não há mais critérios de meta (setor ou RH). Recebe quem é de um setor com grupo de
+// comissão; o valor é a comissão dos eventos (complexidade) e das O.S., limitado a 25% do salário.
 async function distribuicao(ctx: any, mes: string) {
   const pessoas = await funcionarios(ctx.emp);
-  const setores = await statusSetores(ctx, mes);
-  const rh = await avaliacaoRH(ctx, mes, [], pessoas);
-  const mapaSetor: Record<string, any> = {}; setores.forEach((s: any) => { mapaSetor[setorChave(s.setor)] = { ...s, atingiuMeta: s.status === true, motivos: motivosSetor(s) }; });
   const estofados: any[] = [], estrutura: any[] = [];
   for (const f of pessoas) {
     if (ehSupervisor(f.cargo)) continue;
     const grupo = grupoDoSetor(ctx, f.setor); if (!grupo) continue;
-    const aS = mapaSetor[setorChave(f.setor)] || null, aR = rh.find((r: any) => r.id === f.id) || null;
-    const setorOk = !!aS && aS.atingiuMeta === true, rhOk = !!aR && aR.apto === true;
-    let motivo = "";
-    if (!aS) motivo = "Setor sem avaliação no mês";
-    else if (!setorOk) motivo = aS.motivos.length ? "Setor: " + aS.motivos.join(", ") : "Setor não atingiu a meta";
-    else if (!aR) motivo = "RH: avaliação não encontrada";
-    else if (!rhOk) { const mr = motivosRH(aR); motivo = mr.length ? "RH: " + mr.join(", ") : "RH: meta individual não atingida"; }
     const [primeiroNome, ...resto] = f.nome.split(" ");
     const item = { id: f.id, chave: "RH:" + f.id, nome: f.nome, nomeCompleto: f.nome, primeiroNome, sobrenome: resto.join(" "), cpf: "", setor: f.setor, cargo: f.cargo,
-      salarioBruto: f.salario, tetoBonus: r2(f.salario * 0.25), setorAtingiuMeta: setorOk, rhAtingiuMeta: rhOk, aptoBonus: setorOk && rhOk, motivoBonus: motivo };
+      salarioBruto: f.salario, tetoBonus: r2(f.salario * 0.25), aptoBonus: true, motivoBonus: "" };
     (grupo === "estofados" ? estofados : estrutura).push(item);
   }
   const ord = (a: any, b: any) => a.nome.localeCompare(b.nome, "pt-BR");
   estofados.sort(ord); estrutura.sort(ord);
   return { ok: true, mes, estofados, estrutura, totalEstofados: estofados.length, totalEstrutura: estrutura.length,
-    aptosEstofados: estofados.filter((f) => f.aptoBonus).length, aptosEstrutura: estrutura.filter((f) => f.aptoBonus).length, _pessoas: pessoas };
+    aptosEstofados: estofados.length, aptosEstrutura: estrutura.length, _pessoas: pessoas };
 }
 
 /* ---------------- fechamento ---------------- */
@@ -337,7 +241,7 @@ function distribuir(total: number, lista: any[], grupo: string) {
     return { ordem: i + 1, grupo, id: f.id, chave: f.chave, cpf: "", nome: f.nome, setor: f.setor, cargo: f.cargo,
       salarioBruto: sal / 100, tetoBonus: teto / 100, valorCalculadoFechado: calc / 100, valorPagoFechado: pago / 100,
       valorExcedenteFechado: limitado ? (calc - teto) / 100 : 0, valorNaoDistribuidoFechado: Math.max(0, calc - pago) / 100,
-      aptoBonus: apto, setorAtingiuMeta: f.setorAtingiuMeta === true, rhAtingiuMeta: f.rhAtingiuMeta === true, limitadoPeloTeto: limitado, motivoBonus: f.motivoBonus || "", fechamentoMensal: true };
+      aptoBonus: apto, limitadoPeloTeto: limitado, motivoBonus: f.motivoBonus || "", fechamentoMensal: true };
   });
 }
 async function snapshot(ctx: any, mes: string) {
@@ -356,6 +260,7 @@ async function snapshot(ctx: any, mes: string) {
     totalPagoFuncionarios: baseC / 100, totalGeral: (baseC + pagoSupC) / 100 };
 }
 const retornoFechamento = (l: any) => ({ ok: true, fechado: true, idFechamento: l.id, mes: l.mes, dataFechamento: dataHoraBR(l.fechado_em), fechadoPor: l.fechado_por || "", ...l.dados });
+const assinaturaCalculo = async (dados: any) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(dados))))).map((b) => b.toString(16).padStart(2, "0")).join("");
 async function fechamentos(ctx: any) { return await sel(admin.from("central_fechamentos").select("*").eq("empresa_id", ctx.emp).order("mes")) || []; }
 
 /* ---------------- pagamentos / premiações ---------------- */
@@ -454,7 +359,7 @@ async function extrato(ctx: any, funcionarioId: string) {
       const v = achada.valores[mes], fe = todos.find((x: any) => x.mes === mes);
       const linha = fe ? [...(fe.dados.funcionariosEstofados || []), ...(fe.dados.funcionariosEstrutura || [])].find((x: any) => x.chave === chave) : null;
       meses[mes] = { mes, premiacao: ehMesPremiacao(mes), abastecido: num(v.devido), pago: v.pago == null ? null : num(v.pago),
-        setorAtingiuMeta: linha ? linha.setorAtingiuMeta : null, rhAtingiuMeta: linha ? linha.rhAtingiuMeta : null, motivo: linha?.motivoBonus || "", itensPremiacao: null };
+        setorAtingiuMeta: linha?.setorAtingiuMeta ?? null, rhAtingiuMeta: linha?.rhAtingiuMeta ?? null, motivo: linha?.motivoBonus || "", itensPremiacao: null };
     });
   }
   let saldoPremiacao = null;
@@ -510,205 +415,7 @@ async function mapaPor(tabela: string, campos: string, ids: any[]) {
   const u = [...new Set(ids.filter(Boolean))];
   return new Map(((u.length ? await sel(admin.from(tabela).select(campos).in("id", u)) : []) || []).map((x: any) => [x.id, x]));
 }
-async function cronogramaMes(ctx: any, eventos: any[]) {
-  const ids = eventos.map((e: any) => e.pedidoId).filter(Boolean);
-  if (!ids.length) return { mapa: {}, etapas: [] };
-  const etapas = await sel(admin.from("operacao_etapas").select("id,pedido_id,tipo,data,hora").in("pedido_id", ids));
-  const pessoas = etapas.length ? await sel(admin.from("operacao_etapa_pessoas").select("etapa_id,nome,funcionario_id").in("etapa_id", etapas.map((e: any) => e.id))) : [];
-  const numero = new Map(eventos.map((e: any) => [e.pedidoId, e.numero])), mapa: Record<string, any[]> = {};
-  for (const e of etapas) {
-    const nomes = pessoas.filter((p: any) => p.etapa_id === e.id).map((p: any) => p.nome).filter(Boolean);
-    (mapa[numero.get(e.pedido_id) as string] = mapa[numero.get(e.pedido_id) as string] || []).push({ etapa: texto(e.tipo), nomes, ids: pessoas.filter((p: any) => p.etapa_id === e.id).map((p: any) => p.funcionario_id).filter(Boolean) });
-  }
-  return { mapa, etapas };
-}
-async function montagemIndicadores(ctx: any, etapas: any[]) {
-  const r = { semUniforme: 0, atraso: 0, uniformePendente: 0, localPendente: 0, semRegistro: 0, horarioPendente: 0 };
-  const alvo = etapas.filter((e: any) => /^(montagem|desmontagem)$/.test(texto(e.tipo)));
-  if (!alvo.length) return r;
-  const regs = await sel(admin.from("operacao_registros").select("etapa_id,dados").eq("tipo", "equipe").in("etapa_id", alvo.map((e: any) => e.id)));
-  // Uniforme: avaliação do RH pela foto da equipe (free_rh_uniforme, por inscrição do free na vaga da etapa).
-  const vagas = await sel(admin.from("free_vagas").select("id,etapa_id").in("etapa_id", alvo.map((e: any) => e.id))).catch(() => []);
-  const insc = (vagas || []).length ? await sel(admin.from("free_inscricoes").select("id,vaga_id").in("vaga_id", vagas.map((v: any) => v.id))).catch(() => []) : [];
-  const avals = (insc || []).length ? await sel(admin.from("free_rh_uniforme").select("inscricao_id,avaliacao").in("inscricao_id", insc.map((i: any) => i.id))).catch(() => []) : [];
-  const etapaDaVaga = new Map((vagas || []).map((v: any) => [v.id, v.etapa_id])), etapaDaInsc = new Map((insc || []).map((i: any) => [i.id, etapaDaVaga.get(i.vaga_id)]));
-  const uni = (avals || []).map((a: any) => ({ etapa_id: etapaDaInsc.get(a.inscricao_id), avaliacao: a.avaliacao }));
-  for (const e of alvo) {
-    const reg = (regs || []).find((x: any) => x.etapa_id === e.id);
-    if (!reg) { const prev = e.data ? Date.parse(`${e.data}T${String(e.hora || "08:00").slice(0, 5)}:00-03:00`) : NaN; if (prev <= Date.now()) r.semRegistro++; continue; }
-    const ch = reg.dados?.chegada || {};
-    if (num(ch.atraso) > 0) r.atraso++;
-    if (ch.localStatus && ch.localStatus !== "NO_LOCAL") r.localPendente++;
-    if ((uni || []).some((u: any) => u.etapa_id === e.id && u.avaliacao === "SEM")) r.semUniforme++;
-  }
-  return r;
-}
-// Cálculo puro do bônus da Operação (mesma regra da Central antiga, OperacaoCentral.js).
-function operacaoCalcular(d: any) {
-  const p = d.parametros, avisos: string[] = [], cronograma = d.cronograma || {}, equipes: Record<string, any> = {};
-  OPERACAO_EQUIPES.forEach((e) => {
-    const k = e.chave;
-    let membros;
-    if (!d.exemplo) membros = d.funcionarios.filter((f: any) => f.equipe === k).map((f: any) => ({ id: f.id, nome: f.nome, setor: f.setor, salario: f.salario, noRH: true }));
-    else membros = (p.membros[k] || []).map((nome: string) => { const rh = d.funcionarios.find((f: any) => mesmoNome(f.nome, nome)); return { nome: rh ? rh.nome : nome, setor: rh ? rh.setor : "", salario: rh ? rh.salario : 0, noRH: !!rh }; });
-    equipes[k] = { chave: k, nome: e.nome, percentual: p.percentual[k], bolo: 0, eventos: [], membros: membros.map((m: any) => Object.assign(m, { participacoes: 0 })),
-      foraDoCadastro: {}, semEquipe: 0, danos: [], desconto: 0, indicadores: [], metaOk: true };
-  });
-  (d.eventos || []).forEach((ev: any) => {
-    const linhas = cronograma[ev.numero || ev.pedido] || [];
-    OPERACAO_EQUIPES.forEach((e) => {
-      const eq = equipes[e.chave], usouPadrao = ev.scores[e.chave] == null, score = usouPadrao ? p.scorePadrao[e.chave] : ev.scores[e.chave];
-      const comissao = Math.round(ev.valorLocacao * (score / 100) * (eq.percentual / 100) * 100) / 100;
-      eq.bolo += comissao;
-      const minhas = linhas.filter((l: any) => e.etapas.indexOf(l.etapa) >= 0), presentes: Record<number, boolean> = {};
-      minhas.forEach((l: any) => {
-        (l.ids || []).forEach((id: string) => { const i = eq.membros.findIndex((m: any) => m.id === id); if (i >= 0) presentes[i] = true; });
-        l.nomes.forEach((nome: string) => {
-          const i = eq.membros.findIndex((m: any) => mesmoNome(m.nome, nome));
-          if (i >= 0) { presentes[i] = true; return; }
-          if (!/\bfree\b|freela/.test(texto(nome)) && !(l.ids || []).length) eq.foraDoCadastro[nome] = (eq.foraDoCadastro[nome] || 0) + 1;
-        });
-      });
-      const qtd = Object.keys(presentes).length;
-      Object.keys(presentes).forEach((i) => eq.membros[Number(i)].participacoes++);
-      if (minhas.length && !qtd) eq.semEquipe++;
-      eq.eventos.push({ pedido: ev.numero || ev.pedido, cliente: ev.cliente, data: ev.data, valorLocacao: ev.valorLocacao, score, scorePadrao: usouPadrao, comissao,
-        complexidadeStatus: ev.complexidade?.[e.chave]?.status || null, noCronograma: minhas.length > 0, pessoas: qtd });
-    });
-  });
-  const cm = d.montagemRH;
-  if (cm) {
-    if (cm.localPendente) avisos.push("Montagem: " + cm.localPendente + " envio(s) precisam de conferência de localização no cronograma.");
-    if (cm.semRegistro) avisos.push("Montagem: " + cm.semRegistro + " etapa(s) sem foto da equipe no mês.");
-  }
-  const semValor = (d.eventos || []).filter((ev: any) => !ev.valorLocacao).length;
-  if (semValor) avisos.push(semValor + " evento(s) do mês sem valor de locação: entram com R$ 0 no bolo.");
-  const confirmado = (x: any) => !x.ciencia || x.ciencia.status === "legado" || x.ciencia.status === "confirmado";
-  const danosQtd = { internos: 0, externos: 0 };
-  (d.danos || []).forEach((x: any) => {
-    if (!confirmado(x)) return;
-    if (x.local === "interno" || x.local === "triagem") danosQtd.internos += x.quantidade;
-    else if (x.local === "evento" || x.local === "montagem") danosQtd.externos += x.quantidade;
-  });
-  const desc = p.descontoPercentual / 100;
-  (d.danos || []).forEach((x: any) => {
-    let alvo: string[];
-    if (["triagem", "carregamento", "montagem"].indexOf(x.local) >= 0) alvo = [x.local];
-    else if (x.local === "interno") alvo = ["triagem"];
-    else {
-      const linhas = cronograma[x.pedido] || [];
-      alvo = ["carregamento", "montagem"].filter((k) => { const e = OPERACAO_EQUIPES.find((q) => q.chave === k)!; return linhas.some((l: any) => e.etapas.indexOf(l.etapa) >= 0); });
-      if (!alvo.length) alvo = ["montagem"];
-    }
-    let valor = x.reposicaoTotal * desc;
-    if (p.tetoDescontoItem > 0) valor = Math.min(valor, p.tetoDescontoItem * x.quantidade);
-    const parte = Math.round(valor / alvo.length * 100) / 100, ok = confirmado(x);
-    alvo.forEach((k) => { equipes[k].danos.push(Object.assign({}, x, { desconto: ok ? parte : 0, descontoPrevisto: parte, dividido: alvo.length > 1 })); if (ok) equipes[k].desconto += parte; });
-  });
-  OPERACAO_EQUIPES.forEach((e) => {
-    const eq = equipes[e.chave];
-    let lista = (e.indicativos === "carregamento" ? p.metasCarregamento : (p.indicativos?.[e.indicativos] || d.indicativos?.[e.indicativos] || [])).map((m: any) => ({ nome: m.nome, meta: m.meta }));
-    if (e.chave === "montagem" && !d.exemplo) lista = lista.concat([{ nome: "Sem uniforme", meta: num(p.metaSemUniforme ?? 0) }, { nome: "Atraso", meta: num(p.metaAtraso ?? 0) }]);
-    lista.forEach((m: any) => {
-      const chave = texto(m.nome);
-      let valor = d.ocorrencias?.[e.indicativos]?.[chave] || 0;
-      if (chave === "itens danificados" || chave === "item danificado") {
-        if (e.chave === "triagem") valor = danosQtd.internos;
-        else if (e.chave === "montagem") valor = danosQtd.externos;
-        else valor = eq.danos.reduce((s: number, x: any) => s + (confirmado(x) ? x.quantidade : 0), 0);
-      }
-      if (e.chave === "montagem" && (chave === "sem uniforme" || chave === "atraso")) valor = num(chave === "sem uniforme" ? cm?.semUniforme : cm?.atraso);
-      m.valor = valor; m.ok = valor <= m.meta; if (!m.ok) eq.metaOk = false;
-    });
-    eq.indicadores = lista;
-    const setoresEquipe: Record<string, boolean> = {};
-    eq.membros.forEach((m: any) => { if (m.setor && !m.extra) setoresEquipe[texto(m.setor)] = true; });
-    eq.gastos = (d.gastos || []).filter((g: any) => setoresEquipe[texto(g.setor)]).map((g: any) => { const v = Math.round(num(g.percentual) * 10) / 10; return { setor: String(g.setor || ""), percentual: v, ok: v < 100 }; });
-    eq.gastoOk = eq.gastos.every((g: any) => g.ok);
-    if (!eq.gastoOk) eq.metaOk = false;
-    eq.bolo = r2(eq.bolo); eq.desconto = r2(eq.desconto); eq.sobra = Math.max(0, r2(eq.bolo - eq.desconto));
-    const sobraC = Math.round(eq.sobra * 100), n = eq.membros.length, base = n ? Math.floor(sobraC / n) : 0, restantes = n ? sobraC % n : 0;
-    let distribuido = 0; eq.aptos = 0;
-    eq.membros.forEach((m: any, i: number) => {
-      m.calculado = (base + (i < restantes ? 1 : 0)) / 100;
-      m.teto = m.salario > 0 ? Math.round(m.salario * p.tetoSalario) / 100 : 0;
-      const item = Array.isArray(d.rh) && !m.extra ? d.rh.find((r: any) => (m.id && r.id === m.id) || mesmoNome(r.nome, m.nome)) : null;
-      const rh = !Array.isArray(d.rh) || m.extra ? { ok: true } : !item ? { ok: false, motivo: "RH: avaliação não encontrada" } : item.apto ? { ok: true, item }
-        : { ok: false, item, motivo: (motivosRH(item).length ? "RH: " + motivosRH(item).join(", ") : "RH: meta individual não atingida") };
-      m.rh = rh.item ? { ...rh.item } : null;
-      m.motivo = "";
-      if (!eq.metaOk) { const fora = eq.indicadores.filter((x: any) => !x.ok).map((x: any) => x.nome); if (!eq.gastoOk) fora.push("Teto de gastos"); m.motivo = "Equipe: " + (fora.length ? fora.join(", ") : "meta não atingida"); }
-      else if (!rh.ok) m.motivo = rh.motivo;
-      else if (!(m.salario > 0)) m.motivo = "Salário não informado";
-      m.apto = !m.motivo; m.recebe = m.apto ? Math.min(m.calculado, m.teto) : 0;
-      m.limitadoPeloTeto = m.apto && m.calculado > m.teto; m.excedente = m.limitadoPeloTeto ? r2(m.calculado - m.teto) : 0;
-      if (m.apto) eq.aptos++; distribuido += m.recebe;
-    });
-    eq.totalPago = r2(distribuido); eq.naoPago = r2(eq.sobra - eq.totalPago); eq.foraDoCadastro = Object.keys(eq.foraDoCadastro).sort();
-    if (!eq.membros.length) avisos.push(eq.nome + ": nenhum membro na equipe (marque a equipe operacional no Cadastro de Funcionários).");
-  });
-  return { mes: d.mes, exemplo: !!d.exemplo, parametros: p, totalEventos: (d.eventos || []).length, equipes: OPERACAO_EQUIPES.map((e) => equipes[e.chave]), avisos };
-}
-async function operacaoMes(ctx: any, mes: string) {
-  const pessoas = await funcionarios(ctx.emp), eventos = await eventosMes(ctx, mes), cron = await cronogramaMes(ctx, eventos);
-  return operacaoCalcular({ mes, parametros: ctx.cfg.operacao, funcionarios: pessoas, gastos: await tetoGastos(ctx, mes), eventos, cronograma: cron.mapa,
-    ocorrencias: { internos: {}, externos: {}, carregamento: {} }, danos: await danosMes(ctx, mes), montagemRH: await montagemIndicadores(ctx, cron.etapas),
-    rh: await avaliacaoRH(ctx, mes, pessoas.map((f: any) => f.setor).filter(Boolean), pessoas) });
-}
-function operacaoExemplo(cfg: any) {
-  const p = JSON.parse(JSON.stringify(cfg.operacao));
-  p.membros = { triagem: ["Pessoa A", "Pessoa B", "Pessoa C"], carregamento: ["Pessoa D", "Pessoa E"], montagem: ["Pessoa F", "Pessoa G", "Pessoa H", "Pessoa I"] };
-  const pessoas = ["A", "B", "C", "D", "E", "F", "G", "H", "I"].map((l) => ({ nome: "Pessoa " + l, setor: "", cargo: "", salario: 2500 }));
-  const pres: Record<string, number[]> = { triagem: [40, 30, 10], carregamento: [35, 25], montagem: [40, 40, 30, 20] }, eventos = [], cronograma: Record<string, any[]> = {};
-  for (let i = 1; i <= 40; i++) {
-    const pedido = "EX" + i;
-    eventos.push({ pedido, numero: pedido, cliente: "Evento de exemplo " + i, data: "", valorLocacao: 15000, scores: { triagem: 45, carregamento: 45, montagem: 45 } });
-    cronograma[pedido] = OPERACAO_EQUIPES.map((e) => ({ etapa: e.etapas[0], nomes: p.membros[e.chave].filter((_: any, j: number) => i <= pres[e.chave][j]) }));
-  }
-  p.indicativos = { internos: [{ nome: "Itens danificados", meta: 10 }, { nome: "Prazo", meta: 6 }], externos: [{ nome: "Itens danificados", meta: 10 }, { nome: "Feedback negativo do decorador", meta: 7 }] };
-  p.metasCarregamento = [{ nome: "Itens danificados", meta: 10 }, { nome: "Itens esquecidos", meta: 3 }];
-  cronograma["EX-CARREGAMENTO"] = [{ etapa: "carregamento", nomes: [] }]; cronograma["EX-MONTAGEM"] = [{ etapa: "montagem", nomes: [] }];
-  const danos = [["Cadeira", 2, "interno", "", 500], ["Espelho", 1, "interno", "", 1200], ["Aparador", 1, "interno", "", 2000], ["Sofá", 1, "evento", "EX-CARREGAMENTO", 6000], ["Banqueta", 5, "evento", "EX-MONTAGEM", 2000], ["Mesa", 1, "evento", "EX-MONTAGEM", 3000]]
-    .map(([item, quantidade, local, pedido, reposicaoTotal]) => ({ item, quantidade, local, pedido, reposicaoTotal, data: "" }));
-  return operacaoCalcular({ mes: "exemplo", exemplo: true, parametros: p, funcionarios: pessoas, eventos, cronograma, ocorrencias: { internos: {}, externos: { "feedback negativo do decorador": 2 }, carregamento: {} }, danos });
-}
-
 /* ---------------- Almoxarifado (meta do mês e bônus) ---------------- */
-async function metasAlmox(ctx: any, mes: string) {
-  const { ini, fim } = limitesMes(mes), cfg = ctx.cfg.almoxarifado;
-  const itens = await sel(admin.from("warehouse_count_items").select("id,material_id,divergencia,valor_divergencia,finalizada,created_at,quantidade_sistema,quantidade_contada")
-    .eq("empresa_id", ctx.emp).gte("created_at", ini + "T00:00:00-03:00").lt("created_at", fim + "T00:00:00-03:00"));
-  const materiais = await sel(admin.from("warehouse_materials").select("id,nome,codigo,valor_unitario").eq("empresa_id", ctx.emp).neq("status", "inativo"));
-  const contados = new Set((itens || []).filter((i: any) => i.finalizada).map((i: any) => i.material_id));
-  const metaContagem = materiais.length ? r2(contados.size / materiais.length * 100) : 0;
-  const fin = (itens || []).filter((i: any) => i.finalizada), certos = fin.filter((i: any) => !num(i.divergencia)).length;
-  const assertividade = fin.length ? r2(certos / fin.length * 100) : 0;
-  const gastos = await tetoGastos(ctx, mes), teto = gastos.reduce((t: number, g: any) => t + g.teto, 0), gasto = gastos.reduce((t: number, g: any) => t + g.gasto, 0);
-  const tetoGasto = teto > 0 ? r2(gasto / teto * 100) : 0;
-  const compras = await sel(admin.from("warehouse_movements").select("valor_total").eq("empresa_id", ctx.emp).eq("tipo", "entrada")
-    .gte("created_at", ini + "T00:00:00-03:00").lt("created_at", fim + "T00:00:00-03:00")).catch(() => []);
-  const pessoas = await funcionarios(ctx.emp), almox = pessoas.filter((f: any) => texto(f.setor).includes("almox"));
-  const rh = await avaliacaoRH(ctx, mes, ["almoxarifado"], almox);
-  const soma = (t: string) => rh.reduce((s: number, r: any) => s + num(r[t]), 0), metas = ctx.cfg.metasRH;
-  const atual: any = { mes, metaContagem, assertividade, tetoGasto, comprasMes: r2((compras || []).reduce((t: number, m: any) => t + num(m.valor_total), 0)) };
-  TIPOS_RH.forEach((t) => { atual[t] = soma(t); atual["meta" + t[0].toUpperCase() + t.slice(1)] = num(metas[t]); });
-  const ocOk = TIPOS_RH.every((t) => atual[t] <= atual["meta" + t[0].toUpperCase() + t.slice(1)]);
-  atual.status = metaContagem >= num(cfg.metaContagem) && assertividade >= num(cfg.metaAssertividade) && tetoGasto <= 100 && ocOk;
-  const nomes = new Map((materiais || []).map((m: any) => [m.id, m]));
-  const divergencias = fin.filter((i: any) => num(i.divergencia) < 0).map((i: any) => {
-    const m: any = nomes.get(i.material_id) || {};
-    return { data: dataBR(String(i.created_at).slice(0, 10)), codigo: m.codigo || "", item: m.nome || "", descricao: m.nome || "", diferenca: num(i.divergencia),
-      quantidadePerdida: Math.abs(num(i.divergencia)), valorPerda: Math.abs(num(i.valor_divergencia)) || r2(Math.abs(num(i.divergencia)) * num(m.valor_unitario)) };
-  });
-  const perdas = r2(divergencias.reduce((t: number, d: any) => t + d.valorPerda, 0)), ajustado = r2(gasto + perdas), economia = r2(Math.max(0, teto - ajustado));
-  const pct = num(cfg.percentualBonus);
-  const bonusAlmoxarifado = { ok: true, status: !teto ? "SEM_TETO" : atual.status ? "OK" : "META_NAO_ATINGIDA", tetoTotal: r2(teto), gastoTotal: r2(gasto), valorPerdas: perdas,
-    gastoAjustado: ajustado, economiaValida: economia, percentualBonus: pct, valorBonus: atual.status ? r2(economia * pct / 100) : 0,
-    mensagem: !teto ? "Sem teto de gastos para o mês (Parâmetros › Almoxarifado)." : atual.status ? "" : "Meta do almoxarifado não atingida no mês." };
-  return { atual, historico: [], divergencias, bonusAlmoxarifado };
-}
-
-
 /* ---------------- Mural da Início (avisos, aniversários, reconhecimentos, metas por setor) ---------------- */
 const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
 async function assinarFotoFuncionario(emp: string, f: any) {
@@ -751,44 +458,8 @@ async function recados(emp: string, destinatario?: string) {
   return lista;
 }
 async function metasSetoresPortal(ctx: any, pessoas: any[]) {
-  const mes = mesHoje(), setores: Record<string, any> = {}, avisos: string[] = [];
-  const cad = (nome: any) => { const k = texto(nome); if (!k) return null; return setores[k] = setores[k] || { setor: String(nome).trim(), status: null, indicadores: [], motivo: "Sem meta cadastrada" }; };
-  const ind = (nome: string, real: any, meta: any, unidade: string, menor = false, estrito = false) => {
-    const r = Number(real), m = Number(meta);
-    return !isFinite(r) || !isFinite(m) ? { nome, real: null, meta, unidade, atingiu: null } : { nome, real: r, meta: m, unidade, atingiu: menor ? (estrito ? r < m : r <= m) : r >= m };
-  };
-  setoresProducao(ctx).forEach((s) => cad(s));
-  try {
-    (await statusSetores(ctx, mes)).forEach((r: any) => {
-      const s = cad(r.setor);
-      [["Produção", r.producao, r.metaProducao, "itens", false], ["Qualidade", r.qualidade, r.metaQualidade, "%", false], ["Prazo", r.prazo, r.metaPrazo, "%", false], ["Tempo", r.tempo, r.metaTempo, "dias", true]]
-        .forEach((i: any) => { if (num(i[2]) > 0) s.indicadores.push(ind(i[0], i[1], i[2], i[3], i[4])); });
-      if (s.indicadores.length) { s.indicadores.push(ind("Uso do teto de gastos", r.gasto, r.metaGasto, "%", true, true)); s.status = r.status === true; s.motivo = ""; }
-    });
-  } catch (_) { avisos.push("Resultados operacionais indisponíveis no momento."); }
-  const nomeAlmox = (ctx.cfg?.setores || []).find(ehAlmox);
-  const almox = nomeAlmox ? cad(nomeAlmox) : null;
-  if (almox) try {
-    const r = (await metasAlmox(ctx, mes)).atual, cfg = ctx.cfg.almoxarifado;
-    almox.indicadores = [ind("Contagem", r.metaContagem, num(cfg.metaContagem), "%"), ind("Assertividade", r.assertividade, num(cfg.metaAssertividade), "%"), ind("Uso do teto de gastos", r.tetoGasto, 100, "%", true)];
-    almox.status = r.status === true; almox.motivo = "";
-  } catch (_) { almox.motivo = "Resultados indisponíveis"; }
-  // Conquistas: só os meses já fechados na Central (o retrato do fechamento; recalcular mudaria o passado).
-  const ano = mes.slice(0, 4), porSetor: Record<string, Record<string, any>> = {};
-  for (const f of await fechamentos(ctx)) {
-    if (f.mes.slice(0, 4) !== ano || f.mes > mes) continue;
-    [...(f.dados.funcionariosEstofados || []), ...(f.dados.funcionariosEstrutura || [])].forEach((x: any) => {
-      const k = texto(x.setor); if (!k) return;
-      const m = porSetor[k] = porSetor[k] || {};
-      m[f.mes] = m[f.mes] === undefined ? x.setorAtingiuMeta === true : (m[f.mes] === (x.setorAtingiuMeta === true) ? m[f.mes] : null);
-    });
-  }
-  Object.keys(setores).forEach((k) => {
-    const s = setores[k], h = porSetor[k] || {};
-    s.historicoDisponivel = true;
-    s.historico = Object.keys(h).sort().map((m) => ({ mes: m, status: h[m] }));
-    s.trofeusAno = s.historico.filter((x: any) => x.status === true).length;
-  });
+  // Início: as metas por setor antigas saíram (dez/2026); fica só o que a vitrine de premiações usa.
+  const mes = mesHoje(), ano = mes.slice(0, 4), avisos: string[] = [];
   const itens = await sel(admin.from("central_premiacoes").select("mes,nome,descricao,foto_entrega_url").eq("empresa_id", ctx.emp).lte("mes", mes).not("foto_entrega_url", "is", null).order("mes", { ascending: false }));
   const fotos = new Map();
   (itens || []).forEach((i: any) => {
@@ -801,7 +472,7 @@ async function metasSetoresPortal(ctx: any, pessoas: any[]) {
     if (!grupos.has(k)) grupos.set(k, { setor: f.setor.trim(), equipe: [] });
     grupos.get(k).equipe.push({ id: f.id, nome: f.nome.trim(), foto: await assinarFotoFuncionario(ctx.emp, f) });
   }
-  return { mes, ano: Number(ano), atualizadoEm: new Date().toISOString(), setores: Object.values(setores).sort((a: any, b: any) => a.setor.localeCompare(b.setor)),
+  return { mes, ano: Number(ano), atualizadoEm: new Date().toISOString(), setores: [],
     premiacoes: { itens: [...fotos.values()].slice(0, 24).map((i: any) => ({ nome: [...i.nomes].join(" · "), titulo: [...i.titulos].join(" · "), foto: i.foto, mes: i.mes })), indisponivel: false },
     avisos, equipes: [...grupos.values()].map((g: any) => ({ ...g, equipe: g.equipe.sort((a: any, b: any) => a.nome.localeCompare(b.nome, "pt-BR")) })) };
 }
@@ -866,47 +537,38 @@ const FUNCOES_MURAL: Record<string, (ctx: any, a: any[]) => Promise<any>> = {
 /* ---------------- roteador ---------------- */
 type Ctx = { emp: string; user?: any; cfg?: any; comoUsuario?: any; podeAdmin?: boolean; pode: (k: string) => Promise<boolean> };
 const FUNCOES: Record<string, (ctx: Ctx, a: any[]) => Promise<any>> = {
+  centralBonusContexto: async (ctx) => ({ podeEditar: await ctx.pode("rh.colaboradores.editar"), mesAtual: mesHoje(), config: { comissoes: ctx.cfg.comissoes, setores: setoresProducao(ctx).filter((s) => !!grupoDoSetor(ctx, s)) } }),
+  centralBonusPrevia: async (ctx, [mes]) => {
+    const m = validarMes(mes || mesHoje());
+    const [calculo, ordens, eventos] = await Promise.all([snapshot(ctx, m), listarOS(ctx, m), eventosMes(ctx, m)]);
+    return { mes: m, calculo, assinatura: await assinaturaCalculo(calculo), setores: [], ordens, eventos: eventos.map(({ complexidade, ...e }: any) => e), perguntas: CX.perguntas, setoresCx: CX.setores, gerais: CX.gerais };
+  },
   centralEntrar: async () => ({ ok: true, chave: "acervo" }),
-  // Parâmetros > Recursos humanos > Central de Metas (comissões, metas do RH e do almoxarifado).
-  centralConfigObter: async (ctx) => ({ comissoes: ctx.cfg.comissoes, metasRH: ctx.cfg.metasRH, almoxarifado: ctx.cfg.almoxarifado, setores: setoresProducao(ctx) }),
+  // Parâmetros > Recursos humanos > Central de Metas: só as comissões (os critérios antigos saíram em dez/2026).
+  centralConfigObter: async (ctx) => ({ comissoes: ctx.cfg.comissoes, setores: setoresProducao(ctx) }),
   centralConfigSalvar: async (ctx, [novo]) => {
     await exigir(ctx, "rh.colaboradores.editar");
     const n = novo || {}, pct = (v: any) => { const x = Number(String(v ?? "").replace(",", ".")); if (!isFinite(x) || x < 0 || x > 100) throw new Error("Use percentuais entre 0 e 100."); return r2(x); };
     const os: Record<string, number> = {}; setoresProducao(ctx).forEach((s) => os[s] = pct(n.comissoes?.os?.[s] ?? 0));
-    const metasRH: any = {}; TIPOS_RH.forEach((t) => { const x = Number(n.metasRH?.[t] ?? 0); if (!isFinite(x) || x < 0) throw new Error("Meta do RH inválida."); metasRH[t] = Math.round(x); });
-    const parte = { comissoes: { estofados: pct(n.comissoes?.estofados), pintura: pct(n.comissoes?.pintura), supervisao: pct(n.comissoes?.supervisao), os }, metasRH,
-      almoxarifado: { metaContagem: pct(n.almoxarifado?.metaContagem ?? 100), metaAssertividade: pct(n.almoxarifado?.metaAssertividade ?? 85), percentualBonus: pct(n.almoxarifado?.percentualBonus) } };
+    const parte = { comissoes: { estofados: pct(n.comissoes?.estofados), pintura: pct(n.comissoes?.pintura), supervisao: pct(n.comissoes?.supervisao), os } };
     await gravarConfig(ctx, parte);
     return { ok: true, ...parte, setores: setoresProducao(ctx) };
   },
-  getMetasConfiguradas: async (ctx, [mes]) => metasDoMes(ctx, validarMes(mes || mesHoje())),
-  salvarMetasEmLote: async (ctx, [mes, dados]) => {
-    await exigir(ctx, "rh.colaboradores.editar");
-    const n = Number(validarMes(mes).split("-")[1]), lista = Array.isArray(dados) ? dados : [];
-    const linhas = lista.filter((d: any) => setoresProducao(ctx).some((s) => setorChave(s) === setorChave(d.setor))).map((d: any) => ({
-      empresa_id: ctx.emp, mes: n, setor: setoresProducao(ctx).find((s) => setorChave(s) === setorChave(d.setor)), producao: d.producao === "" ? null : num(d.producao),
-      tempo: d.tempo === "" ? null : num(d.tempo), qualidade: d.qualidade === "" ? null : num(d.qualidade), prazo: d.prazo === "" ? null : num(d.prazo), atualizado_em: new Date().toISOString() }));
-    if (linhas.length) await sel(admin.from("central_metas").upsert(linhas));
-    if (lista[0]) { const rh: any = {}; TIPOS_RH.forEach((t) => rh[t] = num(lista[0][t])); await gravarConfig(ctx, { metasRH: rh }); }
-    return { ok: true };
-  },
-  calcularStatusSetores: async (ctx, [mes]) => statusSetores(ctx, validarMes(mes || mesHoje())),
-  getAvaliacaoIndividualRH: async (ctx, [mes, extras]) => avaliacaoRH(ctx, validarMes(mes || mesHoje()), extras),
   listarEventosMes: async (ctx, [mes]) => (await eventosMes(ctx, validarMes(mes || mesHoje()))).map(({ pedidoId, complexidade, scores, ...e }: any) => e),
   listarOSMes: async (ctx, [mes]) => listarOS(ctx, validarMes(mes || mesHoje())),
   listarFuncionariosDistribuicaoCentral: async (ctx, [mes]) => { const { _pessoas, ...r } = await distribuicao(ctx, validarMes(mes || mesHoje())); return r; },
   getPercentualSupervisorComissaoCentral: async (ctx) => supervisor(ctx),
-  getMetasAlmoxarifadoCentral: async (ctx, [mes]) => metasAlmox(ctx, validarMes(mes || mesHoje())),
   fechamentoCentralObter: async (ctx, [mes]) => {
     const m = validarMes(mes), l = await sel(admin.from("central_fechamentos").select("*").eq("empresa_id", ctx.emp).eq("mes", m).maybeSingle());
     return l ? retornoFechamento(l) : { ok: true, fechado: false, mes: m };
   },
-  fechamentoCentralSalvar: async (ctx, [mes]) => {
+  fechamentoCentralSalvar: async (ctx, [mes, assinaturaEsperada]) => {
     await exigir(ctx, "rh.colaboradores.editar");
     const m = validarMes(mes, true);
     const existe = await sel(admin.from("central_fechamentos").select("id").eq("empresa_id", ctx.emp).eq("mes", m).maybeSingle());
     if (existe) throw new Error("Este mês já foi fechado.");
     const dados = await snapshot(ctx, m), nome = await nomeUsuario(ctx);
+    if (assinaturaEsperada && assinaturaEsperada !== await assinaturaCalculo(dados)) throw new Error("O cálculo mudou desde a prévia. Atualize a apuração e revise os valores antes de fechar.");
     const id = `FC-${m}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
     const l = await sel(admin.from("central_fechamentos").insert({ id, empresa_id: ctx.emp, mes: m, fechado_por: nome, fechado_por_id: ctx.user.id, dados }).select().single());
     return retornoFechamento(l);
@@ -963,22 +625,6 @@ const FUNCOES: Record<string, (ctx: Ctx, a: any[]) => Promise<any>> = {
   },
   appEquipeListar: async (ctx) => ({ ok: true, link: "", pessoas: (await funcionarios(ctx.emp)).map((f: any) => ({ id: f.id, chave: "RH:" + f.id, nome: f.nome, setor: f.setor, cargo: f.cargo,
     grupo: f.equipe ? "OPERACOES" : /costura|forracao|estofados/.test(texto(f.setor)) ? "ESTOFADOS" : "ESTRUTURA", cpf: "", precisaCpf: false, temPin: f.temPin, fotoId: "", fotoUrl: f.fotoUrl })) }),
-  operacaoObterParametros: async (ctx) => ctx.cfg.operacao,
-  operacaoSalvarParametros: async (ctx, [novos]) => {
-    await exigir(ctx, "rh.colaboradores.editar");
-    const a = ctx.cfg.operacao, n = novos || {};
-    const lim = (v: any, mi: number, ma: number, pd: number) => { const x = Number(String(v ?? "").replace(",", ".")); return isFinite(x) ? Math.min(ma, Math.max(mi, x)) : pd; };
-    const metas = (v: any, pd: any[]) => (Array.isArray(v) ? v : pd).map((m: any) => ({ nome: String(m?.nome || "").trim().slice(0, 80), meta: lim(m?.meta, 0, 100000, 0) })).filter((m: any) => m.nome).slice(0, 20);
-    const p: any = { ...a, descontoPercentual: lim(n.descontoPercentual, 0, 100, a.descontoPercentual), tetoDescontoItem: lim(n.tetoDescontoItem, 0, 1e6, a.tetoDescontoItem),
-      tetoSalario: lim(n.tetoSalario, 0, 100, a.tetoSalario), metasCarregamento: metas(n.metasCarregamento, a.metasCarregamento), percentual: {}, scorePadrao: {},
-      indicativos: { internos: metas(n.indicativos?.internos, a.indicativos.internos), externos: metas(n.indicativos?.externos, a.indicativos.externos) },
-      metaSemUniforme: lim(n.metaSemUniforme, 0, 1000, num(a.metaSemUniforme)), metaAtraso: lim(n.metaAtraso, 0, 1000, num(a.metaAtraso)) };
-    OPERACAO_EQUIPES.forEach((e) => { p.percentual[e.chave] = lim(n.percentual?.[e.chave], 0, 100, a.percentual[e.chave]); p.scorePadrao[e.chave] = lim(n.scorePadrao?.[e.chave], 0, 100, a.scorePadrao[e.chave]); });
-    await gravarConfig(ctx, { operacao: p });
-    return p;
-  },
-  operacaoCalcularMes: async (ctx, [mes]) => operacaoMes(ctx, /^\d{4}-\d{2}$/.test(String(mes || "")) ? mes : mesHoje()),
-  operacaoCalcularExemplo: async (ctx) => operacaoExemplo(ctx.cfg),
   danoCienciaFuncionarios: async (ctx, [equipe]) => {
     const k = texto(equipe); if (!["triagem", "carregamento", "montagem", "producao"].includes(k)) throw new Error("Equipe inválida");
     return (await funcionarios(ctx.emp)).filter((f: any) => f.equipe === k).map((f: any) => ({ id: f.id, nome: f.nome, temPin: f.temPin }));

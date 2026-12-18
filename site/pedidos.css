@@ -140,3 +140,20 @@ body[data-pagina="lista"] #catalogProjetos .pedidos-inspiracoes h2{font-size:cla
 @media(max-width:850px){.pedidos-destaque{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pedidos-destaque-conteudo{padding:24px}.pedidos-assinatura{display:none}.pedidos-inspiracoes-fotos{gap:12px}.pedidos-inspiracoes-fotos>a{aspect-ratio:1.2}.pedidos-cuidado{flex-wrap:wrap}.pedidos-inspiracoes>header{align-items:start;flex-direction:column;gap:14px}}
 @media(max-width:600px){body[data-pagina="lista"] #catalogProjetos .cpj-listing{padding-top:12px}.pedidos-abertura{margin-bottom:24px}.pedidos-abertura h1{font-size:34px;max-width:310px}.pedidos-abertura p{font-size:13px}.pedidos-destaque{grid-template-columns:minmax(0,1fr);margin-bottom:30px;border-radius:16px}.pedidos-destaque-foto{min-height:190px}.pedidos-destaque-foto>span{left:22px;font-size:21px}.pedidos-destaque-conteudo{padding:24px 22px}.pedidos-destaque-topo{margin-bottom:14px}.pedidos-inspiracoes{margin-top:32px}.pedidos-inspiracoes-fotos{grid-template-columns:minmax(0,1fr)}.pedidos-inspiracoes-fotos>a{aspect-ratio:1.85}.pedidos-cuidado{gap:10px}.pedidos-cuidado p{font-size:21px;text-align:center}.pedidos-cuidado a{flex-basis:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){.pedidos-inspiracoes-fotos img{transition:none}}
+/* "O evento": foto dos noivos maior (15/12/2026). */
+body[data-pagina="lista"] #catalogProjetos .cpj-site-evento .cpj-avatar-wrap,body[data-pagina="lista"] #catalogProjetos .cpj-site-evento .cpj-avatar{width:124px;height:124px;min-width:124px;border-radius:18px}
+@media(max-width:600px){body[data-pagina="lista"] #catalogProjetos .cpj-site-evento .cpj-avatar-wrap,body[data-pagina="lista"] #catalogProjetos .cpj-site-evento .cpj-avatar{width:96px;height:96px;min-width:96px}}
+/* "Seu próximo evento" mais compacto (15/12/2026): ~200px de altura em vez de ~380px. */
+.pedidos-destaque{min-height:0;margin-bottom:28px;border-radius:16px}
+.pedidos-destaque-foto{min-height:200px}
+.pedidos-destaque-conteudo{padding:20px clamp(20px,2.4vw,36px)}
+.pedidos-destaque-topo{margin-bottom:8px}
+body[data-pagina="lista"] #catalogProjetos .pedidos-destaque h2{font-size:clamp(24px,2vw,30px);margin-bottom:6px}
+.pedidos-destaque-local,.pedidos-destaque-data{display:inline}
+.pedidos-destaque-data::before{content:"·";margin:0 8px;color:var(--suave)}
+.pedidos-destaque-detalhes{margin-top:8px}
+.pedidos-destaque .cpj-btn{margin-top:14px;min-height:38px;padding-top:0;padding-bottom:0}
+@media(min-width:851px){.pedidos-destaque{grid-template-columns:minmax(0,.62fr) minmax(0,1fr)}}
+/* "Seus próximos momentos." na linha do Voltar (o h1 sai do cabeçalho e vai para .navegacao; pedidos-vitrine.js). */
+.pedidos-abertura:not(:has(h1)){display:none}
+.navegacao .navegacao-titulo em{font-weight:400;font-style:italic;color:var(--terra)}

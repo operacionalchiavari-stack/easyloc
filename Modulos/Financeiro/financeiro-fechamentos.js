@@ -74,6 +74,7 @@
 
   async function render(ctx) {
     C = ctx;
+    ligarAoVivo();
     const box = $("finConteudo");
     let forns = [];
     try { forns = (await C.rpc("fin_fechamento_fornecedores", { p_empresa: C.S.emp })) || []; }
@@ -131,13 +132,23 @@
     el.innerHTML = await divHtml(divDe((x) => x.origem === "uber"));
     el.querySelectorAll("[data-fe-div]").forEach((b) => b.addEventListener("click", () => { T.divAba = b.dataset.feDiv; pintarDivergencias(); }));
   }
-  // tempo real: com divergências na tela, relê a cada 30 s
-  setInterval(async () => {
-    if (!C || document.hidden || !$("feMain") || document.querySelector("dialog[open]")) return;
-    if (T.forn !== "__div" && T.abaForn && T.abaForn !== "aguardando") return;
-    if (T.busy || T.formDirty || document.querySelector("#feRodape input:focus,#feRodape select:focus")) return;
-    try { T.div = await C.rpc("divergencias_acompanhar", { p_empresa: C.S.emp, p_origens: ["frete", "uber"] }); await render(C); } catch (_) {}
-  }, 30000);
+  // Ao vivo (dez/2026): sem consulta em intervalo. Relê quando um frete, corrida, conta ou fechamento muda no banco,
+  // nunca no meio da conferência (formulário alterado, campo em edição ou janela aberta).
+  let vivo = null;
+  function ligarAoVivo() {
+    if (vivo || !window.EasyLocAoVivo || !C) return;
+    vivo = window.EasyLocAoVivo.vigiar({
+      nome: "fechamentos",
+      empresa: C.S.emp,
+      tabelas: ["frete_lancamentos", "frete_anuncios", "uber_corridas", "fin_pagar", "fin_fechamentos", "logistica_frete_conferencias"],
+      ocupado: () => !!(T.busy || T.formDirty),
+      aoMudar: async () => {
+        if (!C || !$("feMain")) return;
+        try { T.div = await C.rpc("divergencias_acompanhar", { p_empresa: C.S.emp, p_origens: ["frete", "uber"] }); } catch (_) {}
+        await render(C);
+      },
+    });
+  }
 
   // Lançamentos primeiro, Pagos por último; o período é fechado pela ação do próprio parceiro.
   const podeEditarFechamento = () => window.EasyLocPermissions?.hasPermission?.('financeiro.contas_pagar.editar') === true;

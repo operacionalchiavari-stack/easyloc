@@ -49,7 +49,7 @@ async function main() {
       { ...base, id: ids.sup, nome: 'Carla Supervisora', setor: 'Manutenção', cargo: 'Supervisor Departamento de Manutenção', salario_cifrado: cifrar('5000', `rh:${empresa}:salario`) },
     ]));
     // Item e O.S concluída na Costura (R$ 1.000 de reposição × 10% de comissão = R$ 100).
-    const item = ok(await admin.from('itens').insert({ empresa_id: empresa, produto: 'Sofá Teste', descricao_total: 'Sofá Teste Central', categoria: 'Sofás', valor_reposicao: 1000, tipo: 'Item' }).select('id').single()).id;
+    const item = ok(await admin.from('itens').insert({ empresa_id: empresa, codigo: 'TESTE-'+sufixo, produto: 'Sofá Teste', descricao_total: 'Sofá Teste Central', categoria: 'Sofás', valor_reposicao: 1000, tipo: 'Item' }).select('id').single()).id;
     const ret = ok(await admin.from('acervo_retornos').insert({ empresa_id: empresa, chave: 'teste-' + sufixo, item_id: item, tipo: 'avaria', quantidade: 1, estado: 'reparo', origem: 'separacao', motivo: 'Rasgo no assento' }).select('id').single()).id;
     ok(await admin.from('acervo_os').insert({ empresa_id: empresa, numero: 1, retorno_id: ret, item_id: item, solicitante_nome: 'Teste', criado_por: usuario, quantidade: 1, setor: 'Costura', fluxo: ['Costura'], status: 'concluida',
       criado_em: new Date(Date.now() - 2 * 86400000).toISOString(), concluido_em: new Date().toISOString(), historico: [{ acao: 'criada', motivo: 'Rasgo no assento' }] }));
@@ -59,30 +59,28 @@ async function main() {
     const cfg = await chamar('centralConfigSalvar', { comissoes: { estofados: 2, pintura: 1, supervisao: 10, os: { Costura: 10 } }, metasRH: {}, almoxarifado: {} });
     assert.equal(cfg.comissoes.os.Costura, 10); assert.equal((await chamar('centralConfigObter')).comissoes.estofados, 2);
     await assert.rejects(chamar('centralConfigSalvar', { comissoes: { estofados: 150 } }), /entre 0 e 100/);
-    const metas = await chamar('getMetasConfiguradas', mes);
-    assert.deepEqual(metas.map((m) => m.setor), ['Costura', 'Solda'], 'só os setores cadastrados (o Almoxarifado tem metas próprias)');
-    await chamar('salvarMetasEmLote', mes, [{ setor: 'Costura', producao: 1, tempo: '', qualidade: '', prazo: '', atraso: 0 }]);
-    const status = await chamar('calcularStatusSetores', mes);
-    const costura = status.find((s) => s.setor === 'Costura');
-    assert.equal(costura.producao, 1); assert.equal(costura.status, true);
-    const rh = await chamar('getAvaliacaoIndividualRH', mes, []);
-    assert.equal(rh.find((r) => r.nome === 'Beto Solda').apto, false, 'atraso acima da meta 0');
     const os = await chamar('listarOSMes', mes);
     assert.equal(os.length, 1); assert.equal(os[0].total, 100); assert.equal(os[0].setor, 'Costura');
     const dist = await chamar('listarFuncionariosDistribuicaoCentral', mes);
     assert.equal(dist.estofados[0].nome, 'Ana Costura'); assert.equal(dist.estofados[0].aptoBonus, true);
-    assert.equal(dist.estrutura[0].aptoBonus, false);
+    assert.equal(dist.estrutura[0].aptoBonus, true, 'sem critérios antigos: todo integrante do grupo participa');
     const sup = await chamar('getPercentualSupervisorComissaoCentral');
     assert.equal(sup.nomeSupervisor, 'Carla Supervisora'); assert.equal(sup.tetoSupervisor, 1500);
     assert.ok(Array.isArray(await chamar('listarEventosMes', mes)));
-    const almox = await chamar('getMetasAlmoxarifadoCentral', mes); assert.ok(almox.atual && almox.bonusAlmoxarifado);
-    const op = await chamar('operacaoCalcularMes', mes); assert.equal(op.equipes.length, 3);
-    const ex = await chamar('operacaoCalcularExemplo'); assert.equal(ex.totalEventos, 40);
-    const params = await chamar('operacaoSalvarParametros', { descontoPercentual: 7 }); assert.equal(params.descontoPercentual, 7);
+    await assert.rejects(chamar('getMetasConfiguradas', mes), /./, 'metas antigas removidas');
     assert.equal((await chamar('appEquipeListar')).pessoas.length, 3);
 
     assert.equal((await chamar('fechamentoCentralObter', mes)).fechado, false);
-    const fech = await chamar('fechamentoCentralSalvar', mes);
+    assert.equal((await chamar('centralBonusContexto')).podeEditar, true);
+    const previa = await chamar('centralBonusPrevia', mes);
+    assert.equal(previa.calculo.totalGeral, 110, 'a prévia usa o mesmo cálculo do fechamento');
+    assert.equal(previa.ordens.length, 1);
+    assert.match(previa.assinatura, /^[a-f0-9]{64}$/);
+    assert.deepEqual(previa.setores, []);
+    await assert.rejects(chamar('centralBonusPrevia', 'invalido'), /mês|Mês/i);
+    await assert.rejects(chamar('fechamentoCentralSalvar', mes, 'previa-desatualizada'), /cálculo mudou/i);
+    assert.equal((await chamar('fechamentoCentralObter', mes)).fechado, false, 'prévia divergente não fecha o mês');
+    const fech = await chamar('fechamentoCentralSalvar', mes, previa.assinatura);
     assert.equal(fech.fechado, true); assert.equal(fech.osEstofados, 100);
     assert.equal(fech.funcionariosEstofados[0].valorPagoFechado, 100);
     assert.equal(fech.valorPagoSupervisor, 10, '10% de R$ 100');

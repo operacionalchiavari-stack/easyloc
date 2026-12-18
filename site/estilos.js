@@ -1,6 +1,6 @@
 /* Os estilos reais do acervo trocam sozinhos a cada alguns segundos (14/12/2026; antes trocavam pela rolagem).
    Pausa com o mouse ou o foco na seção, fora da tela e com a aba escondida; clicar num estilo vai direto para ele. */
-import { rpc, esc, foto } from "./site.js?v=20261214-sem-inspire";
+import { rpc, esc, foto, enquadrar } from "./site.js?v=20261215-marketing";
 
 const opcoes = document.getElementById("estilosOpcoes");
 const pecas = document.getElementById("estilosPecas");
@@ -17,24 +17,47 @@ const seta = '<svg class="estilo-seta" viewBox="0 0 48 36" aria-hidden="true"><p
 if (opcoes && pecas) {
   const reduzido = matchMedia("(prefers-reduced-motion: reduce)");
   const fotosPreparadas = new Map();
-  let grupos = [], atual = -1, fotosEstilo = {};
+  let grupos = [], atual = -1, fotosEstilo = {}, escolhidas = {}, porId = new Map();
+  const chaveDe = (g) => (g.personalizaveis ? "personalizaveis" : normalizar(g.nome));
+  // Modo edição do site aberto (editar.js): as trocas automáticas param para o marketing editar com calma.
+  const editando = () => document.body.classList.contains("site-editando") && !document.body.classList.contains("site-edicao-oculta");
   const QTD = 6;
   const ambiente = document.getElementById("estilosAmbiente");
   // Foto ambientada do estilo: a escolhida em Parâmetros › Catálogo; sem ela, uma ambientada de algum móvel do estilo; senão a da entrada.
   function fotoAmbiente(g) {
-    const escolhida = fotosEstilo[g.personalizaveis ? "personalizaveis" : normalizar(g.nome)];
-    if (escolhida) return foto(escolhida, 1400);
+    const escolhida = fotosEstilo[chaveDe(g)];
+    if (escolhida?.url) return foto(escolhida.url, 1400);
     for (const p of g.itens) { const f = (p.itens_fotos || []).find((x) => String(x.slot || "").startsWith("galeria") && x.url); if (f) return foto(f.url, 1400); }
     return "fotos/portal.webp";
   }
+  // Troca da foto ambientada (15/12/2026): a nova entra POR CIMA da atual (que continua inteira por baixo),
+  // só depois de decodificada, e o nome troca junto. Pedidos atrasados (troca rápida) são ignorados.
+  let ambientePedido = 0;
   function trocarAmbiente(g) {
     if (!ambiente) return;
-    const url = fotoAmbiente(g), atualImg = ambiente.querySelector("img.ativa");
-    ambiente.querySelector("figcaption").textContent = g.nome;
-    if (atualImg?.dataset.url === url) return;
-    const img = new Image(); img.alt = `Móveis do estilo ${g.nome} num ambiente`; img.dataset.url = url; img.decoding = "async";
-    img.onload = () => { ambiente.querySelectorAll("img:not(.ativa)").forEach((x) => x.remove()); ambiente.prepend(img); requestAnimationFrame(() => { img.classList.add("ativa"); atualImg?.classList.remove("ativa"); setTimeout(() => atualImg?.remove(), 1200); }); };
+    ambiente.dataset.estilo = chaveDe(g); // modo edição do site (editar.js)
+    ambiente.dataset.estiloNome = g.nome;
+    const url = fotoAmbiente(g), legenda = ambiente.querySelector("figcaption"), topo = [...ambiente.querySelectorAll("img")].at(-1);
+    const pedido = ++ambientePedido;
+    const trocarNome = () => {
+      if (legenda.textContent === g.nome) return;
+      legenda.getAnimations().forEach((x) => x.cancel());
+      legenda.textContent = g.nome;
+      if (!reduzido.matches) legenda.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 900, easing: "cubic-bezier(.22,1,.36,1)" });
+    };
+    const quadro = fotosEstilo[chaveDe(g)];
+    if (topo?.dataset.url === url) { enquadrar(topo, quadro); trocarNome(); return; }
+    const img = new Image(); enquadrar(img, quadro); img.alt = `Móveis do estilo ${g.nome} num ambiente`; img.dataset.url = url; img.decoding = "async";
     img.src = url;
+    img.decode().catch(() => {}).then(() => {
+      if (pedido !== ambientePedido) return;
+      ambiente.querySelector("figcaption").before(img);
+      trocarNome();
+      void img.offsetWidth; // garante que a transição de opacidade aconteça
+      img.classList.add("ativa");
+      const antigas = [...ambiente.querySelectorAll("img")].filter((x) => x !== img);
+      setTimeout(() => antigas.forEach((x) => x.remove()), reduzido.matches ? 0 : 1300);
+    });
   }
   function prepararFoto(p, prioridade = "auto") {
     const url = foto(p.foto_url, 900);
@@ -66,6 +89,11 @@ if (opcoes && pecas) {
     opcoes.style.setProperty("--linha-tamanho", `${Math.max(0, fim - inicio)}px`);
     opcoes.style.setProperty("--linha-y", `${primeiro.offsetTop + primeiro.offsetHeight - 5}px`);
   }
+  // Os 6 móveis do estilo: os escolhidos pelo marketing em cada lugar; os lugares sem escolha o site completa sozinho.
+  function itensDoEstilo(g) {
+    const fixos = escolhidas[chaveDe(g)] || {}, usados = new Set(Object.values(fixos)), resto = g.itens.filter((p) => !usados.has(p.id));
+    return Array.from({ length: QTD }, (_, i) => (fixos[i] && porId.get(fixos[i])) || resto.shift()).filter(Boolean);
+  }
   async function pintar(indice) {
     if (indice === atual || !grupos[indice]) return;
     atual = indice;
@@ -82,7 +110,7 @@ if (opcoes && pecas) {
     anuncio.textContent = grupo.nome;
     trocarAmbiente(grupo);
     vitrine.setAttribute("aria-label", grupo.personalizaveis ? "Móveis personalizáveis" : `Peças do estilo ${grupo.nome}`);
-    const itens = grupo.itens.slice(0, QTD);
+    const itens = itensDoEstilo(grupo);
     await Promise.all(itens.map((p) => prepararFoto(p)));
     // Uma rolagem rápida pode pedir outro estilo durante o carregamento.
     if (atual !== indice) return;
@@ -92,41 +120,52 @@ if (opcoes && pecas) {
       tituloSecao.innerHTML = novoTitulo;
       if (!reduzido.matches) tituloSecao.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 700, easing: "ease-in-out" });
     }
-    const anteriores = [...pecas.querySelectorAll(".estilo-foto")].map((el) => [...el.querySelectorAll("img")].map((imagem) => {
-      const copia = imagem.cloneNode(true);
-      copia.style.opacity = getComputedStyle(imagem).opacity;
-      return copia;
-    }));
+    // Troca das fotos das peças (15/12/2026): só a foto atual de cada lugar é copiada (nunca as sobras de uma troca
+    // anterior), a antiga sai enquanto a nova entra, e tudo o que sobrar é apagado no fim, mesmo se a animação não terminar.
+    pecas.querySelectorAll(".estilo-foto-anterior").forEach((x) => x.remove());
+    const anteriores = [...pecas.querySelectorAll(".estilo-foto-atual")].map((imagem) => imagem.cloneNode(true));
     // Dez peças em áreas separadas, sem cartões ou links.
     pecas.innerHTML = itens.map((p) => {
       const titulo = [p.produto_base, p.produto].filter(Boolean).join(" ").trim() || p.descricao_total || "Peça do acervo";
-      return `<figure class="estilo-peca" tabindex="0" aria-label="${esc(titulo)}"><div class="estilo-foto"><img class="estilo-foto-atual" crossorigin="anonymous" src="${esc(foto(p.foto_url, 900))}" alt="${esc(titulo)}" loading="eager" decoding="async"></div><figcaption class="estilo-descricao">${seta}<h4>${esc(titulo)}</h4></figcaption></figure>`;
+      return `<figure class="estilo-peca" tabindex="0" aria-label="${esc(titulo)}" data-pos="${itens.indexOf(p)}" data-item="${esc(p.id)}"><div class="estilo-foto"><img class="estilo-foto-atual" crossorigin="anonymous" src="${esc(foto(p.foto_url, 900))}" alt="${esc(titulo)}" loading="eager" decoding="async"></div><figcaption class="estilo-descricao">${seta}<h4>${esc(titulo)}</h4></figcaption></figure>`;
     }).join("");
-    pecas.querySelectorAll(".estilo-foto").forEach((el, i) => {
-      const antigas = anteriores[i] || [], nova = el.querySelector("img");
-      if (reduzido.matches || !antigas.length || (antigas.length === 1 && antigas[0].src === nova.src && Number(antigas[0].style.opacity) === 1)) return;
-      antigas.forEach((antiga) => {
-        antiga.className = "estilo-foto-anterior";
-        antiga.alt = "";
-        antiga.setAttribute("aria-hidden", "true");
-      });
-      nova.before(...antigas);
-      const transicao = nova.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, easing: "cubic-bezier(.45,0,.55,1)" });
-      const limpar = () => antigas.forEach((antiga) => antiga.remove());
-      transicao.finished.then(limpar).catch(limpar);
+    if (!reduzido.matches) pecas.querySelectorAll(".estilo-foto").forEach((el, i) => {
+      const antiga = anteriores[i], nova = el.querySelector("img");
+      if (!antiga || antiga.src === nova.src) return;
+      antiga.className = "estilo-foto-anterior"; antiga.alt = ""; antiga.setAttribute("aria-hidden", "true"); antiga.removeAttribute("style");
+      nova.before(antiga);
+      const opcoesAnim = { duration: 900, easing: "cubic-bezier(.45,0,.55,1)", fill: "forwards" };
+      antiga.animate([{ opacity: 1 }, { opacity: 0 }], opcoesAnim);
+      nova.animate([{ opacity: 0 }, { opacity: 1 }], { ...opcoesAnim, fill: "none" });
+      setTimeout(() => antiga.remove(), 950);
     });
     vitrine.dataset.estiloVisivel = String(indice);
     // O próximo conjunto já fica decodificado para a troca não esperar a rede.
-    grupos[atual + 1]?.itens.slice(0, QTD).forEach((p) => prepararFoto(p, "low"));
+    if (grupos[atual + 1]) itensDoEstilo(grupos[atual + 1]).forEach((p) => prepararFoto(p, "low"));
+    window.dispatchEvent(new Event("site-estilo-pintado"));
     const proxima = grupos[atual + 1] && fotoAmbiente(grupos[atual + 1]); if (proxima) new Image().src = proxima;
   }
   const INTERVALO = 7000;
   let relogio = 0, emCima = false, naTela = false;
   function medir() { secao.classList.remove("com-percurso"); secao.style.height = ""; medirLinha(); }
-  function parar() { clearTimeout(relogio); relogio = 0; }
+  // Contagem até o próximo estilo: um traço que corre do estilo da vez até o seguinte durante os 7 s (15/12/2026).
+  function contagem(ligar) {
+    opcoes.classList.remove("contando");
+    if (!ligar) return;
+    const b = [...opcoes.querySelectorAll("[data-estilo]")], a = b[atual], c = b[atual + 1];
+    if (!a || !c) return; // no último estilo a volta ao primeiro não tem traço
+    const ini = a.offsetLeft + a.offsetWidth / 2, fim = c.offsetLeft + c.offsetWidth / 2;
+    opcoes.style.setProperty("--cont-ini", `${ini}px`);
+    opcoes.style.setProperty("--cont-tam", `${fim - ini}px`);
+    opcoes.style.setProperty("--cont-tempo", `${INTERVALO}ms`);
+    void opcoes.offsetWidth; // recomeça a animação
+    opcoes.classList.add("contando");
+  }
+  function parar() { clearTimeout(relogio); relogio = 0; contagem(false); }
   function programar() {
     parar();
-    if (grupos.length < 2 || reduzido.matches || emCima || !naTela || document.hidden) return;
+    if (grupos.length < 2 || reduzido.matches || emCima || !naTela || document.hidden || editando()) return;
+    contagem(true);
     relogio = setTimeout(() => { relogio = 0; pintar((atual + 1) % grupos.length).finally(programar); }, INTERVALO);
   }
   // O nome do móvel vai no espaço vazio ao lado da foto (ou acima/abaixo), com a seta apontando para o móvel.
@@ -220,11 +259,27 @@ if (opcoes && pecas) {
   fixo.addEventListener("focusout", (e) => { if (!fixo.contains(e.relatedTarget)) { emCima = false; programar(); } });
   document.addEventListener("visibilitychange", programar);
   new IntersectionObserver(([e]) => { naTela = e.isIntersecting; programar(); }, { threshold: .2 }).observe(secao);
+  // Modo edição do site (editar.js): o marketing trocou ou tirou a foto do estilo; mostra na hora.
+  window.addEventListener("site-estilo-foto", (e) => {
+    if (e.detail.url) fotosEstilo[e.detail.k] = { url: e.detail.url, x: e.detail.x, y: e.detail.y, zoom: e.detail.zoom }; else delete fotosEstilo[e.detail.k];
+    if (grupos[atual]) trocarAmbiente(grupos[atual]);
+  });
+  // Modo edição: o marketing escolheu (ou soltou) o móvel de um lugar do estilo.
+  window.addEventListener("site-estilo-peca", (e) => {
+    const { k, pos, item, dados } = e.detail;
+    if (dados) porId.set(dados.id, dados);
+    const fixos = (escolhidas[k] ||= {});
+    if (item) fixos[pos] = item; else delete fixos[pos];
+    const i = atual; atual = -1; pintar(i);
+  });
+  window.siteEstilos = { itens: () => [...porId.values()], atual: () => grupos[atual], chave: chaveDe, parar: () => parar(), seguir: () => programar() };
   new ResizeObserver(medir).observe(fixo);
   new ResizeObserver(medirLinha).observe(opcoes);
 
-  Promise.all([rpc("catalogo_publico_carregar"), rpc("site_estilos_fotos").catch(() => ({}))]).then(async ([dados, fotosSalvas]) => {
+  Promise.all([rpc("catalogo_publico_carregar"), rpc("site_estilos_fotos2").catch(() => ({})), rpc("site_estilos_pecas").catch(() => ({}))]).then(async ([dados, fotosSalvas, pecasSalvas]) => {
     fotosEstilo = fotosSalvas && typeof fotosSalvas === "object" ? fotosSalvas : {};
+    escolhidas = pecasSalvas && typeof pecasSalvas === "object" ? pecasSalvas : {};
+    for (const p of dados?.itens || []) if (p.foto_url) porId.set(p.id, p);
     if (!Array.isArray(dados?.itens)) throw new Error("Acervo indisponível");
     const mapa = new Map();
     for (const p of dados.itens) {
@@ -258,7 +313,7 @@ if (opcoes && pecas) {
     }
     opcoes.classList.toggle("com-personalizaveis", personalizaveis.length > 0);
     opcoes.setAttribute("aria-label", "Estilos e personalização");
-    opcoes.innerHTML = '<div class="estilos-progresso" role="progressbar" aria-label="Progresso pelos estilos e personalização" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>' + grupos.map((g, i) => `<button type="button" data-estilo="${i}" aria-pressed="false"><span>${esc(g.nome)}</span></button>`).join("");
+    opcoes.innerHTML = '<div class="estilos-progresso" role="progressbar" aria-label="Progresso pelos estilos e personalização" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><i class="estilos-contagem" aria-hidden="true"></i>' + grupos.map((g, i) => `<button type="button" data-estilo="${i}" aria-pressed="false"><span>${esc(g.nome)}</span></button>`).join("");
     medir();
     await pintar(0);
     programar();

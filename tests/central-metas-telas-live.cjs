@@ -16,9 +16,10 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   const sufixo = crypto.randomUUID().slice(0, 8), senha = `Test-${crypto.randomUUID()}!`;
   let empresa, usuario, browser;
+  const demonstracao = process.env.CENTRAL_DEMO_UI === '1';
   await new Promise((r) => srv.listen(5613, r));
   try {
-    empresa = ok(await admin.from('empresas').insert({ nome: `TESTE CENTRAL TELA ${sufixo}` }).select('id').single()).id;
+    empresa = demonstracao ? '1844507d-b5d7-4693-bfef-f27df2a3c0f4' : ok(await admin.from('empresas').insert({ nome: `TESTE CENTRAL TELA ${sufixo}` }).select('id').single()).id;
     const u = ok(await admin.auth.admin.createUser({ email: `teste-central-tela-${sufixo}@example.invalid`, password: senha, email_confirm: true })).user;
     usuario = u.id;
     ok(await admin.from('usuarios').insert({ id: u.id, empresa_id: empresa, nome: 'Gestor Tela' }));
@@ -32,18 +33,30 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     page.on('pageerror', (e) => erros.push(e.message));
     page.on('request', (q) => { if (/\/api\/gs/.test(q.url())) antigos.push(q.url()); });
     await page.addInitScript(([s, emp]) => { localStorage.setItem('easyloc-auth', JSON.stringify(s)); sessionStorage.setItem('empresa_id', emp); sessionStorage.setItem('login_ok', '1'); }, [sessao, empresa]);
-    await page.goto('http://localhost:5613/Modulos/Chiavari/CentralMetas/central.html', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(6000);
-    for (const aba of ['operacao', 'pagamentos', 'premiacoes', 'equipe', 'manutencao']) {
-      await page.evaluate((a) => window.abrirAbaCentral(a), aba);
-      await page.waitForTimeout(4500);
+    await page.goto('http://localhost:5613/Modulos/Chiavari/CentralMetas/bonus.html', { waitUntil: 'domcontentloaded' });
+    await page.locator('#bonusApp[aria-busy="false"]').waitFor({ timeout: 45000 });
+    assert.equal(await page.locator('#bonusAviso').isVisible(), false);
+    for (const aba of ['regras', 'fechamentos', 'pagamentos', 'premios', 'apuracao']) {
+      await page.locator(`[data-tab="${aba}"]`).click();
+      assert.equal(await page.locator('#bonusConteudo').innerText() !== '', true);
     }
     const textoErro = await page.evaluate(() => [...document.querySelectorAll('td,div,span,p')].map((e) => e.textContent).filter((t) => /Erro ao carregar|não disponível sem o servidor|Função não encontrada/i.test(t || '')).slice(0, 5));
     assert.deepEqual(antigos, [], 'nenhuma chamada ao servidor antigo');
     assert.deepEqual(textoErro, [], 'nenhuma mensagem de erro na tela');
     assert.deepEqual(erros, [], 'sem erro de JavaScript');
-    await page.screenshot({ path: path.join(root, 'outputs', 'central-metas-supabase.png'), fullPage: false });
-    console.log('ok central.html: 5 abas carregam pela Edge Function, sem /api/gs e sem erro');
+    await page.setViewportSize({ width: 1440, height: 1040 });
+    await page.screenshot({ path: path.join(root, 'outputs', 'bonus-supabase-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(root, 'outputs', 'bonus-supabase-mobile.png'), fullPage: true });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    if (demonstracao) {
+      await page.setViewportSize({ width: 1440, height: 1040 });
+      await page.goto('http://localhost:5613/Modulos/Chiavari/CentralMetas/central.html');
+      await page.locator('#cmApp[aria-busy="false"]').waitFor({ timeout: 45000 });
+      assert.equal(await page.locator('#cmAviso').isVisible(), false);
+      await page.screenshot({ path: path.join(root, 'outputs', 'central-metas-demonstracao.png'), fullPage: true });
+    }
+    console.log('ok bônus: 5 abas carregam pela Edge Function, desktop/celular, sem /api/gs e sem erro');
 
     const p2 = await browser.newPage(); const erros2 = [], antigos2 = [];
     p2.on('pageerror', (e) => erros2.push(e.message)); p2.on('request', (q) => { if (/\/api\/gs/.test(q.url())) antigos2.push(q.url()); });
@@ -55,10 +68,10 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     if (browser) await browser.close();
     srv.close();
     if (empresa) {
-      for (const t of ['central_config', 'central_metas']) await admin.from(t).delete().eq('empresa_id', empresa);
-      await admin.from('usuarios_empresas').delete().eq('empresa_id', empresa);
+      if (!demonstracao) for (const t of ['central_config', 'central_metas']) await admin.from(t).delete().eq('empresa_id', empresa);
+      if (usuario) await admin.from('usuarios_empresas').delete().eq('user_id', usuario);
       if (usuario) { await admin.from('usuarios').delete().eq('id', usuario); await admin.auth.admin.deleteUser(usuario); }
-      await admin.from('empresas').delete().eq('id', empresa);
+      if (!demonstracao) await admin.from('empresas').delete().eq('id', empresa);
     }
   }
 })().catch((e) => { console.error(e); process.exit(1); });

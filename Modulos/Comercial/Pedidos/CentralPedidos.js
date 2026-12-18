@@ -939,79 +939,11 @@ function infoCadastro(rotulo, valor, icone){
   async function abrirPreviewPedido(pedidoId){
     if(!pedidoId || !state.supabase || !state.empresaId) return;
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero"); await carregarAvisosDocumento();
-      const { data: pedido, error } = await state.supabase.from("separacoes_pedidos").select("*")
-        .eq("empresa_id", state.empresaId).eq("id", pedidoId).single();
-      if(error || !pedido) throw error || new Error("Pedido não encontrado.");
-
-      const { data: linhas } = await state.supabase.from("separacoes_itens")
-        .select("item_id,item_nome,codigo_item,foto_url,quantidade_solicitada")
-        .eq("empresa_id", state.empresaId).eq("separacao_pedido_id", pedidoId).order("created_at", { ascending: true });
-
-      const projeto = pedido.observacoes?.projeto_comercial;
-      let ambientes = (projeto?.dados?.ambientes || []).map((amb) => ({ ...amb, itens: [...(amb.itens || [])] }));
-      const noProjeto = new Set(ambientes.flatMap((amb) => amb.itens.map((i) => String(i.item_id))));
-      const soltos = (linhas || []).filter((l) => l.item_id && !noProjeto.has(String(l.item_id)))
-        .map((l) => ({ item_id: l.item_id, quantidade: Number(l.quantidade_solicitada) || 1, nome: l.item_nome }));
-      if(soltos.length) ambientes.push({ id: "outros", nome: ambientes.length ? "Outros itens" : "Itens do pedido", itens: soltos, renders: [] });
-
-      const ids = [...new Set(ambientes.flatMap((amb) => amb.itens.map((i) => String(i.item_id))))];
-      const cadastro = new Map();
-      for(let i = 0; i < ids.length; i += 150){
-        const { data } = await state.supabase.from("itens")
-          .select("id,produto,produto_base,descricao_total,foto_url,referencia,codigo,categoria,largura,altura,profundidade,valor_locacao,valor_reposicao")
-          .eq("empresa_id", state.empresaId).in("id", ids.slice(i, i + 150));
-        (data || []).forEach((row) => cadastro.set(String(row.id), row));
-      }
-      const fotoDaLinha = new Map((linhas || []).map((l) => [String(l.item_id), l.foto_url]));
-      const numero = (v) => v !== null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
-      const findItem = (id) => {
-        const row = cadastro.get(String(id));
-        if(!row) return null;
-        const nome = row.produto_base ? `${row.produto_base} ${row.produto || ""}`.trim() : (row.produto || "Item");
-        const dims = [row.largura, row.altura, row.profundidade].map((v) => numero(v) === null ? null : Math.round(numero(v) * 100));
-        return {
-          name: nome, fullName: String(row.descricao_total || "").trim() || nome,
-          photo: row.foto_url || fotoDaLinha.get(String(id)) || "", referencia: row.referencia || row.codigo || "",
-          catLabel: row.categoria || "",
-          dims: dims.every((v) => v === null) ? "" : dims.map((v) => v ?? "–").join(" × ") + " cm",
-          rentalPrice: numero(row.valor_locacao), replacementPrice: numero(row.valor_reposicao)
-        };
-      };
-
-      const [{ data: empresa }, { data: cliente }] = await Promise.all([
-        state.supabase.from("empresas").select("nome,logo_url").eq("id", state.empresaId).maybeSingle(),
-        pedido.cliente_nome
-          ? state.supabase.from("clientes_empresas").select("nome_razao,catalogo_logo_url").eq("empresa_id", state.empresaId).eq("nome_razao", pedido.cliente_nome).limit(1).maybeSingle()
-          : Promise.resolve({ data: null })
-      ]);
-      const logoCliente = String(cliente?.catalogo_logo_url || "");
-      const foto = /^https?:/i.test(logoCliente) ? logoCliente : "";
-
-      const { dadosApresentacao, abrirVisualizacaoPedido, financeiroPedidoSalvo } = apresentacaoModulo;
-      const model = dadosApresentacao({
-        noivos: pedido.cliente_nome || projeto?.noivos || "Pedido",
-        data_evento: pedido.data_evento || projeto?.data_evento || "",
-        data_evento_fim: pedido.data_evento_fim || "",
-        local_evento: pedido.local_nome || projeto?.local_evento || "",
-        dados: { ambientes, servicos: projeto?.dados?.servicos || [] }
-      }, findItem);
-      model.financeiro = financeiroPedidoSalvo(pedido);
-      model.semAviso = true; // no Comercial não aparece o card "Esta é uma prévia do pedido"
-      model.numero = pedido.numero_pedido || "";
-      model.statusPedido = { chave: pedido.status_comercial || "orcamento", ate: pedido.pre_reserva_ate || "" };
-      if(pedido.local_id){
-        const { data: local } = await state.supabase.from("locais_empresas").select("endereco,numero_endereco").eq("empresa_id", state.empresaId).eq("id", pedido.local_id).maybeSingle();
-        const rua = String(local?.endereco || "").trim(), num = String(local?.numero_endereco || "").trim();
-        model.localEndereco = num && !rua.includes(num) ? rua + ", " + num : rua;
-      }
-      const obsPed = pedido.observacoes || {};
-      model.evento = { ...(model.evento || {}), data_entrega: pedido.data_entrega || "", hora_entrega: obsPed.horario_entrega || "", data_coleta: pedido.data_coleta || "", hora_coleta: obsPed.horario_coleta || "" }; // resumo e programação de pagamento no fim do pedido
-      model.pagamentoLink = await window.EasyLocLinkPagamento?.paraDocumento({ empresaId: state.empresaId, pedidoId: pedido.id }) || null;
-      abrirVisualizacaoPedido({
-        titulo: `Pedido #${pedido.numero_pedido || "-"}`, model, empresa,
-        decorador: pedido.cliente_nome ? { nome: pedido.cliente_nome, logo_url: foto } : null
-      });
+      // Montagem do documento em pedido-documento.mjs (a mesma usada pela Central de Metas › Bônus).
+      const { montarDocumentoPedido } = await import("./pedido-documento.mjs?v=20261217-doc");
+      const doc = await montarDocumentoPedido(state.supabase, state.empresaId, pedidoId);
+      apresentacaoModulo ||= doc.mod; avisosDocumentoLidos = true;
+      doc.mod.abrirVisualizacaoPedido({ titulo: doc.titulo, model: doc.model, empresa: doc.empresa, decorador: doc.decorador });
     }catch(error){
       console.error("Visualizar pedido:", error);
       avisar("Não foi possível abrir a visualização do pedido.", "Visualizar", "erro");
@@ -1045,22 +977,43 @@ function infoCadastro(rotulo, valor, icone){
       ? `<span class="pedido-presenca is-ativa" title="O decorador está com este projeto aberto no catálogo"><i aria-hidden="true"></i>Montando agora${p.detalhe ? ` · ${escapeHtml(p.detalhe)}` : ""}</span>`
       : `<span class="pedido-presenca" title="Último sinal do decorador neste projeto">Visto há ${p.minutos} min</span>`;
   }
-  // Só a presença é relida a cada 30 s (a lista inteira não); quem está montando sobe pro topo.
+  // Presença (dez/2026): sem consulta em intervalo. O banco avisa quando o decorador manda sinal (projetos_presenca);
+  // enquanto alguém aparece como "Montando agora"/"Visto há N min", só a tela é redesenhada a cada minuto (sem consulta),
+  // para o selo envelhecer e sumir sozinho.
   function iniciarPresenca(){
-    clearInterval(state.presencaTimer);
-    state.presencaTimer = setInterval(async () => {
-      if(document.visibilityState !== "visible") return;
-      await carregarPresenca().catch(() => {});
-      const atualizados=await enriquecerFluxoPedidos(state.pedidos.filter(p=>!p.origemCatalogo));
-      const fluxos=new Map(atualizados.map(p=>[p.id,p.fluxo]));
-      state.pedidos=state.pedidos.map(p=>fluxos.has(p.id)?{...p,fluxo:fluxos.get(p.id)}:p);
-      aplicarFiltros();
-    }, 30000);
+    clearTimeout(state.presencaTimer);
+    if(!state.presenca || !state.presenca.size) return;
+    state.presencaTimer = setTimeout(() => {
+      const limite = Date.now() - 30 * 60 * 1000;
+      for(const [k, p] of state.presenca) if(new Date(p.visto_em).getTime() < limite) state.presenca.delete(k);
+      if(document.visibilityState === "visible") aplicarFiltros();
+      iniciarPresenca();
+    }, 60000);
+  }
+
+  // Congelamento (16/12/2026): preço que vale em cada documento. Pedido: o gravado em observacoes.itens_comerciais.
+  // Projeto do catálogo enviado: o gravado no envio (pedido_snapshot). Só cai no cadastro se não houver nada gravado.
+  function precosGravados(lista){
+    const mapa = new Map();
+    (Array.isArray(lista) ? lista : []).forEach((i) => {
+      const id = String(i?.item_id || ""); if(!id || mapa.has(id)) return;
+      const loc = Number(i.valor_locacao), rep = Number(i.valor_reposicao);
+      mapa.set(id, { loc: i.valor_locacao != null && Number.isFinite(loc) ? loc : null, rep: i.valor_reposicao != null && Number.isFinite(rep) ? rep : null });
+    });
+    return mapa;
+  }
+  const precosDoSnapshot = (snap) => precosGravados((snap?.ambientes || []).flatMap((a) => a.itens || []));
+  function comPrecosGravados(findItem, mapa){
+    return (id) => {
+      const item = findItem(id); const g = mapa.get(String(id));
+      if(!item || !g) return item;
+      return { ...item, rentalPrice: g.loc ?? item.rentalPrice, replacementPrice: g.rep ?? item.replacementPrice };
+    };
   }
 
   async function carregarProjetosCatalogo(){
     const { data, error } = await state.supabase.from("projetos")
-      .select("id,cliente_id,noivos,data_evento,local_evento,status,dados,created_at,updated_at,pedido_enviado_em,numero_catalogo")
+      .select("id,cliente_id,noivos,data_evento,local_evento,status,dados,created_at,updated_at,pedido_enviado_em,numero_catalogo,pedido_snapshot")
       .eq("empresa_id", state.empresaId).not("cliente_id", "is", null)
       .order("updated_at", { ascending: false }).limit(200);
     if(error) throw error;
@@ -1091,7 +1044,7 @@ function infoCadastro(rotulo, valor, icone){
       data: p.data_evento || p.created_at,
       entrega: p.dados?.evento?.data_entrega || "", coleta: p.dados?.evento?.data_coleta || "",
       status: `catalogo_${p.status || "rascunho"}`,
-      valor: linhas(p).reduce((soma, i) => soma + (Number(i.quantidade) || 1) * (precos.get(String(i.item_id)) || 0), 0),
+      valor: (() => { const g = precosDoSnapshot(p.pedido_snapshot); return linhas(p).reduce((soma, i) => soma + (Number(i.quantidade) || 1) * (g.get(String(i.item_id))?.loc ?? precos.get(String(i.item_id)) ?? 0), 0); })(),
       observacoes: {}, comercial: "Catálogo"
     }));
   }
@@ -1132,7 +1085,7 @@ function infoCadastro(rotulo, valor, icone){
       const { dadosApresentacao, abrirVisualizacaoPedido } = apresentacaoModulo;
       abrirVisualizacaoPedido({
         titulo: `Projeto do catálogo · ${projeto.noivos || ""}`,
-        model: { ...dadosApresentacao(projeto, findItem), semAviso: true }, empresa,
+        model: { ...dadosApresentacao(projeto, comPrecosGravados(findItem, precosDoSnapshot(projeto.pedido_snapshot))), semAviso: true }, empresa,
         decorador: { nome: cliente?.nome_razao || pedido.cliente, logo_url: /^https?:/i.test(logo) ? logo : "" }
       });
     }catch(error){
@@ -1476,7 +1429,6 @@ function infoCadastro(rotulo, valor, icone){
       els.centralStatusCarregamento.textContent = `${state.filtrados.length} pedido(s)`;
     }
     renderAvisoPreReserva();
-    contarOcorrenciasComercial();
 
     if(!els.centralPedidosTbody) return;
     // Pré-reserva, Orçamento e Catálogo (nov/2026): a tabela cabe na largura da tela, sem barra de rolagem lateral.
@@ -1576,8 +1528,8 @@ function infoCadastro(rotulo, valor, icone){
     }
   }
 
-  async function carregarPedidos(){
-    if(els.centralStatusCarregamento) els.centralStatusCarregamento.textContent = "Carregando...";
+  async function carregarPedidos(op = {}){
+    if(els.centralStatusCarregamento && !op.silencioso) els.centralStatusCarregamento.textContent = "Carregando...";
 
     if(!state.supabase || !state.empresaId){
       state.pedidos = [];
@@ -1641,26 +1593,36 @@ function infoCadastro(rotulo, valor, icone){
 
     state.carregado = true;
     aplicarFiltros();
+    if(!op.silencioso) contarOcorrenciasComercial();
+    iniciarPresenca();
     window.finalizarCarregamentoModulo?.();
   }
 
+  // Atualiza só quando algo muda no banco (js/core/aoVivo.js): pedidos, recebimentos, acompanhamento,
+  // projetos do catálogo, presença do decorador, confirmações de datas e ocorrências da separação.
   function setupRealtime(){
-    if(!state.supabase?.channel || !state.empresaId || state.realtimeChannel) return;
-
-    state.realtimeChannel = state.supabase
-      .channel(`central-pedidos-${state.empresaId}`)
-      .on("postgres_changes", {
-        event: "*",
-        schema: "public",
-        table: "separacoes_pedidos",
-        filter: `empresa_id=eq.${state.empresaId}`
-      }, () => carregarPedidos())
-      .subscribe();
+    if(state.aoVivo || !window.EasyLocAoVivo || !state.empresaId) return;
+    const pedidos = ["separacoes_pedidos","fin_receber","fin_baixas","comercial_followup_encerrados","comercial_confirmacoes_datas","projetos","logistica_confirmacoes","fin_posicoes_finais","posvenda_contatos"];
+    state.aoVivo = window.EasyLocAoVivo.vigiar({
+      nome: "central-pedidos",
+      empresa: state.empresaId,
+      tabelas: [...pedidos, "comercial_followups", "projetos_presenca", "separacao_ocorrencias"],
+      aoMudar: async (mudou) => {
+        const tudo = mudou.has("*");
+        if(tudo || pedidos.some((t) => mudou.has(t))) await carregarPedidos({ silencioso: true });
+        else if(mudou.has("projetos_presenca")){ await carregarPresenca().catch(() => {}); aplicarFiltros(); iniciarPresenca(); }
+        if(tudo || mudou.has("comercial_followups") || mudou.has("comercial_followup_encerrados")){
+          await carregarAcompanhamentos().catch((e) => { acompanhamentoErro = e.message; render(); });
+          await Promise.resolve(window.CentralAcompanhamento?.carregar()).catch(() => {});
+          aplicarFiltros();
+        }
+        if(tudo || mudou.has("separacao_ocorrencias")) await contarOcorrenciasComercial();
+      },
+    });
   }
 
   function bindEvents(){
     montarSeletorOrdem();
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')carregarPedidos();});
     els.pesquisaGeralPedidos?.addEventListener("input", aplicarFiltros);
     els.btnFiltrosPedidos?.addEventListener("click", () => {
       const panel = els.centralFiltrosPedidos;
@@ -1671,11 +1633,11 @@ function infoCadastro(rotulo, valor, icone){
     });
     els.btnNovoPedidoCentral?.addEventListener("click", () => abrirPedido());
     document.getElementById("btnHelenaImportar")?.addEventListener("click", () => { location.href = "importar-pedidos.html"; });
-    // Atalho pro catálogo (out/2026): botão e teclado — F2 abre o catálogo, F4 abre já na pesquisa (Alt+C/Alt+P também).
+    // Atalho pro catálogo (out/2026): botão e teclado — F2 abre o acervo, F4 abre já na pesquisa (Alt+C/Alt+P também).
+    // Desde 15/12/2026 o acervo é o site (o catálogo saiu): abre numa aba nova.
     const abrirCatalogo = (pesquisar) => {
-      const href = "Modulos/Comercial/Catalogo/catalogo.html" + (pesquisar ? "?pesquisar=1" : "");
-      try { if (window.parent !== window && window.parent.shellNavigate) { window.parent.shellNavigate(href); return; } } catch (e) {}
-      location.href = "../Catalogo/catalogo.html" + (pesquisar ? "?pesquisar=1" : "");
+      const raiz = location.pathname.includes("/Modulos/") ? location.pathname.slice(0, location.pathname.indexOf("/Modulos/") + 1) : "/";
+      window.open(raiz + "site/catalogo.html" + (pesquisar ? "?pesquisar=1" : ""), "_blank", "noopener");
     };
     document.addEventListener("keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
@@ -1848,7 +1810,8 @@ function infoCadastro(rotulo, valor, icone){
 
   function destroy(){
     window.removeEventListener('comercial:contato-salvo',state.onContatoSalvo);
-    clearInterval(state.presencaTimer);
+    clearTimeout(state.presencaTimer);
+    state.aoVivo?.parar(); state.aoVivo = null;
     if(state.onFinanceiroAtualizado){
       window.removeEventListener("easyloc:pedido-financeiro-atualizado", state.onFinanceiroAtualizado);
     }

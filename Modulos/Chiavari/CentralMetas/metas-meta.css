@@ -1,0 +1,54 @@
+/* Janela da meta (17/12/2026): resultado em destaque e abas Registros · Como é calculado · Histórico */
+html:root:is(#gd#gd#gd,html) #cmDetalhe:has(.gd-head){width:min(1120px,calc(100% - 32px))}
+.gd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px 28px 16px}
+.gd-head h2{font-size:22px;margin:6px 0 2px;font-weight:600;color:#1f2020}
+.gd-head p{margin:0;color:#56625f;font-size:13px}
+.gd-chip{display:inline-block;background:#eaf0fa;color:#123f86;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;margin-right:8px}
+.gd-quem{font-size:13px;color:#56625f}
+.gd-hero{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:center;margin:0 28px;padding:18px 22px;background:#f7f9fb;border:1px solid #e3e7ec;border-radius:16px}
+.gd-num span{display:block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#7b8584;font-weight:600}
+.gd-num strong{display:block;font-size:34px;line-height:1.1;margin:4px 0}
+.gd-num small{font-size:13px;color:#56625f}
+.gd-prog-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.gd-prog-top b{font-size:14px;color:#1f2020}
+.gd-barra{height:12px;border-radius:7px;background:#e6ebef;overflow:hidden}
+.gd-barra span{display:block;height:100%;border-radius:7px}
+.gd-prog small{display:block;margin-top:8px;font-size:13px;color:#56625f}
+.gd-abas{display:flex;gap:22px;margin:18px 28px 0;border-bottom:1px solid #e3e7ec}
+.gd-abas button{border:0;background:none;padding:10px 2px;font:inherit;font-size:14px;color:#56625f;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:6px}
+.gd-abas button[aria-selected="true"]{color:#1f2020;font-weight:600;border-bottom-color:#123f86}
+.gd-abas i{font-style:normal;background:#eef1f3;border-radius:999px;padding:1px 8px;font-size:13px;color:#56625f}
+.gd-painel{padding:16px 28px 22px}
+.gd-painel .mh-tab{width:100%;margin:0;border-top:1px solid #e3e7ec;border-radius:10px}
+.gd-vazio{color:#56625f;font-size:13px}
+.gd-infos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gd-info{background:#f7f9fb;border:1px solid #e9edf1;border-radius:12px;padding:12px 14px}
+.gd-info span{display:block;font-size:13px;color:#7b8584;margin-bottom:3px}
+.gd-info strong{font-size:14px;font-weight:500;color:#1f2020;line-height:1.45}
+.gd-nota{margin:12px 0 0;font-size:13px;color:#56625f}
+.gd-linha{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid #e3e7ec}
+.gd-linha li{position:relative;padding:4px 0 14px}
+.gd-linha li::before{content:"";position:absolute;left:-25px;top:8px;width:10px;height:10px;border-radius:50%;background:#123f86;border:2px solid #fff;box-shadow:0 0 0 1px #c9d6ea}
+.gd-linha strong{display:block;font-size:14px;color:#1f2020}
+.gd-linha span{font-size:13px;color:#56625f}
+@media (max-width:760px){
+  .gd-head,.gd-painel{padding-left:16px;padding-right:16px}
+  .gd-hero{grid-template-columns:1fr;margin:0 16px;gap:12px}
+  .gd-abas{margin:16px 16px 0;gap:14px;overflow-x:auto}
+  .gd-infos{grid-template-columns:1fr}
+}
+/* Na janela a tabela é mais estreita: colunas mais justas e foto do item em cima do nome */
+html:root:is(#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-data{width:92px}
+html:root:is(#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-ped{width:76px}
+html:root:is(#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-pes{width:128px}
+html:root:is(#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-fotos{width:96px}
+html:root:is(#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-reg{width:25%}
+html:root:is(#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-val{width:64px}
+.gd-painel .mh-c-item .mh-pes{flex-direction:column;align-items:flex-start;gap:6px}
+.gd-painel .mh-foto{width:36px;height:36px}
+html:root:is(#gd#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-data{width:104px}
+html:root:is(#gd#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-ped{width:92px}
+html:root:is(#gd#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-pes{width:118px}
+html:root:is(#gd#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-fotos{width:90px}
+html:root:is(#gd#gd#gd#gd#gd#gd#gd,html) .gd-painel .mh-tab-rica th.mh-c-val{width:58px}
+.gd-painel .mh-tab-rica td small{overflow-wrap:normal}

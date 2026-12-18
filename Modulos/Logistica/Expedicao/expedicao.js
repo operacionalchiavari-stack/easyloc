@@ -283,8 +283,8 @@
       if (card && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); ativarCard(card); }
     });
     await carregar();
-    setInterval(() => { if (!document.hidden) carregar(); }, 30000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
+    // Sem consulta em intervalo (dez/2026): relê quando algo do pedido muda no banco.
+    window.EasyLocAoVivo?.vigiar({ nome: "expedicao", tabelas: ["separacoes_pedidos", "separacoes_etiquetas", "operacao_etapa_caminhoes", "operacao_etapas", "logistica_confirmacoes", "operacao_ocorrencias", "fin_receber", "fin_baixas"], aoMudar: () => carregar() });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();

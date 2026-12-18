@@ -39,6 +39,14 @@ if (pagina !== "home") {
     <a class="navegacao-voltar" href="${anterior}" data-voltar><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>Voltar</a>
     ${telaCheia ? "" : `<ol>${caminho.map((parte) => `<li>${parte.href ? `<a href="${parte.href}">${esc(parte.nome)}</a>` : `<span aria-current="page">${esc(parte.nome)}</span>`}</li>`).join("")}</ol>`}
   </nav>`);
+  // Título da página (Categorias, nome da categoria) na mesma linha de "Voltar · Início / Catálogo", no centro.
+  const titulo = !telaCheia && $(".cat-topo h1, #acervo > .titulo-cat");
+  if (titulo) {
+    const secao = titulo.closest(".cat-topo");
+    titulo.classList.add("navegacao-titulo");
+    $(".navegacao").append(titulo);
+    secao?.remove();
+  }
   $("[data-voltar]")?.addEventListener("click", (evento) => {
     if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
     const origem = document.referrer ? new URL(document.referrer) : null;
@@ -101,7 +109,7 @@ export const rpc = (nome, args = {}) => fetch(API + "/rest/v1/rpc/" + nome, { me
 export const chamar = (nome, corpo) => fetch(API + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: CHAVE, "content-type": "application/json" }, body: JSON.stringify(corpo) })
   .then(async (r) => { const j = await r.json().catch(() => null); if (r.ok) return j; throw new Error(j?.message || "Não foi possível falar com o servidor."); });
 localStorage.removeItem("chiavari_site_lista");
-export const sairDaConta = () => { localStorage.removeItem(SESSAO); sessionStorage.removeItem("catalogo_token"); perfilConta = null; document.querySelectorAll("[data-acesso-3d],.estudio").forEach(el => el.hidden = true); pintarConta(); window.dispatchEvent(new Event("site-saiu")); };
+export const sairDaConta = () => { localStorage.removeItem(SESSAO); sessionStorage.removeItem("catalogo_token"); perfilConta = null; document.querySelectorAll("[data-acesso-3d]").forEach(el => el.hidden = true); pintarConta(); window.dispatchEvent(new Event("site-saiu")); };
 window.addEventListener("storage", e => { if (e.key === SESSAO && !sessao()) sairDaConta(); });
 window.addEventListener("pageshow", e => { if (e.persisted && !sessao()) sairDaConta(); });
 export { EMPRESA, esc, foto, SESSAO, API, CHAVE };
@@ -146,7 +154,7 @@ export async function prepararCreditos() {
         }},
       },
     };
-    await import("../Modulos/Comercial/Catalogo/catalogo-creditos.js?v=20261214-site");
+    await import("../Modulos/Comercial/Catalogo/catalogo-creditos.js?v=20261215-render-progresso");
     return window.CatalogCredits;
   })();
   return creditosCarregando;
@@ -164,26 +172,48 @@ export async function carregarAcervo() {
   }
 }
 
-if (pagina === "catalogo" && !document.body.classList.contains("item-tela-cheia")) import("./pesquisa.js?v=20261214-fundo");
+if (pagina === "catalogo" && !document.body.classList.contains("item-tela-cheia")) import("./pesquisa.js?v=20261215-marketing");
 
 // Entrada: as fotos cadastradas no sistema (Parâmetros › Catálogo e site), uma depois da outra.
 // Sem nenhuma cadastrada, fica a foto do Portal do catálogo (se a equipe trocar lá, troca aqui também).
 const FOTO_SALVA = "bca7d41a-2404-44e5-a13e-5b449d25e3c7", portal = $(".portal");
-if (portal) rpc("site_entrada").then((l) => {
-  if (Array.isArray(l) && l.length) return entrada(l);
+const comToken = () => (sessao() ? { p_token: sessao().token } : {});
+if (portal) rpc("site_entrada2", comToken()).then((l) => {
+  if (window.__siteEntradaEditor) return; // modo edição (editar.js) já está cuidando das fotos
+  if (Array.isArray(l) && l.length) return mostrarEntrada(l);
   return rpc("catalogo_capas_publico").then((c) => { if (c?.portal && !c.portal.includes(FOTO_SALVA)) { const i = $("img", portal); i.removeAttribute("srcset"); i.src = foto(c.portal, 2400); } });
 }).catch(() => {});
-function entrada(urls) {
-  const primeira = $("img", portal);
-  const imgs = urls.map((u, n) => { const i = n ? document.createElement("img") : primeira; i.removeAttribute("srcset"); i.alt = ""; if (n) { i.loading = "lazy"; portal.append(i); } i.src = foto(u, 2400); return i; });
-  if (imgs.length < 2) return;
-  let atual = 0; imgs.forEach((i, n) => i.classList.toggle("ativa", !n)); portal.classList.add("varias");
-  const pontos = document.createElement("div"); pontos.className = "pontos";
-  pontos.innerHTML = imgs.map((_, n) => `<button type="button" aria-label="Foto ${n + 1}"${n ? "" : ' aria-current="true"'}></button>`).join("");
-  portal.append(pontos);
-  const ir = (n) => { atual = (n + imgs.length) % imgs.length; imgs.forEach((i, k) => i.classList.toggle("ativa", k === atual)); [...pontos.children].forEach((b, k) => b.toggleAttribute("aria-current", k === atual)); };
-  let relogio = setInterval(() => ir(atual + 1), 6000);
-  pontos.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ir([...pontos.children].indexOf(b)); clearInterval(relogio); relogio = setInterval(() => ir(atual + 1), 6000); });
+let relogioEntrada = 0;
+// Enquadramento escolhido pelo marketing: ponto da foto no centro (x, y em %) e zoom.
+export function enquadrar(img, f) {
+  const x = Number(f?.x ?? 50), y = Number(f?.y ?? 50), z = Number(f?.zoom ?? 1);
+  img.style.objectPosition = `${x}% ${y}%`;
+  img.style.transformOrigin = `${x}% ${y}%`;
+  img.style.transform = z > 1 ? `scale(${z})` : "";
+}
+// Mostra as fotos da entrada (uma depois da outra). Itens: endereço ou {url, x, y, zoom}.
+// O modo edição (editar.js) chama de novo com {parado:true, inicio} e usa o controle devolvido.
+export function mostrarEntrada(lista, opcoes = {}) {
+  if (!portal) return null;
+  clearInterval(relogioEntrada);
+  const itens = lista.map((f) => (typeof f === "string" ? { url: f } : f));
+  const imgs0 = [...portal.querySelectorAll(":scope > img")];
+  imgs0.slice(1).forEach((i) => i.remove()); portal.querySelector(".pontos")?.remove(); portal.classList.remove("varias");
+  const primeira = imgs0[0];
+  if (!itens.length) { primeira.classList.remove("ativa"); enquadrar(primeira, null); primeira.src = "fotos/portal.webp"; primeira.setAttribute("srcset", "fotos/portal-m.webp 1200w, fotos/portal.webp 2400w"); return { imgs: [primeira], ir() {}, atual: () => 0 }; }
+  const imgs = itens.map((f, n) => { const i = n ? document.createElement("img") : primeira; i.removeAttribute("srcset"); i.alt = ""; if (n) { i.loading = "lazy"; primeira.parentNode.insertBefore(i, portal.querySelector(".portal-atalhos")); } i.src = foto(f.url, 2400); enquadrar(i, f); return i; });
+  let atual = Math.min(opcoes.inicio || 0, imgs.length - 1);
+  const ir = (n) => { atual = (n + imgs.length) % imgs.length; imgs.forEach((i, k) => i.classList.toggle("ativa", k === atual)); if (pontos) [...pontos.children].forEach((b, k) => b.toggleAttribute("aria-current", k === atual)); };
+  let pontos = null;
+  if (imgs.length < 2) { primeira.classList.remove("ativa"); return { imgs, ir() {}, atual: () => 0 }; }
+  portal.classList.add("varias");
+  pontos = document.createElement("div"); pontos.className = "pontos";
+  pontos.innerHTML = imgs.map((_, n) => `<button type="button" aria-label="Foto ${n + 1}"></button>`).join("");
+  portal.append(pontos); ir(atual);
+  const tocar = () => { clearInterval(relogioEntrada); if (!opcoes.parado) relogioEntrada = setInterval(() => ir(atual + 1), 6000); };
+  pontos.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; ir([...pontos.children].indexOf(b)); tocar(); opcoes.aoTrocar?.(atual); });
+  tocar();
+  return { imgs, ir, atual: () => atual };
 }
 
 // O scroll conduz o percurso: a linha chega a cada etapa e termina na quarta.
@@ -225,31 +255,39 @@ if (partes.length) {
   partes.forEach((e) => ver.observe(e));
 }
 
-// A prévia 3D também exige a liberação da equipe, antes de baixar o motor ou os modelos.
+// A prévia 3D da Início aparece para todos, inclusive sem conta (15/12/2026). O Módulo 3D completo
+// (modulo-3d.html, link do menu com data-acesso-3d) continua só para contas com Acesso exclusivo.
 const estudio = $(".estudio");
 if (estudio) {
-  estudio.hidden = true;
-  acessoConta.then(quem => {
-    if (quem?.modulo3d !== true) return;
-    estudio.hidden = false;
-    const perto = new IntersectionObserver(([e]) => { if (e.isIntersecting) { perto.disconnect(); import("./estudio.js?v=20261214-acesso"); } }, { rootMargin: "500px" });
-    perto.observe(estudio);
-  });
+  estudio.hidden = false;
+  const perto = new IntersectionObserver(([e]) => { if (e.isIntersecting) { perto.disconnect(); import("./estudio.js?v=20261215-marketing"); } }, { rootMargin: "500px" });
+  perto.observe(estudio);
 }
 
 const capas = $("#capas");
-if (capas) rpc("site_categorias")
-  .then((l) => { capas.innerHTML = l.filter((c) => c.foto).map((c) => `<a href="${esc(categoria(c.categoria))}"><div class="q"><img loading="lazy" src="${esc(foto(c.foto, 520))}" alt=""></div><span>${esc(c.categoria)}</span></a>`).join("") || '<p class="cat-vazio">Nenhuma categoria disponível por enquanto.</p>'; })
+export const capaHtml = (c) => `<a href="${esc(categoria(c.categoria))}" data-categoria="${esc(c.categoria)}"><div class="q"><img loading="lazy" src="${esc(foto(c.foto, 520))}" alt=""></div><span>${esc(c.categoria)}</span></a>`;
+if (capas) rpc("site_categorias", comToken())
+  .then((l) => { capas.innerHTML = l.filter((c) => c.foto).map(capaHtml).join("") || '<p class="cat-vazio">Nenhuma categoria disponível por enquanto.</p>'; window.dispatchEvent(new Event("site-capas")); })
   .catch(() => { capas.innerHTML = '<p class="cat-vazio" role="status">Não foi possível carregar as categorias. Tente novamente em instantes.</p>'; })
   .finally(() => capas.setAttribute("aria-busy", "false"));
 
 const data = (d) => new Date(d + "T12:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 const nomeVeiculo = (v) => v.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
-const materia = (m) => `<a class="mat" href="${esc(m.url)}" target="_blank" rel="noopener"><div class="f"><img loading="lazy" src="fotos/${esc(m.foto)}" alt=""></div><small>${esc(nomeVeiculo(m.veiculo))}, ${data(m.data)}</small><h3>${esc(m.titulo)}</h3></a>`;
+// Foto da matéria: as do arquivo ficam em fotos/; as cadastradas pelo marketing têm o endereço completo.
+const fotoMateria = (f) => (/^https?:/.test(f) ? foto(f, 900) : "fotos/" + f);
+const materia = (m) => `<a class="mat" href="${esc(m.url)}" target="_blank" rel="noopener"${m.id ? ` data-midia-id="${esc(m.id)}"` : ` data-midia-url="${esc(m.url)}"`}><div class="f"><img loading="lazy" src="${esc(fotoMateria(m.foto))}" alt=""></div><small>${esc(nomeVeiculo(m.veiculo || ""))}${m.data ? ", " + data(m.data) : ""}</small><h3>${esc(m.titulo)}</h3></a>`;
+// Matérias de Mídia: as do arquivo midia.json + as cadastradas pelo marketing no site (site_midias), sem as que ele escondeu.
+export async function listaMidias() {
+  const [arquivo, banco] = await Promise.all([fetch("midia.json").then((r) => r.json()), rpc("site_midias").catch(() => [])]);
+  const ocultas = new Set(banco.filter((m) => m.oculta && m.origem_url).map((m) => m.origem_url));
+  return [...banco.filter((m) => !m.oculta), ...arquivo.filter((m) => !ocultas.has(m.url))].filter((m) => m.foto && m.data)
+    .sort((a, b) => String(b.data).localeCompare(String(a.data)));
+}
+export { materia };
 const midia = $("#midia");
-if (midia) fetch("midia.json").then((r) => r.json()).then((l) => {
-  const com = l.filter((m) => m.foto && m.data);
+if (midia) listaMidias().then((com) => {
   if (pagina !== "midia") { midia.innerHTML = com.slice(0, 4).map(materia).join(""); return; }
+  window.siteMidiaRepintar = () => listaMidias().then((l) => { com.splice(0, com.length, ...l); pintar(); window.dispatchEvent(new Event("site-midias")); });
   const veiculos = [...new Set(com.map((m) => m.veiculo))]; let atual = "", qtd = 24;
   const filtro = $("#filtro"), mais = $("#mais");
   const pintar = () => {
@@ -259,4 +297,10 @@ if (midia) fetch("midia.json").then((r) => r.json()).then((l) => {
   };
   filtro.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { atual = b.dataset.v; qtd = 24; pintar(); } });
   mais.addEventListener("click", () => { qtd += 24; pintar(); }); pintar();
-});
+}).finally(() => window.dispatchEvent(new Event("site-midias")));
+
+// Modo edição (15/12/2026): quem é da equipe e está logado no sistema (mesmo endereço) e pode "Editar o site"
+// vê os controles do marketing em cima do próprio site (editar.js). Visitantes e decoradores nunca carregam nada disso.
+const EDITOR = "./editar.js?v=20261215-marketing10";
+export const editorDoSite = () => (localStorage.getItem("easyloc-auth") ? import(EDITOR).then((m) => m.editor).catch(() => null) : Promise.resolve(null));
+if (localStorage.getItem("easyloc-auth")) import(EDITOR).catch((e) => console.warn("Modo edição indisponível:", e));

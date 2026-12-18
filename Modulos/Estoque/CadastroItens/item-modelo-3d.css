@@ -737,3 +737,6 @@ html:root .ai3d-page[data-stage="salvar"] #ai3dAdjustBtn{display:none}
 /* área do 3D menor (e sem vh: dentro da aba a altura do quadro acompanha o conteúdo) */
 html:root .ai3d-viewer{min-height:0!important;height:320px!important}
 @media(max-width:620px){html:root .ai3d-viewer{height:260px!important}}
+
+/* 15/12/2026: botão Gerar dentro do quadro da etapa 2 */
+html:root .ai3d-process-card .ai3d-gerar-btn{width:100%;margin:4px 0 14px;justify-content:center}

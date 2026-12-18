@@ -1,14 +1,108 @@
-body[data-pagina="modulo3d"]{--bg:#fff;--ink:var(--tinta);--muted:var(--suave);--line:var(--linha);--accent:var(--terra);--header-h:calc(var(--h) + 54px)}
+body[data-pagina="modulo3d"]{--bg:#fff;--ink:var(--tinta);--muted:var(--suave);--line:var(--linha);--accent:var(--terra);--header-h:0px;--h:0px;--painel-3d:320px;overflow:hidden}
 body[data-pagina="modulo3d"] .hidden,body[data-pagina="modulo3d"] [hidden]{display:none!important}
 body:is([data-pagina="lista"],[data-pagina="modulo3d"]) dialog{margin:auto}
-.modulo3d-editor .catalog-studio{height:calc(100svh - var(--header-h));min-height:540px;grid-template-columns:300px minmax(0,1fr)}
-.modulo3d-editor .studio-library{padding:22px 20px}
-.modulo3d-editor .studio-workspace{padding-inline:22px}
+body[data-pagina="modulo3d"]>.topo,body[data-pagina="modulo3d"]>.contato,body[data-pagina="modulo3d"] .modulo3d-pagina>.navegacao{display:none}
+.modulo3d-pagina{height:100dvh;min-height:0}
+.modulo3d-editor .catalog-studio{position:relative;height:100dvh;min-height:0;grid-template-columns:var(--painel-3d) minmax(0,1fr)}
+.modulo3d-editor .studio-library{padding:0;overflow:visible;z-index:20}
+.modulo3d-editor .studio-workspace{padding:0;margin:0;height:100dvh;grid-template-rows:minmax(0,1fr)}
 .studio-voltar{margin:18px 24px}
 .site-notificacoes{position:fixed;right:22px;bottom:22px;z-index:200;display:grid;gap:12px;width:min(360px,calc(100vw - 44px));pointer-events:none}
 .site-notificacao{position:relative;padding:18px 36px 18px 18px;border:1px solid var(--linha);border-radius:14px;background:#fff;box-shadow:0 12px 36px #0002;pointer-events:auto}
 .site-notificacao strong{font:500 1.3rem "Cormorant Garamond",serif}.site-notificacao p{font-size:.85rem;color:var(--suave)}
 .site-notificacao>button{position:absolute;right:10px;top:5px;border:0;background:none;font-size:1.3rem}
 .site-notificacao>.site-notificacao-acao{position:static;margin-top:10px;font-size:.85rem;text-decoration:underline}
-@media(max-width:1000px){.modulo3d-editor .catalog-studio{grid-template-columns:220px minmax(0,1fr)}.modulo3d-editor .studio-workspace{padding-inline:12px}}
-@media(max-width:700px){.modulo3d-editor .catalog-studio{display:flex;flex-direction:column;height:auto;min-height:calc(100svh - var(--header-h))}.modulo3d-editor .studio-library{max-height:250px;padding:14px}.modulo3d-editor .studio-workspace{min-height:520px}}
+.modulo3d-editor .studio-hint{display:none}
+.modulo3d-cabecalho{display:grid;flex:none;grid-template-columns:60px minmax(0,1fr) 60px;align-items:center;min-height:56px;padding:6px 10px;background:var(--grafite);color:#fff}
+.modulo3d-voltar{display:inline-flex;align-items:center;gap:3px;padding:5px 6px;border:1px solid #ffffff55;border-radius:7px;color:#fff;font-size:11px;white-space:nowrap}
+.modulo3d-voltar svg{width:12px;height:12px}
+.modulo3d-marca{justify-self:center}.modulo3d-marca img{display:block;width:140px;max-width:100%;height:auto}
+.modulo3d-conta{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:8px;min-height:34px;margin-left:auto;padding:0;border-radius:999px;background:#fff;color:var(--tinta);font-size:12px;pointer-events:auto}
+.modulo3d-conta .site-creditos{display:flex}.modulo3d-conta .perfil{display:flex;align-items:center;gap:6px}
+.modulo3d-conta .perfil-foto{width:22px;height:22px;min-width:22px;border-radius:50%;object-fit:cover;font-size:13px}
+.modulo3d-conta .ola{max-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modulo3d-conta .conta{padding:4px 8px;border:1px solid var(--linha);border-radius:8px;background:transparent;color:var(--tinta);font-size:12px}
+#contas.modulo3d-conta .catalog-credit-balance{color:var(--tinta);border-color:var(--linha);background:#f7f5f0}
+.modulo3d-conta .perfil-inicial{display:grid;place-items:center;border-radius:50%;background:#f0ece5}
+.modulo3d-barra-cena{position:absolute;z-index:15;top:12px;left:12px;right:12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;pointer-events:none}
+.modulo3d-contexto-cena{display:grid;flex:0 0 100%;min-width:0;gap:8px;pointer-events:none}
+.modulo3d-contexto-cena:not(:has(> :not(.hidden):not([hidden]))){display:none}
+.modulo3d-contexto-cena>:is(.studio-environment-controls,.studio-ruler-status,.studio-wall-draw-status,.studio-crop-status,.studio-grouping-bar){position:static;transform:none;flex-wrap:wrap;width:fit-content;max-width:100%;margin:0;pointer-events:auto}
+.modulo3d-contexto-cena .studio-environment-controls{overflow:visible}
+.modulo3d-contexto-cena .studio-environment-group{flex-wrap:wrap;min-width:0;max-width:100%}
+.modulo3d-editor .modulo3d-barra-cena .studio-room-status{position:static;flex:none;margin:0;max-width:100%;font-size:12px}
+.modulo3d-editor .modulo3d-barra-cena>.studio-toolbar{flex:0 1 auto;display:flex;flex-wrap:wrap;gap:6px;padding:0;z-index:40;pointer-events:auto}
+.modulo3d-editor .studio-floor-plan{display:grid;position:static;order:0;flex:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.modulo3d-editor .studio-tool-menu{position:static;min-width:0}
+.modulo3d-editor .studio-floor-plan .studio-tool-menu-trigger{width:100%;min-height:32px;grid-template-columns:minmax(0,1fr) 10px;gap:3px;padding:7px 8px;border-radius:8px;font-size:12px;text-align:left}
+.modulo3d-editor .studio-tool-menu-trigger small{display:none}
+.modulo3d-editor .studio-render-button{position:static;order:1;min-height:34px;margin:0;padding:7px 10px;font-size:12px;letter-spacing:0}
+.modulo3d-editor #studioRenderButton{flex:none;white-space:nowrap}
+.modulo3d-editor .studio-tool-menu-panel{position:absolute;top:calc(100% + 8px);left:0!important;right:auto!important;width:min(430px,100%)!important;max-width:none;max-height:calc(100dvh - 170px);overflow:auto;backdrop-filter:none;background:#fff}
+.modulo3d-editor .studio-camera-controls{position:static;flex:0 1 auto;min-width:0;justify-content:flex-start;gap:5px;pointer-events:auto}
+.modulo3d-editor .studio-camera-controls button{min-height:34px;padding:7px 8px;border-radius:8px;font-size:12px}
+.modulo3d-editor .studio-tool-menu-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.modulo3d-editor .studio-tool-menu-row{flex-wrap:wrap}
+.modulo3d-editor .studio-tool-menu-panel .studio-wall-selector{flex-wrap:wrap}
+.modulo3d-editor .studio-library-tabs{flex:none;height:38px;gap:4px;margin:12px 12px 8px;padding:0 0 6px}
+.modulo3d-editor .studio-library-tabs button{padding:6px 8px;font-size:12px;border-radius:7px}
+.modulo3d-editor #studioItemsPanel{display:flex;flex:1;min-height:0;flex-direction:column;padding:0 12px 12px}
+.modulo3d-editor .studio-library-search,.modulo3d-editor .studio-favorites{flex:none}
+.modulo3d-editor .studio-library-list{flex:1;min-height:0}
+.modulo3d-editor .studio-canvas-host{border:0;border-radius:0}
+.modulo3d-recolher{justify-self:end;width:28px;height:28px;border:1px solid #ffffff55;border-radius:7px;background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.modulo3d-alca{position:absolute;z-index:25;left:0;top:50%;width:24px;height:72px;transform:translateY(-50%);border:1px solid var(--linha);border-left:0;border-radius:0 10px 10px 0;background:var(--grafite);color:#fff;font-size:25px;cursor:pointer;box-shadow:2px 3px 12px #0002}
+.modulo3d-editor .catalog-studio.modulo3d-auto{grid-template-columns:0 minmax(0,1fr)}
+.modulo3d-auto .studio-workspace{grid-column:2}
+.modulo3d-auto .studio-library{position:absolute;inset:0 auto 0 0;width:var(--painel-3d);height:100dvh;max-height:100dvh;visibility:hidden;transform:translateX(-100%);background:#fff;box-shadow:8px 0 28px #0002}
+.modulo3d-auto.modulo3d-painel-aberto .studio-library{visibility:visible;transform:translateX(0)}
+.modulo3d-auto.modulo3d-painel-aberto .modulo3d-alca{left:var(--painel-3d)}
+.modulo3d-ferramentas{width:100%;border-top:1px solid var(--linha);padding-top:10px}
+.modulo3d-ferramentas summary{cursor:pointer;font-size:12px;color:var(--suave)}
+.modulo3d-ferramentas .studio-tool-menu-actions{display:grid;gap:6px;margin-top:10px}
+.modulo3d-editor :is(.modulo3d-alca,.modulo3d-recolher,.modulo3d-voltar):focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+.modulo3d-editor .studio-library-search input{padding:9px 12px;font-size:12px}
+.modulo3d-editor .modulo3d-conta .catalog-credit-balance{min-height:26px;padding:3px 8px;font-size:12px}
+body[data-pagina="modulo3d"]:has(#catalogStudio.hidden){overflow:auto}
+@media(min-width:701px) and (max-width:1050px){body[data-pagina="modulo3d"]{--painel-3d:320px}}
+@media(max-width:700px){
+  body[data-pagina="modulo3d"]{overflow:auto}
+  .modulo3d-pagina{height:auto}
+  .modulo3d-editor .catalog-studio{display:flex;flex-direction:column;height:auto;min-height:100dvh}
+  .modulo3d-editor .studio-library{height:auto;max-height:none;flex:none;border-right:0;border-bottom:1px solid var(--linha)}
+  .modulo3d-editor .studio-workspace{height:70dvh;min-height:420px}
+  .modulo3d-cabecalho{min-height:52px}
+  .modulo3d-conta{min-height:32px}
+  .modulo3d-editor .modulo3d-barra-cena>.studio-toolbar{flex-wrap:wrap;width:100%}
+  .modulo3d-editor .studio-floor-plan{flex:1 0 100%}
+  .modulo3d-editor #studioRenderButton{flex:1}
+  .modulo3d-editor .studio-floor-plan{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .modulo3d-editor .studio-tool-menu-panel{max-height:50dvh}
+  .modulo3d-editor #studioItemsPanel{flex:none;height:150px;padding-bottom:12px}
+  .modulo3d-editor .studio-library-list{flex-direction:row;overflow-x:auto}
+  .modulo3d-editor .studio-library-item{flex:0 0 160px}
+  .modulo3d-editor .modulo3d-auto .studio-library{position:absolute;width:min(var(--painel-3d),calc(100vw - 28px));height:100dvh;max-height:100dvh;border-right:1px solid var(--linha)}
+  .modulo3d-editor .modulo3d-auto .studio-workspace{height:100dvh}
+  .modulo3d-auto.modulo3d-painel-aberto .modulo3d-alca{left:min(var(--painel-3d),calc(100vw - 28px))}
+  .modulo3d-editor .modulo3d-auto #studioItemsPanel{flex:1;min-height:0;height:auto}
+  .modulo3d-editor .modulo3d-auto .studio-library-list{flex-direction:column;overflow:auto}
+  .modulo3d-editor .modulo3d-auto .studio-library-item{flex:none}
+}
+.site-notificacoes{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:2px;scrollbar-width:thin}
+.site-render-card{padding:18px;border:1px solid var(--linha);border-radius:18px;background:#fff;box-shadow:0 12px 36px #0002;pointer-events:auto;color:var(--tinta)}
+.site-render-card [hidden]{display:none!important}
+.site-render-card header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.site-render-card header strong{font:500 1.5rem/1.15 "Cormorant Garamond",serif}
+.site-render-percent{flex:none;font-size:19px;color:var(--terra);font-variant-numeric:tabular-nums}
+.site-render-message{margin:10px 0;color:var(--suave);font-size:13px;line-height:1.6}
+.site-render-card progress{display:block;width:100%;height:7px;overflow:hidden;border:0;border-radius:8px;accent-color:var(--terra);background:#eee8df}
+.site-render-card progress::-webkit-progress-bar{background:#eee8df;border-radius:8px}.site-render-card progress::-webkit-progress-value{background:var(--terra);border-radius:8px;transition:width .6s}
+.site-render-estimate{display:block;margin-top:7px;color:var(--suave);font-size:11px}
+.site-render-preview{margin-top:12px}.site-render-preview button{display:block;width:100%;border:0;padding:0;background:#f7f5f0;border-radius:10px;overflow:hidden}
+.site-render-preview img{width:100%;max-height:230px;object-fit:contain}
+.site-render-actions{display:flex;gap:8px;margin-top:12px}.site-render-actions button{min-height:42px;padding:9px 14px;border:1px solid var(--linha);border-radius:10px;background:#fff;font-size:13px}
+.site-render-actions .site-render-download{flex:1;background:var(--grafite);color:#fff;border-color:var(--grafite)}
+.site-render-actions button:disabled{opacity:.65;cursor:wait}.site-render-error{margin-top:8px;font-size:12px;color:#96472d}
+.site-render-viewer{width:min(1100px,94vw);max-height:92dvh;margin:auto;padding:18px;border:1px solid var(--linha);border-radius:16px}.site-render-viewer::backdrop{background:#221f1c99}.site-render-viewer button{margin-bottom:12px;padding:8px 14px;background:#fff;border:1px solid var(--linha);border-radius:9px}.site-render-viewer img{width:100%;max-height:78dvh;object-fit:contain}
+.site-notificacao-foto{width:100%;max-height:180px;object-fit:contain;margin-top:10px;border-radius:10px}
+@media(max-width:700px){.site-notificacoes{right:12px;bottom:12px;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}}

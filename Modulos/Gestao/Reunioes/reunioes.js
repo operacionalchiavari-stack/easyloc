@@ -892,4 +892,6 @@
   if (['proximas', 'convites', 'realizadas'].includes(abaUrl)) S.vista = abaUrl;
   if (abaUrl === 'tarefas') S.lado = 'tarefas';
   if (pedido) abrir(pedido); else pintarVista();
+  // Ao vivo (dez/2026): convites, respostas e reuniões novas aparecem quando mudam no banco (sem consulta em intervalo).
+  window.EasyLocAoVivo?.vigiar({ nome: 'reunioes', tabelas: ['reunioes', 'reuniao_participantes'], aoMudar: () => recarregarLista() });
 })();

@@ -608,6 +608,10 @@
     if (new URLSearchParams(location.search).get("aba") === "painel") S.aba = "painel";
     window.PosvendaAbrirLigacao = abrirLateral;
     try { await carregar(); } catch (e) { $("pvLista").innerHTML = '<div class="pv-vazio">' + esc(e.message) + "</div>"; if (S.aba === "painel") pintar(); }
+    // Ao vivo (dez/2026): a fila de ligações acompanha o banco; com uma ligação aberta ou o Painel, espera.
+    window.EasyLocAoVivo?.vigiar({ nome: "posvenda", empresa: S.emp, tabelas: ["posvenda_contatos", "fin_posicoes_finais"],
+      ocupado: () => !!S.atual || S.aba === "painel" || !!document.querySelector("#pvLateral.aberto, #pvLateral[open]"),
+      aoMudar: () => carregar() });
   }
   iniciar();
 })();

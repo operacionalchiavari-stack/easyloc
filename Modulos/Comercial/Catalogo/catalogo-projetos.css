@@ -1541,3 +1541,6 @@ html:is(#cpj-render-menor,html) .cpj-order-paper.is-horizontal .cpj-order-amb.ha
 .cpj-order-kind-bloco{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
 html:is(#cpj-kind#cpj-kind#cpj-kind,html) .cpj-order-kind-bloco .cpj-order-status{padding:5px 12px;font-size:11px;gap:7px;border-width:1px}
 html:is(#cpj-kind#cpj-kind#cpj-kind,html) .cpj-order-kind-bloco .cpj-order-status i{width:8px;height:8px}
+/* Pílula Projeto/Ambiente: a foto dos noivos no lugar do ícone, quando o projeto tem foto (15/12/2026). */
+.cpj-dock-foto{display:block;flex:none;width:34px;height:34px;overflow:hidden;border:2px solid rgba(255,255,255,.75);border-radius:50%;background:#fff}
+.cpj-dock-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%}

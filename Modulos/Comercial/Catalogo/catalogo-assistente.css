@@ -102,7 +102,7 @@ dialog.cpj-order-preview.cpj-order-helena .cpj-modal-form>footer{position:static
 .cas-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 
 /* Resumo do pedido (telas largas) */
-.cas-lado{display:none;flex:none;flex-direction:column;width:clamp(400px,40vw,680px);overflow:hidden;padding:32px clamp(24px,2.6vw,44px);border-left:1px solid #e8e1d6;background:#fff}
+.cas-lado{display:none;flex:none;flex-direction:column;width:clamp(460px,44vw,740px);overflow:hidden;padding:32px clamp(24px,2.6vw,44px);border-left:1px solid #e8e1d6;background:#fff}
 @media(min-width:1100px){.cas-lado{display:flex}}
 .cas-lado-kicker{margin:0 0 6px;color:#b18a5a;font:700 .75rem "Manrope",sans-serif;letter-spacing:.16em;text-transform:uppercase}
 .cas-lado h3{margin:0;font:500 2.1rem "Cormorant Garamond",serif;line-height:1.1}
@@ -115,11 +115,23 @@ dialog.cpj-order-preview.cpj-order-helena .cpj-modal-form>footer{position:static
 .cas-lado-ambs h4 b{color:#b18a5a}
 .cas-lado-ambs ul{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
 .cas-lado-ambs ul{gap:10px}
-.cas-lado-ambs li{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;font-size:.95rem}
-.cas-lado-ambs li img{width:64px;height:64px;border-radius:10px;background:#f8f6f0;object-fit:contain}
+.cas-lado-ambs li,.cas-lado-colunas{display:grid;grid-template-columns:34px 52px minmax(0,1fr) 80px 88px;gap:10px;align-items:center;font-size:.9rem}
+.cas-lado-ambs li img{width:52px;height:58px;border-radius:10px;background:#f8f6f0;object-fit:contain}
+.cas-lado-colunas{margin:0 0 10px;color:#8a8279;font-size:10px;letter-spacing:.04em;text-transform:uppercase}
+.cas-lado-colunas span:nth-last-child(-n+2){text-align:right}
+.cas-lado-peca{overflow-wrap:anywhere}
+.cas-lado-ambs .cas-lado-unitario,.cas-lado-valor-total{align-items:flex-end;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cas-lado-valor-total{font-weight:600;color:#2f2b27}
+.cas-lado-quantidade{text-align:center}
+.cas-lado-identidade{display:flex;flex:none;align-items:center;gap:14px;min-width:0}
+.cas-lado-identidade>div{min-width:0}.cas-lado-identidade small{display:block;margin-top:4px;color:#77716a;font-size:13px}
+.cas-lado-retrato{position:relative;display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;background:#f4f1ec;color:#7d603d;font:600 17px Inter,system-ui,sans-serif}
+.cas-lado-retrato img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
 .cas-lado-ambs li b{color:#6f5537;font-size:1rem}
 .cas-lado-nada{margin:0;color:#a39a8f;font-size:.8rem}
-.cas-lado-total{margin:24px 0 14px;padding-top:16px;border-top:1px solid #eee8de;color:#2f2b27;font:500 1.35rem "Cormorant Garamond",serif}
+.cas-lado-total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:24px 0 14px;padding-top:16px;border-top:1px solid #eee8de;color:#2f2b27;font:500 1.35rem "Cormorant Garamond",serif}
+.cas-lado-total strong{font:600 16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.cas-lado-ambs li,.cas-lado-colunas{grid-template-columns:28px 42px minmax(0,1fr) 68px 76px;gap:6px}.cas-lado-ambs li img{width:42px;height:50px}.cas-lado-ambs .cas-lado-unitario,.cas-lado-valor-total{font-size:11px}.cas-lado-retrato{width:46px;height:46px}.cas-lado-identidade{gap:10px}}
 .cas-lado-enviar{flex:none;height:52px;border:0;border-radius:999px;background:var(--el-button-primary-bg,#7d603d);color:#fff;font:600 .85rem "Manrope",sans-serif;letter-spacing:.03em;cursor:pointer}
 .cas-lado-enviar:hover,.cas-lado-enviar:focus-visible{background:#b18a5a;outline:none}
 
@@ -183,7 +195,7 @@ dialog.cpj-order-preview.cpj-order-helena .cpj-modal-form>footer{position:static
 @keyframes cas-mudou{0%{background:#f6dfae}20%{background:#fbf1dc}100%{background:transparent}}
 @media(max-width:1099px){
   .cas-pedido-btn{display:inline-flex}
-  .cas-panel.mostra-pedido .cas-lado{position:absolute;top:0;right:0;bottom:0;z-index:6;display:flex;width:min(440px,100%);padding:24px 20px calc(env(safe-area-inset-bottom,0px) + 20px);border-left:0;box-shadow:-18px 0 40px rgba(31,24,19,.18);animation:cas-gaveta .3s cubic-bezier(.22,1,.36,1) both}
+  .cas-panel.mostra-pedido .cas-lado{position:absolute;top:0;right:0;bottom:0;z-index:9;display:flex;width:min(440px,100%);padding:24px 20px calc(env(safe-area-inset-bottom,0px) + 20px);border-left:0;box-shadow:-18px 0 40px rgba(31,24,19,.18);animation:cas-gaveta .3s cubic-bezier(.22,1,.36,1) both}
   .cas-panel.mostra-pedido .cas-lado-fechar{display:block}
   .cas-panel.mostra-pedido .cas-lado h3,.cas-panel.mostra-pedido .cas-lado-vazio strong{padding-right:44px}
 }
@@ -437,3 +449,12 @@ html:root:is(#iac#iac#iac#iac#iac#iac,html) :is(.is-eu .ch-bubble,.is-eu .cas-bu
 html:root:is(#iac#iac#iac#iac#iac#iac,html) :is(.ag-msg.eu .ag-balao time){color:#6b7a90!important}
 html:root:is(#iac#iac#iac#iac#iac#iac,html) :is(.as-campo,.ideia-chat-campo,.cora-campo,.cora-dica,.as-rodape,.ch-form,.ag-campo){background:#fff!important;border-color:#e6e9ee!important}
 html:root:is(#iac#iac#iac#iac#iac#iac,html) :is(.as-msg.erro){background:#fff4f3!important;color:#8a2a22!important}
+/* Solicitação por print: proposta antes de qualquer gravação no pedido. */
+.cas-revisao{margin:20px 0;padding:18px;border:1px solid #dce4ec;border-radius:14px;background:#fff;color:#1f2020}
+.cas-revisao h3{margin:0 0 8px;font-size:18px}.cas-revisao p{font-size:13px;line-height:1.5}
+.cas-revisao-tabela{overflow:auto}.cas-revisao table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.cas-revisao th,.cas-revisao td{padding:10px 8px;border-bottom:1px solid #e3e7ec;overflow-wrap:anywhere;min-width:55px}
+.cas-revisao>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:14px}
+.cas-revisao button{padding:10px 14px;border:1px solid #dce4ec;border-radius:8px;background:#f7f9fb;cursor:pointer;color:#1f2020}
+.cas-revisao [data-cas-confirmar-revisao]{background:#123f86;color:#fff;border-color:#123f86}.cas-revisao button:disabled{opacity:.6;cursor:wait}
+.cas-revisao [role=alert]{color:#b42318;white-space:pre-wrap}

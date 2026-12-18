@@ -7,7 +7,7 @@ const empresa='10000000-0000-0000-0000-000000000001';
 function handler(preparacao,{gerarErro=false,reservarErro=false}={}){
  const calls=[];let endpoint;
  const service={rpc:async(name)=>{calls.push(name);return{data:true,error:reservarErro && name==='creditos_reservar'?{message:'Sem créditos'}:null};}};
- const context=vm.createContext({Deno:{env:{get:()=>'*'}},serve:fn=>endpoint=fn,Request,Response,console,
+ const context=vm.createContext({comUsoIA:(_,fn)=>fn,Deno:{env:{get:()=>'*'}},serve:fn=>endpoint=fn,Request,Response,console,
   prepararPersonalizacao:async()=>{calls.push('consultar-combinacao');return{...preparacao,liberar:async()=>calls.push('liberar-combinacao')};},
   guardarPersonalizacao:async()=>({id:'nova'}),
  });

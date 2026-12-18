@@ -1,6 +1,6 @@
 /* Site: peças de uma categoria (13/12/2026). Só nome, foto e medidas (sem preço nem estoque).
    A mesma peça em cores diferentes vira um cartão só, com as cores embaixo. */
-import { rpc, esc, foto, sessao } from "./site.js?v=20261214-sem-inspire";
+import { rpc, esc, foto, sessao } from "./site.js?v=20261215-marketing";
 
 const nome = new URLSearchParams(location.search).get("c") || "";
 const alvo = document.getElementById("pecas");
@@ -33,8 +33,10 @@ const semCor = (p) => { const n = String(p.nome || ""); const c = String(p.cor |
 // catálogo cuida dos cliques (＋ soma 1, o número abre a quantidade, − tira 1) e o dock mostra o projeto e o ambiente.
 const chip = (id) => `<span class="cpj-add-chip" role="button" tabindex="0" data-projeto-add="${esc(id)}" aria-label="Adicionar ao pedido" title="Adicionar ao pedido"><span class="cpj-add-minus" role="button" tabindex="0" data-projeto-remove hidden aria-label="Tirar 1 do pedido" title="Tirar 1 do pedido">−</span><span class="cpj-add-plus" aria-hidden="true">＋</span><b class="cpj-add-count" role="button" tabindex="0" data-projeto-qty aria-label="Digitar a quantidade" title="Digitar a quantidade">Qtd.</b></span>`;
 let projetos = null; // módulo do catálogo, só com a conta do site
+const personalizarMod = import("./personalizar.js?v=20261215-marketing");
+const obterProjetos = () => import("./pedido-rapido.js?v=20261215-marketing").then((r) => r.preparar(() => {}));
 if (sessao()) {
-  Promise.all([import("./pedido-rapido.js?v=20261214-site-dock"), import("./projetos-contexto.js?v=20261214-vinculado")])
+  Promise.all([import("./pedido-rapido.js?v=20261215-marketing"), import("./projetos-contexto.js?v=20261215-marketing")])
     .then(([r, c]) => r.preparar((n) => c.notify(n)))
     .then((m) => { projetos = m; m.setProjetoDockVisible(true); m.atualizarBotoes(alvo); })
     .catch((e) => console.warn(e));
@@ -49,7 +51,9 @@ if (sessao()) {
 
 // Filtro "Filtre por… | Todos ▾ | Material ▾", igual ao de dentro de uma categoria do catálogo.
 const chave = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-const filtro = { sub: "", mat: new Set(), aberto: "" };
+const filtro = { sub: "", mat: new Set(), aberto: "", q: chave(new URLSearchParams(location.search).get("q")) };
+// Pesquisa do topo (pesquisa.js): todas as palavras precisam aparecer no nome, medidas, cor, material, subcategoria…
+const casaPesquisa = (g) => !filtro.q || filtro.q.split(" ").every((w) => g.busca.includes(w));
 const barra = document.getElementById("catFiltro");
 let lista = [];
 function opcoes(campo, grupos) {
@@ -61,7 +65,7 @@ function opcoes(campo, grupos) {
   return [...m.values()].sort((a, b) => a.rot.localeCompare(b.rot, "pt-BR"));
 }
 const passa = (g, sem) => (sem === "sub" || !filtro.sub || g.pecas.some((p) => chave(p.subcategoria) === filtro.sub))
-  && (sem === "mat" || !filtro.mat.size || g.pecas.some((p) => filtro.mat.has(chave(p.material))));
+  && (sem === "mat" || !filtro.mat.size || g.pecas.some((p) => filtro.mat.has(chave(p.material)))) && casaPesquisa(g);
 function pintarFiltro() {
   if (!barra) return;
   const subs = opcoes("subcategoria", lista), mats = opcoes("material", lista);
@@ -83,7 +87,7 @@ function aplicarFiltro() {
   let n = 0;
   alvo.querySelectorAll("[data-grupo]").forEach((c) => { const ok = passa(lista[Number(c.dataset.grupo)]); c.hidden = !ok; n += ok; });
   let vazio = alvo.querySelector(".cat-vazio-filtro");
-  if (!n && !vazio) { vazio = document.createElement("p"); vazio.className = "cat-vazio cat-vazio-filtro"; vazio.textContent = "Nenhuma peça com esses filtros."; alvo.append(vazio); }
+  if (!n && !vazio) { vazio = document.createElement("p"); vazio.className = "cat-vazio cat-vazio-filtro"; vazio.textContent = filtro.q ? "Nenhuma peça encontrada nesta categoria." : "Nenhuma peça com esses filtros."; alvo.append(vazio); }
   else if (n && vazio) vazio.remove();
   pintarFiltro();
 }
@@ -100,6 +104,7 @@ barra?.addEventListener("change", (e) => {
   mat.checked ? filtro.mat.add(mat.dataset.cfMat) : filtro.mat.delete(mat.dataset.cfMat);
   aplicarFiltro(); barra.querySelector(`[data-cf-mat="${CSS.escape(mat.dataset.cfMat)}"]`)?.focus();
 });
+window.addEventListener("site-pesquisa", (e) => { filtro.q = chave(e.detail); if (lista.length) aplicarFiltro(); });
 document.addEventListener("click", (e) => { if (filtro.aberto && !e.composedPath().includes(barra)) { filtro.aberto = ""; pintarFiltro(); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && filtro.aberto) { filtro.aberto = ""; pintarFiltro(); } });
 
@@ -114,20 +119,30 @@ else rpc("site_itens", { p_categoria: nome }).then((l) => {
   lista = [...grupos.values()].map((g) => {
     // A variação pode estar só na descrição complementar (Poltrona Allana: mesma Cor, almofadas de cores diferentes).
     const variantes = [...new Map(g.pecas.filter(p => p.foto).map(p => [[p.cor || "", p.complemento || "", p.cor || p.complemento ? "" : p.id].join("|").trim().toLocaleLowerCase("pt-BR"), p])).values()];
-    return { ...g, variantes, capa: variantes[0] };
+    const busca = chave([g.nome, g.medidas, ...g.pecas.flatMap((p) => [p.nome, p.cor, p.material, p.subcategoria, p.complemento])].filter(Boolean).join(" "));
+    return { ...g, variantes, capa: variantes[0], busca };
   }).filter((g) => g.capa);
   if (!lista.length) { alvo.outerHTML = '<p class="cat-vazio">Nenhuma peça nesta categoria por enquanto.</p>'; return; }
   alvo.innerHTML = lista.map((g, i) => {
-    return `<article class="p" data-grupo="${i}"><a class="q" href="item.html?id=${encodeURIComponent(g.capa.id)}&c=${encodeURIComponent(nome)}" aria-label="Ver detalhes de ${esc(g.nome)}"><img loading="lazy" src="${esc(foto(g.capa.foto, 640))}" alt="${esc(g.nome)}"></a>${chip(g.capa.id)}
+    return `<article class="p" data-grupo="${i}" data-ids="${esc(g.pecas.map((p) => p.id).join(","))}"><a class="q" href="item.html?id=${encodeURIComponent(g.capa.id)}&c=${encodeURIComponent(nome)}" aria-label="Ver detalhes de ${esc(g.nome)}"><img loading="lazy" src="${esc(foto(g.capa.foto, 640))}" data-original="${esc(g.capa.foto)}" alt="${esc(g.nome)}"></a>${chip(g.capa.id)}
       <h3>${esc(g.nome)}</h3>${g.medidas ? `<small>${esc(g.medidas)}</small>` : ""}
+      <button type="button" class="site-personalizar site-personalizar-card" data-personalizar ${g.capa.personalizavel || g.capa.customizavel ? "" : "hidden"} aria-label="Personalizar ${esc(g.nome)}" title="Personalizar: escolha o tecido ou a cor">✦ Personalizar</button>
       ${g.variantes.length > 1 ? `<div class="categoria-cores" role="group" aria-label="Cores disponíveis de ${esc(g.nome)}">${g.variantes.map((p,j) => {
         const rotulo = rotuloVariante(p, g.variantes) || `Opção ${j + 1}`;
         return `<button type="button" data-variante="${j}" aria-pressed="${j === 0}" aria-label="Ver ${esc(rotulo)}" title="${esc(rotulo)}"><img src="${esc(foto(p.foto,160))}" alt="" loading="lazy" decoding="async"></button>`;
       }).join("")}</div>` : ""}</article>`;
   }).join("");
-  pintarFiltro();
+  aplicarFiltro();
   projetos?.atualizarBotoes(alvo);
+  window.dispatchEvent(new Event("site-pecas")); // modo edição (editar.js): arrastar para mudar a ordem
   alvo.addEventListener("click", async e => {
+    const pers = e.target.closest("[data-personalizar]");
+    if (pers) {
+      const cartao = pers.closest("[data-grupo]"), g = lista[Number(cartao.dataset.grupo)];
+      const sel = cartao.querySelector(".q").dataset.selecao, p = g.variantes.find((v) => String(v.id) === sel) || g.capa;
+      (await personalizarMod).personalizar({ ...p, fotos: [], nome: [g.nome, rotuloVariante(p, g.variantes)].filter(Boolean).join(" ") }, obterProjetos);
+      return;
+    }
     const botao = e.target.closest("[data-variante]");
     if (!botao) return;
     const cartao = botao.closest("[data-grupo]"), g = lista[Number(cartao.dataset.grupo)];
@@ -136,11 +151,12 @@ else rpc("site_itens", { p_categoria: nome }).then((l) => {
     link.href = `item.html?id=${encodeURIComponent(p.id)}&c=${encodeURIComponent(nome)}`;
     link.dataset.selecao = String(p.id);
     cartao.querySelector(".cpj-add-chip").dataset.projetoAdd = String(p.id); // o chip passa a valer para a cor escolhida
+    cartao.querySelector("[data-personalizar]").hidden = !(p.personalizavel || p.customizavel);
     projetos?.atualizarBotoes(cartao);
     const nova = new Image(); nova.src = foto(p.foto,640);
     await nova.decode().catch(() => {});
     if (link.dataset.selecao !== String(p.id)) return;
-    imagem.src = nova.src; imagem.alt = [g.nome, rotuloVariante(p, g.variantes)].filter(Boolean).join(" — ");
+    imagem.src = nova.src; imagem.dataset.original = p.foto; imagem.alt = [g.nome, rotuloVariante(p, g.variantes)].filter(Boolean).join(" — ");
     imagem.getAnimations().forEach(a => a.cancel());
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) imagem.animate([{opacity:.3},{opacity:1}], {duration:400,easing:"ease-in-out"});
   });

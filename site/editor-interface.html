@@ -101,6 +101,13 @@
         <button type="button" class="studio-render-button" id="studioRenderButton" data-studio-toolbar-action="render">Renderizar com IA</button>
       </div>
       <div class="studio-canvas-host" id="studioCanvasHost">
+        <div class="studio-camera-controls" role="group" aria-label="Controles da câmera">
+          <button type="button" data-studio-camera="frame-all" title="Centralizar todos os móveis (C)">Centralizar</button>
+          <button type="button" data-studio-camera="frame-selection" title="Aproximar o móvel ou bloco selecionado (F)">Focar seleção</button>
+          <button type="button" data-studio-camera="perspective-view" title="Restaurar o ângulo e enquadrar os móveis">Restaurar 3D</button>
+          <button type="button" data-studio-camera="top-view" title="Ver a planta de cima">Vista superior</button>
+        </div>
+        <p class="studio-camera-help">Arraste o fundo para girar · Botão direito para deslocar · Role para zoom</p>
         <div class="studio-room-status" id="studioRoomStatus">Espaço: 10 × 10 m</div>
         <div class="studio-ruler-status hidden" id="studioRulerStatus">
           <span id="studioRulerMessage">Clique no primeiro ponto</span>

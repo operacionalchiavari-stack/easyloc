@@ -11,9 +11,9 @@
   function assinarConfirmacoes(){
     if(canal||!window.supabaseClient?.channel)return;
     canal=window.supabaseClient.channel('painel-confirmacoes-apps-'+contexto.empresa_id);
-    for(const tabela of ['operacao_etapa_pessoas','free_vagas','free_inscricoes','uber_vagas','uber_corridas']){
+    for(const tabela of ['operacao_etapa_pessoas','free_vagas','free_inscricoes','uber_vagas','uber_corridas','frete_lancamentos','frete_anuncios']){
       canal.on('postgres_changes',{event:'*',schema:'public',table:tabela,filter:'empresa_id=eq.'+contexto.empresa_id},()=>{
-        clearTimeout(atualizacao);atualizacao=setTimeout(()=>{if(ativo&&!document.hidden&&!host(ativo)?.hidden&&!document.querySelector('dialog[open]'))carregar(ativo);},350);
+        clearTimeout(atualizacao);atualizacao=setTimeout(()=>{if(document.hidden||document.querySelector('dialog[open]'))return;if(ativo&&!host(ativo)?.hidden)carregar(ativo);else if(carregadoDiv)contarDivergencias();},350);
       });
     }
     canal.subscribe();
@@ -116,7 +116,9 @@
     dialog.showModal();dialog.querySelector('input,textarea').focus();
   }
   async function contarDivergencias(){try{await lerDivergencias();}catch(e){const el=document.getElementById('plTabDivergencias');if(el)el.title='Não foi possível atualizar a contagem de divergências.';}}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ativo&&!host(ativo)?.hidden)carregar(ativo);});
-  setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){if(ativo&&!host(ativo)?.hidden)carregar(ativo);else if(carregadoDiv)contarDivergencias();}},60000);
+  // Sem consulta em intervalo (dez/2026): só os avisos do banco (assinarConfirmacoes). Volta depois de muito tempo
+  // com a aba escondida: confere uma vez.
+  let escondidaEm=0;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){escondidaEm=Date.now();return;}const fora=escondidaEm?Date.now()-escondidaEm:0;escondidaEm=0;if(fora<=300000)return;if(ativo&&!host(ativo)?.hidden)carregar(ativo);else if(carregadoDiv)contarDivergencias();});
   window.PainelServicos={async abrir(nome){ativo=nome;preparar(nome);await carregar(nome);},contarDivergencias};
 })();

@@ -76,7 +76,7 @@ function montar(){
           </div>
           <div class="cas-anexos-pend" data-cas-pend hidden></div>
           <div class="cas-form-in">
-            <button type="button" class="cas-clip" data-cas-clip aria-label="Anexar arquivo (planta em PDF ou foto)" title="Anexar arquivo (planta em PDF ou foto)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button>
+            <button type="button" class="cas-clip" data-cas-clip aria-label="Anexar print, foto ou PDF" title="Anexar print, foto ou PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button>
             <input type="file" data-cas-arquivo accept="image/*,application/pdf" multiple hidden>
             <textarea rows="1" maxlength="2000" placeholder="Escreva ou mande um áudio…" aria-label="Mensagem" data-cas-input></textarea>
             <div class="cas-gravando" data-cas-gravando hidden>
@@ -116,6 +116,7 @@ function montar(){
     finally{ botao.removeAttribute("aria-busy"); botao.disabled = !window.catalogAssistenteProjeto?.retrato(); }
   });
   const input = painel.querySelector("[data-cas-input]");
+  if(ctx.modoPedido){input.placeholder='Cole um print ou descreva a solicitação…';painel.querySelector('[data-cas-dica]').textContent='Ctrl + V cola o print · a Helena prepara as mudanças para você revisar antes de salvar';}
   painel.querySelector('[data-cas-modo-planta]').addEventListener('change',event=>{
     painel.querySelector('[data-cas-planta-opcoes]').hidden=!event.target.checked;
     input.placeholder=event.target.checked?'Envie a planta para montar a lista completa…':'Escreva ou mande um áudio…';
@@ -125,6 +126,10 @@ function montar(){
   S.ajustarForm = ajustar;
   painel.querySelector("[data-cas-clip]").addEventListener("click", () => painel.querySelector("[data-cas-arquivo]").click());
   painel.querySelector("[data-cas-arquivo]").addEventListener("change", (event) => { escolherArquivos([...event.target.files]); event.target.value = ""; });
+  painel.querySelector('[data-cas-form]').addEventListener('paste',event=>{
+    const fotos=[...(event.clipboardData?.items||[])].filter(i=>i.kind==='file' && i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);
+    if(fotos.length){event.preventDefault();escolherArquivos(fotos);}
+  });
   painel.querySelector("[data-cas-pend]").addEventListener("click", async (event) => {
     const demarcar=event.target.closest('[data-cas-demarcar]');
     if(demarcar){try{await prepararAreasArquivo(Number(demarcar.dataset.casDemarcar));}catch(error){ctx.notify({title:'Não foi possível abrir a planta',message:error.message,status:'error'});}return;}
@@ -144,14 +149,14 @@ function montar(){
     if(gravacao){ pararGravacao(true); return; }
     const valor = input.value.trim();
     const montagemPlanta=MONTAGEM_PLANTA_ATIVA && painel.querySelector('[data-cas-modo-planta]').checked;
-    if((!valor && !S.pendentes.length && !montagemPlanta) || S.enviando) return;
+    if((!valor && !S.pendentes.length && !montagemPlanta) || S.enviando || S.revisaoSalvando) return;
     if(montagemPlanta && S.pendentes.some(a=>!a.area) && !S.pendentes.some(a=>a.area)){
       if(S.pendentes.length!==1){ctx.notify({title:'Demarque uma planta por vez',message:'Mantenha apenas a planta que deseja demarcar nesta mensagem.',status:'error'});return;}
       try{if(!await prepararAreasArquivo(0))return;}catch(error){ctx.notify({title:'Não foi possível demarcar a planta',message:error.message,status:'error'});return;}
     }
     const arquivos = S.pendentes.splice(0);
     input.value = ""; pintarPendentes(); ajustar();
-    enviar(valor || 'Monte a lista completa de móveis desta planta, por ambiente.', { arquivos, montagemPlanta, estiloPlanta:painel.querySelector('[data-cas-planta-estilo]').value.trim() });
+    enviar(valor || (ctx.modoPedido?'Leia esta imagem e prepare as alterações solicitadas no pedido para eu revisar antes de salvar.':'Leia o arquivo e me ajude a montar o pedido.'), { arquivos, montagemPlanta, estiloPlanta:painel.querySelector('[data-cas-planta-estilo]').value.trim() });
   });
   painel.addEventListener("click", aoClicar);
   painel.addEventListener("keydown", (event) => { if(event.key === "Escape"){ event.stopPropagation(); if(lig) return; if(gravacao) pararGravacao(false); else alternar(false); } });
@@ -338,6 +343,7 @@ async function sincronizarConversa(){
 setInterval(() => { if(S.aberto) sincronizarConversa(); }, 1500);
 
 async function carregarHistorico(){
+  if(S.conversaDe!==projetoAtualId()){S.fotosRevisao=[];S.propostaRevisao=null;}
   const lista = coluna();
   lista.innerHTML = `<div class="cas-carregando">Abrindo a conversa…</div>`;
   try{
@@ -424,8 +430,14 @@ function pintarLado(){
   const data = p.data_evento ? new Date(p.data_evento + "T00:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }) : "";
   const soma = (a) => a.itens.reduce((t, i) => t + i.quantidade, 0);
   const total = p.ambientes.reduce((t, a) => t + soma(a), 0);
+  const moeda=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+  const preco=i=>i.valor_unitario===null?null:Number.isFinite(i.valor_unitario)?i.valor_unitario:Number.isFinite(ctx.findItem?.(i.item_id)?.rentalPrice)?ctx.findItem(i.item_id).rentalPrice:null;
+  const itensPedido=p.ambientes.flatMap(a=>a.itens),valorTotal=itensPedido.every(i=>preco(i)!==null)?itensPedido.reduce((t,i)=>t+preco(i)*i.quantidade,0):null;
+  const decorador=p.decorador||ctx.getDecorator?.()||{},nomeDecorador=decorador.nome||p.noivos;
+  const fotoDecorador=decorador.foto||decorador.logo_url||'',fotoValida=/^https?:\/\//i.test(fotoDecorador);
+  const iniciais=String(nomeDecorador||'?').trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
   for(const [k, v] of saindo) if(v.ate < Date.now()) saindo.delete(k);
-  const linha = (a) => (i) => { const k = `${a.id}:${i.item_id}`; const it = ctx.findItem?.(i.item_id); const novo = (destaques.get(k) || 0) > Date.now(); const anim = animar.get(k); return `<li class="${[novo ? "mudou" : "", anim ? "anima-" + anim : "", saindo.has(k) && !anim ? "anima-saiu" : ""].filter(Boolean).join(" ")}"${anim ? " data-foco" : ""}><img src="${esc(miniatura(it?.photo || "", 120))}" alt="" loading="lazy"><span>${esc(it?.name || "Item")}${it?.cor ? `<small>${esc(it.cor)}</small>` : ""}</span><b>${i.quantidade}×</b></li>`; };
+  const linha = (a) => (i) => { const k = `${a.id}:${i.item_id}`; const it = ctx.findItem?.(i.item_id); const novo = (destaques.get(k) || 0) > Date.now(); const anim = animar.get(k),unitario=preco(i); return `<li class="cas-lado-item ${[novo ? "mudou" : "", anim ? "anima-" + anim : "", saindo.has(k) && !anim ? "anima-saiu" : ""].filter(Boolean).join(" ")}"${anim ? " data-foco" : ""}><b class="cas-lado-quantidade" aria-label="Quantidade: ${i.quantidade}">${i.quantidade}×</b><img src="${esc(miniatura(i.foto_url || it?.photo || "", 120))}" alt="" loading="lazy"><span class="cas-lado-peca">${esc(it?.name || "Item")}${it?.cor ? `<small>${esc(it.cor)}</small>` : ""}</span><span class="cas-lado-unitario" aria-label="Valor unitário">${unitario===null?'Sob consulta':esc(moeda.format(unitario))}</span><strong class="cas-lado-valor-total" aria-label="Valor total">${unitario===null?'Sob consulta':esc(moeda.format(unitario*i.quantidade))}</strong></li>`; };
   const rolagemAntes = lado.querySelector(".cas-lado-ambs")?.scrollTop || 0;
   queueMicrotask(() => {
     const lista = lado.querySelector(".cas-lado-ambs");
@@ -438,9 +450,9 @@ function pintarLado(){
     const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
     lista.scrollTo({ top: Math.max(0, alvo), behavior: reduzir ? "auto" : "smooth" });
   });
-  lado.innerHTML = `<button type="button" class="cas-lado-fechar" data-cas-pedido-fechar aria-label="Fechar o pedido">×</button><p class="cas-lado-kicker">Pedido que estamos alterando</p><h3>${esc(p.noivos)}</h3><p class="cas-lado-sub">${esc([data, p.local_evento].filter(Boolean).join(" · "))}</p>
-    <div class="cas-lado-ambs">${p.ambientes.map((a) => { const fora = [...saindo].filter(([k]) => k.startsWith(a.id + ":") && !a.itens.some((i) => `${a.id}:${i.item_id}` === k)).map(([k, v]) => ({ item_id: k.slice(a.id.length + 1), quantidade: v.quantidade })); const todas = [...a.itens, ...fora]; return `<section><h4>${esc(a.nome)}<b>${soma(a)}</b></h4>${todas.length ? `<ul>${todas.map(linha(a)).join("")}</ul>` : `<p class="cas-lado-nada">Ainda sem peças</p>`}</section>`; }).join("") || `<p class="cas-lado-nada">Sem ambientes ainda</p>`}</div>
-    <p class="cas-lado-total">${total} ${total === 1 ? "peça" : "peças"} no total</p>
+  lado.innerHTML = `<button type="button" class="cas-lado-fechar" data-cas-pedido-fechar aria-label="Fechar o pedido">×</button><p class="cas-lado-kicker">Pedido que estamos alterando</p><div class="cas-lado-identidade"><span class="cas-lado-retrato">${esc(iniciais)}${fotoValida?`<img src="${esc(fotoDecorador)}" alt="Foto de ${esc(nomeDecorador)}" onerror="this.remove()">`:''}</span><div><h3>${esc(p.noivos)}</h3>${decorador.nome && decorador.nome!==p.noivos?`<small>${esc(decorador.nome)}</small>`:''}</div></div><p class="cas-lado-sub">${esc([data, p.local_evento].filter(Boolean).join(" · "))}</p>
+    <div class="cas-lado-ambs">${p.ambientes.map((a) => { const fora = [...saindo].filter(([k]) => k.startsWith(a.id + ":") && !a.itens.some((i) => `${a.id}:${i.item_id}` === k)).map(([k, v]) => ({ item_id: k.slice(a.id.length + 1), quantidade: v.quantidade })); const todas = [...a.itens, ...fora]; return `<section><h4>${esc(a.nome)}<b>${soma(a)}</b></h4>${todas.length ? `<div class="cas-lado-colunas" aria-hidden="true"><span>Qtd.</span><span></span><span>Peça</span><span>Unitário</span><span>Total</span></div><ul>${todas.map(linha(a)).join("")}</ul>` : `<p class="cas-lado-nada">Ainda sem peças</p>`}</section>`; }).join("") || `<p class="cas-lado-nada">Sem ambientes ainda</p>`}</div>
+    <p class="cas-lado-total"><span>${total} ${total === 1 ? "peça" : "peças"} no total</span><strong>${valorTotal===null?'Sob consulta':esc(moeda.format(valorTotal))}</strong></p>
     ${ctx.modoPedido || !total ? "" : `<button type="button" class="cas-lado-enviar" data-cas-enviar>${p.status && p.status !== "rascunho" ? "Reenviar pedido" : "Revisar e enviar pedido"}</button>`}`;
 }
 
@@ -456,16 +468,33 @@ function boasVindas(){
 function pintar(){
   pintarLado();
   // Enquanto ela transcreve ou responde, o microfone fica visivelmente desativado (não ignora o clique em silêncio).
-  const ocupado = Boolean(S.enviando || S.transcrevendo);
+  const ocupado = Boolean(S.enviando || S.transcrevendo || S.revisaoSalvando);
+  $('catalogAssistente')?.querySelectorAll('[data-cas-input],[data-cas-clip],[data-cas-arquivo],.cas-form [type="submit"]').forEach(el=>el.disabled=ocupado);
   const mic = $("catalogAssistente")?.querySelector("[data-cas-mic]");
   if(mic){ mic.disabled = ocupado; mic.title = ocupado ? "Aguarde a resposta para gravar outro áudio" : "Gravar áudio"; }
   const lista = coluna();
   lista.innerHTML = (S.mensagens.length || S.transcrevendo ? "" : boasVindas()) + S.mensagens.map(mensagemHtml).join("")
     + (S.transcrevendo ? `<div class="cas-msg is-eu"><div class="cas-bubble cas-transcrevendo"><span class="cas-audio-tag">Áudio</span>Entendendo seu áudio…</div></div>` : "")
-    + (S.enviando ? digitandoHtml() : "") + pendentesHtml();
+    + (S.enviando ? digitandoHtml() : "") + pendentesHtml() + revisaoHtml();
   rolarFim();
 }
 const digitandoHtml = () => `<div class="cas-msg is-bot"><div class="cas-bubble cas-digitando" aria-label="${esc(S.nome)} está digitando"><i></i><i></i><i></i></div></div>`;
+function revisaoHtml(){
+  const p=S.propostaRevisao;if(!p)return '';
+  if(S.revisaoSalvando && p.automatica)return '<section class="cas-revisao" role="status"><h3>Salvando as alterações…</h3><p>O pedido e o print da solicitação serão registrados juntos no Histórico.</p></section>';
+  return `<section class="cas-revisao" aria-label="Revisão da solicitação"><h3>Vamos conferir antes de salvar?</h3><p>Estas são as alterações que entendi do print. O pedido ainda não foi alterado.</p><div class="cas-revisao-tabela"><table><thead><tr><th>Alteração</th><th>Antes</th><th>Depois</th></tr></thead><tbody>${p.mudancas.map(m=>`<tr><td>${esc(m.campo)}</td><td>${esc(m.antes)}</td><td>${esc(m.depois)}</td></tr>`).join('')}</tbody></table></div><p>A imagem original ficará no histórico do pedido após a confirmação.</p>${p.erro?`<p role="alert">${esc(p.erro)}</p>`:''}<div><button type="button" data-cas-ajustar-revisao ${S.revisaoSalvando?'disabled':''}>Pedir ajuste</button><button type="button" data-cas-confirmar-revisao ${S.revisaoSalvando?'disabled':''}>${S.revisaoSalvando?'Salvando…':'Confirmar e salvar'}</button></div></section>`;
+}
+async function confirmarRevisao({automatica=false}={}){
+  const p=S.propostaRevisao;if(!p || S.revisaoSalvando || S.enviando)return;
+  if(p.pedido!==pedidoAberto() || p.conversa!==projetoAtualId()){p.erro='O pedido aberto mudou. Solicite uma nova análise.';pintar();return;}
+  S.revisaoSalvando=true;p.automatica=automatica;p.erro='';pintar();
+  try{
+    await window.catalogAssistenteProjeto.salvarRevisao(p,{id:p.id,imagens:p.imagens,resumo:p.mudancas.map(m=>`${m.campo}: ${m.antes} → ${m.depois}`).join('\n').slice(0,6000)});
+    S.propostaRevisao=null;S.fotosRevisao=[];
+    S.mensagens.push({papel:'assistant',conteudo:automatica?'Pedido atualizado. O print original e o resumo das alterações foram salvos no Histórico.':'Pedido salvo após sua revisão. A imagem original e as alterações ficaram registradas no Histórico.',anexos:[]});
+  }catch(error){p.erro=error.message||'Não foi possível salvar. Tente novamente.';}
+  finally{S.revisaoSalvando=false;p.automatica=false;pintar();}
+}
 function pendentesHtml(){
   return [...(S.renderizando || [])].map((r) => `<div class="cas-msg is-bot"><div class="cas-render-wait"><span class="cas-shimmer" aria-hidden="true"></span><p><strong>Montando a composição</strong><small>${esc(r.itens.join(" · "))}<br>A foto fica pronta em 1 a 2 minutos.</small></p></div></div>`).join("");
 }
@@ -510,6 +539,8 @@ function itemHtml(i){
 }
 
 async function aoClicar(event){
+  if(event.target.closest('[data-cas-confirmar-revisao]')){await confirmarRevisao();return;}
+  if(event.target.closest('[data-cas-ajustar-revisao]')){if(S.revisaoSalvando)return;S.propostaRevisao=null;pintar();$('catalogAssistente')?.querySelector('[data-cas-input]')?.focus();return;}
   const local = event.target.closest("[data-cas-local]");
   if(local){
     const texto = local.dataset.casLocal;
@@ -589,6 +620,10 @@ async function limpar(){
 // ---------------------------------------------------------------------------------------------------------------
 // Conversa
 async function enviar(valor, { porAudio = false, arquivos = [], montagemPlanta = false, estiloPlanta = '' } = {}){
+  if(S.revisaoSalvando || S.enviando)return;
+  const baseRevisao=ctx.modoPedido?window.catalogAssistenteProjeto?.baseRevisao?.():null;
+  if(ctx.modoPedido && arquivos.some(a=>!a.pdf)){S.fotosRevisao=[];S.propostaRevisao=null;}
+  if(ctx.modoPedido && S.propostaRevisao)S.propostaRevisao=null;
   if(!S.carregado || projetoAtualId() !== S.conversaDe) await carregarHistorico();
   const local = { papel: "user", conteudo: valor, anexos: [...(porAudio ? [{ tipo: "audio" }] : []), ...arquivos.map((a) => ({ tipo: "arquivo", nome: a.nome, mime: a.mime, url: a.preview, enviando: true }))] };
   S.mensagens.push(local);
@@ -597,12 +632,26 @@ async function enviar(valor, { porAudio = false, arquivos = [], montagemPlanta =
     for(const a of arquivos) await subirArquivo(a);
     local.anexos = local.anexos.map((x) => (x.tipo === "arquivo" ? { ...x, enviando: false } : x));
     pintar(); statusTopo("digitando…");
-    const data = await chamar("conversar", { mensagem: valor, por_audio: porAudio, montagem_planta:montagemPlanta,estilo_planta:estiloPlanta, arquivos: arquivos.map((a) => ({ path: a.path, mime: a.mime, nome: a.nome, ...(a.area?{area:a.area,recorte:a.recorte,origem:a.origem}:{}) })), projeto: window.catalogAssistenteProjeto?.retrato() || null, modo: ctx.modoPedido ? "pedido" : "catalogo" });
+    if(ctx.modoPedido)S.fotosRevisao=[...(S.fotosRevisao||[]),...arquivos.filter(a=>a.bucket==='pedido-helena').map(a=>({bucket:a.bucket,path:a.path,nome:a.nome,mime:a.mime}))].slice(-4);
+    if(ctx.modoPedido && !S.fotosRevisao?.length){
+      const anterior=[...S.mensagens].reverse().find(m=>m.papel==='user' && m.anexos?.some(a=>a.bucket==='pedido-helena'));
+      S.fotosRevisao=(anterior?.anexos||[]).filter(a=>a.bucket==='pedido-helena').map(a=>({bucket:a.bucket,path:a.path,nome:a.nome,mime:a.mime}));
+    }
+    const revisaoFoto=ctx.modoPedido && Boolean(S.fotosRevisao?.length);
+    const data = await chamar("conversar", { mensagem: valor, por_audio: porAudio,revisao_foto:revisaoFoto, montagem_planta:montagemPlanta,estilo_planta:estiloPlanta, arquivos: arquivos.map((a) => ({ path: a.path,bucket:a.bucket, mime: a.mime, nome: a.nome, ...(a.area?{area:a.area,recorte:a.recorte,origem:a.origem}:{}) })), projeto: window.catalogAssistenteProjeto?.retrato() || null, modo: ctx.modoPedido ? "pedido" : "catalogo" });
     if(data?.pergunta) Object.assign(local, data.pergunta);
     if(data?.nome && data.nome !== S.nome){ S.nome = data.nome; atualizarNome(); }
     if(montagemPlanta) await aplicarAcoes(data?.acoes || [], {estrito:true});
     if(data?.mensagem) S.mensagens.push(data.mensagem);
-    if(!montagemPlanta) await aplicarAcoes(data?.acoes || []);
+    if(revisaoFoto || ctx.modoPedido && data?.revisao_necessaria){
+      const acoes=(data?.acoes||[]).filter(a=>['quantidade','criar_ambiente','atualizar_evento'].includes(a.tipo));
+      if(acoes.length && !S.fotosRevisao?.length)throw Error('Anexe novamente o print da solicitação para revisar e arquivar a alteração.');
+      if(acoes.length && data?.aplicacao_automatica!==false)S.propostaRevisao={...window.catalogAssistenteProjeto.prepararRevisao(acoes,baseRevisao),id:crypto.randomUUID(),imagens:structuredClone(S.fotosRevisao),pedido:pedidoAberto(),conversa:projetoAtualId()};
+      if(S.propostaRevisao && data?.aplicacao_automatica===true){
+        S.enviando=false;
+        await confirmarRevisao({automatica:true});
+      }
+    }else if(!montagemPlanta) await aplicarAcoes(data?.acoes || []);
     S.enviando = false; pintar(); statusTopo();
     pintarLado();
     const anexos = data?.mensagem?.anexos || [];
@@ -637,7 +686,8 @@ function escolherArquivos(lista){
     const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     if(!pdf && !file.type.startsWith("image/")){ ctx.notify({ title: "Arquivo não aceito", message: "Mande a planta em PDF ou em foto.", status: "error" }); continue; }
     if(file.size > MAX_ARQUIVO){ ctx.notify({ title: "Arquivo grande demais", message: "O máximo é 20 MB.", status: "error" }); continue; }
-    S.pendentes.push({ file, nome: file.name || (pdf ? "planta.pdf" : "foto.jpg"), mime: pdf ? "application/pdf" : "image/jpeg", pdf, preview: pdf ? "" : URL.createObjectURL(file) });
+    if(ctx.modoPedido && !pdf && (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>15*1024*1024)){ctx.notify({title:'Envie um print PNG, JPEG ou WebP de até 15 MB.',status:'error'});continue;}
+    S.pendentes.push({ file, nome: file.name || (pdf ? "planta.pdf" : "foto.jpg"), mime: pdf ? "application/pdf" : ctx.modoPedido?file.type:"image/jpeg", pdf, preview: pdf ? "" : URL.createObjectURL(file) });
   }
   pintarPendentes();
   $("catalogAssistente")?.querySelector("[data-cas-input]")?.focus();
@@ -651,14 +701,15 @@ function pintarPendentes(){
 }
 async function subirArquivo(a){
   let blob = a.file;
-  if(!a.pdf && !a.area){
+  if(!a.pdf && !a.area && !ctx.modoPedido){
     try{ const dataUrl = await paraJpegDataUrl(URL.createObjectURL(a.file), a.area?3200:2400); blob = await (await fetch(dataUrl)).blob(); }
     catch{ throw new Error("Não consegui abrir essa foto. Tente tirar um print ou mandar em PDF."); }
   }
-  const prep = await chamar("arquivo_upload", { mime: a.mime, tamanho: blob.size });
-  const { error } = await ctx.supabase.storage.from("catalogo-assistente").uploadToSignedUrl(prep.path, prep.token, blob, { contentType: a.mime });
+  const prep = await chamar("arquivo_upload", { mime: a.mime, tamanho: blob.size,revisao_foto:ctx.modoPedido && !a.pdf });
+  if(ctx.modoPedido && !a.pdf && prep.bucket!=='pedido-helena')throw Error('O recebimento privado de prints ainda não está habilitado na Helena. Atualize a integração antes de enviar a imagem.');
+  const { error } = await ctx.supabase.storage.from(prep.bucket||"catalogo-assistente").uploadToSignedUrl(prep.path, prep.token, blob, { contentType: a.mime });
   if(error) throw new Error("Não consegui enviar o arquivo. Tente de novo.");
-  a.path = prep.path; a.url = prep.url;
+  a.path = prep.path; a.url = prep.url;a.bucket=prep.bucket||'catalogo-assistente';
   return { path: prep.path, url: prep.url };
 }
 
