@@ -154,3 +154,5 @@ html:root:is(#ip-m#ip-m#ip-m,html) .ip-seta:hover{color:#fff;background:#123f86}
 /* Observação para o Financeiro (21/12/2026) */
 html:root:is(#ip-o#ip-o#ip-o,html) .ip-obs-fin{display:grid;gap:6px;margin-top:14px;font-size:12px;font-weight:600;color:#4f4f4f}
 html:root:is(#ip-o#ip-o#ip-o,html) .ip-obs-fin textarea{width:100%;min-height:64px;resize:vertical;padding:9px 11px;border:1px solid #dfe4ea;border-radius:10px;font:inherit;font-weight:400;font-size:14px;line-height:1.4}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-dial-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-esc.certa span{display:flex;gap:12px;flex-wrap:wrap}

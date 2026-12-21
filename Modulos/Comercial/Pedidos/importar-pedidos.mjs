@@ -179,7 +179,7 @@ const sugestoes = (tipo) => { const l = S.x.leitura, cli = tipo === "cliente"; r
 // Vinculado: mostra o cadastro. Sem vínculo: "Parece ser" com os cadastros parecidos, um clique vincula (como nas respostas dos Brindes).
 function escolha(tipo, reg, lido) {
   const cli = tipo === "cliente", extra = (r) => (cli ? r.telefone : r.endereco) || "";
-  if (reg && S.c[tipo + "_certo"]) return `<div class="ip-esc certa"><small>No PDF: ${esc(lido || "—")}</small><b>✓ ${esc(reg.nome_razao)}</b>${extra(reg) ? `<small>${esc(extra(reg))}</small>` : ""}<span><button type="button" class="ip-l" data-picar="${tipo}">Trocar</button></span></div>`;
+  if (reg && S.c[tipo + "_certo"]) return `<div class="ip-esc certa"><small>No PDF: ${esc(lido || "—")}</small><b>✓ ${esc(reg.nome_razao)}</b>${extra(reg) ? `<small>${esc(extra(reg))}</small>` : ""}<span><button type="button" class="ip-l" data-picar="${tipo}">Trocar</button><button type="button" class="ip-l" data-novo="${tipo}">Cadastrar novo</button></span></div>`;
   const lista = sugestoes(tipo); if (reg && !lista.includes(reg)) lista.unshift(reg);
   return `<div class="ip-esc ${lista.length ? "duvida" : "falta"}"><small>No PDF</small><b>${esc(lido || "—")}</b>
     <span class="ip-parece">${lista.length ? "Parece ser:" : `Não achei ${cli ? "cliente" : "local"} parecido no cadastro.`}${lista.map((r) => `<button type="button" class="ip-b ip-vinc" data-vincular="${tipo}" data-id="${r.id}"><strong>${esc(r.nome_razao)}</strong>${extra(r) ? `<small>${esc(extra(r))}</small>` : ""}</button>`).join("")}</span>
@@ -252,14 +252,14 @@ function mudou(redesenhar, secaoMexida = "") {
 function picar(tipo, lido, opcoes, aoEscolher) {
   const base = tipo === "item" ? S.itens : tipo === "sublocado" ? S.sublocados : tipo === "cliente" ? S.clientes : S.locais, nome = (x) => (x.descricao_total || x.nome_razao || x.produto) + (tipo === "sublocado" ? " " + C.medidasSublocado(x) : "");
   const d = document.createElement("dialog"); d.className = "ip-dialogo";
-  d.innerHTML = `<form method="dialog"><b>${{ item: "Escolha o item", sublocado: "Escolha o item sublocado", cliente: "Escolha o cliente", local: "Escolha o local" }[tipo]}</b><small>No PDF: ${esc(lido || "—")}</small><input type="text" placeholder="Digite para procurar" autocomplete="off" data-busca><div class="ip-res"></div><button type="button" class="ip-b" data-fechar>Fechar</button></form>`;
+  d.innerHTML = `<form method="dialog"><b>${{ item: "Escolha o item", sublocado: "Escolha o item sublocado", cliente: "Escolha o cliente", local: "Escolha o local" }[tipo]}</b><small>No PDF: ${esc(lido || "—")}</small><input type="text" placeholder="Digite para procurar" autocomplete="off" data-busca><div class="ip-res"></div><div class="ip-dial-acoes">${tipo === "cliente" || tipo === "local" ? `<button type="button" class="ip-b" data-cadastrar>+ Cadastrar ${tipo === "cliente" ? "novo cliente" : "novo local"}</button>` : ""}<button type="button" class="ip-b" data-fechar>Fechar</button></div></form>`;
   const pintar = () => {
     const ps = C.limpar(d.querySelector("[data-busca]").value).split(" ").filter(Boolean);
     const achados = ps.length ? base.filter((x) => { const t = C.limpar([nome(x), x.codigo, x.referencia, x.endereco, x.fornecedor_nome].join(" ")); return ps.every((p) => t.includes(p)); }).slice(0, 40) : opcoes;
     d.querySelector(".ip-res").innerHTML = achados.length ? achados.map((x) => `<button type="button" data-id="${x.id}">${(tipo === "item" || tipo === "sublocado") ? (x.foto_url ? `<img src="${esc(x.foto_url)}" alt="">` : '<i class="ip-semfoto"></i>') : ""}<span>${esc(nome(x))}<small>${esc((tipo === "item" || tipo === "sublocado") ? [x.codigo, x.tipo, x.fornecedor_nome, x.ativo === false ? "INATIVO" : ""].filter(Boolean).join(" · ") : x.endereco || x.telefone || "")}</small></span></button>`).join("") : `<p>${ps.length ? "Nada encontrado." : "Digite para procurar."}</p>`;
   };
   d.addEventListener("input", pintar); d.addEventListener("close", () => d.remove()); d.addEventListener("submit", (e) => e.preventDefault());
-  d.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) return d.close(); const b = e.target.closest("[data-id]"); if (b) { d.close(); aoEscolher(base.find((x) => x.id === b.dataset.id)); } });
+  d.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) return d.close(); if (e.target.closest("[data-cadastrar]")) { d.close(); document.querySelector(`#ipForm [data-novo="${tipo}"]`)?.click(); return; } const b = e.target.closest("[data-id]"); if (b) { d.close(); aoEscolher(base.find((x) => x.id === b.dataset.id)); } });
   document.body.append(d); pintar(); d.showModal(); d.querySelector("[data-busca]").focus();
 }
 function confirmarAcao(texto, sim) {
