@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261212-situacao";
+import * as C from "./importar-core.mjs?v=20261218-personalizacoes";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -13,7 +13,7 @@ const quando = (d) => (d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit",
 const hoje = () => new Date().toLocaleDateString("sv-SE");
 const avisar = (m, tipo = "erro") => window.alerta(m, "Importar pedidos", tipo);
 const uuid = () => crypto.randomUUID();
-const S = { empresa: "", lista: [], aba: "conferir", itens: [], porId: new Map(), clientes: [], locais: [], codigos: {}, numeros: new Set(), x: null, c: null, pdfUrl: "", timer: 0, lendo: new Set(), fila: [], ativos: 0 };
+const S = { empresa: "", lista: [], aba: "conferir", itens: [], porId: new Map(), sublocados: [], sublocadosPorId: new Map(), clientes: [], locais: [], codigos: {}, numeros: new Set(), x: null, c: null, pdfUrl: "", timer: 0, lendo: new Set(), fila: [], ativos: 0 };
 const ABAS = [["conferir", "Para conferir"], ["lendo", "Lendo"], ["abastecido", "No sistema"], ["descartado", "Descartados"]];
 const VAZIO = { conferir: "Nenhum pedido esperando conferência.", lendo: "Nenhum arquivo sendo lido.", abastecido: "Nenhum pedido importado ainda.", descartado: "Nada descartado." };
 const grupo = (x) => (x.status === "erro" ? "lendo" : x.status);
@@ -21,10 +21,16 @@ const grupo = (x) => (x.status === "erro" ? "lendo" : x.status);
 // ---------------------------------------------------------------- fila
 async function carregarLista() {
   const { data, error } = await buscarTodos(() => sb.from("pedido_importacoes")
-    .select("id,arquivo_nome,arquivo_path,status,erro,numero_origem,pedido_id,enviado_por_nome,enviado_em,conferido_por_nome,conferido_em,descartado_por_nome,descartado_motivo,cliente:leitura->>cliente,data_evento:leitura->>data_evento,local:leitura->entrega->>local_nome,total:leitura->valor_total,divergencias:leitura->divergencias")
+    .select("id,arquivo_nome,arquivo_path,status,erro,numero_origem,pedido_id,enviado_por,enviado_por_nome,enviado_em,conferido_por_nome,conferido_em,descartado_por_nome,descartado_motivo,cliente:leitura->>cliente,data_evento:leitura->>data_evento,local:leitura->entrega->>local_nome,total:leitura->valor_total,divergencias:leitura->divergencias")
     .eq("empresa_id", S.empresa).order("enviado_em").order("id"));
   if (error) { avisar("Não foi possível carregar a fila. " + error.message); return; }
   S.lista = data; pintarLista();
+}
+function enviadoPorHtml(x) {
+  const nome = x.enviado_por_nome || "Usuário", iniciais = nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  let foto = "";
+  try { if (x.enviado_por) foto = sb.storage.from("avatares").getPublicUrl(`${S.empresa}/${x.enviado_por}.jpg`).data?.publicUrl || ""; } catch (_) {}
+  return `<div class="ip-usuario"><span class="ip-avatar" aria-hidden="true">${esc(iniciais)}${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span>${esc(nome)}<small>${quando(x.enviado_em)}</small></span></div>`;
 }
 function linhaLista(x) {
   const parado = x.status === "erro" || (x.status === "lendo" && !S.lendo.has(x.id) && Date.now() - new Date(x.enviado_em) > 240000);
@@ -39,7 +45,7 @@ function linhaLista(x) {
   const acao = x.status === "conferir" ? `<button type="button" class="ip-b p" data-conferir="${x.id}">Conferir</button>`
     : x.status === "abastecido" && x.pedido_id ? `<a class="ip-b" href="pedido.html?pedido=${x.pedido_id}&modo=editar">Abrir pedido</a>`
     : parado ? `<button type="button" class="ip-b" data-reler="${x.id}">Ler de novo</button>` : "";
-  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${esc(x.enviado_por_nome)}<small>${quando(x.enviado_em)}</small></td><td>${sit}</td><td class="d">${acao}</td></tr>`;
+  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td><td>${sit}</td><td class="d">${acao}</td></tr>`;
 }
 function pintarLista() {
   const n = (k) => S.lista.filter((x) => grupo(x) === k).length;
@@ -98,7 +104,7 @@ async function reler(id) {
 // ---------------------------------------------------------------- conferência
 async function carregarCadastros() {
   const e = S.empresa, tudo = async (q) => { const { data, error } = await buscarTodos(q); if (error) throw error; return data; };
-  const [itens, clientes, locais, codigos, peds, feitos, servicos] = await Promise.all([
+  const [itens, clientes, locais, codigos, peds, feitos, servicos, sublocados, empresas, kitItens] = await Promise.all([
     tudo(() => sb.from("itens").select("id,tipo,codigo,referencia,produto,descricao_total,ativo,foto_url,valor_reposicao,volume_cubico").eq("empresa_id", e).order("id")),
     tudo(() => sb.from("clientes_empresas").select("id,nome_razao,telefone").eq("empresa_id", e).order("id")),
     tudo(() => sb.from("locais_empresas").select("id,nome_razao,endereco,numero_endereco,distancia_galpao_km,distancia_galpao_texto").eq("empresa_id", e).order("id")),
@@ -106,9 +112,17 @@ async function carregarCadastros() {
     tudo(() => sb.from("separacoes_pedidos").select("id,numero_pedido").eq("empresa_id", e).order("id")),
     tudo(() => sb.from("pedido_importacoes").select("id,nome:leitura->>cliente,local:leitura->entrega->>local_nome,endereco:leitura->entrega->>endereco,cliente_id:conferencia->>cliente_id,local_id:conferencia->>local_id").eq("empresa_id", e).eq("status", "abastecido").order("conferido_em").order("id")),
     tudo(() => sb.from("servicos_adicionais").select("id,nome,etapa_operacao").eq("empresa_id", e).eq("ativo", true).order("nome").order("id")),
+    tudo(() => sb.from("terceirizacao_itens").select("*").eq("empresa_id", e).eq("ativo", true).order("id")),
+    sb.rpc("terceirizacao_empresas", { p_empresa: e }).then(({ data, error }) => { if (error) throw error; return data || []; }),
+    tudo(() => sb.from("kit_itens").select("id,kit_id,item_id,quantidade").eq("empresa_id", e).order("id")),
   ]);
   S.itens = C.prepararItens(itens); S.porId = new Map(S.itens.map((i) => [i.id, i])); S.clientes = clientes; S.locais = locais;
   S.servicos = servicos;
+  S.componentes = new Map();
+  for (const k of kitItens) { const comp = S.porId.get(k.item_id); if (!comp) continue; if (!S.componentes.has(k.kit_id)) S.componentes.set(k.kit_id, []); S.componentes.get(k.kit_id).push({ item: comp, qtd: Number(k.quantidade) || 1 }); }
+  const fornecedores = new Map(empresas.map((i) => [String(i.id), i.nome]));
+  S.sublocados = C.prepararSublocados(sublocados.map((i) => ({ ...i, fornecedor_nome: fornecedores.get(String(i.fornecedor_id)) || "" })));
+  S.sublocadosPorId = new Map(S.sublocados.map((i) => [i.id, i]));
   S.vinculos = { cliente: {}, local: {} };
   for (const f of feitos) { const c = C.chaveVinculo(f.nome), l = C.chaveVinculo(f.local, f.endereco); if (c) S.vinculos.cliente[c] = f.cliente_id; if (l) S.vinculos.local[l] = f.local_id; }
   S.codigos = Object.fromEntries(codigos.map((c) => [c.codigo, c.item_id])); S.numeros = new Set(peds.map((p) => String(p.numero_pedido)));
@@ -122,7 +136,8 @@ async function abrir(id) {
     const pdf = await sb.storage.from("pedidos-importados").download(x.arquivo_path);
     if (S.pdfUrl) URL.revokeObjectURL(S.pdfUrl);
     S.pdfUrl = pdf.data ? URL.createObjectURL(new Blob([pdf.data], { type: "application/pdf" })) : "";
-    S.x = x; S.c = x.conferencia || C.montarConferencia(x.leitura, { itens: S.itens, codigos: S.codigos, clientes: S.clientes, locais: S.locais, hoje: hoje(), arquivo: x.arquivo_nome, vinculos: S.vinculos, servicos: S.servicos });
+    S.x = x; S.c = x.conferencia || C.montarConferencia(x.leitura, { itens: S.itens, codigos: S.codigos, clientes: S.clientes, locais: S.locais, hoje: hoje(), arquivo: x.arquivo_nome, vinculos: S.vinculos, servicos: S.servicos, sublocados: S.sublocados });
+    C.completarPersonalizacoes(S.c);
     tela.innerHTML = `<div class="ip-cab"><button type="button" class="ip-b" data-voltar>← Voltar</button><div><strong class="ip-titulo">Conferir pedido ${esc(S.c.numero)}</strong><span>${esc(x.arquivo_nome)} · enviado por ${esc(x.enviado_por_nome)}</span></div><button type="button" class="ip-b" data-descartar>Descartar</button></div>
       <div class="ip-duas"><div class="ip-pdf"><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a><div id="ipPaginas" tabindex="0" aria-label="PDF original"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
       <div class="ip-rodape"><div id="ipPend" role="status"></div><button type="button" class="ip-b p g" id="ipOk">Está certo, criar o pedido</button></div>`;
@@ -147,10 +162,13 @@ function escolha(tipo, reg, lido) {
     <span><button type="button" class="ip-b" data-picar="${tipo}">Escolher outro ${cli ? "cliente" : "local"}…</button><button type="button" class="ip-b" data-novo="${tipo}">Cadastrar como novo</button></span></div>`;
 }
 function itemHtml(i, ia, k) {
-  const c = S.c, it = S.porId.get(i.item_id), cls = i.servico ? "servico" : !it ? "falta" : i.certo ? "certa" : "duvida";
-  return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${it?.foto_url && !i.servico ? `<img src="${esc(it.foto_url)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
-    <div><small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc(it.descricao_total || it.produto) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}
-    <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}</span></div>
+  const c = S.c, it = i.terceirizado_id ? S.sublocadosPorId.get(i.terceirizado_id) : S.porId.get(i.item_id), cls = i.servico ? "servico" : !it ? "falta" : i.certo ? "certa" : "duvida";
+  const comps = !i.servico && !i.terceirizado_id && it?.tipo === "Kit" ? S.componentes?.get(it.id) || [] : [];
+  const foto = it?.foto_url || comps.find((x) => x.item.foto_url)?.item.foto_url || "";
+  const compsHtml = comps.length ? `<ul class="ip-comps" aria-label="Componentes do kit">${comps.map((x) => `<li>${x.item.foto_url ? `<img src="${esc(x.item.foto_url)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}<b>${x.qtd * (Number(i.quantidade) || 1)}×</b><span>${esc(x.item.descricao_total || x.item.produto)}</span></li>`).join("")}</ul>` : "";
+  return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${foto && !i.servico ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
+    <div><small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc((it.descricao_total || it.produto) + (i.terceirizado_id ? ` | Sublocado | ${it.fornecedor_nome}` : "")) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}${compsHtml}${!i.servico && !i.terceirizado_id ? `<details class="ip-pers"${i.personalizacao?.nome ? " open" : ""}><summary>Personalização${i.personalizacao?.nome ? ": " + esc(i.personalizacao.nome) : " (adicionar)"}</summary><label>Nome<input type="text" maxlength="300" data-pers="nome" value="${esc(i.personalizacao?.nome || "")}"></label><label>Valor por unidade<input type="number" min="0" step="0.01" data-pers="valor" value="${i.personalizacao?.valor || 0}"></label><small>O valor já faz parte do preço acima. Sem valor no PDF: R$ 0,00.</small></details>` : ""}
+    <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button><button type="button" class="ip-l" data-picar="sublocado">Escolher item sublocado</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}</span></div>
     <div class="ip-vals"><input type="number" min="0" step="0.01" data-v value="${i.valor_unitario}" aria-label="Valor unitário"><b>${brl(i.quantidade * i.valor_unitario)}</b></div></div>`;
 }
 // Serviço do PDF: montagem/desmontagem extra entra no cronograma e pede data e horário.
@@ -203,13 +221,13 @@ function mudou(redesenhar, secaoMexida = "") {
 
 // janelinha de busca (item, cliente, local)
 function picar(tipo, lido, opcoes, aoEscolher) {
-  const base = tipo === "item" ? S.itens : tipo === "cliente" ? S.clientes : S.locais, nome = (x) => x.descricao_total || x.nome_razao || x.produto;
+  const base = tipo === "item" ? S.itens : tipo === "sublocado" ? S.sublocados : tipo === "cliente" ? S.clientes : S.locais, nome = (x) => (x.descricao_total || x.nome_razao || x.produto) + (tipo === "sublocado" ? " " + C.medidasSublocado(x) : "");
   const d = document.createElement("dialog"); d.className = "ip-dialogo";
-  d.innerHTML = `<form method="dialog"><b>${{ item: "Escolha o item", cliente: "Escolha o cliente", local: "Escolha o local" }[tipo]}</b><small>No PDF: ${esc(lido || "—")}</small><input type="text" placeholder="Digite para procurar" autocomplete="off" data-busca><div class="ip-res"></div><button type="button" class="ip-b" data-fechar>Fechar</button></form>`;
+  d.innerHTML = `<form method="dialog"><b>${{ item: "Escolha o item", sublocado: "Escolha o item sublocado", cliente: "Escolha o cliente", local: "Escolha o local" }[tipo]}</b><small>No PDF: ${esc(lido || "—")}</small><input type="text" placeholder="Digite para procurar" autocomplete="off" data-busca><div class="ip-res"></div><button type="button" class="ip-b" data-fechar>Fechar</button></form>`;
   const pintar = () => {
     const ps = C.limpar(d.querySelector("[data-busca]").value).split(" ").filter(Boolean);
-    const achados = ps.length ? base.filter((x) => { const t = C.limpar([nome(x), x.codigo, x.referencia, x.endereco].join(" ")); return ps.every((p) => t.includes(p)); }).slice(0, 40) : opcoes;
-    d.querySelector(".ip-res").innerHTML = achados.length ? achados.map((x) => `<button type="button" data-id="${x.id}">${tipo === "item" ? (x.foto_url ? `<img src="${esc(x.foto_url)}" alt="">` : '<i class="ip-semfoto"></i>') : ""}<span>${esc(nome(x))}<small>${esc(tipo === "item" ? [x.codigo, x.tipo, x.ativo === false ? "INATIVO" : ""].filter(Boolean).join(" · ") : x.endereco || x.telefone || "")}</small></span></button>`).join("") : `<p>${ps.length ? "Nada encontrado." : "Digite para procurar."}</p>`;
+    const achados = ps.length ? base.filter((x) => { const t = C.limpar([nome(x), x.codigo, x.referencia, x.endereco, x.fornecedor_nome].join(" ")); return ps.every((p) => t.includes(p)); }).slice(0, 40) : opcoes;
+    d.querySelector(".ip-res").innerHTML = achados.length ? achados.map((x) => `<button type="button" data-id="${x.id}">${(tipo === "item" || tipo === "sublocado") ? (x.foto_url ? `<img src="${esc(x.foto_url)}" alt="">` : '<i class="ip-semfoto"></i>') : ""}<span>${esc(nome(x))}<small>${esc((tipo === "item" || tipo === "sublocado") ? [x.codigo, x.tipo, x.fornecedor_nome, x.ativo === false ? "INATIVO" : ""].filter(Boolean).join(" · ") : x.endereco || x.telefone || "")}</small></span></button>`).join("") : `<p>${ps.length ? "Nada encontrado." : "Digite para procurar."}</p>`;
   };
   d.addEventListener("input", pintar); d.addEventListener("close", () => d.remove()); d.addEventListener("submit", (e) => e.preventDefault());
   d.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) return d.close(); const b = e.target.closest("[data-id]"); if (b) { d.close(); aoEscolher(base.find((x) => x.id === b.dataset.id)); } });
@@ -232,10 +250,11 @@ $("ipConferir").addEventListener("click", (e) => {
     if (!cli && l.entrega?.endereco) navigator.clipboard?.writeText(l.entrega.endereco).then(() => avisar("O endereço do PDF foi copiado. Cole em \"Endereço completo\" e escolha na lista do Google.", "info"), () => {});
     return abrirCadastroDoPedido({ tipo: d.novo, supabase: sb, nome: cli ? l.cliente : l.entrega?.local_nome || C.lerNomeArquivo(S.x.arquivo_nome)?.local || "", aoSelecionar: (reg) => { if (!S.c) return; S[cli ? "clientes" : "locais"].push(reg); definir(d.novo, reg); } });
   }
-  if (d.picar === "item") { const { i } = linhaDe(b); return picar("item", i.descricao, C.casarItem(i, S.itens, S.codigos).opcoes, (it) => { Object.assign(i, { item_id: it.id, certo: true, servico: false, motivo: "" }); mudou(true, "itens"); }); }
+  if (d.picar === "sublocado") { const { i } = linhaDe(b); return picar("sublocado", i.descricao, C.casarLinha(i, [], S.sublocados).opcoes, (it) => { Object.assign(i, { terceirizado_id: it.id, item_id: "", certo: true, servico: false, motivo: "" }); mudou(true, "itens"); }); }
+  if (d.picar === "item") { const { i } = linhaDe(b); return picar("item", i.descricao, C.casarItem(i, S.itens, S.codigos).opcoes, (it) => { Object.assign(i, { item_id: it.id, terceirizado_id: "", certo: true, servico: false, motivo: "" }); mudou(true, "itens"); }); }
   if (d.picar) { const lido = d.picar === "cliente" ? l.cliente : l.entrega?.local_nome; return picar(d.picar, lido, sugestoes(d.picar), (r) => definir(d.picar, r)); }
-  if ("itemCerto" in d) { linhaDe(b).i.certo = true; return mudou(true); }
-  if ("servico" in d) { Object.assign(linhaDe(b).i, { servico: true, item_id: "" }); return mudou(true, "itens"); }
+  if ("itemCerto" in d) { linhaDe(b).i.certo = true; return mudou(true, "itens"); }
+  if ("servico" in d) { Object.assign(linhaDe(b).i, { servico: true, item_id: "", terceirizado_id: "" }); return mudou(true, "itens"); }
   if ("px" in d) { c.parcelas.splice(Number(b.closest("[data-p]").dataset.p), 1); return mudou(true, "valores"); }
   if ("pmais" in d) { const t = C.totais(c); c.parcelas.push({ valor: Math.max(0, C.r2(t.total - t.parcelas)), metodo: c.parcelas[0]?.metodo || "PIX", vencimento: "" }); return mudou(true, "valores"); }
 });
@@ -244,6 +263,11 @@ $("ipConferir").addEventListener("change", (e) => {
   if (d.conferi) { c.conferido[d.conferi] = el.checked; el.closest(".ip-sec").classList.toggle("ok", el.checked); return mudou(); }
   if (d.c) { const valor = ["frete", "montagem", "desconto"].includes(d.c); c[d.c] = valor ? C.r2(el.value) : el.value.trim(); return mudou(["status", "data_evento", "numero"].includes(d.c), valor ? "valores" : "dados"); }
   if ("amb" in d) { c.ambientes[Number(d.amb)].nome = el.value.trim() || "Evento"; return mudou(true, "itens"); }
+  if (d.pers) {
+    const { i } = linhaDe(el); i.personalizacao ||= { nome: "", valor: 0 };
+    i.personalizacao[d.pers] = d.pers === "valor" ? C.r2(el.value) : el.value.trim();
+    return mudou(true, "itens");
+  }
   if ("q" in d || "v" in d) {
     const { i } = linhaDe(el);
     if ("q" in d) el.value = i.quantidade = Math.max(1, Math.round(Number(el.value) || 1)); else i.valor_unitario = C.r2(el.value);
@@ -265,8 +289,12 @@ $("ipConferir").addEventListener("change", (e) => {
 async function confirmar(botao) {
   const { x, c } = S; if (pend().length) return pintarPend();
   botao.disabled = true; botao.textContent = "Criando o pedido…"; clearTimeout(S.timer); S.timer = 0;
-  const { pedido, itens, codigos } = C.montarPedido(c, x.leitura, { empresa: S.empresa, porId: S.porId, cliente: S.clientes.find((y) => y.id === c.cliente_id), local: S.locais.find((y) => y.id === c.local_id), uuid });
-  const { data, error } = await sb.rpc("pedido_importacao_confirmar", { p_id: x.id, p_pedido: pedido, p_itens: itens, p_codigos: codigos, p_conferencia: c });
+  let payload;
+  try { payload = C.montarPedido(c, x.leitura, { empresa: S.empresa, porId: S.porId, cliente: S.clientes.find((y) => y.id === c.cliente_id), local: S.locais.find((y) => y.id === c.local_id), uuid, sublocadosPorId: S.sublocadosPorId }); }
+  catch (error) { botao.disabled = false; botao.textContent = "Criar o pedido"; return avisar(error.message); }
+  const { pedido, itens, codigos } = payload;
+  const temPersonalizacao = pedido.observacoes.projeto_comercial.dados.ambientes.some((a) => a.itens.some((i) => i.personalizacao_importada));
+  const { data, error } = await sb.rpc(temPersonalizacao ? "pedido_importacao_confirmar_personalizacoes" : "pedido_importacao_confirmar", { p_id: x.id, p_pedido: pedido, p_itens: itens, p_codigos: codigos, p_conferencia: c });
   if (error) { botao.disabled = false; botao.textContent = "Está certo, criar o pedido"; return avisar("O pedido não foi criado.\n" + error.message); }
   avisar(`Pedido ${c.numero} criado. Conferido por ${data.conferido_por}.`, "sucesso");
   await carregarLista();

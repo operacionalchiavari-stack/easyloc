@@ -362,17 +362,15 @@
     var fim = somarDias(inicio, 6);
     var daSemana = await tudo(function () { return c.from("operacao_etapas").select("id,pedido_id").eq("empresa_id", emp).gte("data", inicio).lte("data", fim); });
     var pedIds = Array.from(new Set(daSemana.map(function (e) { return e.pedido_id; }).filter(Boolean)));
-    var soltas = daSemana.filter(function (e) { return !e.pedido_id; }).map(function (e) { return e.id; });
-    if(!daSemana.length)return [];
+    if(!pedIds.length)return [];
     var baseSemana=await Promise.all([
       emLote(pedIds,function(b){return c.from('operacao_etapas').select(SEL_ETAPA).in('pedido_id',b);}),
-      emLote(soltas,function(b){return c.from('operacao_etapas').select(SEL_ETAPA).in('id',b);}),
       emLote(pedIds,function(b){return c.from('separacoes_pedidos').select('id,numero_pedido,cliente_id,cliente_nome,local_nome,local_id,data_evento,status_comercial,status').in('id',b);})
     ]);
-    var etapas=baseSemana[0].concat(baseSemana[1]),etIds=etapas.map(function(e){return e.id;}),peds=baseSemana[2];
+    var etapas=baseSemana[0],etIds=etapas.map(function(e){return e.id;}),peds=baseSemana[1];
     peds=peds.filter(function(p){return ['aprovado','enviado','finalizado'].includes(p.status_comercial)&&p.status!=='cancelado';});
     var permitidos=new Set(peds.map(function(p){return p.id;}));
-    etapas=etapas.filter(function(e){return !e.pedido_id||permitidos.has(e.pedido_id);});
+    etapas=etapas.filter(function(e){return permitidos.has(e.pedido_id);});
     etIds=etapas.map(function(e){return e.id;});
     var complementos=await Promise.all([
       emLote(peds.map(function(p){return p.local_id;}),function(b){return c.from('locais_empresas').select('id,endereco,numero_endereco,latitude,longitude').in('id',b);}),
@@ -422,7 +420,7 @@
       }
       var r = mR[e.id] || {};
       grupos[chave].etapas.push({ id: e.id, etapa: e.nome, dataEtapa: e.data, horario: hhmm(e.hora), caminhao: caminhoesDe(e).join(","), responsavel: responsavelDe(e),
-        equipe: equipeDe(e).join("|"), equipeQtd: "", observacao: e.observacao || "", confirmadoDecorador: true, lona: grupos[chave].infoLogistica.lona,
+        equipe: equipeDe(e).join("|"), equipeQtd: "", observacao: e.observacao || "", lona: grupos[chave].infoLogistica.lona,
         carregamento: null, montagem: e.tipo === "montagem" ? resumoMontagem(r, r.uniformizacao) : null,
         progressoDesmontagem: e.tipo === "desmontagem" ? { equipe: !!r.equipe, lista: !!r.lista_conferida, concluida: !!r.desmontagem_concluida } : null,
         freeVaga: mV[e.id] || null, trocas: mT[e.id] || [] });
@@ -435,28 +433,6 @@
     lst.sort(function (a, b) { return a.dataPrincipal.localeCompare(b.dataPrincipal); });
     return lst;
   };
-
-  /* ---------------- agenda interna ---------------- */
-  L.getAgenda = async function () {
-    var c = await sb(), emp = await empresa();
-    var linhas = await tudo(function () { return c.from("operacao_agenda").select("*").eq("empresa_id", emp).gte("data", somarDias(hojeISO(), -120)).order("data"); });
-    return linhas.map(function (a) { return { envio: a.id, responsavel: a.enviado_por, data: a.data, setor: a.setor, tipo: a.tipo, descricao: a.descricao, caminhao: a.caminhao, equipe: a.equipe, equipeQtd: "", horario: hhmm(a.hora) }; });
-  };
-  async function exigirAgenda() { if (!(await pode("logistica.cronograma.agenda"))) { throw new Error("Seu usuário não tem permissão para mexer na agenda."); } }
-  function agendaCampos(d) { return { data: isoDeQualquer(d.data), hora: hhmm(d.horario) || null, setor: d.setor || "", tipo: d.tipo || "", descricao: d.descricao || "", caminhao: d.caminhao || "", equipe: d.equipe || "" }; }
-  L.salvarAgenda = async function (d) {
-    await exigirAgenda(); var c = await sb();
-    if (!isoDeQualquer(d.data)) { throw new Error("Informe a data."); }
-    await q(c.from("operacao_agenda").insert(Object.assign({ empresa_id: await empresa(), enviado_por: d.responsavel || (await meuNome()) }, agendaCampos(d))));
-    return true;
-  };
-  L.atualizarAgendaPorEnvio = async function (obj) {
-    await exigirAgenda(); var c = await sb();
-    await q(c.from("operacao_agenda").update(agendaCampos(obj.dados || {})).eq("id", obj.envio));
-    return true;
-  };
-  L.excluirAgendaPorEnvio = async function (envio) { await exigirAgenda(); var c = await sb(); await q(c.from("operacao_agenda").delete().eq("id", envio)); return true; };
-  L.validarSenhaAgenda = function () { return pode("logistica.cronograma.agenda"); };
 
   /* ---------------- acesso (login do Acervo) ---------------- */
   var PERFIS = [["montagem", "logistica.cronograma.montagem"], ["internas", "logistica.cronograma.internas"], ["expedicao", "logistica.cronograma.expedicao"], ["frete", "logistica.cronograma.motorista"]];
@@ -474,7 +450,6 @@
   L.getWebAppUrl = function () { return URL_APP; };
   L.MONT_getUrlApp = function () { return URL_APP + "?page=montador"; };
   L.FREE_getUrlApp = function () { return URL_APP + "?page=free"; };
-  L.salvarConclusaoCarregamento = function () { throw new Error("O carregamento é conferido bipando as etiquetas (Expedição)."); };
 
   /* ---------------- listas oficiais (Cadastro de Funcionários, free e Logística > Caminhões) ---------------- */
   async function pessoas() {

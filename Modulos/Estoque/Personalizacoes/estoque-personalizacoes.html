@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="estoque-personalizacoes.css?v=20261122-antecedencia">
+  <link rel="stylesheet" href="estoque-personalizacoes.css?v=20261219-tela-toda3">
   <link rel="stylesheet" href="estoque-cartelas.css?v=20261115-modal">
 <link rel="stylesheet" href="../../Producao/producao.css?v=20261022-ordens">
 </head>
@@ -164,7 +164,7 @@
     </div>
   </div>
 
-  <div class="form-row two">
+  <div class="form-row two tres">
 
     <div>
       <label>Tipo de personalização</label>
@@ -186,6 +186,13 @@
       </select>
     </div>
 
+    <div>
+      <label for="inpDiasAntecedencia">Dias de antecedência</label>
+      <input class="el-input" id="inpDiasAntecedencia" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="Ex.: 10" />
+    </div>
+
+    <small class="pz-ajuda-dias">Antecedência: dias antes do carregamento do pedido em que o material precisa estar no Almoxarifado (o "Necessário em" das compras).</small>
+
   </div>
 
   <div class="form-row">
@@ -197,12 +204,6 @@
   <div class="form-row">
     <label for="inpObs">Observação para a equipe de produção</label>
     <textarea class="el-textarea" id="inpObs" rows="2" placeholder="Aparece para o time na hora de fazer a personalização (na ordem de produção). Ex.: cor específica, padrão de costura, acabamento..."></textarea>
-  </div>
-
-  <div class="form-row">
-    <label for="inpDiasAntecedencia">Começar com quantos dias de antecedência</label>
-    <input class="el-input" id="inpDiasAntecedencia" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="Ex.: 10" style="max-width:160px" />
-    <small class="pz-ajuda-dias">Contados antes do carregamento do pedido. É a data em que o material precisa estar no Almoxarifado (o "Necessário em" das compras).</small>
   </div>
 
   <div class="form-row">

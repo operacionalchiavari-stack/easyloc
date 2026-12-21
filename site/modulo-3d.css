@@ -106,3 +106,23 @@ body[data-pagina="modulo3d"]:has(#catalogStudio.hidden){overflow:auto}
 .site-render-viewer{width:min(1100px,94vw);max-height:92dvh;margin:auto;padding:18px;border:1px solid var(--linha);border-radius:16px}.site-render-viewer::backdrop{background:#221f1c99}.site-render-viewer button{margin-bottom:12px;padding:8px 14px;background:#fff;border:1px solid var(--linha);border-radius:9px}.site-render-viewer img{width:100%;max-height:78dvh;object-fit:contain}
 .site-notificacao-foto{width:100%;max-height:180px;object-fit:contain;margin-top:10px;border-radius:10px}
 @media(max-width:700px){.site-notificacoes{right:12px;bottom:12px;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}}
+/* O mesmo Módulo 3D dentro do pedido comercial (catalogo.html?comercial=pedido, dez/2026): em tela cheia, com a logo da
+   empresa logada. As cores e medidas que no site vêm do site.css e do body ficam aqui. */
+.modulo3d-no-pedido{--grafite:var(--color-sidebar,#5a5a55);--tinta:#2d2b28;--suave:#77716a;--terra:#8a6c48;--linha:#e9e5de;--painel-3d:320px;--accent:var(--terra);--line:var(--linha);--ink:var(--tinta);--muted:var(--suave);color:var(--tinta);font-family:"Manrope",sans-serif}
+.modulo3d-no-pedido :is(.hidden,[hidden]){display:none!important}
+.modulo3d-no-pedido *{box-sizing:border-box}
+.modulo3d-no-pedido .catalog-studio.hidden{display:none!important}
+.modulo3d-no-pedido .modulo3d-cabecalho{background:var(--grafite)}
+.modulo3d-no-pedido .modulo3d-cabecalho a{color:#fff;text-decoration:none}
+.modulo3d-no-pedido .modulo3d-marca.is-empresa{display:flex;align-items:center;justify-content:center;width:150px;height:44px;overflow:hidden;color:#fff;font:500 20px/1.1 "Cormorant Garamond",serif;text-align:center}
+.modulo3d-no-pedido .modulo3d-marca.is-empresa img{width:100%;height:100%;object-fit:contain;filter:brightness(0) invert(1)}
+.modulo3d-no-pedido .modulo3d-marca.is-empresa img.is-quadrada{object-fit:cover;object-position:center 49%}
+.modulo3d-no-pedido .catalog-studio:not(.hidden){position:fixed!important;inset:0;z-index:150;width:auto;height:auto!important;min-height:0!important}
+.modulo3d-no-pedido .catalog-studio:not(.hidden){grid-template-rows:minmax(0,1fr)}
+.modulo3d-no-pedido :is(.studio-library,.studio-workspace){align-self:stretch;height:auto!important;max-height:none!important;min-height:0}
+.modulo3d-no-pedido .modulo3d-auto .studio-library{height:100%!important}
+html:root:is(#m3d#m3d#m3d#m3d#m3d#m3d#m3d,html) .modulo3d-no-pedido .studio-library-tabs{border-bottom:1px solid #ded5c9!important}
+html:root:is(#m3d#m3d#m3d#m3d#m3d#m3d#m3d,html) .modulo3d-no-pedido .studio-library-tabs button{border:0!important;border-radius:7px!important;background:transparent!important;color:#72695e!important;box-shadow:none!important;font:600 13px Manrope,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+html:root:is(#m3d#m3d#m3d#m3d#m3d#m3d#m3d,html) .modulo3d-no-pedido .studio-library-tabs button[aria-selected="true"]{background:#5b5c54!important;color:#fff!important}
+html:root:is(#m3d#m3d#m3d#m3d#m3d#m3d#m3d,html) .modulo3d-no-pedido .studio-library-tabs button::after{display:none!important}
+body:has(.modulo3d-no-pedido .catalog-studio:not(.hidden)) :is(.cas-launcher,.atl-fab){display:none!important}

@@ -108,6 +108,27 @@ const QR = "/* qrcodejs falso */ window.QRCode = function(el, o){ const c = docu
     assert.equal(await page.evaluate(() => document.activeElement?.dataset?.separacaoItemId), campos[0], 'Shift+Enter voltou para a linha de cima');
     console.log('ok 2b - Enter na quantidade vai para a linha de baixo');
   }
+  // Servidor lento: a linha fica verde ao digitar, sem esperar a gravação; se ele recusar, volta ao que estava gravado.
+  const verde = (id) => page.evaluate((id) => document.querySelector('#separacaoManualItens .item-card[data-separacao-item-id="' + id + '"]').className, id);
+  await page.evaluate(() => {
+    const sb = window.supabaseClient, antes = sb.rpc; window.__recusar = false;
+    sb.rpc = (n, a) => n !== 'operacao_atualizar_separacao' ? antes(n, a) : new Promise((ok) => setTimeout(() => ok(window.__recusar ? { data: null, error: { message: 'Recusado no teste' } } : antes(n, a)), 1500));
+  });
+  const campoDe = (id) => page.locator('#separacaoManualItens [data-manual-qty][data-separacao-item-id="' + id + '"]');
+  await campoDe('x12').click(); await campoDe('x12').fill('1');
+  assert.ok(/is-completo/.test(await verde('x12')), 'verde assim que digita');
+  await page.keyboard.press('Enter'); await page.keyboard.type('1'); await page.keyboard.press('Enter');
+  assert.ok(/is-completo/.test(await verde('x12')) && /is-completo/.test(await verde('x13')), 'as duas verdes com as gravações a caminho');
+  await page.waitForTimeout(3600);
+  assert.ok(/is-completo/.test(await verde('x12')) && /is-completo/.test(await verde('x13')), 'continuam verdes depois de gravar');
+  assert.equal(await page.evaluate(() => window.__gravados.filter((g) => g.t === 'separacoes_itens' && g.p.quantidade_separada === 1).length >= 2), true, 'as duas foram gravadas');
+  await page.evaluate(() => { window.__recusar = true; });
+  await page.locator('[data-manual-delta="-1"][data-separacao-item-id="x13"]').click();
+  assert.ok(/is-incompleto/.test(await verde('x13')), 'amarela na hora');
+  await page.waitForTimeout(1900);
+  assert.ok(/is-completo/.test(await verde('x13')), 'recusado: volta ao gravado');
+  console.log('ok 2c - a linha muda de cor na hora e volta se o servidor recusar');
+  await page.evaluate(() => { document.querySelectorAll('.alerta-global,.alerta-overlay').forEach((e) => e.remove()); });
   await page.click('#btnSalvarManualSeparacao');
   await page.waitForTimeout(500);
   const finalizou = await page.evaluate(() => window.__gravados.some((g) => g.t === 'separacoes_pedidos' && /separado/.test(g.p?.status || '')));

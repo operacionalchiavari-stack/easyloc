@@ -32,7 +32,7 @@
   const sair = () => !s.sujo || window.confirm('Há alterações sem confirmar. Deseja sair desta lista?');
   const pertence=(p,etapa)=>!p.somente_consulta&&p.fluxo_etapa===etapa;
   function pedidos(){
-    const termo=($('ecBusca')?.value||'').trim().toLocaleLowerCase('pt-BR'),dia=s.dia||window.PainelLogisticoDias?.data;
+    const simples=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),termos=simples($('plBusca')?.value).split(/\s+/).filter(Boolean),dia=s.dia||window.PainelLogisticoDias?.data;
     for(const etapa of ['entrega','coleta']){
       const aba=document.getElementById(etapa==='entrega'?'plTabEntrega':'plTabColeta');
       const indicador=aba?.querySelector('.pl-alerta-aba');
@@ -40,11 +40,11 @@
       if(indicador){indicador.hidden=total===0;indicador.textContent=String(total);aba.title=total+' '+(etapa==='entrega'?'entrega(s)':'coleta(s)')+' no total';}
     }
     const lista=s.pedidos.filter(p=>pertence(p,s.filtro)).flatMap(p=>[s.filtro].map(etapa=>({p,etapa,data:String((etapa==='entrega'?p.data_entrega:p.data_coleta)||'').slice(0,10)})))
-      .filter(({p,data})=>(!termo||[p.numero_pedido,p.cliente_nome,p.local_nome].join(' ').toLocaleLowerCase('pt-BR').includes(termo))&&(!dia||data===dia));
+      .filter(({p,data})=>termos.length?termos.every(t=>simples([p.numero_pedido,p.cliente_nome,p.local_nome,dataBr(data)].join(' ')).includes(t)):(!dia||data===dia));
     lista.sort((a,b)=>String(a.data||'9999').localeCompare(String(b.data||'9999'))||String(a.p.numero_pedido).localeCompare(String(b.p.numero_pedido),'pt-BR',{numeric:true})||(a.etapa==='entrega'?-1:1));
     $('ecPedidos').innerHTML=lista.map(({p,etapa,data})=>{const c=s.confirmacoes.find(c=>c.pedido_id===p.id&&c.etapa===etapa),selecionado=p.id===s.id&&etapa===s.etapa;
       return '<button type="button" class="ec-pedido ec-pedido-'+etapa+'" data-pedido="'+esc(p.id)+'" data-operacao="'+etapa+'" aria-pressed="'+selecionado+'"><span class="ec-pedido-topo"><span class="ec-pedido-tipo">'+(etapa==='entrega'?'Entrega':'Coleta')+'</span><b class="ec-pedido-numero">Pedido #'+esc(String(p.numero_pedido||'-').replace(/^#/,''))+'</b></span><span class="ec-pedido-cliente"><span class="ec-decorador-foto" data-foto-decorador="'+esc(p.id)+'">'+esc((p.cliente_nome||'?').trim().charAt(0))+'</span><span><strong>'+esc(p.cliente_nome||'Cliente')+'</strong><small>'+esc(p.local_nome||'Local não informado')+' · '+dataBr(data)+'</small></span></span><span class="ec-selo">'+(p.somente_consulta?'Pré-reserva · somente consulta':c?'✓ Confirmado · versão '+c.versao:'Aguardando confirmação')+'</span></button>';
-    }).join('')||'<p class="ec-vazio">Nenhuma entrega ou coleta encontrada.</p>';
+    }).join('')||'<p class="ec-vazio">'+(termos.length?'Nada encontrado nesta pesquisa.':'Nenhuma entrega ou coleta encontrada.')+'</p>';
     pintarDecoradores();
   }
   async function pintarDecoradores(){
@@ -134,7 +134,7 @@
     const itens=b.itens.map(p=>{const x={...p,...(atual?.itens.find(x=>x.chave===p.chave)||{}),previsto:p.previsto},app=(s.danosApp||{})[p.chave];if(!entrega&&!atual&&app&&x.danificado==null)x.danificado=Number(app.quantidade)||0;
       const doApp=entrega&&!atual&&(s.entregaApp||{})[p.chave];if(doApp&&x.entregue_local==null&&x.entregue==null){x.conferencia_versao=2;x.entregue_local=Math.min(Number(p.previsto)||0,doApp.entregue);x.danificado=Math.min(doApp.danificado,x.entregue_local);x.desistencia=Math.max(0,(Number(p.previsto)||0)-x.entregue_local);x.doApp=true;}
       return x;});
-    $('ecDetalhe').innerHTML=`<header class="ec-cab"><div class="ec-pedido-identificacao"><small>${titulo().toUpperCase()} · ${dataBr(entrega?p.data_entrega:p.data_coleta)}</small><h2>Pedido #${esc(p.numero_pedido)}${p.extras?.length?` <small class="ec-extras">+ ${esc(p.extras.join(', '))}</small>`:''}</h2><p>${esc(p.cliente_nome)} · ${esc(p.local_nome||'Local não informado')}</p></div></header><div class="ec-conteudo">${atual?`<p class="ec-nota">Confirmado em ${horaBr(atual.criado_em)} · ${esc(atual.responsavel)} · versão ${atual.versao}. Uma nova confirmação preserva a versão anterior.</p>`:''}<form id="ecForm"><fieldset ${b.bloqueio?'disabled':''} style="border:0;padding:0;margin:0;min-width:0">${itens.length?tabela(itens):'<p class="ec-vazio">Nenhum item disponível. Na coleta, confirme a entrega primeiro.</p>'}<div class="ec-acoes"><button type="submit" class="ec-primario" ${!itens.length||b.previa?'disabled':''}>${b.previa?'Prévia da coleta':atual?'Salvar nova confirmação':'Confirmar '+titulo().toLowerCase()}</button></div></fieldset></form></div>`;
+    $('ecDetalhe').innerHTML=`<header class="ec-cab"><div class="ec-pedido-identificacao"><small>${titulo().toUpperCase()} · ${dataBr(entrega?p.data_entrega:p.data_coleta)}</small><h2>Pedido #${esc(p.numero_pedido)}${p.extras?.length?` <small class="ec-extras">+ ${esc(p.extras.join(', '))}</small>`:''}</h2><p>${esc(p.cliente_nome)} · ${esc(p.local_nome||'Local não informado')}</p></div></header><div class="ec-conteudo">${atual?`<p class="ec-nota">Confirmado em ${horaBr(atual.criado_em)} · ${esc(atual.responsavel)} · versão ${atual.versao}. Uma nova confirmação preserva a versão anterior.</p>`:''}${itens.length?'<div class="ec-barra-imprimir"><button type="button" id="ecImprimir"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>Imprimir pedido</button></div>':''}<form id="ecForm"><fieldset ${b.bloqueio?'disabled':''} style="border:0;padding:0;margin:0;min-width:0">${itens.length?tabela(itens):'<p class="ec-vazio">Nenhum item disponível. Na coleta, confirme a entrega primeiro.</p>'}<div class="ec-acoes"><button type="submit" class="ec-primario" ${!itens.length||b.previa?'disabled':''}>${b.previa?'Prévia da coleta':atual?'Salvar nova confirmação':'Confirmar '+titulo().toLowerCase()}</button></div></fieldset></form></div>`;
     if(s.documento)$('ecDetalhe').querySelector('.ec-pedido-identificacao')?.remove();
     const cabecalho=$('ecDetalhe').querySelector('.ec-cab');if(cabecalho&&!cabecalho.children.length)cabecalho.remove();
     if(s.documento)window.PedidoConferencia.montar($('ecForm').querySelector('.ec-tabela-wrap'),s.documento,entrega);
@@ -276,7 +276,7 @@
     s.nome=String(ctx?.usuario_nome||window.__CONTEXT?.usuario_nome||'Usu\u00e1rio autenticado').trim().slice(0,150);
     if(!s.sb||!s.empresa){mensagem('Não foi possível identificar a empresa. Entre novamente no sistema.');return;}
     $('ecDetalhe').addEventListener('error',ev=>{if(ev.target.matches('.ec-item-foto img,.ec-responsavel-foto img'))ev.target.remove();},true);
-    if($('ecBusca'))$('ecBusca').oninput=pedidos;s.dia=window.PainelLogisticoDias?.data||null;s.iniciado=true;
+    s.dia=window.PainelLogisticoDias?.data||null;s.iniciado=true;
     $('ecPedidos').onclick=e=>{const btn=e.target.closest('[data-pedido]');if(btn&&!s.salvando&&sair())abrir(btn.dataset.pedido,btn.dataset.operacao);};
     window.addEventListener('beforeunload',e=>{if(s.sujo){e.preventDefault();e.returnValue='';}});
     await carregar();if(params.get('pedido'))await abrir(params.get('pedido'));
@@ -295,6 +295,6 @@
     s.filtro=etapa;s.etapa=etapa;++s.sequencia;s.id=null;s.base=null;s.sujo=false;
     if(s.iniciado){$('ecDetalhe').innerHTML='<div class="ec-inicial"><h2>Selecione um pedido</h2><p>Escolha uma '+(etapa==='entrega'?'entrega':'coleta')+' deste dia.</p></div>';mensagem('');pedidos();}
   }
-  window.EntregasColetas = { revisarPendencia:args=>{if(sair())abrir(args.p_pedido,args.p_etapa);}, iniciar, definirDia, definirOperacao, podeSelecionarOperacao:etapa=>etapa===s.filtro||(!s.salvando&&sair()), podeTrocarDia:()=>!s.salvando&&sair() };
+  window.EntregasColetas = { buscar:()=>{if(s.iniciado)pedidos();}, revisarPendencia:args=>{if(sair())abrir(args.p_pedido,args.p_etapa);}, iniciar, definirDia, definirOperacao, podeSelecionarOperacao:etapa=>etapa===s.filtro||(!s.salvando&&sair()), podeTrocarDia:()=>!s.salvando&&sair() };
   if (!document.getElementById("plModuloAbas")) iniciar().catch(e=>mensagem(e.message));
 })();

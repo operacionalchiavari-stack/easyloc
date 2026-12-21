@@ -1,7 +1,7 @@
 // O documento do pedido que vai para o cliente (o mesmo do PDF e do link), montado a partir de um pedido salvo.
 // Usado pela Central de Pedidos ("Visualizar") e pela Central de Metas (Bônus › Apuração), para os dois mostrarem
 // exatamente o mesmo documento. Mudou o que entra no documento? É aqui.
-const MODULO = "../Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero";
+const MODULO = "../Catalogo/projeto-apresentacao.mjs?v=20261219-um-clique";
 let modulo = null;
 const avisosLidos = new Set();
 

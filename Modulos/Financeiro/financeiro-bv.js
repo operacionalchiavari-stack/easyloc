@@ -46,7 +46,7 @@
       '<div class="fin-bv-scard is-total"><span>Total a favor</span><strong data-bv-saldo-total>' + brl(saldoTotal) + '</strong><small>BV + crédito</small></div></div>' +
       '<div class="fin-bv-filtros fin-conta-filtros">' +
       '<label>De<input type="date" data-bv-inicio value="' + esc(inicio) + '"></label><label>Até<input type="date" data-bv-fim value="' + esc(fim) + '"></label>' +
-      '<label>Situação<select data-bv-situacao>' + [['','Todas'],['aberto','Com saldo a pagar'],['pago','Quitados'],['cancelado','Cancelados'],['sem_registro','Sem BV registrado']].map(([v,t]) => '<option value="' + v + '"' + (situacao === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+      '<label>Situação<select data-bv-situacao>' + [['','Todas'],['aberto','Com saldo a pagar'],['aguardando','Aguardando aprovação'],['pago','Quitados'],['cancelado','Cancelados'],['sem_registro','Sem BV registrado']].map(([v,t]) => '<option value="' + v + '"' + (situacao === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       '<button type="button" class="fin-bv-ajuda" aria-label="Sobre o saldo e o extrato" title="O saldo soma o BV e os demais créditos, descontando os pagamentos e devoluções. O período filtra pela data de cada lançamento. O saldo principal considera todos os movimentos.">ⓘ</button></div></section>' +
       window.renderizarTabelaExtratoDecorador({movimentos,saldoAnterior,inicio,cliente,podePagar,brl,esc,dataBr,locais:locaisPedido,avatar:(id,nome)=>avatar(decoradores.get(id) || {nome_razao:nome})});
     root.querySelectorAll('[data-bv-avatar] img').forEach(img => img.addEventListener('error',()=>img.remove(),{once:true}));

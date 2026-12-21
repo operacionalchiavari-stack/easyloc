@@ -74,7 +74,7 @@ html:root .cf-page [hidden]{display:none!important}
 .cf-qtd-cabeca span:nth-child(3),.cf-qtd-cabeca span:nth-child(4),.cf-qtd-linha > span{text-align:center}
 .cf-qtd-cabeca span:nth-child(2),.cf-qtd-cabeca span:nth-child(5){text-align:left}
 /* mesmos tamanhos da Triagem (Separação de Materiais): foto 72px, quantidade 24px, campo 52px */
-.cf-qtd-linha img,.cf-qtd-sem-foto{width:72px;height:72px;border-radius:14px;object-fit:cover;background:#f1f3f5;display:block}
+.cf-qtd-linha img,.cf-qtd-sem-foto{width:72px;height:72px;border-radius:14px;object-fit:cover;background:#f1f3f5;display:block;max-width:100%}
 .cf-qtd-linha strong{font-size:15px;font-weight:600;line-height:1.3;color:#1f2020}
 .cf-qtd-linha > span{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 .cf-qtd-input{width:100%;height:52px;text-align:center;font-size:22px!important;font-weight:600;border-radius:14px!important}
@@ -198,7 +198,7 @@ html:root:is(#conferencia-confirmacao,html) dialog.cf-confirmacao.cf-pendencias{
 
 /* Segunda contagem e divergências da volta (out/2026). */
 .cf-qtd-linha.is-travada{opacity:.45}
-.cf-qtd-linha.is-recontar{background:#eaf0fa;box-shadow:inset 3px 0 0 #123f86}
+.cf-qtd-linha.is-recontar{background:#eaf0fa}
 .cf-qtd-primeira{display:block;font-size:12px;font-weight:500;color:#6b6b6b}
 .cf-divergencias{margin:18px 0;padding:18px 20px;background:#fff;border:1px solid #e3e7ec;border-radius:14px;box-shadow:0 0 8px rgba(15,23,42,.12)}
 .cf-divergencias h3{margin:0 0 6px;font:600 17px Inter,sans-serif}
@@ -341,8 +341,8 @@ html:root .cf-qtd-tabela .cf-qtd-linha.is-ok{background:#e6f4ea}
 html:root .cf-qtd-tabela .cf-qtd-linha.is-ok .cf-qtd-valor{color:#2f7a4b}
 
 /* Triagem de volta: contagens independentes e danos na pr?pria lista. */
-html:root .cf-retorno-colunas .cf-qtd-linha{grid-template-columns:60px minmax(160px,1fr) 90px 90px minmax(120px,170px) 120px minmax(100px,180px);gap:10px}
-html:root .cf-retorno-colunas:has(.cf-primeira-valor) .cf-qtd-linha{grid-template-columns:60px minmax(160px,1fr) 65px 80px 80px minmax(110px,160px) 110px minmax(80px,150px)}
+html:root .cf-retorno-colunas .cf-qtd-linha{grid-template-columns:72px minmax(160px,1fr) 90px 90px minmax(120px,170px) 120px minmax(100px,180px);gap:14px}
+html:root .cf-retorno-colunas:has(.cf-primeira-valor) .cf-qtd-linha{grid-template-columns:72px minmax(160px,1fr) 65px 80px 80px minmax(110px,160px) 110px minmax(80px,150px)}
 .cf-primeira-celula,.cf-segunda-celula{min-width:0;text-align:center}
 html:root .cf-primeira-celula input,html:root .cf-danos-celula input[type=number]{width:100%;min-width:0;box-sizing:border-box;border:1px solid #d9e1eb;border-radius:9px;padding:10px 5px;font-size:20px;text-align:center}
 .cf-danos-celula{min-width:0;text-align:center}
@@ -355,8 +355,8 @@ html:root .cf-retorno-colunas .cf-segunda-espera{font-size:18px;color:#94a3b8}
 
 /* As novas colunas prevalecem sobre a grade compartilhada dos materiais. */
 html:root #cfQtd .cf-retorno-colunas{overflow:visible}
-html:root #cfQtd .cf-retorno-colunas .cf-qtd-linha{grid-template-columns:60px minmax(160px,1fr) 95px 95px minmax(140px,180px) 110px minmax(90px,160px)!important;min-width:0!important;align-items:center;gap:10px}
-html:root #cfQtd .cf-retorno-colunas:has(.cf-primeira-valor) .cf-qtd-linha{grid-template-columns:60px minmax(160px,1fr) 65px 90px 90px minmax(140px,180px) 100px minmax(90px,150px)!important}
+html:root #cfQtd .cf-retorno-colunas .cf-qtd-linha{grid-template-columns:72px minmax(160px,1fr) 95px 95px minmax(140px,180px) 110px minmax(90px,160px)!important;min-width:0!important;align-items:center;gap:10px 14px}
+html:root #cfQtd .cf-retorno-colunas:has(.cf-primeira-valor) .cf-qtd-linha{grid-template-columns:72px minmax(160px,1fr) 65px 90px 90px minmax(140px,180px) 100px minmax(90px,150px)!important}
 html:root #cfQtd .cf-retorno-colunas .cp-cell{width:100%;min-width:0;max-width:none;box-sizing:border-box;padding:8px}
 html:root #cfQtd .cf-retorno-colunas .cp-stepper{grid-template-columns:30px minmax(35px,1fr) 30px;gap:4px}
 html:root #cfQtd .cf-retorno-colunas .cp-stepper button{width:30px;height:40px;font-size:20px}
@@ -448,8 +448,8 @@ html:root .cf-carga-coluna .cf-carga-foto img{position:absolute;inset:0;width:10
 .cf-carga-foto svg{width:28px;height:28px}.cf-carga-placa{font-size:11px;font-weight:700;letter-spacing:.03em;color:#314858}.cf-carga-vazia{color:#a9b4bc;font-size:15px}
 html:root .cf-item-linha:has(>.cf-carga-coluna){grid-template-columns:72px minmax(0,1fr) 130px minmax(150px,210px)}
 .cf-item-linha>.cf-carga-coluna::before{content:'Caminhão';flex-basis:100%;font:500 11px Inter,sans-serif;color:#7b8793}
-html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha{grid-template-columns:64px minmax(170px,1fr) 76px 100px 130px minmax(140px,210px)!important;align-items:center}
-html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:64px minmax(170px,1fr) 76px 100px 130px 170px minmax(120px,.6fr)!important}
+html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha{grid-template-columns:72px minmax(170px,1fr) 76px 100px 130px minmax(140px,210px)!important;align-items:center}
+html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:72px minmax(170px,1fr) 76px 100px 130px 170px minmax(120px,.6fr)!important}
 @media(max-width:900px){html:root .cf-item-linha:has(>.cf-carga-coluna){grid-template-columns:56px minmax(0,1fr) 100px}html:root .cf-item-linha:has(>.cf-carga-coluna) .cf-item-capa{grid-column:2/-1}html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha,html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:56px minmax(0,1fr) 64px 80px!important;min-width:0!important}html:root .com-caminhoes .cf-carga-coluna{grid-column:2/-1}.com-caminhoes .cf-carga-cabeca{display:none!important}}
 @media(max-width:680px){html:root .cf-item-linha:has(>.cf-carga-coluna){grid-template-columns:50px minmax(0,1fr)}html:root .cf-item-linha>.cf-carga-coluna{grid-column:2}html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:repeat(2,minmax(0,1fr))!important}html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-carga-coluna{grid-column:1/-1;grid-row:5}html:root .cf-qtd-tabela.com-caminhoes .cf-carga-coluna::before{content:'Caminhão';flex-basis:100%;font:500 12px Inter,sans-serif;color:#657786}}
 
@@ -459,8 +459,8 @@ html:root .cf-carga-coluna::before{content:none!important}
 html:root .cf-carga-coluna .cf-carga-foto{width:42px;height:42px}
 html:root .cf-carga-coluna .cf-carga-item{width:82px;gap:3px}
 html:root .cf-item-linha:has(>.cf-carga-coluna){grid-template-columns:100px minmax(0,1fr) minmax(120px,150px) max-content;gap:12px}
-html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha{grid-template-columns:60px minmax(150px,1fr) 70px 90px max-content minmax(150px,240px)!important;gap:12px}
-html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:60px minmax(150px,1fr) 70px 110px 130px max-content minmax(130px,.7fr)!important}
+html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha{grid-template-columns:72px minmax(150px,1fr) 70px 90px max-content minmax(150px,240px)!important;gap:12px}
+html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:72px minmax(150px,1fr) 70px 110px 130px max-content minmax(130px,.7fr)!important}
 @media(max-width:900px){html:root .cf-item-linha:has(>.cf-carga-coluna){grid-template-columns:50px minmax(0,1fr)}html:root .cf-item-linha>.cf-carga-coluna{grid-column:2;max-width:100%;overflow-x:auto;justify-content:start}html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha,html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:50px minmax(0,1fr) 60px 74px!important}html:root .cf-qtd-tabela.com-caminhoes .cf-carga-coluna{max-width:100%;overflow-x:auto;justify-content:start}}
 @media(max-width:680px){html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 

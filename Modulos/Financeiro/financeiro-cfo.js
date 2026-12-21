@@ -607,7 +607,7 @@
   // Usa os dados já carregados no Financeiro (S.receber, S.pagar, S.cats), sem buscar nada de novo.
   function quadroPontoEquilibrio(S) {
     const antes = P.S;
-    try { P.S = S; return '<div id="cfoPainel" class="cfo-claro cfo-embutido">' + quadroPE({ pe: pontoEquilibrio(hoje()) }) + "</div>"; }
+    try { P.S = S; return '<div id="cfoPainel" class="cfo-claro cfo-embutido"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="cfoHach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e5484d"/><line x1="0" y1="0" x2="0" y2="6" stroke="#7a1d20" stroke-width="2"/></pattern></defs></svg>' + quadroPE({ pe: pontoEquilibrio(hoje()) }) + "</div>"; }
     finally { P.S = antes; }
   }
   // os mesmos meses do gráfico (com os lançamentos de cada um), para o detalhe ao clicar num mês

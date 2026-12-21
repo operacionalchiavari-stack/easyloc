@@ -2,7 +2,7 @@ let options, studio, loading;
 export function initCatalogStudio3D(value) { options = value; if (studio) studio.initCatalogStudio3D(value); }
 export async function carregarStudio() {
   if (options?.sitePermitido === false) throw new Error("O módulo 3D precisa ser liberado pela nossa equipe.");
-  if (!loading) loading = import('./catalogo-studio3d.mjs?v=20261215-painel-render').then(module => {
+  if (!loading) loading = import('./catalogo-studio3d.mjs?v=20261219-selecao2').then(module => {
     studio = module;
     if (options) module.initCatalogStudio3D(options);
     return module;

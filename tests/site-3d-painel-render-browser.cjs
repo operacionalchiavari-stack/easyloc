@@ -11,7 +11,7 @@ const express=require('express'),assert=require('node:assert/strict'),fs=require
       const page=await browser.newPage({viewport:{width,height:900},hasTouch:width===390});page.setDefaultTimeout(30000);
       const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
       await page.route('**/catalogo-studio3d.mjs?*',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync('Modulos/Comercial/Catalogo/catalogo-studio3d.mjs','utf8')+'\nexport {studio as testStudio};'}));
-      const pauseDrawing=()=>page.evaluate(async()=>{const {testStudio}=await import('/Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261215-comandos-diretos');cancelAnimationFrame(testStudio.raf);});
+      const pauseDrawing=()=>page.evaluate(async()=>{const {testStudio}=await import('/Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261219-selecao2');cancelAnimationFrame(testStudio.raf);});
       await page.addInitScript(()=>{
         Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>4});Object.defineProperty(navigator,'deviceMemory',{get:()=>4});
         localStorage.setItem('chiavari_site_sessao',JSON.stringify({token:'teste',nome:'Kelly',expira:Date.now()+3600000}));

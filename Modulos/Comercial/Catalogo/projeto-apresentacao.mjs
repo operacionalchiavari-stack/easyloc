@@ -56,8 +56,9 @@ export function dadosApresentacao(project, findItem){
         const id = String(linha.item_id), item = findItem(id);
         const numero = Number(linha.quantidade ?? 1);
         const quantidade = Number.isFinite(numero) && numero > 0 ? numero : 1;
-        if(grupos.has(id)){ const g = grupos.get(id); g.quantidade += quantidade; if(!g.personalizacaoId && linha.personalizacao_id){ Object.assign(g, persDaLinha(linha)); } continue; }
-        grupos.set(id, { id, quantidade, nome: item?.name || linha.nome || 'Item indisponível no catálogo',
+        const chave = linha.personalizacao_importada ? JSON.stringify([id, linha.personalizacao_id, linha.personalizacao_nome, linha.personalizacao_valor]) : id;
+        if(grupos.has(chave)){ const g = grupos.get(chave); g.quantidade += quantidade; if(!g.personalizacaoId && linha.personalizacao_id){ Object.assign(g, persDaLinha(linha)); } continue; }
+        grupos.set(chave, { id, quantidade, nome: item?.name || linha.nome || 'Item indisponível no catálogo',
           nomeCompleto: semMedidas(item?.fullName || item?.name || linha.nome) || 'Item indisponível no catálogo',
           observacao: String(linha.observacao || '').slice(0,1000),
           foto: linha.personalizacao_foto || item?.photo || '', referencia: item?.referencia || item?.specs?.find(s => s.label === 'Código')?.value || '',
@@ -72,7 +73,7 @@ export function dadosApresentacao(project, findItem){
     }),
     // Itens terceirizados do pedido comercial (nov/2026): entram no documento dentro do ambiente escolhido, como itens
     // comuns (sem o nome da empresa parceira nem o custo). Só o documento do pedido mostra (pedidoPreviewHtml).
-    terceirizados: (Array.isArray(project.dados?.terceirizados) ? project.dados.terceirizados : []).map(t => ({ ambienteId: t.ambiente_id || '', id: 't:' + (t.id || t.terceirizado_id || ''), tercId: t.id || '',
+    terceirizados: (Array.isArray(project.dados?.terceirizados) ? project.dados.terceirizados : []).map(t => ({ ambienteId: t.ambiente_id || '', id: 't:' + (t.id || t.terceirizado_id || ''), tercId: t.id || '', itemTercId: t.terceirizado_id || '',
       quantidade: Math.max(1, Number(t.quantidade) || 1), nome: t.nome || 'Item', nomeCompleto: t.nome || 'Item', observacao: '', foto: t.foto || '', referencia: t.codigo || '',
       categoria: '', tipo: '', personalizable: false, medidas: t.medidas || '', preco: Number.isFinite(Number(t.valor)) ? Number(t.valor) : null, reposicao: t.valor_reposicao == null ? null : Number(t.valor_reposicao),
       personalizacaoId: '', personalizacaoNome: '', personalizacaoEscolhas: {}, personalizacaoValor: null, opcoesPersonalizacao: [], terceirizado: true })),
@@ -155,7 +156,7 @@ function personalizacaoHtml(item, editar){
   if(editar && item.personalizable) return `<button type="button" class="pa-pers-btn" data-customize-item="${esc(item.id)}" aria-label="Personalizar ${nome}">✦ Personalizar</button>`;
   return item.personalizacaoNome ? `<small class="pa-personalizacao-txt">Personalização: ${esc(item.personalizacaoNome)}${escolha ? ` — ${esc(escolha)}` : ''}</small>${item.personalizacaoDescricao ? `<small class="pa-personalizacao-txt pa-personalizacao-desc">${esc(item.personalizacaoDescricao)}</small>` : ''}` : '';
 }
-function linhas(amb, ordenar = false, editar = false, qtdEditavel = editar, transferir = false){
+function linhas(amb, ordenar = false, editar = false, qtdEditavel = editar, transferir = false, travado = false){
   return amb.itens.map(item => {
     const remover = editar ? `<button type="button" class="cpj-icon-btn pa-remover" data-cpj="item-remover" aria-label="Excluir ${esc(item.nomeCompleto || item.nome)} do ambiente" title="Excluir item">×</button>` : '';
     const quantidade=`<td class="pa-quantidade">${qtdEditavel ? `<input class="pa-qtd-input" type="number" min="1" max="999" value="${item.quantidade}" data-cpj-qtd-input aria-label="Quantidade de ${esc(item.nomeCompleto || item.nome)}">` : `<b>${item.quantidade}</b>`}${remover}${ordenar ? '' : '<small>un.</small>'}</td>`;
@@ -164,7 +165,7 @@ function linhas(amb, ordenar = false, editar = false, qtdEditavel = editar, tran
       ? `<textarea class="pa-item-observacao" data-cpj-item-observacao rows="1" maxlength="1000" aria-label="Observação de ${esc(nome)}" placeholder="Adicionar observação ao item (opcional)">${esc(item.observacao || '')}</textarea>`
       : item.observacao ? `<p class="pa-item-observacao-texto">${esc(item.observacao)}</p>` : '';
     // Componente em amarelo, só na tela de edição do pedido (pedido do usuário).
-    const destaque = (editar || qtdEditavel) && /^componente$/i.test(String(item.tipo || '').trim()) ? ' class="pa-linha-componente"' : '';
+    const destaque = (editar || qtdEditavel || travado) && /^componente$/i.test(String(item.tipo || '').trim()) ? ' class="pa-linha-componente"' : '';
     return `<tr${destaque} data-pa-item="${esc(item.id)}" data-pa-amb="${esc(amb.id)}"${editar || qtdEditavel ? ` data-cpj-item="${esc(item.id)}"` : ''}>
       ${ordenar ? `<td class="pa-ordem"><button type="button" data-pa-drag aria-label="Ordenar ${esc(nome)}. Use as setas para cima e para baixo." title="Arraste ou use ↑ e ↓">⠿</button></td>${quantidade}` : ''}
       <td class="pa-miniatura">${foto(item.foto)}</td><td class="pa-descricao"><strong>${esc(nome)}</strong>${item.medidas ? `<small class="pa-medidas">${esc(item.medidas)}</small>` : ""}${personalizacaoHtml(item, editar || qtdEditavel)}${!ordenar && item.categoria ? `<small>${esc(item.categoria)}</small>` : ''}${item.referencia ? `<small>Cód. ${esc(item.referencia)}</small>` : ''}${observacao}</td>${valoresTd(item)}
@@ -173,13 +174,23 @@ function linhas(amb, ordenar = false, editar = false, qtdEditavel = editar, tran
 }
 // Item sublocado (nov/2026): na Lista Completa fica junto dos itens do ambiente, com cor própria e " - Sublocação" no nome
 // (sem o nome da empresa parceira). Quantidade e valor editáveis; os campos usam data-terc-* (tratados em catalogo-projetos).
+// Resposta do parceiro de sublocação por item (19/12/2026, Central do parceiro): definida pela tela do pedido.
+let respostasSublocacao = {};
+export function definirRespostasSublocacao(m){ respostasSublocacao = m || {}; }
+function seloParceiro(item){
+  const r = respostasSublocacao[item.itemTercId]; if(!r) return '';
+  if(r.situacao === 'confirmado') return '<small class="pa-parceiro pa-parceiro-ok">✓ Parceiro confirmou</small>';
+  if(r.situacao === 'recusado') return `<small class="pa-parceiro pa-parceiro-nao">✕ Parceiro não tem${r.motivo ? ': ' + esc(r.motivo) : ''}</small>`;
+  if(r.situacao === 'parcial') return `<small class="pa-parceiro pa-parceiro-nao">Parceiro confirmou ${esc(r.quantidade_confirmada)} unidades${r.motivo ? ': ' + esc(r.motivo) : ''}</small>`;
+  return '<small class="pa-parceiro">Aguardando o parceiro confirmar</small>';
+}
 function linhaTerc(item, amb, editavel, transferir=false){
   const nome = (item.nomeCompleto || item.nome) + ' - Sublocação';
   const total = (Number(item.preco) || 0) * item.quantidade;
   return `<tr class="pa-linha-sublocacao" data-terc-id="${esc(item.tercId)}" data-pa-amb="${esc(amb.id)}">
     <td class="pa-ordem">${transferir ? `<button type="button" data-pa-drag aria-label="Arraste ${esc(nome)} até outro ambiente" title="Arraste até outro ambiente">⠿</button>` : ''}</td>
     <td class="pa-quantidade">${editavel ? `<input class="pa-qtd-input" type="number" min="1" max="9999" value="${item.quantidade}" data-terc-campo="quantidade" aria-label="Quantidade de ${esc(nome)}"><button type="button" class="cpj-icon-btn pa-remover" data-cpj="terc-remover" aria-label="Excluir ${esc(nome)}" title="Excluir item">×</button>` : `<b>${item.quantidade}</b>`}</td>
-    <td class="pa-miniatura">${foto(item.foto)}</td><td class="pa-descricao"><strong>${esc(nome)}</strong>${item.medidas ? `<small class="pa-medidas">${esc(item.medidas)}</small>` : ''}${item.referencia ? `<small>Cód. ${esc(item.referencia)}</small>` : ''}</td>
+    <td class="pa-miniatura">${foto(item.foto)}</td><td class="pa-descricao"><strong>${esc(nome)}</strong>${item.medidas ? `<small class="pa-medidas">${esc(item.medidas)}</small>` : ''}${item.referencia ? `<small>Cód. ${esc(item.referencia)}</small>` : ''}${seloParceiro(item)}</td>
     <td class="pa-valor">${moeda(item.reposicao)}</td><td class="pa-valor">${editavel ? `<input class="pa-valor-input" type="number" min="0" step="0.01" value="${(Number(item.preco) || 0).toFixed(2)}" data-terc-campo="valor" aria-label="Valor de ${esc(nome)}">` : moeda(item.preco)}</td><td class="pa-valor pa-valor-total"><b>${dinheiro.format(total)}</b></td></tr>`;
 }
 function tabela(amb, ordenar = false){
@@ -191,7 +202,7 @@ const COLHEAD_GERAL = `<tr class="pa-colhead" aria-hidden="true"><td></td><td cl
 // quantidade: campo de quantidade editável; moverAmbientes: alça no título pra arrastar o ambiente inteiro (aba Geral).
 // vazios / acoesAmbiente / depoisTitulo: só no pedido comercial, que não tem mais as abas de ambiente — ambiente sem
 // itens continua aparecendo, o título ganha renomear/excluir e as renderizações vêm depois dos itens (centralizadas).
-export function geralHtml(model, { editar = false, titulos = true, quantidade = false, moverAmbientes = false, vazios = false, acoesAmbiente = null, depoisTitulo = null, fotoLado = null, sublocados = false } = {}){
+export function geralHtml(model, { editar = false, titulos = true, quantidade = false, moverAmbientes = false, vazios = false, acoesAmbiente = null, depoisTitulo = null, fotoLado = null, sublocados = false, travado = false } = {}){
   const terc = sublocados ? (model.terceirizados || []) : [];
   const tercDe = amb => terc.filter(t => t.ambienteId === amb.id);
   const ambientes = model.ambientes.filter(amb=>vazios || amb.itens.length > 0 || tercDe(amb).length > 0);
@@ -202,7 +213,7 @@ export function geralHtml(model, { editar = false, titulos = true, quantidade = 
   return `<div class="pa-geral">
     ${!ambientes.length ? '<p class="pa-vazio">Este projeto ainda não possui itens adicionados.</p>' : `<table class="pa-itens" aria-label="Itens do projeto por ambiente">
       <thead><tr><th scope="col"><span class="pa-sr">Ordenar</span></th><th scope="col" class="pa-quantidade">Qtd.</th><th scope="col"><span class="pa-sr">Foto</span></th><th scope="col">Item</th>${valoresTh()}${fotoLado ? '<th scope="col" class="pa-foto-ambiente-col"><span class="pa-sr">Foto do ambiente</span></th>' : ''}</tr></thead>
-      ${ambientes.map(amb=>`<tbody class="pa-grupo" aria-label="${esc(amb.nome)}" data-pa-grupo="${esc(amb.id)}">${titulos ? `<tr><td colspan="${fotoLado ? COLS - 1 : COLS}" class="pa-ambiente-titulo${moverAmbientes ? ' pa-ambiente-movel' : ''}">${moverAmbientes ? `<button type="button" class="pa-ambiente-alca" data-pa-drag-amb aria-label="Mover o ambiente ${esc(amb.nome)} com todos os itens. Use as setas para cima e para baixo." title="Arraste para mudar a ordem dos ambientes (ou use ↑ e ↓)">⠿</button>` : ''}<h3>${esc(amb.nome)}</h3>${acoesAmbiente ? acoesAmbiente(amb) : ''}</td>${fotoLado ? '<td class="pa-foto-ambiente-topo" aria-hidden="true"></td>' : ''}</tr>` : ''}${amb.itens.length || tercDe(amb).length ? (fotoLado ? COLHEAD_GERAL.replace(' aria-hidden="true">', '>').replace(/<td/g, '<td aria-hidden="true"').replace('</tr>', foto(amb, amb.itens.length + tercDe(amb).length + 1) + '</tr>') : COLHEAD_GERAL) + linhas(amb,true,editar,editar || quantidade,(editar || quantidade) && model.ambientes.length > 1) + tercDe(amb).map(t => linhaTerc(t, amb, editar || quantidade,(editar || quantidade) && model.ambientes.length > 1)).join('') : `<tr class="pa-ambiente-vazio"><td colspan="${4 + VALOR_COLS}">${esc(typeof vazios === 'string' ? vazios : 'Nenhum móvel neste ambiente ainda. Use o Catálogo (F2) ou ＋ Componente.')}</td>${foto(amb, 1)}</tr>`}${extra(amb)}</tbody>`).join('')}
+      ${ambientes.map(amb=>`<tbody class="pa-grupo" aria-label="${esc(amb.nome)}" data-pa-grupo="${esc(amb.id)}">${titulos ? `<tr><td colspan="${fotoLado ? COLS - 1 : COLS}" class="pa-ambiente-titulo${moverAmbientes ? ' pa-ambiente-movel' : ''}">${moverAmbientes ? `<button type="button" class="pa-ambiente-alca" data-pa-drag-amb aria-label="Mover o ambiente ${esc(amb.nome)} com todos os itens. Use as setas para cima e para baixo." title="Arraste para mudar a ordem dos ambientes (ou use ↑ e ↓)">⠿</button>` : ''}<h3>${esc(amb.nome)}</h3>${acoesAmbiente ? acoesAmbiente(amb) : ''}</td>${fotoLado ? '<td class="pa-foto-ambiente-topo" aria-hidden="true"></td>' : ''}</tr>` : ''}${amb.itens.length || tercDe(amb).length ? (fotoLado ? COLHEAD_GERAL.replace(' aria-hidden="true">', '>').replace(/<td/g, '<td aria-hidden="true"').replace('</tr>', foto(amb, amb.itens.length + tercDe(amb).length + 1) + '</tr>') : COLHEAD_GERAL) + linhas(amb,true,editar && !travado,(editar || quantidade) && !travado,(editar || quantidade) && model.ambientes.length > 1,travado) + tercDe(amb).map(t => linhaTerc(t, amb, editar || quantidade,(editar || quantidade) && model.ambientes.length > 1)).join('') : `<tr class="pa-ambiente-vazio"><td colspan="${4 + VALOR_COLS}">${esc(typeof vazios === 'string' ? vazios : 'Nenhum móvel neste ambiente ainda. Use o Catálogo (F2) ou ＋ Componente.')}</td>${foto(amb, 1)}</tr>`}${extra(amb)}</tbody>`).join('')}
     </table>`}
     <p class="pa-sr" data-pa-anuncio role="status" aria-live="polite"></p></div>`;
 }
@@ -378,7 +389,7 @@ export function apresentacaoHtml(model, ambienteId = null){
     <footer class="pa-paginacao">${index>=0?`<button type="button" data-pa-page="${esc(model.ambientes[index-1]?.id || '')}">← ${esc(model.ambientes[index-1]?.nome || 'Projeto')}</button>`:''}${model.ambientes[index+1]?`<button type="button" data-pa-page="${esc(model.ambientes[index+1].id)}">${esc(model.ambientes[index+1].nome)} →</button>`:''}</footer></div>`;
 }
 export function documentoApresentacao(model){
-  const css = new URL('./projeto-apresentacao.css?v=20261130-implantacao-comercial',import.meta.url).href;
+  const css = new URL('./projeto-apresentacao.css?v=20261219-itens-travados',import.meta.url).href;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(model.nome)} — Apresentação</title><link rel="stylesheet" href="${esc(css)}"></head><body class="pa-documento">${capaHtml(model)}${model.ambientes.map(ambienteHtml).join('')}</body></html>`;
 }
 export async function imprimirApresentacao(model){
@@ -400,7 +411,7 @@ export function estilosImpressaoPedido(horizontal=false){
   return `${identidade}@page{size:A4 portrait;margin:0 0 12mm}.cpj-order-table thead.pa-sr{position:static;width:auto;height:auto;overflow:visible;clip-path:none}.cpj-order-table thead.pa-sr th{height:10mm;padding:0;border:0;font-size:0;line-height:0}.cpj-order-render-group,.cpj-order-financeiro{padding-top:6mm}${estilosPlanta}body{margin:0;font-family:Arial,sans-serif;color:#34352f}.cpj-order-paper{padding:0 14mm;box-shadow:none}.cpj-order-paper .cpj-order-letterhead{margin:0 -14mm;padding:9mm 14mm}.cpj-order-notes{padding:0 14mm}.cpj-order-table thead{display:table-header-group}.cpj-order-table tr,figure,.cpj-order-requester{break-inside:avoid}.cpj-order-render-group{break-inside:auto}.cpj-order-render-group>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm}.cpj-order-render-group figure{margin:0}.cpj-order-render-group figure:first-child{grid-column:auto}.cpj-order-renders{break-before:auto}.cpj-order-renders>h2,.cpj-order-render-group h3{break-after:avoid}.cpj-order-notes{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:24px;font-size:12px;line-height:1.6}.pa-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}*{print-color-adjust:exact}${estilosHorizontal}`;
 }
 export async function imprimirPedido(model, { decorador = null, empresa = null, observacao = '', layout = null } = {}){
-  const css = new URL('./catalogo-projetos.css?v=20261210-status-numero',import.meta.url).href;
+  const css = new URL('./catalogo-projetos.css?v=20261219-um-clique',import.meta.url).href;
   // Decorador com os valores ocultos (botão do olho no catálogo): o PDF sai sem as colunas de valores.
   const semValores = document.documentElement.classList.contains('catalogo-sem-valores');
   const horizontal = (layout || layoutPedido()) === 'horizontal';
@@ -427,12 +438,15 @@ export function ligarSeletorLayout(raiz, redesenhar){
   }));
 }
 export { layoutSeletorHtml };
-export function abrirVisualizacaoPedido({ titulo = 'Pedido', model, decorador = null, empresa = null, observacao = '', extra = '', onMount = null, flutuante = false }){
+export function abrirVisualizacaoPedido({ titulo = 'Pedido', model, decorador = null, empresa = null, observacao = '', extra = '', onMount = null, flutuante = false, soVertical = false }){
+  // soVertical (Central de Pedidos): sempre em pé, sem título nem escolha de layout, só o documento e os botões.
+  const layout = soVertical ? 'final' : null;
   const dialog = document.createElement('dialog');
-  dialog.className = 'cpj-modal is-wide cpj-order-preview' + (flutuante ? ' is-flutuante' : '');
+  dialog.className = 'cpj-modal is-wide cpj-order-preview' + (flutuante ? ' is-flutuante' : '') + (soVertical ? ' is-so-documento' : '');
+  dialog.setAttribute('aria-label', titulo);
   dialog.innerHTML = `<form class="cpj-modal-form" method="dialog" novalidate>
-    <header><h3>${esc(titulo)}</h3>${layoutSeletorHtml(layoutPedido())}</header>
-    <div class="cpj-modal-body">${pedidoPreviewHtml(model, { decorador, empresa })}</div>
+    ${soVertical ? '' : `<header><h3>${esc(titulo)}</h3>${layoutSeletorHtml(layoutPedido())}</header>`}
+    <div class="cpj-modal-body">${pedidoPreviewHtml(model, { decorador, empresa, layout })}</div>
     <p class="cpj-modal-error" role="alert" hidden></p>
     <footer><button type="button" class="cpj-btn cpj-btn-ghost cpj-btn-link" data-pedido-pdf>Baixar PDF</button>${extra}<button type="button" class="cpj-btn cpj-btn-ghost" data-pedido-fechar>Fechar</button></footer>
   </form>`;
@@ -441,15 +455,15 @@ export function abrirVisualizacaoPedido({ titulo = 'Pedido', model, decorador = 
   dialog.addEventListener('close', () => dialog.remove());
   dialog.addEventListener('click', event => { if(event.target === dialog) dialog.close(); });
   dialog.querySelector('[data-pedido-fechar]').addEventListener('click', () => dialog.close());
-  ligarSeletorLayout(dialog, () => { const corpo = dialog.querySelector('.cpj-modal-body'); if(corpo) corpo.innerHTML = pedidoPreviewHtml(model, { decorador, empresa }); });
+  ligarSeletorLayout(dialog, () => { const corpo = dialog.querySelector('.cpj-modal-body'); if(corpo) corpo.innerHTML = pedidoPreviewHtml(model, { decorador, empresa, layout }); });
   dialog.querySelector('[data-pedido-pdf]').addEventListener('click', async event => {
     const botao = event.currentTarget;
     botao.disabled = true; botao.textContent = 'Preparando PDF…'; erro.hidden = true;
-    try{ await imprimirPedido(model, { decorador, empresa, observacao }); }
+    try{ await imprimirPedido(model, { decorador, empresa, observacao, layout }); }
     catch(error){ erro.textContent = error?.message || 'Não foi possível gerar o PDF.'; erro.hidden = false; }
     finally{ botao.disabled = false; botao.textContent = 'Baixar PDF'; }
   });
-  onMount?.({ dialog, atualizar(novo){ model = novo; const corpo = dialog.querySelector('.cpj-modal-body'); if(corpo) corpo.innerHTML = pedidoPreviewHtml(model, { decorador, empresa }); } });
+  onMount?.({ dialog, atualizar(novo){ model = novo; const corpo = dialog.querySelector('.cpj-modal-body'); if(corpo) corpo.innerHTML = pedidoPreviewHtml(model, { decorador, empresa, layout }); } });
   if(flutuante){
     const esc = (event) => { if(event.key === 'Escape' && dialog.open) dialog.close(); };
     document.addEventListener('keydown', esc);

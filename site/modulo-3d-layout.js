@@ -1,4 +1,6 @@
-export function montarPainelModulo3D(){
+// Usado pelo site (sem opções) e pelo 3D do pedido comercial (dez/2026): `aoVoltar` troca o link por uma ação, `marca`
+// ({nome, logo}) é a empresa logada.
+export function montarPainelModulo3D({aoVoltar,marca}={}){
   const library=document.querySelector("#catalogStudio .studio-library");
   if(!library || library.querySelector(".modulo3d-cabecalho")) return;
   document.querySelector("#studioCanvasHost .studio-camera-help")?.remove();
@@ -6,8 +8,16 @@ export function montarPainelModulo3D(){
   const back=document.querySelector(".navegacao-voltar") || document.createElement("a");
   back.className="modulo3d-voltar"; back.href="catalogo.html";
   if(!back.textContent.trim()) back.textContent="← Voltar";
-  const brand=document.createElement("a");brand.href="index.html";brand.className="modulo3d-marca";brand.setAttribute("aria-label","Chiavari, página inicial");
+  if(aoVoltar){back.href="#";back.setAttribute("role","button");back.addEventListener("click",event=>{event.preventDefault();aoVoltar();});}
+  const brand=document.createElement(marca?"span":"a");brand.className="modulo3d-marca";
+  if(!marca){brand.href="index.html";brand.setAttribute("aria-label","Chiavari, página inicial");}
   const logo=document.createElement("img");logo.src=new URL("./fotos/logo-branca.webp",import.meta.url).href;logo.alt="Chiavari Móveis para Eventos";logo.width=150;logo.height=44;
+  if(marca){
+    brand.classList.add("is-empresa");logo.alt=marca.nome || "";
+    // logo quadrada com a arte só na faixa do meio: recorta a faixa (mesma regra do cabeçalho do pedido)
+    logo.addEventListener("load",()=>logo.classList.toggle("is-quadrada",logo.naturalWidth/logo.naturalHeight<1.6));
+    if(marca.logo) logo.src=marca.logo; else {const nome=document.createElement("b");nome.textContent=marca.nome || "";brand.append(nome);logo.hidden=true;}
+  }
   const toggle=document.createElement("button");toggle.type="button";toggle.className="modulo3d-recolher";
   toggle.textContent="‹";
   library.id="modulo3dPainel";

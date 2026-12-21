@@ -24,7 +24,7 @@ export function initEquipePedido({ supabase }) {
     sel.innerHTML = (s.equipes.length > 1 ? '<option value="">Qual equipe?</option>' : "") +
       s.equipes.map((e) => `<option value="${e.id}"${e.id === s.escolhida ? " selected" : ""}>${esc(e.nome)}${e.papel ? " · " + esc(e.papel) : ""}</option>`).join("");
     if (s.equipes.length === 1) s.escolhida = s.equipes[0].id;
-    sel.disabled = s.equipes.length === 1;
+    sel.disabled = s.equipes.length === 1 || !!window.__PEDIDO_BLOQUEADO_SEPARACAO;
     if (s.equipes.length === 1) document.dispatchEvent(new Event("pedido-equipe-mudou"));
     dica.textContent = s.equipes.length > 1 ? "Esta pessoa está em mais de uma equipe: escolha de qual é este pedido." : "";
   }

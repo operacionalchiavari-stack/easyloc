@@ -9,7 +9,7 @@ function bloquear() {
 window.addEventListener("site-saiu",() => location.replace("entrar.html?volta=modulo-3d.html"));
 
 import { clienteEditor, item3d, notify, carregarInterfaceEditor, prepararNotificacoesRender } from "./projetos-contexto.js?v=20261215-marketing";
-import { montarPainelModulo3D } from "./modulo-3d-layout.js?v=20261215-paineis-contextuais";
+import { montarPainelModulo3D } from "./modulo-3d-layout.js?v=20261219-pedido";
 
 const quem = await acessoConta, s = sessao();
 if (quem?.modulo3d !== true || !s) bloquear();
@@ -23,8 +23,8 @@ else try {
     montarPainelModulo3D();
     await prepararNotificacoesRender(`${EMPRESA}:${quem.cliente_id}`);
     const [editor,projetos] = await Promise.all([
-      import("../Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261215-comandos-diretos"),
-      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261215-dock-foto"),
+      import("../Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261219-selecao2"),
+      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261219-parceiro"),
     ]);
     if (sessao()?.token !== s.token) bloquear();
     else {

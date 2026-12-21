@@ -128,3 +128,41 @@ html:root #tzCabecalho#tzCabecalho>.tz-topo-acoes{align-items:center}
 
 /* (28/11) nome do item no fornecedor, ligado ao nosso */
 .tz-nome-forn{display:block;color:#6b6b6b}.tz-nome-forn b{font-weight:600;color:#4f4f4f}
+
+/* Central do parceiro, lado da equipe (19/12/2026) */
+.tz-acesso{margin:4px 0 0;font-size:12.5px;color:#6b6b6b}
+.tz-acesso a{color:#123f86;font-weight:600;word-break:break-all}
+.tz-subabas{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.tz-subabas button{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px solid #d6dde6;background:#fff;border-radius:999px;padding:7px 15px;font:500 13.5px Inter,system-ui,sans-serif;color:#4f4f4f;cursor:pointer}
+.tz-subabas button[aria-pressed=true]{background:#123f86;border-color:#123f86;color:#fff}
+.tz-subabas button b,.tz-bolinha{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e60012;color:#fff;font-size:11px;font-weight:700;animation:tz-pisca 1.15s ease-in-out infinite}
+.tz-subabas button small{font-size:11.5px;color:#7a5b00}
+.tz-subabas button[aria-pressed=true] small{color:#ffe9a8}
+.tz-empresa{position:relative}
+.tz-bolinha{position:absolute;top:6px;right:8px}
+@keyframes tz-pisca{50%{transform:scale(1.15);opacity:.75}}
+@media(prefers-reduced-motion:reduce){.tz-subabas button b,.tz-bolinha{animation:none}}
+.tz-manut{display:block;font-size:11.5px;color:#7a5b00;white-space:nowrap}
+.cp-tabela td small{display:block;font-size:12px;color:#6b6b6b}
+.cp-tabela tr.cp-alerta td{background:#fff6f5}
+.cp-num{display:inline-block;padding:2px 9px;border:1px solid rgba(220,38,38,.18);border-radius:8px;background:rgba(220,38,38,.1);color:#b91c1c;font-weight:700;font-size:13px;text-decoration:none}
+.cp-selo{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#f1f3f5;color:#4f4f4f;white-space:nowrap}
+.cp-selo.verde{background:#e6f4ea;color:#1f7a44}.cp-selo.amarelo{background:#fdf6dd;color:#7a5b00}.cp-selo.vermelho{background:#fdeceb;color:#b42318}.cp-selo.azul{background:#eaf0fa;color:#123f86}
+.cp-falta{color:#b42318!important;font-weight:500}
+.cp-aviso{padding:10px 14px;border-radius:10px;background:#fdf6dd;color:#5c4400;font-size:13.5px}
+.cp-aviso a{color:#123f86;font-weight:600}
+.cp-info{margin:0 0 12px;font-size:13px;color:#6b6b6b}
+.cp-avaria{margin-bottom:12px;padding:14px 16px;border:1px solid #e3e7ec;border-radius:14px;background:#fff}
+.cp-avaria header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cp-avaria header div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cp-avaria header small{color:#6b6b6b}
+.cp-avaria p{margin:8px 0}
+.cp-avaria footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;color:#6b6b6b}
+.cp-fotos{display:flex;flex-wrap:wrap;gap:8px}
+.cp-fotos a{display:block;width:84px;height:84px;border:1px solid #e3e7ec;border-radius:10px;overflow:hidden;background:#f6f8fa}
+.cp-fotos img{width:100%;height:100%;object-fit:cover}
+.cp-resposta{padding:8px 12px;border-radius:10px;background:#f6f8fa;font-size:13.5px}
+.cp-decidir{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #eef1f4}
+.cp-decidir label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#4f4f4f}
+.cp-decidir input{min-height:38px;padding:0 10px;border:1px solid #d6dde6;border-radius:9px;font:14px Inter,sans-serif}
+.cp-decidir label:nth-child(2){flex:1;min-width:220px}

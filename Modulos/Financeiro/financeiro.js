@@ -168,6 +168,18 @@
     return S.complementosProntos;
   }
 
+  // Ponto de equilíbrio (dez/2026): olha 7 meses inteiros por competência. O carregamento normal só traz o que está em
+  // aberto e o que vence no mês, então os meses passados apareciam quase zerados. Lê o histórico à parte, sem mexer em S.
+  async function dadosDoPonto() {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 6);
+    const ini = d.toLocaleDateString("sv-SE"), fim = mesFim(new Date().toLocaleDateString("sv-SE").slice(0, 7) + "-01");
+    const [rec, pag] = await Promise.all(["fin_receber", "fin_pagar"].map((t) => todos(t, "*", (q) => q.gte("competencia", ini).lte("competencia", fim).order("id"))));
+    const junta = (a, b) => [...new Map(a.concat(b).map((t) => [t.id, t])).values()];
+    const pedidos = { ...S.pedidos }, faltam = rec.map((t) => t.pedido_id).filter((id) => id && !pedidos[id]);
+    (await lerIds("separacoes_pedidos", "id,numero_pedido,cliente_id,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial", "id", faltam)).forEach((p) => { pedidos[p.id] = p; });
+    return { ...S, receber: junta(rec, S.receber), pagar: junta(pag, S.pagar), pedidos };
+  }
+
   const conta = (id) => S.contas.find((c) => c.id === id);
   // Número do pedido no card vermelho da Central de Pedidos (nov/2026)
   const numeroPedidoCard = (n) => '<span class="fin-num-card" title="Pedido ' + esc(n || "") + '">' + esc(n || "—") + "</span>";
@@ -343,8 +355,8 @@
     $('finConteudo').classList.toggle('fin-bv-extrato', S.aba === 'bv');
     document.querySelectorAll("#finAbas [data-aba]").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === abaDoGrupo(S.aba)));
     pintarSubAbas();
-    const ger = (modo) => window.FinanceiroGerencial.render({ S, esc, brl, dataBr, modal, fecharModal, avisar, rpc, modo, fotoCliente, irPara: (aba) => { S.aba = aba; pintar(); } });
-    const f = { geral: pintarGeral, gerencial: () => { S.aba = "dre"; pintar(); } /* ?aba=gerencial antigo cai na DRE */, lucro: () => ger("lucro"), ponto: () => ger("ponto"), receber: () => { if (S.filtroR.status === "recebidos") S.filtroR = { ...S.filtroR, status: "abertos" }; return pintarReceber(); }, recebidos: () => { S.filtroR = { ...S.filtroR, status: "recebidos", prazo: "" }; return pintarReceber(); }, previstos: pintarPrevistos, pagar: () => { if (S.filtroP.status === "pagos") S.filtroP = { ...S.filtroP, status: "abertos" }; return pintarPagar(); }, pagos: () => { S.filtroP = { ...S.filtroP, status: "pagos", prazo: "" }; return pintarPagar(); }, fechamentos: () => window.FinanceiroFechamentos.render(ctxClara()), bv: () => window.FinanceiroBV.render({ S, rpc, brl, esc, dataBr, card, recarregar, registrarCredito }), resultados: () => window.FinanceiroGestao.resultados({ S, rpc, brl, esc, dataBr, recarregar }), posicao: () => window.FinanceiroPosicaoFinal.render({ S, rpc, brl, esc, dataBr, recarregar }), bancos: pintarConciliacao, cnpjs: () => window.FinanceiroCnpjs.render(ctxClara()), clara: () => window.FinanceiroClara.chat(ctxClara()), gateways: () => { window.FinanceiroClara?.irPara?.("gateways"); S.aba = "bancos"; return pintarConciliacao(); }, contas: pintarConciliacao, conciliacao: pintarConciliacao, dre: pintarDre, plano: pintarPlano }[S.aba];
+    const ger = (modo, dados) => window.FinanceiroGerencial.render({ S: dados || S, esc, brl, dataBr, modal, fecharModal, avisar, rpc, modo, fotoCliente, irPara: (aba) => { S.aba = aba; pintar(); } });
+    const f = { geral: pintarGeral, gerencial: () => { S.aba = "dre"; pintar(); } /* ?aba=gerencial antigo cai na DRE */, lucro: () => ger("lucro"), ponto: async () => { const dados = await dadosDoPonto(); if (atual === pintura) return ger("ponto", dados); }, receber: () => { if (S.filtroR.status === "recebidos") S.filtroR = { ...S.filtroR, status: "abertos" }; return pintarReceber(); }, recebidos: () => { S.filtroR = { ...S.filtroR, status: "recebidos", prazo: "" }; return pintarReceber(); }, previstos: pintarPrevistos, pagar: () => { if (S.filtroP.status === "pagos") S.filtroP = { ...S.filtroP, status: "abertos" }; return pintarPagar(); }, pagos: () => { S.filtroP = { ...S.filtroP, status: "pagos", prazo: "" }; return pintarPagar(); }, fechamentos: () => window.FinanceiroFechamentos.render(ctxClara()), bv: () => window.FinanceiroBV.render({ S, rpc, brl, esc, dataBr, card, recarregar, registrarCredito }), resultados: () => window.FinanceiroGestao.resultados({ S, rpc, brl, esc, dataBr, recarregar }), posicao: () => window.FinanceiroPosicaoFinal.render({ S, rpc, brl, esc, dataBr, recarregar }), bancos: pintarConciliacao, cnpjs: () => window.FinanceiroCnpjs.render(ctxClara()), clara: () => window.FinanceiroClara.chat(ctxClara()), gateways: () => { window.FinanceiroClara?.irPara?.("gateways"); S.aba = "bancos"; return pintarConciliacao(); }, contas: pintarConciliacao, conciliacao: pintarConciliacao, dre: pintarDre, plano: pintarPlano }[S.aba];
     try { await f(); } catch (e) { if (atual === pintura) { console.error(e); $("finConteudo").innerHTML = '<div class="fin-vazio">Erro: ' + esc(e.message || e) + "</div>"; } }
   }
 

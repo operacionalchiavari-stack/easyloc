@@ -194,6 +194,45 @@
     return Number(item?.quantidade_separada || 0);
   }
 
+  // Quantidade na tela: a que a pessoa acabou de pôr (gravação a caminho) ou a já gravada.
+  function itemSeparadoTela(item) {
+    return Number(item?._alvo ?? itemSeparado(item));
+  }
+
+  // A linha muda de cor na hora, sem esperar o servidor responder nem redesenhar a lista.
+  function pintarLinhaManual(item, quantidade = itemSeparadoTela(item)) {
+    const card = els.separacaoManualItens?.querySelector('.item-card[data-separacao-item-id="' + CSS.escape(String(item.id)) + '"]');
+    if (!card) return;
+    const total = itemTotal(item);
+    card.classList.toggle("is-completo", total > 0 && quantidade >= total);
+    card.classList.toggle("is-incompleto", quantidade < total);
+    const campo = card.querySelector("[data-manual-qty]");
+    if (campo && campo !== document.activeElement && Number(campo.value) !== quantidade) campo.value = quantidade;
+  }
+  function pintarQuantidade(item) {
+    pintarLinhaManual(item);
+    if (String(item.separacao_pedido_id) === String(state.pedidoAtualId)) renderProgress(pedidoResumo(item.separacao_pedido_id, true));
+  }
+  // Grava a quantidade mostrando-a já na tela; se o servidor recusar, a linha volta ao que está gravado.
+  async function gravarQuantidade(item, quantidade, total) {
+    item._alvo = quantidade;
+    pintarQuantidade(item);
+    const soltar = () => { if (item._alvo === quantidade) delete item._alvo; };
+    try {
+      await atualizarItemSeparacao(item, {
+        quantidade_separada: quantidade,
+        status: quantidade >= total ? "concluido" : quantidade > 0 ? "em_andamento" : "pendente"
+      });
+    } catch (erro) { soltar(); pintarQuantidade(item); throw erro; }
+    soltar();
+  }
+  // Diminuir mexe nas etiquetas lidas: relê a fila, mas só depois da última gravação (reler no meio perderia as que faltam).
+  async function relerDepoisDeDiminuir() {
+    if (!state.relerFila || state.gravando > 0) return;
+    state.relerFila = false;
+    await carregarFila();
+  }
+
   function itemFaltante(item) {
     return Math.max(itemTotal(item) - itemSeparado(item), 0);
   }
@@ -220,7 +259,7 @@
   function pedidoResumo(pedidoId = state.pedidoAtualId, soMeus = false) {
     const itens = itensDoPedido(pedidoId, soMeus);
     const total = itens.reduce((acc, item) => acc + itemTotal(item) + itemProducao(item), 0);
-    const separado = itens.reduce((acc, item) => acc + itemSeparado(item) + Math.min(Number(item?.prod?.confirmadas || 0), itemProducao(item)), 0);
+    const separado = itens.reduce((acc, item) => acc + itemSeparadoTela(item) + Math.min(Number(item?.prod?.confirmadas || 0), itemProducao(item)), 0);
     const faltante = Math.max(total - separado, 0);
     const percent = total ? Math.min(Math.round((separado / total) * 100), 100) : 0;
     return { total, separado, faltante, percent, itensCount: itens.length };
@@ -730,10 +769,10 @@
   function renderManualItemNormal(item, editavel) {
     const { nome, codigo, localizacao } = itemBaseInfo(item);
     const total = itemTotal(item);
-    const separado = itemSeparado(item);
+    const separado = itemSeparadoTela(item);
 
     return `
-      <article class="item-card${itemTotal(item) > 0 && itemSeparado(item) >= itemTotal(item) ? " is-completo" : itemSeparado(item) < itemTotal(item) ? " is-incompleto" : ""}" data-separacao-item-id="${escapeHtml(item.id)}">
+      <article class="item-card${total > 0 && separado >= total ? " is-completo" : separado < total ? " is-incompleto" : ""}" data-separacao-item-id="${escapeHtml(item.id)}">
         <div class="item-requested" title="Quantidade solicitada">
           <span>Qtd</span>
           <strong>${escapeHtml(formatQty(total))}</strong>
@@ -858,7 +897,7 @@
         const alvo = els.separacaoManualItens.querySelector('[data-manual-qty][data-separacao-item-id="' + CSS.escape(idFoco) + '"]');
         if (alvo && !alvo.disabled) {
           alvo.focus({ preventScroll: true });
-          if (ativo && ativo.id === idFoco && ativo.valor !== alvo.value) { alvo.value = ativo.valor; try { alvo.setSelectionRange(ativo.inicio, ativo.fim); } catch (_) {} }
+          if (ativo && ativo.id === idFoco && ativo.valor !== alvo.value) { alvo.value = ativo.valor; const emEdicao = itemPorId(idFoco); if (emEdicao) pintarLinhaManual(emEdicao, Number(ativo.valor) || 0); try { alvo.setSelectionRange(ativo.inicio, ativo.fim); } catch (_) {} }
           else alvo.select();
         }
       }
@@ -1719,25 +1758,20 @@
       return;
     }
 
-    itemSeparacao._alvo = novaQtd;
-    try {
-      await atualizarItemSeparacao(itemSeparacao, {
-        quantidade_separada: novaQtd,
-        status: novaQtd >= total ? "concluido" : novaQtd > 0 ? "em_andamento" : "pendente"
-      });
-    } finally { if (itemSeparacao._alvo === novaQtd) delete itemSeparacao._alvo; }
+    if (delta < 0) state.relerFila = true;
+    await gravarQuantidade(itemSeparacao, novaQtd, total);
 
-    await registrarLeitura({
+    registrarLeitura({
       codigo: "manual",
       itemId: itemSeparacao.item_id,
       separacaoItemId: itemSeparacao.id,
       tipoControle: itemSeparacao.tipo_controle || "quantidade",
       status: "sucesso",
       observacao: delta > 0 ? "Quantidade separada manualmente" : "Quantidade removida manualmente"
-    });
+    }).catch(console.error);
 
     leituraSucesso(itemSeparacao, "manual");
-    if(delta < 0) await carregarFila();
+    await relerDepoisDeDiminuir();
   }
 
   async function definirQuantidadeManual(itemSeparacao, quantidade) {
@@ -1748,28 +1782,26 @@
     }
 
     const total = itemTotal(itemSeparacao);
-    const atual = itemSeparado(itemSeparacao);
+    const atual = itemSeparadoTela(itemSeparacao);
     const valor = Number.parseFloat(String(quantidade).replace(",", "."));
     const novaQtd = Number.isFinite(valor) ? Math.max(0, Math.min(total, valor)) : atual;
 
-    if (novaQtd === atual) return;
+    if (novaQtd === atual) { pintarLinhaManual(itemSeparacao); return; }
 
-    await atualizarItemSeparacao(itemSeparacao, {
-      quantidade_separada: novaQtd,
-      status: novaQtd >= total ? "concluido" : novaQtd > 0 ? "em_andamento" : "pendente"
-    });
+    if (novaQtd < atual) state.relerFila = true;
+    await gravarQuantidade(itemSeparacao, novaQtd, total);
 
-    await registrarLeitura({
+    registrarLeitura({
       codigo: "manual",
       itemId: itemSeparacao.item_id,
       separacaoItemId: itemSeparacao.id,
       tipoControle: itemSeparacao.tipo_controle || "quantidade",
       status: "sucesso",
       observacao: "Quantidade definida manualmente"
-    });
+    }).catch(console.error);
 
     leituraSucesso(itemSeparacao, "manual");
-    if(novaQtd < atual) await carregarFila();
+    await relerDepoisDeDiminuir();
   }
 
   /* 21/11/2026: gravações da separação uma de cada vez. Toques rápidos no +/− ou Enter seguido de troca de campo mandavam duas
@@ -1893,7 +1925,7 @@
       return;
     }
 
-    state.leituras.unshift(data);
+    if (!state.leituras.some((l) => l.id === data.id)) state.leituras.unshift(data);
     renderHistorico();
   }
 
@@ -1967,6 +1999,7 @@
   }
 
   async function finalizarModalAtual() {
+    await filaGravacao; // quantidades ainda a caminho do servidor entram antes de finalizar
     const ok = await finalizarSeparacao();
     if (ok) fecharTodosModais();
   }
@@ -2123,6 +2156,12 @@
         console.error("Erro na separacao manual:", error);
         avisar(motivoSeparacao(error), "Separação manual", "erro");
       });
+    });
+
+    els.separacaoManualItens?.addEventListener("input", (event) => {
+      const input = event.target.closest("[data-manual-qty]");
+      const item = input && itemPorId(input.dataset.separacaoItemId);
+      if (item) pintarLinhaManual(item, Number.parseFloat(String(input.value).replace(",", ".")) || 0);
     });
 
     els.separacaoManualItens?.addEventListener("change", (event) => {

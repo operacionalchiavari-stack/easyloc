@@ -4,7 +4,7 @@ import { escolherPersonalizacaoComFotos, chaveEscolha } from './catalogo-persona
 import { carregarCenaSalva } from './projeto-cena-salva.mjs';
 import { guardarRenderPendente, removerRenderPendente, listarRendersPendentes } from './projeto-render-pendentes.mjs';
 // Frete e montagem saíram da lista do pedido e foram para a etapa Financeiro e pagamentos (out/2026).
-import { sinalizarDisponibilidade } from "./pedido-disponibilidade-comercial.mjs";
+import { sinalizarDisponibilidade } from "./pedido-disponibilidade-comercial.mjs?v=20261220-contagem";
 // Projetos do catálogo (pedido explícito do usuário): o decorador monta, DE DENTRO do catálogo, um projeto pro
 // casal — dividido em ambientes com o nome que ele quiser (Cerimônia, Bar, Lounge...), com os móveis escolhidos
 // (e quantidades) e as renderizações 3D/IA de cada ambiente — e pode enviar o pedido à Chiavari. Também é onde vive
@@ -33,7 +33,7 @@ import { sinalizarDisponibilidade } from "./pedido-disponibilidade-comercial.mjs
 // mostra ou envia preço: o catálogo nunca teve valores.
 
 import { arquivosDoBucket } from "./catalogo-arquivos.mjs";
-import { dadosApresentacao, pedidoPreviewHtml, imprimirPedido, abrirVisualizacaoPedido, layoutPedido, layoutSeletorHtml, ligarSeletorLayout, geralHtml, apresentacaoHtml, imprimirApresentacao, reordenarItens, transferirItens, bindOrdenacao, moverAmbiente, bindOrdenacaoAmbientes, definirPersonalizacoes, opcoesPersonalizacaoDoItem, textoEscolhas, definirAvisosStatus } from './projeto-apresentacao.mjs?v=20261210-status-numero';
+import { dadosApresentacao, pedidoPreviewHtml, imprimirPedido, abrirVisualizacaoPedido, layoutPedido, layoutSeletorHtml, ligarSeletorLayout, geralHtml, apresentacaoHtml, imprimirApresentacao, reordenarItens, transferirItens, bindOrdenacao, moverAmbiente, bindOrdenacaoAmbientes, definirPersonalizacoes, opcoesPersonalizacaoDoItem, textoEscolhas, definirAvisosStatus, definirRespostasSublocacao } from './projeto-apresentacao.mjs?v=20261219-parceiro';
 
 const temCena = render => Boolean(render?.cena?.url || render?.cena?.snapshot);
 const $ = (id) => document.getElementById(id);
@@ -875,9 +875,13 @@ async function abrirQtdPop(ancora, itemId){
 
 // delta positivo/negativo; zerar remove a linha. Atualiza a tela aberta sem re-renderizar tudo.
 // Pedido com o operacional: os itens ficam travados até a Triagem liberar; o resto do pedido continua livre.
+const pedidoComOperacional = () => Boolean(ctx?.pedidoComercial && window.parent.__PEDIDO_BLOQUEADO_SEPARACAO);
+// A tela do pedido avisa quando a trava muda (abriu, salvou, Triagem liberou): a Lista Completa é refeita.
+let travaPintada = null;
+window.atualizarTravaItensPedido = () => { if(pedidoComOperacional() !== travaPintada && ctx?.pedidoComercial && S.open && S.view === "work" && S.workTab === "geral") pintarPainel(); };
 function itensTravados(){
-  if(!ctx.pedidoComercial || !window.parent.__PEDIDO_BLOQUEADO_SEPARACAO) return false;
-  ctx.notify({ title: "Itens travados", message: "Este pedido está com o operacional. Para alterar itens, solicite a liberação pela Triagem.", status: "error" });
+  if(!pedidoComOperacional()) return false;
+  ctx.notify({ title: "Itens travados", message: "Este pedido está com o operacional. Para alterar itens, solicite a liberação pela Triagem.", status: "error", centro: true });
   return true;
 }
 function mudarQuantidade(ambienteId, itemId, delta, { definir = null } = {}){
@@ -2141,7 +2145,8 @@ function rendersMapaHtml(amb){
   const naCapa = ambCapa?.id === amb.id;
   // Todas as renderizações com o mesmo tamanho (pedido do usuário, out/2026): sem "destaque" maior na primeira.
   const nota = (n) => n === 1 && naCapa && !ctx.pedidoComercial ? "Também é a foto da capa" : "";
-  const figuras = reais.map((r, i) => `<figure class="cpj-render" data-cpj-render="${escapeAttr(r.id)}">${(temCena(r) || r.moveis?.length) ? `<label class="cpj-jogos cpj-badge" title="Quantos jogos desta composição vão no pedido"><input type="number" min="1" max="99" value="${Math.max(1, Number(r.jogos) || 1)}" data-cpj-jogos aria-label="Quantidade de jogos da composição ${i + 1} de ${escapeAttr(amb.nome)}"><span>${Math.max(1, Number(r.jogos) || 1) === 1 ? "jogo" : "jogos"}</span></label>` : `<span class="cpj-slot-num cpj-badge">${i + 1}</span>`}<img src="${escapeAttr(otimizarFoto(r.url, i === 0 ? 960 : 640))}" data-cpj-imagem-cena="${escapeAttr(r.cena?.url || "")}" data-cpj-imagem-original="${escapeAttr(imagemOriginalProjeto(r.url))}" alt="${temCena(r) ? `Trocar móveis de ${escapeAttr(amb.nome)} no 3D` : `Renderização de ${escapeAttr(amb.nome)}`}" loading="lazy" decoding="async" data-cpj="render-ver" tabindex="0" role="button">${temCena(r) ? '<span class="cpj-render-3d cpj-badge" aria-hidden="true">Trocar móveis no 3D</span>' : ""}<figcaption>${escapeHtml(r.origem || "Renderização")}${nota(i + 1) ? ` · ${escapeHtml(nota(i + 1))}` : ""}</figcaption><button type="button" class="cpj-icon-btn" data-cpj="render-remover" aria-label="Remover renderização" title="Remover">×</button></figure>`).join("");
+  const travado = pedidoComOperacional(); // com o operacional: jogos só como texto, sem trocar móveis
+  const figuras = reais.map((r, i) => `<figure class="cpj-render" data-cpj-render="${escapeAttr(r.id)}">${(temCena(r) || r.moveis?.length) ? travado ? `<span class="cpj-jogos cpj-badge is-travado">${Math.max(1, Number(r.jogos) || 1)} ${Number(r.jogos) > 1 ? "jogos" : "jogo"}</span>` : `<label class="cpj-jogos cpj-badge" title="Quantos jogos desta composição vão no pedido"><input type="number" min="1" max="99" value="${Math.max(1, Number(r.jogos) || 1)}" data-cpj-jogos aria-label="Quantidade de jogos da composição ${i + 1} de ${escapeAttr(amb.nome)}"><span>${Math.max(1, Number(r.jogos) || 1) === 1 ? "jogo" : "jogos"}</span></label>` : `<span class="cpj-slot-num cpj-badge">${i + 1}</span>`}<img src="${escapeAttr(otimizarFoto(r.url, i === 0 ? 960 : 640))}" data-cpj-imagem-cena="${escapeAttr(r.cena?.url || "")}" data-cpj-imagem-original="${escapeAttr(imagemOriginalProjeto(r.url))}" alt="${temCena(r) ? `Trocar móveis de ${escapeAttr(amb.nome)} no 3D` : `Renderização de ${escapeAttr(amb.nome)}`}" loading="lazy" decoding="async" data-cpj="render-ver" tabindex="0" role="button">${temCena(r) && !travado ? '<span class="cpj-render-3d cpj-badge" aria-hidden="true">Trocar móveis no 3D</span>' : ""}<figcaption>${escapeHtml(r.origem || "Renderização")}${nota(i + 1) ? ` · ${escapeHtml(nota(i + 1))}` : ""}</figcaption><button type="button" class="cpj-icon-btn" data-cpj="render-remover" aria-label="Remover renderização" title="Remover">×</button></figure>`).join("");
   return `<div class="cpj-renders cpj-renders-map" data-modo="grade">${figuras}</div>`;
 }
 
@@ -2149,7 +2154,7 @@ function rendersMapaHtml(amb){
 function acoesAmbienteLista(amb){
   return `<span class="pa-ambiente-acoes" data-cpj-target-amb="${escapeAttr(amb.id)}">`
     + `<button type="button" class="cpj-amb-icon" data-cpj="renomear" aria-label="Renomear ${escapeAttr(amb.nome)}" title="Renomear ambiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5L8 21H3v-5L16 3Z M13 6l5 5"/></svg></button>`
-    + `<button type="button" class="cpj-amb-icon cpj-btn-danger-text" data-cpj="excluir-ambiente" aria-label="Excluir ${escapeAttr(amb.nome)}" title="Excluir ambiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7"/></svg></button></span>`;
+    + (pedidoComOperacional() && amb.itens?.length ? "</span>" : `<button type="button" class="cpj-amb-icon cpj-btn-danger-text" data-cpj="excluir-ambiente" aria-label="Excluir ${escapeAttr(amb.nome)}" title="Excluir ambiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7"/></svg></button></span>`);
 }
 function rendersDaLista(ambModel){
   const amb = ambientesDe().find((a) => a.id === ambModel.id);
@@ -2293,6 +2298,21 @@ async function fluxoAdicionarServico(){
 // codigo, fornecedor_id, fornecedor_nome, ambiente_id, quantidade, valor, custo}]. Não reservam o nosso estoque nem
 // passam pela separação; a quantidade da empresa é só referência (mostra quantos já estão em outros pedidos no período).
 const terceirizadosDe = () => (Array.isArray(S.current?.dados?.terceirizados) ? S.current.dados.terceirizados : (S.current.dados.terceirizados = []));
+// Resposta do parceiro por item sublocado (Central do parceiro, 19/12/2026): relida a cada 30 s com a Lista aberta.
+let respTerc = {}, respTercPedido = "", respTercEm = 0;
+async function carregarRespostasTerc(){
+  const id = ctx?.pedidoComercial ? window.parent.__PEDIDO_ATUAL_ID : null;
+  if(!id || (respTercPedido === id && Date.now() - respTercEm < 30000)) return;
+  respTercPedido = id; respTercEm = Date.now();
+  try{
+    const { data, error } = await ctx.supabase.rpc("sublocacao_respostas_pedido", { p_empresa: ctx.getSession()?.empresa_id, p_pedido: id });
+    if(error) return;
+    const novo = data || {};
+    if(JSON.stringify(novo) === JSON.stringify(respTerc)) return;
+    respTerc = novo; definirRespostasSublocacao(respTerc);
+    if(S.open && S.view === "work" && S.workTab === "geral") pintarPainel();
+  }catch{}
+}
 let tercCadastro = null, tercEmpresas = [], tercOcupacao = {}, tercOcupacaoChave = "";
 async function carregarTerceirizados(forcar = false){
   if(tercCadastro && !forcar) return tercCadastro;
@@ -2328,9 +2348,9 @@ function infoTerc(terceirizadoId, nestePedido){
   const cad = (tercCadastro || []).find((i) => String(i.id) === String(terceirizadoId));
   const outros = Number(tercOcupacao?.[terceirizadoId]?.quantidade || 0);
   if(!cad) return outros ? `${outros} em outros pedidos no período` : "";
-  const tem = Number(cad.quantidade) || 0;
+  const manut = Number(cad.qtd_manutencao) || 0, tem = Math.max((Number(cad.quantidade) || 0) - manut, 0);
   const passa = outros + (Number(nestePedido) || 0) > tem;
-  return `<span class="cpj-terc-info${passa ? " is-alerta" : ""}">A empresa tem ${tem} · ${outros} em outros pedidos no período${passa ? " · confirme com a empresa" : ""}</span>`;
+  return `<span class="cpj-terc-info${passa ? " is-alerta" : ""}">A empresa tem ${tem} disponíveis${manut ? ` (${manut} em manutenção)` : ""} · ${outros} em outros pedidos no período${passa ? " · confirme com a empresa" : ""}</span>`;
 }
 function terceirizadosHtml(){
   const lista = terceirizadosDe();
@@ -2515,7 +2535,7 @@ function carregarPersonalizacoes(){
 async function revalidarPrecosPersonalizacao(){
   if(!ctx.pedidoComercial || !S.current || personalizacoesRevalidadas === S.current.id) return;
   personalizacoesRevalidadas = S.current.id;
-  const linhas = ambientesDe().flatMap((a) => a.itens).filter((l) => l.personalizacao_id);
+  const linhas = ambientesDe().flatMap((a) => a.itens).filter((l) => l.personalizacao_id && !l.personalizacao_importada);
   if(!linhas.length) return;
   try{
     const valores = await rpcPers("personalizacao_precos", { p_linhas: linhas.map((l) => ({ personalizacao_id: l.personalizacao_id,
@@ -2530,7 +2550,7 @@ function linhasDoItemNoAmbiente(row){
   return (ambiente?.itens || []).filter((l) => String(l.item_id) === row?.dataset.paItem);
 }
 function tirarPersonalizacao(row){
-  for(const l of linhasDoItemNoAmbiente(row)){ delete l.personalizacao_id; delete l.personalizacao_nome; delete l.personalizacao_escolhas; delete l.personalizacao_valor; delete l.personalizacao_foto; delete l.personalizacao_imagem_id; }
+  for(const l of linhasDoItemNoAmbiente(row)){ delete l.personalizacao_id; delete l.personalizacao_nome; delete l.personalizacao_escolhas; delete l.personalizacao_valor; delete l.personalizacao_foto; delete l.personalizacao_imagem_id; delete l.personalizacao_importada; delete l.personalizacao_descricao; }
   marcarSujo(); pintarPainel();
 }
 async function abrirPersonalizar(row){
@@ -2543,6 +2563,7 @@ async function abrirPersonalizar(row){
 }
 function aplicarPersonalizacaoNasLinhas(linhas, escolha){
   for(const l of linhas){
+    delete l.personalizacao_importada; delete l.personalizacao_descricao;
     const anterior = chavePersonalizacao({persId:l.personalizacao_id,escolhas:l.personalizacao_escolhas});
     if(anterior !== chavePersonalizacao(escolha)){ delete l.personalizacao_foto; delete l.personalizacao_imagem_id; }
     l.personalizacao_id = escolha.persId; l.personalizacao_nome = escolha.nome; l.personalizacao_escolhas = escolha.escolhas;
@@ -2635,10 +2656,12 @@ function pintarPainel(){
   const host = document.querySelector("[data-cpj-panel]");
   if(!host || !S.current) return;
   carregarPersonalizacoes();
+  if(ctx.pedidoComercial && S.workTab === "geral") carregarRespostasTerc();
   host.closest(".cpj-work-comercial")?.classList.toggle("is-plantas", S.workTab === "plantas" || S.workTab === "historico");
   if(ctx.pedidoComercial ? !["apresentacao", "plantas", "pedido"].includes(S.workTab) : !["apresentacao", "plantas", "historico"].includes(S.workTab) || (S.workTab === "plantas" && plantaInline())) S.workTab = "geral"; // pedido comercial: sem abas, sempre a Lista Completa
   if(!(S.workTab === "plantas" || (S.workTab === "geral" && plantaInline() && plantasDe().length))) limparPlantaListeners(); // saindo da aba Plantas (ou nem chegando a entrar) — desliga o listener de resize se algum ficou de uma visita anterior
   if(S.workTab === "geral"){
+    travaPintada = pedidoComOperacional();
     // Título da aba Geral (pedido do usuário: "um título bem bonito escrito Lista Completa").
     // Pedido comercial: decorador solicitante à esquerda, na MESMA linha do título (pedido do usuário, out/2026).
     const solicitante = solicitanteHtml();
@@ -2646,7 +2669,7 @@ function pintarPainel(){
     // Pedido comercial: decorador solicitante, título e os botões (Catálogo, Ambiente, Componente, Serviço) na mesma linha.
     host.innerHTML = (ctx.pedidoComercial ? `<div class="cpj-geral-topo cpj-geral-topo-comercial"><div class="cpj-geral-esq">${solicitante || ""}<button type="button" class="cpj-btn cpj-btn-ghost" data-cpj="novo-ambiente">＋ Ambiente</button></div>${titulo}<div class="cpj-geral-botoes" role="toolbar" aria-label="Ações do pedido">${botoesPedidoComercial()}</div></div>` : `<div class="cpj-geral-topo cpj-geral-topo-comercial"><div class="cpj-geral-esq">${solicitante || ""}<button type="button" class="cpj-btn cpj-btn-ghost" data-cpj="novo-ambiente">＋ Ambiente</button></div>${titulo}<div class="cpj-geral-botoes" role="toolbar" aria-label="Ações do projeto">${botoesProjeto()}</div></div>`)
       // Quantidade editável e ambientes que se arrastam inteiros (pedido do usuário, out/2026).
-      + geralHtml(dadosApresentacao(S.current,ctx.findItem), { editar: Boolean(ctx.pedidoComercial), quantidade: true, moverAmbientes: true, vazios: ctx.pedidoComercial ? true : 'Nenhum móvel neste ambiente ainda. Adicione pelo ＋ dos itens do catálogo.', acoesAmbiente: acoesAmbienteLista, fotoLado: rendersDaLista, ...(ctx.pedidoComercial ? { sublocados: true } : {}) })
+      + geralHtml(dadosApresentacao(S.current,ctx.findItem), { editar: Boolean(ctx.pedidoComercial), quantidade: true, moverAmbientes: true, vazios: ctx.pedidoComercial ? true : 'Nenhum móvel neste ambiente ainda. Adicione pelo ＋ dos itens do catálogo.', acoesAmbiente: acoesAmbienteLista, fotoLado: rendersDaLista, ...(ctx.pedidoComercial ? { sublocados: true, travado: pedidoComOperacional() } : {}) })
 
       + (ctx.pedidoComercial ? servicosHtml() : "")
       // Pedido comercial: sem rodapé (o Salvar fica no topo do pedido e a prévia/PDF na aba Pedido) — out/2026.
@@ -2850,7 +2873,8 @@ function plantasGridHtml(){
 // os retângulos de verdade depois de posicionar tudo), mas nada encolhe sozinho; a pessoa ajusta manualmente pelos
 // controles de tamanho.
 // Projeto (não pedido comercial): a planta abre dentro da tela, logo abaixo da Lista Completa (nov/2026).
-const plantaInline = () => !ctx.pedidoComercial;
+// Sem ctx: a folha está sendo montada só para leitura, fora do catálogo (Entregas e Coletas, pedido ao lado da escala).
+const plantaInline = () => Boolean(ctx) && !ctx.pedidoComercial;
 // Projeto: a planta fica SEMPRE aberta embaixo da lista (pedido do usuário). Com mais de uma, abas para trocar; sem
 // nenhuma, só o cartão de subir a primeira.
 function plantasNaListaHtml(){
@@ -2869,7 +2893,7 @@ function plantaEditorHtml(planta){
   const icone = (acao, titulo, svg, extra = "") => `<button type="button" class="cpj-planta-icone${extra}" data-cpj="${acao}" title="${titulo}" aria-label="${titulo}">${svg}</button>`;
   return `<div class="cpj-planta-editor${plantaInline() ? " cpj-planta-inline" : ""}">
     <aside class="cpj-planta-toolbar" aria-label="Controles da planta">
-      <button type="button" class="cpj-back" data-cpj="plantas-voltar" aria-label="${ctx.pedidoComercial ? "Voltar para as plantas" : "Fechar a planta"}">${ctx.pedidoComercial ? "← Plantas" : "✕ Fechar planta"}</button>
+      <button type="button" class="cpj-back" data-cpj="plantas-voltar" aria-label="${!plantaInline() ? "Voltar para as plantas" : "Fechar a planta"}">${!plantaInline() ? "← Plantas" : "✕ Fechar planta"}</button>
       <input type="text" class="cpj-planta-nome-input" data-cpj-planta-nome maxlength="60" value="${escapeAttr(planta.nome)}" aria-label="Nome da planta">
       <p class="cpj-planta-dica">Clique na planta para marcar um ponto e escolher o formato daquele lugar.</p>
       <div class="cpj-planta-secao">
@@ -3949,7 +3973,7 @@ async function aoClicarOverlay(event){
       const origem=ambientesDe().find(a=>a.id===terceiro?.ambiente_id);
       if(origem && terceiro) await fluxoTransferirItem(origem,null,terceiro);
     }
-    else if(tipo === "add-componente"){ if(amb) fluxoAdicionarComponente(amb); }
+    else if(tipo === "add-componente"){ if(amb && !itensTravados()) fluxoAdicionarComponente(amb); }
     else if(tipo === "add-servico"){ fluxoAdicionarServico(); }
     else if(tipo === "servico-remover"){
       const id = acao.closest("[data-servico-id]")?.dataset.servicoId;

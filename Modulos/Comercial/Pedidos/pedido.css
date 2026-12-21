@@ -7091,7 +7091,7 @@ html:is(#pedido-meta-cliente,html) body .pedido-screen .pedido-meta-strip .meta-
 
 /* Janela modal aberta no catálogo do pedido: o catálogo cobre a tela inteira, por cima da barra de etapas, para a janela
    não ficar espremida nem com o topo escondido (out/2026). */
-html:is(#pedido-modal-catalogo,html) body .pedido-screen.catalogo-modal-aberto .pedido-catalogo-real{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;z-index:5000!important}
+html:is(#pedido-modal-catalogo,html) body .pedido-screen:is(.catalogo-modal-aberto,.em-3d-cheio) .pedido-catalogo-real{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;z-index:5000!important}
 /* "Cálculo automático / Ajustar manualmente" e a linha de informação da montagem com o mesmo recuo do resto do card. */
 .pedido-screen .pedido-etapa-financeiro .pedido-financeiro .logistica-card .logistica-manual{margin:6px 16px 12px}
 .pedido-screen .pedido-etapa-financeiro .pedido-financeiro .logistica-card .montagem-info:not(label){margin:4px 16px 16px}
@@ -7464,3 +7464,13 @@ html:root:is(#ph#ph#ph#ph,html) .pedido-historico-topo .hc-busca input{border:0!
 /* Último e-mail ao cliente, ao lado do número (16/12/2026) */
 .pedido-screen .comercial-trilha .ct-email{font-size:12px;color:#4f4f4f;white-space:nowrap;padding:4px 8px;border:1px solid #e3e7ec;border-radius:999px;background:#fff;cursor:default}
 .pedido-screen .comercial-trilha .ct-email.is-erro{color:#b42318;border-color:#f1aab2}
+
+/* 3D em tela cheia: o botão flutuante de atalhos não fica por cima (dez/2026). */
+html:has(.pedido-screen.em-3d-cheio) .atl-fab{display:none!important}
+
+/* Dados do pedido só para leitura com o operacional (19/12/2026): campos viram texto, sem caixa, sem seta, sem clique. */
+html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados :is(input,select,textarea):disabled{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:#1f2020!important;-webkit-text-fill-color:#1f2020!important;opacity:1!important;cursor:default!important;appearance:none!important;-webkit-appearance:none!important;background-image:none!important;padding-left:0!important;resize:none!important}
+html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados :is(input,textarea):disabled::placeholder{color:transparent!important}
+html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados input[type=date]:disabled::-webkit-calendar-picker-indicator,html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados input[type=time]:disabled::-webkit-calendar-picker-indicator{display:none}
+html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados button:disabled:not(.pedido-mini-map-card button){opacity:.55!important;cursor:default!important}
+html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados .autocomplete-list{display:none!important}

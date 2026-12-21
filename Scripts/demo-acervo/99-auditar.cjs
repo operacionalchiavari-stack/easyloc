@@ -1,0 +1,18 @@
+// Abre todas as telas do menu (e as abas principais) como a gestora da demonstração, 3 de cada vez; fotos em
+// outputs/demo-acervo/ e um resumo do que está vazio ou deu erro. Uso: node 99-auditar.cjs [filtro] · PARTE=0/2
+const C = require("./comum.cjs"), { abrirNavegador } = require("./navegador.cjs"), fs = require("fs"), path = require("path");
+(async () => {
+  const E = C.lerEstado(), filtro = (process.argv[2] || "").toLowerCase(), pasta = path.join(C.raiz, "outputs", "demo-acervo"); fs.mkdirSync(pasta, { recursive: true });
+  const { sessao } = await C.sessaoDe(E.gestora.email, process.env.DEMO_SENHA), nav = await abrirNavegador(sessao), dash = await nav.abrir("dashboard.html");
+  await dash.waitForFunction(() => window.ACERVO_MENU && window.shellNavigate && window.carregarNaMain, null, { timeout: 60000 });
+  const itens = await dash.evaluate(() => { const o = []; const a = (l, c) => (l || []).forEach((i) => { if (i.oculto || i.novaAba) return; const n = c + " > " + i.rotulo; if (i.grupo) return a(i.grupo, n); if (i.itens) return a(i.itens, n); if (i.href || i.legado) o.push({ nome: n, href: i.href || null, legado: i.legado || null }); }); for (const c of window.ACERVO_MENU.categorias) { if (c.href) o.push({ nome: c.rotulo, href: c.href }); a(c.itens, c.rotulo); } return o; });
+  const fin = "Modulos/Financeiro/financeiro.html?aba=", ac = itens.find((x) => /acervo/i.test(x.href || ""))?.href?.split("?")[0];
+  for (const x of ["receber", "recebidos", "previstos", "pagar", "pagos", "fechamentos", "bv", "lucro", "ponto", "posicao", "bancos", "cnpjs", "dre"]) itens.push({ nome: "Fin aba " + x, href: fin + x });
+  if (ac) for (const x of ["ocorrencias", "divergencias", "inventario"]) itens.push({ nome: "Acervo aba " + x, href: ac + "?aba=" + x });
+  const v = new Set(); let l = itens.filter((i) => { const k = i.href || i.legado.html; if (v.has(k) || (filtro && !i.nome.toLowerCase().includes(filtro))) return false; return v.add(k); });
+  l.forEach((x, i) => (x.n = i + 1)); if (process.env.PARTE) { const [p, t] = process.env.PARTE.split("/").map(Number); l = l.filter((x) => x.n % t === p); }
+  const um = async (it) => { const er = []; let pg; try { pg = it.href ? await nav.abrir(it.href) : await nav.abrir("dashboard.html"); pg.on("pageerror", (e) => er.push(e.message)); if (it.legado) { await pg.waitForFunction(() => window.carregarNaMain && window.__CONTEXT?.empresa_id, null, { timeout: 30000 }); await pg.evaluate((x) => window.carregarNaMain(x.html, x.js, null, x.css), it.legado); }
+      await pg.waitForTimeout(Number(process.env.T || 9000)); const i = await pg.evaluate(() => { const d = document.querySelector("#main-content:not([hidden])")?.innerText?.length > 50 ? document.querySelector("#main-content") : document.body; const t = d.innerText || ""; return { l: document.querySelectorAll("tbody tr").length, c: t.length, v: (t.match(/(Nenhum[^\n.]{0,50}|Sem dados[^\n.]{0,40}|Carregando[^\n.]{0,30}|não (?:possui|tem) acesso[^\n.]{0,40}|Não foi possível[^\n.]{0,60})/gi) || []).slice(0, 4) }; });
+      await pg.screenshot({ path: path.join(pasta, String(it.n).padStart(2, "0") + "-" + it.nome.replace(/[^\wÀ-ú]+/g, "-").slice(0, 60) + ".png") }); console.log(`${it.n} ${it.nome} · ${i.l} lin · ${i.c} car${i.v.length ? " · " + i.v.join(" / ") : ""}${er.length ? " · ERRO " + er[0].slice(0, 120) : ""}`); } catch (e) { console.log(`${it.n} ${it.nome} · FALHOU ${e.message.slice(0, 120)}`); } finally { await pg?.close().catch(() => {}); } };
+  const fila = [...l]; await Promise.all([1, 2, 3].map(async () => { while (fila.length) await um(fila.shift()); })); await nav.browser.close();
+})().catch((e) => { console.error("ERRO:", e.message); process.exit(1); });

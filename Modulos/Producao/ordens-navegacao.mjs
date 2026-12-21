@@ -13,7 +13,7 @@ if (params.get('painel_ordens') === '1') {
   const header = document.querySelector(servico ? 'header.cabecalho' : '.producao-page>header');
   document.documentElement.classList.add('ord-native');
   document.body.classList.add('ord-native-page');
-  document.title = 'O.S e O.P';
+  document.title = 'Ordens de serviço e Ordens de produção';
   const nav = document.createElement('nav'); nav.className = 'ord-native-tabs';
   nav.setAttribute('aria-label','Ordens');
   for (const [key,label] of [['producao','Ordens de produção'],['servico','Ordens de serviço']]) {

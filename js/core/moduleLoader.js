@@ -229,11 +229,16 @@ delete window.__caminhoesEventosAtivos;
 
 const script = document.createElement("script");
 
-if (jsPath.endsWith(".mjs")) {
+if (/\.mjs(?:[?#]|$)/.test(jsPath)) {
   script.type = "module";   // 🔥 ESSENCIAL PARA MJS
 }
 
-script.src = jsPath;
+// Módulo (.mjs) só executa uma vez por endereço: ao reabrir a tela, o endereço ganha um número, senão ela vem vazia (dez/2026)
+const modulosAbertos = window.__modulosAbertos = window.__modulosAbertos || {};
+const vezes = modulosAbertos[jsPath] = (modulosAbertos[jsPath] || 0) + 1;
+script.src = script.type === "module" && vezes > 1
+  ? jsPath + (jsPath.includes("?") ? "&" : "?") + "abertura=" + vezes
+  : jsPath;
 script.id  = "dynamic-module-js";
 
 script.onload = () => {

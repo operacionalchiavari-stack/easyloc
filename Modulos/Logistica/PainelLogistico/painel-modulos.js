@@ -20,11 +20,28 @@
     sincronizar();
   }
   let atual = null;
+  // Pesquisa única na linha das abas: filtra a aba aberta (as abas com campo próprio recebem o texto por aqui).
+  const campoBusca = document.getElementById('plBusca');
+  let esperaBusca = 0;
+  const textoBusca = {};
+  const areaBusca = { fretes: 'plModuloFretes', free: 'plModuloFree', uber: 'plModuloUber', divergencias: 'plModuloDivergencias' };
+  function aplicarBusca() {
+    if (!campoBusca) return;
+    if (atual === 'equipe') window.PainelCronogramaEquipe?.buscar(campoBusca.value);
+    else if (atual === 'entrega' || atual === 'coleta') window.EntregasColetas.buscar();
+    else {
+      const interno = document.getElementById(areaBusca[atual] || '')?.querySelector('[data-busca]');
+      if (interno && interno.value !== campoBusca.value) { interno.value = campoBusca.value; interno.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+  }
+  campoBusca?.addEventListener('input', () => { textoBusca[atual] = campoBusca.value; clearTimeout(esperaBusca); esperaBusca = setTimeout(aplicarBusca, 180); });
+  campoBusca?.addEventListener('keydown', e => { if (e.key === 'Escape' && campoBusca.value) { e.preventDefault(); campoBusca.value = ''; campoBusca.dispatchEvent(new Event('input')); } });
   async function selecionar(nome) {
     if (!permitidos.has(nome)) return;
     const operacao = nome === 'entrega' || nome === 'coleta';
     if (operacao && !window.EntregasColetas.podeSelecionarOperacao(nome)) return;
     atual = nome;
+    if (campoBusca) { clearTimeout(esperaBusca); campoBusca.value = textoBusca[nome] || ''; campoBusca.parentElement.hidden = nome === 'parametros' || nome === 'luisa'; }
     if (['equipe','entrega','coleta'].includes(nome)) window.PainelLogisticoDias.definirModulo(nome);
     document.getElementById('plAbasDias').hidden = true;
     abas.forEach(aba => {

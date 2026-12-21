@@ -8,4 +8,7 @@ test('cronograma nativo busca dados independentes em paralelo e interrompe cedo 
  const dados=await window.ACERVO_LOCAL.getCronogramaSemana('2026-10-27');assert.equal(dados.length,1);assert.equal(dados[0].cliente,'Kelly');assert.equal(dados[0].etapas[0].id,'e1');assert.ok(pico>=4,'consultas independentes sobrepostas');
  falhar=true;await assert.rejects(window.ACERVO_LOCAL.getCronogramaSemana('2026-10-27'),/Falha simulada/);await new Promise(resolve=>setTimeout(resolve,25));
  falhar=false;vazia=true;chamadas.length=0;assert.equal((await window.ACERVO_LOCAL.getCronogramaSemana('2026-11-03')).length,0);assert.deepEqual(chamadas,['operacao_etapas']);
+ vazia=false;etapa.pedido_id=null;chamadas.length=0;
+ assert.equal((await window.ACERVO_LOCAL.getCronogramaSemana('2026-11-03')).length,0,'etapas antigas sem pedido comercial não alimentam o cronograma');
+ assert.deepEqual(chamadas,['operacao_etapas'],'não busca complementos de etapas antigas');
 });

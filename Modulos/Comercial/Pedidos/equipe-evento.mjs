@@ -11,7 +11,7 @@
    Fotos: funcionário = foto do Cadastro de Funcionários (bucket privado, link assinado), senão a da conta (avatares),
    senão as iniciais; freelancer = foto do cadastro dele; caminhão = foto do cadastro do caminhão.
 ===================================================== */
-import { imprimirDocumento } from "../Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero";
+import { imprimirDocumento } from "../Catalogo/projeto-apresentacao.mjs?v=20261219-um-clique";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dataBr = (d) => (d ? new Date(String(d).slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "");
@@ -145,8 +145,9 @@ async function carregar(sb, empresaId, pedidoId) {
 
 export async function abrirEquipeEvento({ sb, empresaId, pedidoId }) {
   const dialog = document.createElement("dialog");
-  dialog.className = "cpj-modal is-wide cpj-order-preview eqv-dialog";
-  dialog.innerHTML = `<form class="cpj-modal-form" method="dialog" novalidate><header><h3>Equipe e veículos do evento</h3></header>
+  dialog.className = "cpj-modal is-wide cpj-order-preview is-so-documento eqv-dialog";
+  dialog.setAttribute("aria-label", "Equipe e veículos do evento");
+  dialog.innerHTML = `<form class="cpj-modal-form" method="dialog" novalidate>
     <div class="cpj-modal-body"><p class="eqv-carregando">Buscando a escala da logística…</p></div><p class="cpj-modal-error" role="alert" hidden></p>
     <footer><span class="eqv-status" role="status"></span><button type="button" class="cpj-btn cpj-btn-ghost" data-eqv-whats disabled>Copiar para o WhatsApp</button><button type="button" class="cpj-btn cpj-btn-ghost cpj-btn-link" data-eqv-pdf disabled>Baixar PDF</button><button type="button" class="cpj-btn cpj-btn-ghost" data-eqv-fechar>Fechar</button></footer></form>`;
   document.body.appendChild(dialog);

@@ -376,3 +376,4 @@ html body #studioFormatApplyDialog .studio-preset-submit{margin-top:18px;height:
 .studio-montando-anim i:nth-child(1){height:14px}.studio-montando-anim i:nth-child(2){height:26px;animation-delay:.15s;background:#c9ad84}.studio-montando-anim i:nth-child(3){height:20px;animation-delay:.3s}
 @keyframes studioMonta{0%,100%{transform:scaleY(.55);transform-origin:bottom}50%{transform:scaleY(1);transform-origin:bottom}}
 @media(prefers-reduced-motion:reduce){.studio-montando-anim i{animation:none}}
+.studio-camera-controls button:disabled{opacity:.45;cursor:default}

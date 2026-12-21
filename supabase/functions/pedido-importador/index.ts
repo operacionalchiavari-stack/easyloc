@@ -19,7 +19,7 @@ const ponta = obj({ data: s, hora: s, periodo: s, local_nome: s, endereco: s });
 const ESQUEMA = obj({
   numero: s, situacao: s, referencia: s, data_evento: s, data_evento_fim: s, pre_reserva_ate: s, cliente: s, responsavel: s, telefone: s, tipo_evento: s,
   entrega: ponta, coleta: ponta,
-  linhas: lista(obj({ tipo: { type: "string", enum: ["titulo", "item"] }, titulo: s, quantidade: n, descricao: s, codigo: s, valor_unitario: n, valor_total: n, valor_reposicao: n, observacao: s })),
+  linhas: lista(obj({ tipo: { type: "string", enum: ["titulo", "item", "personalizacao"] }, titulo: s, quantidade: n, descricao: s, codigo: s, valor_unitario: n, valor_total: n, valor_reposicao: n, observacao: s, personalizacao_nome: s, personalizacao_valor: n })),
   valor_locacao: n, valor_montagem: n, valor_frete: n, desconto: n, outros_valores: lista(obj({ descricao: s, valor: n })), valor_total: n,
   condicoes_pagamento: s, observacoes: s, emitido_por: s,
 });
@@ -35,6 +35,9 @@ const INSTRUCOES = `Você transcreve orçamentos de locação de móveis (sistem
 - descricao: texto completo do item com cor, material e medidas (ex.: "0.40l X 0.92a X 0.40p"), sem o "*", sem "- KIT" e sem o código entre parênteses do fim. codigo: só esse número do fim (ex.: "3623").
 - Colunas, da esquerda para a direita: quantidade, item, valor unitário de locação, valor total, valor unitário de REPOSIÇÃO. Não troque locação por reposição. "2.098,50" = 2098.50. Em alguns arquivos os valores ficam desalinhados da linha: confira sempre quantidade × unitário = total.
 - observacao do item: recado que vem junto da linha, como "*** AZUL PADRÃO ***".
+- personalizacao_nome: escolha de cor, tecido, pintura ou forração indicada junto do móvel (ex.: "*** VERDE PADRÃO ***" vira "VERDE PADRÃO"). Um recado de entrega ou separação não é personalização. Preserve também a observacao original. Não deduza uma personalização só porque o nome do produto diz "customizável".
+- personalizacao_valor: valor POR UNIDADE da customização somente quando estiver explicitamente discriminado junto do item. É uma parte do valor_unitario da linha, não um acréscimo a ele. Sem valor explícito, use 0. Nunca use o valor de locação ou de reposição como valor da customização e nunca estime pela diferença com preços de outro sistema.
+- Se a customização vier numa linha cobrada separadamente, imediatamente após o móvel a que pertence e com vínculo claro, transcreva essa linha como tipo "personalizacao", mantendo sua quantidade, valor_unitario e valor_total próprios; personalizacao_nome é a descrição dessa customização. Não repita essa cobrança nos campos da linha do móvel. Se o vínculo não estiver claro, mantenha tipo "item" para conferência.
 - valor_montagem: "Equipe de montagem e desmontagem". valor_frete: "Frete". desconto: positivo. outros_valores: qualquer outra linha que entra no total. valor_total: "Total".
 - observacoes: só o campo "observações:" do quadro; ignore o texto padrão "IMPORTANTE" com os itens numerados.`;
 

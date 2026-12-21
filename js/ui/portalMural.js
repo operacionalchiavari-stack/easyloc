@@ -115,7 +115,6 @@
       }).join('')+'</span>';
     };
     const linhas=(r.etapas||[]).flatMap(grupo=>(grupo.itens||[]).map(item=>({...item,etapa:grupo.etapa})));
-    for(const a of r.agenda||[])linhas.push({horario:a.horario,cliente:[a.tipo,a.setor].filter(Boolean).join(' \u00b7 '),etapa:'Agenda interna',local:a.descricao,responsavel:a.responsavel});
     linhas.sort((a,b)=>(a.horario||'99:99').localeCompare(b.horario||'99:99')||RESUMO_ORDEM.indexOf(a.etapa)-RESUMO_ORDEM.indexOf(b.etapa)||String(a.pedido||'').localeCompare(String(b.pedido||''),'pt-BR',{numeric:true}));
     const tipo=nome=>nome?.startsWith('Triagem')?'triagem':({Carregamento:'carregamento',Montagem:'montagem',Desmontagem:'desmontagem',Descarregamento:'descarregamento'}[nome]||'agenda');
     const colunas=['Data','Hor\u00e1rio','Pedido','Cliente','Etapa','Local','Respons\u00e1vel','Equipe','Caminh\u00e3o'];
@@ -130,7 +129,7 @@
   function metasSetoresVisaoHtml(dados){
     return '<section class="secao cheia" id="metasSetores"><div class="secao-topo metas-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Nossas <em>metas</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div></div>'
       +'<div class="inicio-metas" id="inicioMetas"><p class="metas-vazio">Carregando as metas…</p></div>'
-      +premiacoesSetoresHtml(dados)+'</section>';
+      +'</section>';
   }
 
   const METAS_BASE='Modulos/Chiavari/CentralMetas/';
@@ -144,7 +143,7 @@
   async function carregarMetasInicio(){
     const host=document.getElementById('inicioMetas');
     if(!host)return;
-    const sumir=()=>{host.remove();};
+    const sumir=()=>{(host.closest('#metasSetores')||host).remove();};
     try{
       const ctx=window.aguardarContexto?await window.aguardarContexto():window.__CONTEXT;
       const sb=window.supabaseClient;
@@ -168,6 +167,9 @@
       host.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.mp-linha')){e.preventDefault();window.shellNavigate?.(METAS_BASE+'central.html');}});
     }catch(e){sumir();}
   }
+
+  // Seção própria, depois do Feedback dos decoradores (19/12/2026).
+  function premiacoesInicioHtml(dados){ return '<section class="secao cheia" id="premiacoesInicio">'+premiacoesSetoresHtml(dados)+'</section>'; }
 
   function premiacoesSetoresHtml(dados){
     const itens=(Array.isArray(dados?.premiacoes?.itens)?dados.premiacoes.itens:[]).filter(p=>p.nome&&/^https?:\/\//i.test(p.foto || '')).slice(0,24);
@@ -256,58 +258,67 @@
   }
 
   function iniciarConquistasSetores(){
-    const secao=document.getElementById('metasSetores');
+    const secao=document.getElementById('premiacoesInicio');
     iniciarGaleriaPremiacoes(secao);
-    if(!secao) return;
-    secao.querySelector('[data-premiacoes-abrir]')?.addEventListener('click',()=>window.shellNavigate?.('Modulos/Chiavari/CentralMetas/central.html'));
+    secao?.querySelector('[data-premiacoes-abrir]')?.addEventListener('click',()=>window.shellNavigate?.('Modulos/Chiavari/CentralMetas/central.html'));
     carregarMetasInicio();
   }
 
 
+  // 19/12/2026: indicativo rápido (o que elogiam × o que precisa melhorar). O detalhe de cada avaliação fica no Pós-venda.
+  function feedbacksResumoHtml(r){
+    const num = v=>Math.max(0,Number(v) || 0), pct = (n,t)=>t ? Math.round(n / t * 100) : 0;
+    const total = num(r.total), ok = num(r.sem_reclamacao), satisfacao = pct(ok,total);
+    const antes = num(r.total_anterior) ? pct(num(r.sem_reclamacao_anterior),num(r.total_anterior)) : null;
+    const dif = antes === null ? 0 : satisfacao - antes;
+    const tendencia = antes === null ? '' : '<span class="fdr-tend ' + (dif > 0 ? 'sobe' : dif < 0 ? 'desce' : '') + '">' + (dif > 0 ? '▲ ' + dif + ' pontos acima' : dif < 0 ? '▼ ' + Math.abs(dif) + ' pontos abaixo' : 'Igual ao') + (dif ? ' do' : '') + ' período anterior</span>';
+    const nivel = satisfacao >= 90 ? 'bom' : satisfacao >= 75 ? 'medio' : 'ruim';
+    const volta = 2 * Math.PI * 52, parte = volta * satisfacao / 100;
+    const aguardando = num(r.aguardando_retorno);
+    const placar = '<article class="fdr-card fdr-placar"><h3>Satisfação</h3><div class="fdr-anel ' + nivel + '" role="img" aria-label="' + satisfacao + '% dos decoradores sem reclamação"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/>' + (satisfacao ? '<circle class="v" cx="60" cy="60" r="52" stroke-dasharray="' + parte.toFixed(1) + ' ' + volta.toFixed(1) + '" transform="rotate(-90 60 60)"/>' : '') + '</svg><strong>' + satisfacao + '%</strong></div><p><b>' + ok + ' de ' + total + '</b> ' + (total === 1 ? 'avaliação' : 'avaliações') + ' sem reclamação</p>' + tendencia + (aguardando ? '<span class="fdr-alerta"><i data-lucide="phone-call" aria-hidden="true"></i>' + aguardando + (aguardando === 1 ? ' decorador espera' : ' decoradores esperam') + ' retorno</span>' : '') + '</article>';
+
+    const barra = partes=>'<span class="fdr-barra" aria-hidden="true">' + partes.filter(x=>x[1] > 0).map(x=>'<i class="' + x[0] + '" style="width:' + x[1] + '%"></i>').join('') + '</span>';
+    const elogios = (Array.isArray(r.elogios) ? r.elogios : []).filter(x=>num(x.n) && x.texto).slice(0,5);
+    const bom = '<article class="fdr-card fdr-bom"><h3><i data-lucide="thumbs-up" aria-hidden="true"></i>O que mais elogiam</h3>' + (elogios.length ? '<ul>' + elogios.map(x=>'<li title="' + esc(num(x.n) + ' de ' + total + ' avaliações') + '"><span class="fdr-nome">' + esc(x.texto) + '</span><span class="fdr-qtd">' + num(x.n) + (num(x.n) === 1 ? ' elogio' : ' elogios') + '</span>' + barra([['bom',pct(num(x.n),total)]]) + '</li>').join('') + '</ul>' : '<p class="fdr-nada">Nenhum elogio registrado no período.</p>') + '</article>';
+
+    const areas = (Array.isArray(r.areas) ? r.areas : []).filter(a=>num(a.total));
+    const curto = t=>{ const v = String(t || 'Avaliação').replace(/[?:\s]+$/,'').replace(/^como foi (o|a|os|as) /i,''); return v.charAt(0).toUpperCase() + v.slice(1); };
+    const criticas = areas.filter(a=>num(a.medio) + num(a.ruim) > 0).slice(0,5), limpas = areas.filter(a=>num(a.medio) + num(a.ruim) === 0);
+    const rumo = a=>{
+      if(!num(a.total_anterior)) return '';
+      const d = (num(a.medio) + num(a.ruim)) / num(a.total) - num(a.melhorar_anterior) / num(a.total_anterior);
+      return Math.abs(d) < .02 ? '' : d < 0 ? '<em class="sobe">melhorando</em>' : '<em class="desce">piorando</em>';
+    };
+    const melhorar = '<article class="fdr-card fdr-melhorar"><h3><i data-lucide="wrench" aria-hidden="true"></i>O que precisa melhorar</h3>' + (criticas.length ? '<ul>' + criticas.map(a=>'<li title="' + esc(num(a.ruim) + ' com problema e ' + num(a.medio) + ' mais ou menos, de ' + num(a.total) + ' avaliações') + '"><span class="fdr-nome">' + esc(curto(a.pergunta)) + rumo(a) + '</span><span class="fdr-qtd">' + (num(a.medio) + num(a.ruim)) + ' de ' + num(a.total) + '</span>' + barra([['ruim',pct(num(a.ruim),num(a.total))],['medio',pct(num(a.medio),num(a.total))]]) + (a.motivo ? '<small>' + esc(a.motivo) + '</small>' : '') + '</li>').join('') + '</ul><p class="fdr-leg">' + (criticas.some(a=>num(a.ruim)) ? '<span><i class="ruim"></i>Teve problema</span>' : '') + '<span><i class="medio"></i>Mais ou menos</span></p>' : '<p class="fdr-nada">Nenhuma crítica no período.</p>') + (criticas.length && limpas.length ? '<p class="fdr-limpas"><i data-lucide="check" aria-hidden="true"></i>Sem críticas: ' + limpas.map(a=>esc(curto(a.pergunta))).join(', ') + '</p>' : '') + '</article>';
+    return '<div class="fdr-grade">' + placar + bom + melhorar + '</div>';
+  }
+
   function feedbacksDecoradoresHtml(dados){
-    const itens = Array.isArray(dados?.itens) ? dados.itens.slice(0,6) : [];
+    const itens = Array.isArray(dados?.itens) ? dados.itens : [], resumo = num0(dados?.resumo?.total) ? dados.resumo : null;
     const dataFeedback = function(v){
-      if(!v) return '';
-      const d = new Date(String(v).length === 10 ? v + 'T12:00:00-03:00' : v);
-      return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
+      const d = new Date(v || '');
+      return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'});
     };
-    const setores = {triagem:'Triagem',carregamento:'Carregamento',montagem:'Montagem'};
-    const eventoHtml = function(e){
-      return '<div class="fd-evento">' + (e.pedido ? '<span class="rd-pedido">' + esc(String(e.pedido).replace(/^#/,'')) + '</span>' : '') + '<span><b>' + esc(e.tipo || 'Evento') + '</b><small>' + esc([dataFeedback(e.data),e.local].filter(Boolean).join(' · ')) + '</small></span></div>';
-    };
-    const linhas = itens.map(function(f,index){
+    const pendente = f=>f.atencao === true && f.retorno_concluido !== true;
+    // Três frases curtas: primeiro quem ainda espera retorno, depois as mais recentes.
+    const falas = itens.filter(f=>String(f.observacao || '').trim()).sort((a,b)=>pendente(b) - pendente(a)).slice(0,3).map(function(f){
       const nome = String(f.decorador || 'Decorador'), iniciais = nome.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
       const foto = /^https?:\/\//i.test(f.foto || '') ? '<img src="' + esc(f.foto) + '" alt="" loading="lazy" onerror="this.remove()">' : '';
-      const respostas = (Array.isArray(f.respostas) ? f.respostas : []).filter(r=>Array.isArray(r.respostas) && r.respostas.some(v=>String(v || '').trim()));
-      const observacoes = Object.entries(setores).filter(([k])=>String(f.observacoes_setor?.[k] || '').trim());
-      const observacao = String(f.observacao || '').trim();
-      const previa = observacao || (respostas.length ? [respostas[0].pergunta,respostas[0].respostas.join(', ')].filter(Boolean).join(': ') : observacoes.map(([k,n])=>n + ': ' + f.observacoes_setor[k]).join('\n'));
-      const eventos = Array.isArray(f.eventos) ? f.eventos : [];
-      const atencao = f.atencao === true && f.retorno_concluido !== true;
-      const status = atencao ? 'Precisa de atenção' : f.atencao === true && f.retorno_concluido === true ? 'Retorno concluído' : 'Feedback recebido';
-      return '<tr class="fd-linha"><td><div class="fd-decorador"><span class="fd-avatar" aria-hidden="true"><span>' + esc(iniciais) + '</span>' + foto + '</span><div><b class="fd-nome">' + esc(nome) + '</b><small>Registrado em ' + esc(dataFeedback(f.recebido_em)) + '</small></div></div></td><td>' + eventos.slice(0,1).map(eventoHtml).join('') + (eventos.length > 1 ? '<small class="fd-outros-eventos">+ ' + (eventos.length - 1) + ' evento(s) nesta avaliação</small>' : '') + '</td><td><p class="fd-relato">' + esc(previa || 'Avaliação registrada no pós-venda.') + '</p></td><td><span class="fd-status' + (atencao ? ' fd-status-atencao' : f.atencao === true ? ' fd-status-resolvido' : '') + '"><i aria-hidden="true"></i>' + status + '</span></td><td><button class="fd-ver" type="button" data-fd-avaliacao aria-expanded="false" aria-controls="fd-avaliacao-' + index + '" aria-label="Ver avaliação de ' + esc(nome) + '">Ver avaliação<i data-lucide="chevron-down" aria-hidden="true"></i></button></td></tr><tr class="fd-linha-detalhes" id="fd-avaliacao-' + index + '" hidden><td colspan="5"><div class="fd-completo"><h3>Avaliação de ' + esc(nome) + '</h3>' +
-        (observacao ? '<div class="fd-observacao"><h4>Relato registrado</h4><p>' + esc(observacao) + '</p></div>' : '') +
-        (respostas.length ? '<dl class="fd-respostas">' + respostas.map(r=>'<div' + (r.ruim === true ? ' class="fd-resposta-atencao"' : '') + '><dt>' + esc(r.pergunta || 'Avaliação') + '</dt><dd>' + esc(r.respostas.join(', ')) + '</dd></div>').join('') + '</dl>' : '') +
-        observacoes.map(([k,n])=>'<div class="fd-observacao"><h4>' + n + '</h4><p>' + esc(f.observacoes_setor[k]) + '</p></div>').join('') +
-        (eventos.length > 1 ? '<div class="fd-todos-eventos"><h4>Eventos desta avaliação</h4>' + eventos.map(eventoHtml).join('') + '</div>' : '') + '</div></td></tr>';
+      const texto = String(f.observacao).trim();
+      const tom = pendente(f) ? ['ruim','message-circle-warning','Espera retorno'] : f.atencao === true ? ['bom','check','Resolvido'] : null;
+      return '<li class="fdr-fala"><span class="fd-avatar" aria-hidden="true"><span>' + esc(iniciais) + '</span>' + foto + '</span><div><p title="' + esc(texto) + '">“' + esc(texto) + '”</p><small><b class="fd-nome">' + esc(nome) + '</b> · ' + esc(dataFeedback(f.recebido_em)) + (tom ? '<span class="fdr-selo ' + tom[0] + '"><i data-lucide="' + tom[1] + '" aria-hidden="true"></i>' + tom[2] + '</span>' : '') + '</small></div></li>';
     }).join('');
     const podeAbrir = window.EasyLocPermissions?.hasPermission('comercial.pedidos.visualizar',false) === true;
     const vazio = dados?.indisponivel ? '<i data-lucide="cloud-off" aria-hidden="true"></i><p>Não foi possível carregar os feedbacks agora.</p><button type="button" data-fd-recarregar>Tentar novamente</button>' : dados ? '<i data-lucide="messages-square" aria-hidden="true"></i><p>Os próximos retornos dos decoradores aparecerão aqui.</p><small>As avaliações são registradas no Pós-venda após os eventos.</small>' : '<p role="status">Carregando os últimos feedbacks…</p>';
-    const tabela = '<div class="fd-tabela-caixa" role="region" aria-label="Últimos feedbacks dos decoradores" tabindex="0"><table class="fd-tabela"><colgroup><col class="fd-col-decorador"><col class="fd-col-evento"><col class="fd-col-feedback"><col class="fd-col-situacao"><col class="fd-col-avaliacao"></colgroup><thead><tr>' + ['Decorador','Evento','Feedback','Situação','Avaliação'].map(t=>'<th scope="col">' + t + '</th>').join('') + '</tr></thead><tbody>' + (itens.length ? linhas : '<tr><td colspan="5"><div class="fd-vazio">' + vazio + '</div></td></tr>') + '</tbody></table></div>';
-    return '<section class="secao cheia" id="feedbackDecoradores" aria-label="Feedback dos decoradores"><div class="secao-topo fd-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Feedback <em>dos decoradores</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div>' + (podeAbrir ? '<button class="fd-abrir" type="button" data-fd-abrir>Abrir o pós-venda<i data-lucide="arrow-up-right" aria-hidden="true"></i></button>' : '') + '</div>' + tabela + '</section>';
+    const periodo = resumo ? '<p class="fdr-periodo">' + (num0(resumo.dias) > 300 ? 'Últimos 12 meses' : 'Últimos ' + num0(resumo.dias) + ' dias') + ' · ' + num0(resumo.total) + (num0(resumo.total) === 1 ? ' avaliação' : ' avaliações') + '</p>' : '';
+    const corpo = resumo || falas ? (resumo ? feedbacksResumoHtml(resumo) : '') + (falas ? '<ul class="fdr-falas">' + falas + '</ul>' : '') : '<div class="fdr-card"><div class="fd-vazio">' + vazio + '</div></div>';
+    return '<section class="secao cheia" id="feedbackDecoradores" aria-label="Feedback dos decoradores"><div class="secao-topo fd-topo revelar"><div class="rd-titulo"><span class="rd-titulo-orn" aria-hidden="true"></span><h2>Feedback <em>dos decoradores</em></h2><span class="rd-titulo-orn" aria-hidden="true"></span></div>' + (podeAbrir ? '<button class="fd-abrir" type="button" data-fd-abrir>Abrir o pós-venda<i data-lucide="arrow-up-right" aria-hidden="true"></i></button>' : '') + '</div>' + periodo + corpo + '</section>';
   }
+  function num0(v){ return Math.max(0,Number(v) || 0); }
 
   function iniciarFeedbacksDecoradores(){
     const secao = document.getElementById('feedbackDecoradores');
     secao?.querySelector('[data-fd-abrir]')?.addEventListener('click',()=>window.shellNavigate?.('Modulos/Chiavari/Feedback/feedback.html'));
-    secao?.querySelectorAll('[data-fd-avaliacao]').forEach(botao=>botao.addEventListener('click',function(){
-      const linha = document.getElementById(this.getAttribute('aria-controls'));
-      if(!linha) return;
-      const abrir = this.getAttribute('aria-expanded') !== 'true';
-      this.setAttribute('aria-expanded',String(abrir));
-      this.closest('tr').classList.toggle('fd-expandida',abrir);
-      linha.hidden = !abrir;
-    }));
     secao?.querySelector('[data-fd-recarregar]')?.addEventListener('click',async function(){
       this.disabled = true; this.textContent = 'Carregando…';
       await atualizarFeedbacksDecoradores();
@@ -318,9 +329,12 @@
     const sb = window.supabaseClient;
     const contexto = window.__CONTEXT || await window.aguardarContexto?.();
     if(!sb || !contexto?.empresa_id) return {indisponivel:true};
-    const {data,error} = await sb.rpc('portal_feedbacks_decoradores',{p_empresa:contexto.empresa_id,p_limite:6});
-    if(error) throw error;
-    return {itens:Array.isArray(data?.itens) ? data.itens : []};
+    const [lista,resumo] = await Promise.all([
+      sb.rpc('portal_feedbacks_decoradores',{p_empresa:contexto.empresa_id,p_limite:6}),
+      sb.rpc('portal_feedbacks_resumo',{p_empresa:contexto.empresa_id})
+    ]);
+    if(lista.error && resumo.error) throw lista.error;
+    return {itens:Array.isArray(lista.data?.itens) ? lista.data.itens : [],resumo:resumo.error ? null : resumo.data};
   }
 
   function atualizarFeedbacksDecoradores(){
@@ -650,10 +664,11 @@
         '<div class="rolar" aria-hidden="true"></div>' +
       '</header>';
 
-    // Resumo do dia (out/2026): etapas do Cronograma de hoje + agenda interna (banco, operacao_resumo_dia)
-    html += resumoDiaHtml(m.resumoDia);
+    // Resumo do dia (out/2026): etapas dos pedidos do Comercial (banco, operacao_resumo_dia)
+    html += '<section class="secao cheia" id="nossaAgendaInicio" aria-label="Nossa agenda"></section>';
     html += metasSetoresVisaoHtml(m.metasSetores);
     html += feedbacksDecoradoresHtml(m.feedbacksDecoradores);
+    html += premiacoesInicioHtml(m.metasSetores);
 
     // Reconhecimentos e premiações (sem valores)
     if((m.reconhecimentos || []).length){
@@ -675,6 +690,7 @@
     }
 
     document.getElementById("portalInicio").innerHTML = html;
+    window.AcervoAgenda?.montar(document.getElementById('nossaAgendaInicio'));
     icones();
     iniciarAnimacoes();
     iniciarFila();
@@ -946,7 +962,7 @@
   }
 
   /* Resumo do dia lido direto do Supabase (out/2026): das tabelas da operação (operacao_etapas,
-     pessoas, caminhões e operacao_agenda) pela função operacao_resumo_dia — toda a equipe vê,
+     pessoas e caminhões) pela função operacao_resumo_dia — toda a equipe vê,
      só leitura. Antes vinha da planilha do Cronograma. */
   const RESUMO_ORDEM = ["Triagem (Separação)", "Carregamento", "Montagem", "Desmontagem", "Descarregamento", "Triagem (Conferência)"];
   async function detalhesResumoDia(sb,etapas){
@@ -1002,8 +1018,7 @@
       const ia = RESUMO_ORDEM.indexOf(a), ib = RESUMO_ORDEM.indexOf(b);
       return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || a.localeCompare(b);
     }).map(function(etapa){ const itens = grupos[etapa].sort(porHora); return { etapa: etapa, total: itens.length, itens: itens }; });
-    const agenda = (data.agenda || []).slice().sort(porHora);
-    return { data: data.data, fotos:detalhes.fotos, fotosCaminhoes:detalhes.fotosCaminhoes, totalEtapas: etapas.reduce(function(s, g){ return s + g.total; }, 0), etapas: etapas, agenda: agenda };
+    return { data: data.data, fotos:detalhes.fotos, fotosCaminhoes:detalhes.fotosCaminhoes, totalEtapas: etapas.reduce(function(s, g){ return s + g.total; }, 0), etapas: etapas };
   }
 
   // Enquanto a abertura (logo voando até o menu) está na tela, a Início não é montada: montar o mural trava o
@@ -1021,12 +1036,13 @@
     if(!raiz){ return; }
     if(!raiz.innerHTML.trim()){ aposAbertura(function(){ if(!raiz.innerHTML.trim()) montarMural(); }); }
     if(estado.mural || estado.carregando){
+      if(estado.mural) window.AcervoAgenda?.atualizar(document.getElementById('nossaAgendaInicio'));
       if(estado.mural && Date.now() - (estado.feedbacksAtualizados || 0) > 60000) atualizarFeedbacksDecoradores();
       return;
     }
     estado.carregando = Promise.all([
       buscarMural().catch(function(e){ console.warn("[Mural] não carregou:", e); return null; }),
-      buscarResumoDia().catch(function(e){ console.warn("[Resumo do dia] não carregou:", e); return null; }),
+      Promise.resolve(null), // A agenda carrega o período selecionado por suas próprias fontes.
       buscarCelebracao().catch(function(e){ console.warn("[Ideia premiada] não carregou:", e); return null; }),
       buscarNumeros().catch(function(e){ console.warn("[Números do mês] não carregou:", e); return null; }),
       atualizarFeedbacksDecoradores()

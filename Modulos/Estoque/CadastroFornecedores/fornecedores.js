@@ -418,7 +418,8 @@ function pintarLinkPortal(login) {
   if (!el) return;
   const url = new URL("../../Chiavari/Fretes/fretes.html", location.href).href;
   el.hidden = !login;
-  el.innerHTML = login ? 'Link da transportadora: <a href="' + url + '" target="_blank" rel="noopener">' + url + '</a> · login <b>' + login + '</b>' : "";
+  const urlParceiro = new URL("../../Comercial/Terceirizacoes/parceiro.html", location.href).href;
+  el.innerHTML = login ? 'Link da transportadora: <a href="' + url + '" target="_blank" rel="noopener">' + url + '</a><br>Link do parceiro de sublocação: <a href="' + urlParceiro + '" target="_blank" rel="noopener">' + urlParceiro + '</a> · login <b>' + login + '</b>' : "";
 }
 async function salvarPortalFornecedor(id, anterior) {
   const login = (document.getElementById("fPortalLogin")?.value || "").trim();

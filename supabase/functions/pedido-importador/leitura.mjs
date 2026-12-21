@@ -12,7 +12,19 @@ export function porAmbiente(linhas) {
     const item = {
       quantidade: Number(i.quantidade) || 0, descricao: t(i.descricao, 400), codigo: String(i.codigo || "").replace(/\D/g, "").slice(0, 12),
       valor_unitario: r2(i.valor_unitario), valor_total: r2(i.valor_total), valor_reposicao: r2(i.valor_reposicao), observacao: t(i.observacao, 300),
+      personalizacao_nome: t(i.personalizacao_nome, 300), personalizacao_valor: r2(i.personalizacao_valor),
     };
+    if (i.tipo === "personalizacao" && out.at(-1)?.itens.length) {
+      const anterior = out.at(-1).itens.at(-1);
+      if (anterior.quantidade > 0 && Math.abs(item.quantidade * item.valor_unitario - item.valor_total) < 0.02) {
+        anterior.personalizacao_nome = [anterior.personalizacao_nome, item.personalizacao_nome || item.descricao].filter(Boolean).join(" / ");
+        anterior.personalizacao_valor = r2(anterior.personalizacao_valor + item.valor_total / anterior.quantidade);
+        anterior.valor_unitario = r2(anterior.valor_unitario + item.valor_total / anterior.quantidade);
+        anterior.valor_total = r2(anterior.valor_total + item.valor_total);
+        anterior.observacao = [anterior.observacao, item.descricao, item.observacao].filter(Boolean).join(" · ");
+        continue;
+      }
+    }
     if (!item.descricao) continue;
     if (!out.length) out.push({ nome: "Evento", itens: [] });
     out.at(-1).itens.push(item);

@@ -16,8 +16,8 @@
     "financeiro-pagar-lista.js?v=20261129-plano-ultima-coluna",
   ],
   "bv": [
-    "conta-decorador-extrato.js?v=20261129-sem-exportar",
-    "financeiro-bv.js?v=20261129-sem-exportar"
+    "conta-decorador-extrato.js?v=20261218-bv-aguardando",
+    "financeiro-bv.js?v=20261218-bv-aguardando"
   ],
   "resultados": [
     "financeiro-gestao.js?v=20261029-uber"
@@ -35,6 +35,7 @@
     "financeiro-clara.js?v=20261129-classificacao"
   ],
   "fechamentos": [
+    "financeiro-clara.css?v=20261114-cartoes",
     "relatorio-a4.js?v=20261111-clara-cfo",
     "../../js/logistica/divergencias-tabela.js?v=20261123-uber-interna",
     "financeiro-importar-cobranca.js?v=20261128-periodo",
@@ -52,19 +53,19 @@
     "financeiro-cfo.css?v=20261128-sem-faixa",
     "financeiro-evento-analises.js?v=20261129-evento-analises",
     "financeiro-gerencial.js?v=20261129-classificacao",
-    "financeiro-cfo.js?v=20261129-classificacao",
+    "financeiro-cfo.js?v=20261218-hachura",
     "financeiro-clara.js?v=20261129-classificacao"
   ],
   "lucro": [
     "financeiro-cfo.css?v=20261128-sem-faixa",
     "financeiro-evento-analises.js?v=20261129-evento-analises",
     "financeiro-gerencial.js?v=20261129-classificacao",
-    "financeiro-cfo.js?v=20261129-classificacao"
+    "financeiro-cfo.js?v=20261218-hachura"
   ],
   "ponto": [
     "financeiro-cfo.css?v=20261128-sem-faixa",
     "financeiro-gerencial.js?v=20261129-classificacao",
-    "financeiro-cfo.js?v=20261129-classificacao"
+    "financeiro-cfo.js?v=20261218-hachura"
   ],
   "plano": [
     "financeiro-gerencial.js?v=20261129-classificacao",

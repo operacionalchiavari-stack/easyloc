@@ -17,7 +17,11 @@
       const lid=p.linha_id || p.id;
       const parte=p.percentual_total!=null && Number(p.percentual)!==Number(p.percentual_total)?' (parte do BV de '+Number(p.percentual_total)+'%)':'';
       const feito=p.feito_por && p.feito_por!==p.cliente_nome?' · pedido de '+p.feito_por:'';
-      if(Number(p.valor)>0){
+      // BV ainda sem decisão na Posição final não tem conta a pagar: aparece no extrato, mas não entra no saldo (dez/2026)
+      if(Number(p.valor)>0 && !p.pagar_id && p.ativo){
+        f.situacao='aguardando';
+        adicionar('bv-'+lid,p.data_evento,'BV aguardando a Posição final',0,f,{pedido:p.numero_pedido,obs:Number(p.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' indicado · entra no saldo quando o Financeiro aprovar'+parte+feito});
+      } else if(Number(p.valor)>0){
         adicionar('bv-'+lid,t?.emissao || p.data_evento,'BV',Number(p.valor),f,{pedido:p.numero_pedido,obs:Number(p.percentual)+'% sobre '+Number(p.base_locacao || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' de locação'+parte+(p.manual?' · negociado no pedido':'')+feito,acao:true});
         if(!p.ativo || t?.status==='cancelado')adicionar('bv-cancelado-'+lid,t?.cancelado_em || t?.updated_at || p.data_evento,'Cancelamento de BV',-Number(p.valor),f,{pedido:p.numero_pedido});
       } else adicionar('pedido-'+lid,p.data_evento,'Pedido',0,f,{pedido:p.numero_pedido,obs:p.registro==='sem_registro'?'Sem BV registrado':'Sem comissão'});

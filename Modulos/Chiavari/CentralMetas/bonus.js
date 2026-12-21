@@ -217,7 +217,7 @@ async function carregarPedidoDoc(numero) {
     emp = emp || sessionStorage.getItem("empresa_id") || window.__CONTEXT?.empresa_id || "";
     const { data: p, error } = await sb.from("separacoes_pedidos").select("id").eq("empresa_id", emp).eq("numero_pedido", numero).limit(1).maybeSingle();
     if (error || !p) throw new Error(error?.message || "pedido não encontrado");
-    const { montarDocumentoPedido } = await import("../../Comercial/Pedidos/pedido-documento.mjs?v=20261217-doc");
+    const { montarDocumentoPedido } = await import("../../Comercial/Pedidos/pedido-documento.mjs?v=20261219-um-clique");
     PDOC.set(numero, { doc: await montarDocumentoPedido(sb, emp, p.id) });
   } catch (e) {
     PDOC.set(numero, { erro: e.message || String(e) });

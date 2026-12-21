@@ -651,7 +651,7 @@ function infoCadastro(rotulo, valor, icone){
       cliente_id: row.cliente_id || null,
       local_id: row.local_id || null,
       cliente: row.cliente_nome || row.cliente || row.nome_cliente || "Cliente nao informado",
-      equipe: observacoes?.equipe_nome || "", // equipe do Cadastro de Clientes que a pessoa representa (out/2026)
+      equipe: row.equipe_nome || observacoes?.equipe_nome || "", // equipe do Cadastro de Clientes que a pessoa representa (out/2026)
       contato: row.contato_cliente || row.telefone_cliente || row.cliente_telefone || row.telefone || "",
       evento: row.tipo_evento || row.evento || row.nome_evento || "Evento",
       local: row.local_nome || row.local || row.endereco || "Local nao informado",
@@ -940,10 +940,10 @@ function infoCadastro(rotulo, valor, icone){
     if(!pedidoId || !state.supabase || !state.empresaId) return;
     try{
       // Montagem do documento em pedido-documento.mjs (a mesma usada pela Central de Metas › Bônus).
-      const { montarDocumentoPedido } = await import("./pedido-documento.mjs?v=20261217-doc");
+      const { montarDocumentoPedido } = await import("./pedido-documento.mjs?v=20261219-um-clique");
       const doc = await montarDocumentoPedido(state.supabase, state.empresaId, pedidoId);
       apresentacaoModulo ||= doc.mod; avisosDocumentoLidos = true;
-      doc.mod.abrirVisualizacaoPedido({ titulo: doc.titulo, model: doc.model, empresa: doc.empresa, decorador: doc.decorador });
+      doc.mod.abrirVisualizacaoPedido({ titulo: doc.titulo, model: doc.model, empresa: doc.empresa, decorador: doc.decorador, soVertical: true });
     }catch(error){
       console.error("Visualizar pedido:", error);
       avisar("Não foi possível abrir a visualização do pedido.", "Visualizar", "erro");
@@ -1011,14 +1011,15 @@ function infoCadastro(rotulo, valor, icone){
     };
   }
 
-  async function carregarProjetosCatalogo(){
+  async function carregarProjetosCatalogo(indicePromise){
     const { data, error } = await state.supabase.from("projetos")
       .select("id,cliente_id,noivos,data_evento,local_evento,status,dados,created_at,updated_at,pedido_enviado_em,numero_catalogo,pedido_snapshot")
       .eq("empresa_id", state.empresaId).not("cliente_id", "is", null)
       .order("updated_at", { ascending: false }).limit(200);
     if(error) throw error;
     // Projeto que já virou pedido (aberto e salvo na tela do pedido) aparece só como o pedido.
-    const { data: convertidos } = await state.supabase.from("separacoes_pedidos")
+    const indice = await Promise.resolve(indicePromise).catch(() => null);
+    const { data: convertidos } = indice?.completo ? { data: indice.data.filter((row) => row.projeto_catalogo_id) } : await state.supabase.from("separacoes_pedidos")
       .select("projeto_catalogo_id:observacoes->>projeto_catalogo_id").eq("empresa_id", state.empresaId)
       .not("observacoes->>projeto_catalogo_id", "is", null).limit(1000);
     const jaViraram = new Set((convertidos || []).map((row) => String(row.projeto_catalogo_id || "")));
@@ -1051,7 +1052,7 @@ function infoCadastro(rotulo, valor, icone){
 
   async function abrirPreviewProjetoCatalogo(pedido){
     try{
-      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261210-status-numero"); await carregarAvisosDocumento();
+      apresentacaoModulo ||= await import("../Catalogo/projeto-apresentacao.mjs?v=20261219-um-clique"); await carregarAvisosDocumento();
       const { data: projeto, error } = await state.supabase.from("projetos").select("*")
         .eq("empresa_id", state.empresaId).eq("id", pedido.projetoId).single();
       if(error || !projeto) throw error || new Error("Projeto não encontrado.");
@@ -1083,7 +1084,7 @@ function infoCadastro(rotulo, valor, icone){
       ]);
       const logo = String(cliente?.catalogo_logo_url || "");
       const { dadosApresentacao, abrirVisualizacaoPedido } = apresentacaoModulo;
-      abrirVisualizacaoPedido({
+      abrirVisualizacaoPedido({ soVertical: true,
         titulo: `Projeto do catálogo · ${projeto.noivos || ""}`,
         model: { ...dadosApresentacao(projeto, comPrecosGravados(findItem, precosDoSnapshot(projeto.pedido_snapshot))), semAviso: true }, empresa,
         decorador: { nome: cliente?.nome_razao || pedido.cliente, logo_url: /^https?:/i.test(logo) ? logo : "" }
@@ -1270,6 +1271,9 @@ function infoCadastro(rotulo, valor, icone){
     const status = els.filtroStatusPedido?.value || "";
     const inicial = els.filtroDataInicialPedido?.value;
     const final = els.filtroDataFinalPedido?.value;
+    // Mudou a pesquisa, a aba ou a ordem: volta ao primeiro bloco. Atualização sozinha mantém o quanto já foi rolado.
+    const filtro = JSON.stringify([termos, cliente, numero, local, comercial, status, inicial, final, ordemAtual()]);
+    if(filtro !== state.filtroAtual || !state.mostrar){ state.filtroAtual = filtro; state.mostrar = BLOCO; }
     state.filtrados = state.pedidos.filter((pedido) => {
       const dataPedido = pedido.data ? new Date(pedido.data) : null;
       const dataISO = dataPedido && !Number.isNaN(dataPedido.getTime())
@@ -1438,6 +1442,7 @@ function infoCadastro(rotulo, valor, icone){
     const comAcomp = ["pre_reserva", "orcamento", "catalogo"].includes(statusAba) && !!window.CentralAcompanhamento;
     const thFluxo = document.getElementById("centralColFluxo"); if(thFluxo) thFluxo.textContent = statusAba === "confirmar_datas" ? "Confirmação das datas" : comAcomp ? "Acompanhamento" : "Fluxo";
 
+    if(statusAba === "finalizados" && !garantirFluxoFinalizados()){ state.fimVisto?.disconnect(); els.centralPedidosTbody.innerHTML = '<tr><td colspan="9"><div class="central-empty">Buscando os pedidos finalizados…</div></td></tr>'; return; }
     if(!state.filtrados.length && statusAba === "confirmar_datas"){ els.centralPedidosTbody.innerHTML = `<tr><td colspan="9"><div class="central-empty">Nenhum pedido para confirmar agora. Os pedidos aparecem aqui ${state.confirmar.dias} dias antes da entrega.</div></td></tr>`; return; }
     if(!state.filtrados.length && statusAba === "catalogo"){ els.centralPedidosTbody.innerHTML = ""; return; }
     if(!state.filtrados.length){
@@ -1453,8 +1458,17 @@ function infoCadastro(rotulo, valor, icone){
       return;
     }
 
-    els.centralPedidosTbody.innerHTML = state.filtrados.map((pedido) => `
-      <tr data-pedido-id="${escapeHtml(pedido.id)}" class="${pedido.origemCatalogo ? "is-catalogo" : ""}${pedido.origemId ? " is-extra" : ""}${presencaDe(pedido)?.ativo ? " is-montando" : ""}" title="${pedido.origemCatalogo ? "Projeto do catálogo: clique duas vezes para abrir como pedido" : "Clique duas vezes para abrir o pedido"}">
+    els.centralPedidosTbody.innerHTML = "";
+    state.fimVisto?.disconnect();
+    pintarBloco(0);
+  }
+
+  function linhaPedido(pedido){
+    const statusAba = els.filtroStatusPedido?.value || "";
+    const comAcomp = ["pre_reserva", "orcamento", "catalogo"].includes(statusAba) && !!window.CentralAcompanhamento;
+    const lendo = !pedido.detalhado && !pedido.origemCatalogo;
+    return `
+      <tr data-pedido-id="${escapeHtml(pedido.id)}" class="${pedido.origemCatalogo ? "is-catalogo" : ""}${pedido.origemId ? " is-extra" : ""}${presencaDe(pedido)?.ativo ? " is-montando" : ""}" title="${pedido.origemCatalogo ? "Projeto do catálogo: clique para abrir como pedido" : "Clique para abrir o pedido"}">
         <td><span class="pedido-numero-card${pedido.origemCatalogo ? " pedido-numero-catalogo" : ""}" title="${pedido.origemCatalogo ? "Veio do catálogo" : "Pedido comercial"}" aria-label="${pedido.origemCatalogo ? "Pedido do catálogo" : "Pedido comercial"} ${escapeHtml(pedido.numero)}">${escapeHtml(pedido.numero)}</span>${presencaHtml(pedido)}</td>
         <td>
           <button type="button" class="central-record-link central-cliente-link" data-action="abrir-cliente" title="Abrir cadastro do cliente">
@@ -1469,12 +1483,15 @@ function infoCadastro(rotulo, valor, icone){
         <td>${escapeHtml(formatDate(pedido.data))}</td>
         <td>${pedido.entrega ? escapeHtml(formatDate(pedido.entrega)) : "—"}</td>
         <td>${pedido.coleta ? escapeHtml(formatDate(pedido.coleta)) : "—"}</td>
-        <td class="central-fluxo-cell">${statusAba === "confirmar_datas" ? confirmarCelula(pedido) : comAcomp ? window.CentralAcompanhamento.celula(pedido) : renderFluxoPedido(pedido)}${prazoHtml(pedido)}</td>
-        <td class="central-value-cell">${renderValorFinanceiro(pedido)}</td>
+        <td class="central-fluxo-cell">${statusAba === "confirmar_datas" ? confirmarCelula(pedido) : comAcomp ? window.CentralAcompanhamento.celula(pedido) : lendo ? '<span class="central-lendo" aria-label="Carregando"></span>' : renderFluxoPedido(pedido)}${prazoHtml(pedido)}</td>
+        <td class="central-value-cell">${lendo ? `<span class="central-finance-value">${formatCurrency(moneyNumber(pedido.valor))}</span><span class="central-lendo is-fino" aria-label="Carregando"></span>` : renderValorFinanceiro(pedido)}</td>
         <td>
           <div class="central-actions">
             <button type="button" class="central-icon-action whatsapp" data-action="whatsapp" title="Enviar WhatsApp" aria-label="Enviar WhatsApp">
               <i data-lucide="message-circle"></i>
+            </button>
+            <button type="button" class="central-icon-action ver-pedido" data-action="visualizar" title="Ver o pedido" aria-label="Ver o pedido ${escapeHtml(pedido.numero)}">
+              <i data-lucide="file-text"></i>
             </button>
             ${pedido.origemCatalogo ? "" : `<button type="button" class="central-icon-action equipe" data-action="equipe-evento" title="Equipe e veículos do evento (fotos, nomes e placas para o cliente)" aria-label="Equipe e veículos do evento">
               <i data-lucide="users"></i>
@@ -1482,9 +1499,7 @@ function infoCadastro(rotulo, valor, icone){
           </div>
         </td>
       </tr>
-    `).join("");
-    window.lucide?.createIcons?.();
-    ligarExtras();
+    `;
   }
 
   // Colchete na margem externa da tabela, do centro do principal até o último extra.
@@ -1528,6 +1543,81 @@ function infoCadastro(rotulo, valor, icone){
     }
   }
 
+  // Rolagem (20/12/2026). Ao entrar vem só o básico de todos os pedidos (para pesquisar por número, contar as abas e ordenar);
+  // fluxo, recebimentos, telefone e foto são buscados só para as linhas que aparecem, de BLOCO em BLOCO.
+  const BLOCO = 20;
+  const CAMPOS_INDICE = "id,numero_pedido,pedido_origem_id,cliente_id,cliente_nome,contato_cliente,tipo_evento,local_id,local_nome,data_hora,criado_em,data_evento,data_evento_fim,data_entrega,data_coleta,valor_total,status,status_comercial,pre_reserva_ate,encerrado_operacional_em,equipe_nome:observacoes->>equipe_nome";
+  async function carregarIndicePedidos(){
+    const indice = await state.supabase.rpc("central_pedidos_indice", { p_empresa: state.empresaId }); // confere a permissão uma vez só
+    if(!indice?.error && Array.isArray(indice?.data) && indice.data.length) return { data: indice.data, error: null, completo: true };
+    const data = [];
+    for(let de = 0; ; de += 1000){ // reserva: pela tabela; a API devolve no máximo 1000 linhas por vez
+      const parte = await state.supabase.from("separacoes_pedidos").select(CAMPOS_INDICE)
+        .eq("empresa_id", state.empresaId).order("data_hora", { ascending: false }).order("id").range(de, de + 999);
+      if(parte.error) return { data: null, error: parte.error };
+      data.push(...(parte.data || []));
+      if((parte.data || []).length < 1000) return { data, error: null };
+    }
+  }
+  // Campos de observacoes que o "% pago" usa quando o pedido ainda não tem contas a receber.
+  const CAMPOS_OBS = ["parcelas_financeiras","valor_recebido","total_recebido","valor_pago","total_pago","baixado","status_financeiro","pagamento_status","financeiro_status","proximo_vencimento","proximo_vencimento_pagamento","data_vencimento","vencimento","quantidade_parcelas","parcelas"];
+  async function carregarDetalhes(lista){
+    const faltam = lista.filter((p) => p && !p.detalhado);
+    if(!faltam.length) return;
+    const pedidos = faltam.filter((p) => !p.origemCatalogo), ids = pedidos.map((p) => p.id);
+    const [comFluxo, comFin, comContato, obs] = await Promise.all([
+      enriquecerFluxoPedidos(pedidos), enriquecerRecebimentos(pedidos), enriquecerContatosClientes(faltam),
+      ids.length ? state.supabase.from("separacoes_pedidos").select("id," + CAMPOS_OBS.map((c) => `${c}:observacoes->${c}`).join(",")).eq("empresa_id", state.empresaId).in("id", ids) : { data: [] }
+    ]);
+    const obsDe = new Map((obs?.data || []).map((o) => [String(o.id), o]));
+    comFluxo.forEach((f, i) => { pedidos[i].fluxo = f.fluxo || null; });
+    comFin.forEach((f, i) => {
+      pedidos[i].fin = f.fin; pedidos[i].finIndisponivel = f.finIndisponivel;
+      const o = obsDe.get(String(pedidos[i].id)) || {};
+      pedidos[i].observacoes = { ...(pedidos[i].observacoes || {}), ...Object.fromEntries(CAMPOS_OBS.filter((c) => o[c] !== undefined && o[c] !== null).map((c) => [c, o[c]])) };
+    });
+    comContato.forEach((c, i) => { faltam[i].contato = c.contato; faltam[i].clienteFoto = c.clienteFoto; });
+    faltam.forEach((p) => { p.detalhado = true; });
+  }
+  // A aba Finalizados depende do fluxo: só ela consulta o fluxo de todos os reservados com evento já passado.
+  function garantirFluxoFinalizados(){
+    const hoje = new Date().toLocaleDateString("sv-SE");
+    const lista = state.pedidos.filter((p) => !p.origemCatalogo && !p.detalhado && !p.fluxoLido && ["aprovado","finalizado","enviado"].includes(p.status) && String(p.data || "").slice(0, 10) <= hoje);
+    if(!lista.length) return true;
+    if(state.lendoFinalizados !== state.pedidos){
+      const desta = state.lendoFinalizados = state.pedidos;
+      (async () => {
+        for(let i = 0; i < lista.length; i += 600) await Promise.all([0, 200, 400].map(async (d) => {
+          const lote = lista.slice(i + d, i + d + 200);
+          (await enriquecerFluxoPedidos(lote)).forEach((f, j) => { lote[j].fluxo = f.fluxo || null; lote[j].fluxoLido = true; });
+        }));
+        if(state.pedidos === desta && els.filtroStatusPedido?.value === "finalizados") aplicarFiltros();
+      })();
+    }
+    return false;
+  }
+  function pintarBloco(de){ // acrescenta as linhas de `de` até state.mostrar e busca os detalhes delas
+    const lista = state.filtrados.slice(de, state.mostrar), corpo = els.centralPedidosTbody;
+    corpo.querySelector(".central-sentinela")?.remove();
+    corpo.insertAdjacentHTML("beforeend", lista.map(linhaPedido).join("")
+      + (state.filtrados.length > state.mostrar ? '<tr class="central-sentinela"><td colspan="9">Carregando mais pedidos…</td></tr>' : ""));
+    window.lucide?.createIcons?.();
+    ligarExtras();
+    const faltam = lista.filter((p) => !p.detalhado), desta = state.filtrados;
+    const vigiar = () => { const fim = corpo.querySelector(".central-sentinela"); state.fimVisto?.disconnect(); if(!fim || !("IntersectionObserver" in window)) return;
+      state.fimVisto = new IntersectionObserver((e) => { if(!e.some((x) => x.isIntersecting)) return; state.fimVisto.disconnect(); const antes = state.mostrar; state.mostrar += BLOCO; pintarBloco(antes); }, { rootMargin: "400px" });
+      state.fimVisto.observe(fim); };
+    if(!faltam.length){ vigiar(); return; }
+    carregarDetalhes(faltam).catch((e) => console.warn("[CentralPedidos] detalhes:", e.message || e)).then(() => {
+      if(state.filtrados !== desta) return; // a lista mudou (pesquisa, aba): quem desenhou por último cuida
+      for(const p of faltam){
+        p.detalhado = true;
+        const tr = corpo.querySelector(`tr[data-pedido-id="${CSS.escape(String(p.id))}"]`); if(tr) tr.outerHTML = linhaPedido(p);
+      }
+      window.lucide?.createIcons?.(); ligarExtras(); vigiar();
+    });
+  }
+
   async function carregarPedidos(op = {}){
     if(els.centralStatusCarregamento && !op.silencioso) els.centralStatusCarregamento.textContent = "Carregando...";
 
@@ -1552,18 +1642,14 @@ function infoCadastro(rotulo, valor, icone){
         throw new Error("Sessao ausente para carregar pedidos");
       }
 
-      const projetosPromise = carregarProjetosCatalogo().catch((error) => {
+      const indicePromise = carregarIndicePedidos();
+      const projetosPromise = carregarProjetosCatalogo(indicePromise).catch((error) => {
         console.warn("[CentralPedidos] projetos do catalogo indisponiveis:", error);
         return [];
       });
       const acompPromise = Promise.resolve(window.CentralAcompanhamento?.carregar()).catch(() => {});
       const confirmarPromise = carregarConfirmacoes();
-      const { data, error } = await state.supabase
-        .from("separacoes_pedidos")
-        .select("*")
-        .eq("empresa_id", state.empresaId)
-        .order("data_hora", { ascending: false })
-        .limit(200);
+      const { data, error } = await indicePromise;
 
       if(error){
         console.warn("[EasyLoc Debug]", {
@@ -1576,13 +1662,21 @@ function infoCadastro(rotulo, valor, icone){
         if(isTabelaAusente(error)) marcarTabelasSeparacaoAusentes();
         throw error;
       }
-      const [doCatalogo, comFluxo] = await Promise.all([projetosPromise, enriquecerFluxoPedidos(data||[]).then(enriquecerRecebimentos)]);
-      state.pedidos = await enriquecerContatosClientes([...comFluxo.map(normalizarPedido), ...doCatalogo]);
+      const doCatalogo = await projetosPromise;
+      const novos = [...(data || []).map(normalizarPedido), ...doCatalogo];
       await acompPromise; await confirmarPromise;
-      state.pedidos.sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
-      sincronizarInatividadeCadastros(data || []).catch((error) => {
-        console.warn("[CentralPedidos] sincronizacao de inatividade falhou:", error);
-      });
+      novos.sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
+      if(op.silencioso && state.carregado){ // atualização sozinha: refaz os detalhes do que está na tela antes de trocar, sem piscar
+        const naTela = new Set(state.filtrados.slice(0, state.mostrar).map((p) => String(p.id)));
+        await carregarDetalhes(novos.filter((p) => naTela.has(String(p.id))));
+      }
+      state.pedidos = novos;
+      if(!state.inatividadeSincronizada){ // uma vez por abertura, depois que a tela já apareceu
+        state.inatividadeSincronizada = true;
+        setTimeout(() => sincronizarInatividadeCadastros((data || []).slice(0, 200)).catch((error) => {
+          console.warn("[CentralPedidos] sincronizacao de inatividade falhou:", error);
+        }), 3000);
+      }
     }catch(err){
       console.warn("Central de Pedidos sem tabela de pedidos disponivel:", err);
       state.pedidos = [];
@@ -1747,7 +1841,7 @@ function infoCadastro(rotulo, valor, icone){
 
       // Equipe e veículos do evento (dez/2026): documento com fotos e placas, da escala do Painel Logístico
       if(action === "equipe-evento"){
-        import("./equipe-evento.mjs?v=20261210-status-numero")
+        import("./equipe-evento.mjs?v=20261219-um-clique")
           .then(({ abrirEquipeEvento }) => abrirEquipeEvento({ sb: state.supabase, empresaId: state.empresaId, pedidoId }))
           .catch((e) => window.alerta ? window.alerta(e.message || String(e), "Equipe e veículos", "erro") : window.alert(e.message || e));
         return;
@@ -1773,8 +1867,9 @@ function infoCadastro(rotulo, valor, icone){
       aplicarFiltros();
     });
 
-    els.centralPedidosTbody?.addEventListener("dblclick", (event) => {
-      if(event.target.closest("[data-action]")) return;
+    els.centralPedidosTbody?.addEventListener("click", (event) => { // um clique na linha abre o pedido (19/12/2026)
+      if(event.target.closest("[data-action],button,a,input,select,textarea,label")) return;
+      if(String(window.getSelection?.() || "").trim()) return; // estava selecionando um texto para copiar
       const row = event.target.closest("[data-pedido-id]");
       const pedidoId = row?.dataset?.pedidoId || "";
       const doCatalogo = state.pedidos.find((item) => String(item.id) === String(pedidoId) && item.origemCatalogo);

@@ -3,7 +3,7 @@ const fotoLeve = (url, width = 192) => globalThis.AcervoImagens.exibicao(url, wi
 import { colorirValor } from "./pedido.valores-ui.mjs";
 import { anoDoEvento, carregarPrecosEvento, exigirPrecoEvento, aplicarPrecosEvento } from './precos-evento.mjs?v=20261130-implantacao-comercial';
 import { parseCurrency, formatCurrency } from "./pedido.utils.mjs";
-import { iniciarEntradaComercial } from "./pedido.entrada.mjs?v=20261215-colar-prints";
+import { iniciarEntradaComercial } from "./pedido.entrada.mjs?v=20261219-dados-travados";
 
 export function initItens({ supabase, els }){
 

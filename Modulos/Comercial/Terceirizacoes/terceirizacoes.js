@@ -13,7 +13,7 @@
   const medidas = (i) => [i.largura, i.altura, i.profundidade].some((x) => Number(x) > 0)
     ? ["L", "A", "P"].map((l, k) => "(" + l + ") " + String(Number([i.largura, i.altura, i.profundidade][k]) || 0).replace(".", ",") + " m").join(" ") : "";
   const vg = (n) => (n == null || n === "" ? "" : String(n).replace(".", ","));
-  const S = { sb: null, emp: null, empresas: [], itens: [], atual: null, busca: "", pode: false, salvar: null };
+  const S = { sub: "itens", pend: {}, sb: null, emp: null, empresas: [], itens: [], atual: null, busca: "", pode: false, salvar: null };
 
   // Foto (logo) da empresa; sem foto, as iniciais num círculo.
   function avatar(e, grande) {
@@ -21,33 +21,30 @@
     return '<span class="tz-avatar' + (grande ? " grande" : "") + '">' + esc(ini) + (e.foto_url ? '<img src="' + esc(e.foto_url) + '" alt="" onerror="this.remove()">' : "") + "</span>";
   }
   // Escolhe e sobe a foto do fornecedor (bucket itens, pasta da empresa). Devolve true se gravou.
-  function pedirFoto(fornecedorId, titulo, obrigatoria) {
+  function pedirFoto(fornecedorId) {
     return new Promise((resolve) => {
-      let arquivo = null;
       const emp = S.empresas.find((e) => e.id === fornecedorId) || {};
-      dialogo(titulo,
-        '<p class="tz-ajuda">' + (obrigatoria ? "Empresa de locação de móveis precisa de foto (o logo da empresa)." : "Foto ou logo da empresa.") + '</p>' +
-        '<div class="tz-foto-campo"><span id="tzFotoEmpPrev">' + avatar(emp, true) + '</span><label class="btn secondary">Escolher foto<input type="file" accept="image/*" id="tzFotoEmp" hidden></label></div>',
-        [{ rotulo: obrigatoria ? "Agora não" : "Cancelar", classe: "secondary", acao: () => { fechar(); resolve(false); } },
-         { rotulo: "Salvar foto", classe: "primary", acao: async () => {
-           if (!arquivo) { $("tzErro").textContent = "Escolha uma foto."; return; }
-           try {
-             const ext = (arquivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-             const path = S.emp + "/fornecedores/" + fornecedorId + "-" + Date.now() + "." + ext;
-             const up = await S.sb.storage.from("itens").upload(path, arquivo, { upsert: true, contentType: arquivo.type });
-             if (up.error) throw up.error;
-             const url = S.sb.storage.from("itens").getPublicUrl(path).data.publicUrl;
-             await rpc("terceirizacao_empresa_foto", { p_empresa: S.emp, p_fornecedor: fornecedorId, p_url: url, p_path: path });
-             if (emp.foto_path && emp.foto_path !== path) S.sb.storage.from("itens").remove([emp.foto_path]).catch(() => {});
-             fechar(); resolve(true);
-           } catch (err) { $("tzErro").textContent = err.message || String(err); }
-         } }],
-        (corpo) => corpo.querySelector("#tzFotoEmp").addEventListener("change", (e) => {
-          const f = e.target.files?.[0]; if (!f) return;
-          if (!/^image\//.test(f.type) || f.size > 15 * 1024 * 1024) { $("tzErro").textContent = "Escolha uma imagem de até 15 MB."; return; }
-          arquivo = f; $("tzErro").textContent = "";
-          corpo.querySelector("#tzFotoEmpPrev").innerHTML = '<span class="tz-avatar grande"><img src="' + URL.createObjectURL(f) + '" alt=""></span>';
-        }));
+      const input = document.createElement("input");
+      input.type = "file"; input.accept = "image/*"; input.hidden = true;
+      document.body.appendChild(input);
+      input.addEventListener("cancel", () => { input.remove(); resolve(false); }, { once: true });
+      input.addEventListener("change", async () => {
+        const arquivo = input.files?.[0];
+        if (!arquivo) { input.remove(); resolve(false); return; }
+        try {
+          if (!/^image\//.test(arquivo.type) || arquivo.size > 15 * 1024 * 1024) throw new Error("Escolha uma imagem de até 15 MB.");
+          const ext = (arquivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+          const path = S.emp + "/fornecedores/" + fornecedorId + "-" + Date.now() + "." + ext;
+          const up = await S.sb.storage.from("itens").upload(path, arquivo, { upsert: true, contentType: arquivo.type });
+          if (up.error) throw up.error;
+          const url = S.sb.storage.from("itens").getPublicUrl(path).data.publicUrl;
+          await rpc("terceirizacao_empresa_foto", { p_empresa: S.emp, p_fornecedor: fornecedorId, p_url: url, p_path: path });
+          if (emp.foto_path && emp.foto_path !== path) S.sb.storage.from("itens").remove([emp.foto_path]).catch(() => {});
+          resolve(true);
+        } catch (err) { avisar(err.message || String(err), "erro"); resolve(false); }
+        finally { input.remove(); }
+      }, { once: true });
+      input.click();
     });
   }
 
@@ -59,6 +56,7 @@
     const { data, error } = await S.sb.from("terceirizacao_itens").select("*").eq("empresa_id", S.emp).order("produto");
     if (error) throw new Error(error.message);
     S.itens = data || [];
+    try { S.pend = (await window.CentralParceirosEquipe?.pendencias(S.sb, S.emp)) || {}; } catch (_) { S.pend = {}; }
     const marcadas = S.empresas.filter((e) => e.terceirizacao);
     if (!S.atual) S.atual = new URLSearchParams(location.search).get("empresa");
     if (!S.atual || !marcadas.some((e) => e.id === S.atual)) S.atual = marcadas[0]?.id || null;
@@ -68,7 +66,7 @@
   function pintar() {
     const marcadas = S.empresas.filter((e) => e.terceirizacao);
     $("tzListaEmpresas").innerHTML = marcadas.length
-      ? '<ul class="tz-lista">' + marcadas.map((e) => '<li><button type="button" class="tz-empresa' + (e.id === S.atual ? " is-ativa" : "") + '" data-empresa="' + esc(e.id) + '">' + avatar(e) + '<span><strong>' + esc(e.nome) + '</strong><small>' + e.itens + (e.itens === 1 ? " item" : " itens") + "</small></span></button></li>").join("") + "</ul>"
+      ? '<ul class="tz-lista">' + marcadas.map((e) => '<li><button type="button" class="tz-empresa' + (e.id === S.atual ? " is-ativa" : "") + '" data-empresa="' + esc(e.id) + '">' + (window.CentralParceirosEquipe?.bolinha(S.pend[e.id]) || "") + avatar(e) + '<span><strong>' + esc(e.nome) + '</strong><small>' + e.itens + (e.itens === 1 ? " item" : " itens") + "</small></span></button></li>").join("") + "</ul>"
       : '<p class="tz-vazio">Nenhuma empresa ainda. Use "+ Empresa" para escolher um fornecedor do cadastro.</p>';
     const emp = marcadas.find((e) => e.id === S.atual);
     $("tzEmpresaNome").textContent = emp ? emp.nome : "Itens";
@@ -76,6 +74,11 @@
     if (fotoTopo) { fotoTopo.hidden = !emp; fotoTopo.innerHTML = emp ? avatar(emp, true) + (S.pode ? '<button type="button" class="tz-link" data-trocar-foto="' + esc(emp.id) + '">' + (emp.foto_url ? "Trocar foto" : "Adicionar foto") + "</button>" : "") : ""; }
     $("tzEmpresaSub").innerHTML = emp ? (emp.razao && emp.razao !== emp.nome ? esc(emp.razao) + " · " : "") + (S.pode ? '<button type="button" class="tz-link" data-remover-empresa="' + esc(emp.id) + '">Tirar das sublocações</button>' : "") : "";
     $("tzNovoItem").disabled = !emp || !S.pode;
+    window.CentralParceirosEquipe?.abas($("tzSubAbas"), emp ? S.pend[emp.id] : null, S.sub, $("tzAcessoParceiro"), emp);
+    if (emp && S.sub !== "itens" && window.CentralParceirosEquipe) {
+      window.CentralParceirosEquipe.pintar({ sb: S.sb, emp: S.emp, fornecedor: emp.id, sub: S.sub, alvo: $("tzListaItens"), pode: S.pode, depois: async () => { S.pend = (await window.CentralParceirosEquipe.pendencias(S.sb, S.emp)) || {}; pintar(); } });
+      return;
+    }
     const b = S.busca.trim().toLowerCase();
     const lista = emp ? S.itens.filter((i) => i.fornecedor_id === emp.id && (!b || [i.produto, i.nome_fornecedor, i.descricao, i.categoria, i.codigo, i.material, i.cor].join(" ").toLowerCase().includes(b))) : [];
     $("tzListaItens").innerHTML = !emp ? '<p class="tz-vazio">Escolha uma empresa ao lado.</p>'
@@ -85,7 +88,7 @@
           const margem = Number(i.valor_locacao) > 0 ? Math.round(((Number(i.valor_locacao) - Number(i.custo)) / Number(i.valor_locacao)) * 100) : null;
           return '<tr class="tz-linha' + (i.ativo ? "" : " is-inativo") + '" data-item="' + esc(i.id) + '" tabindex="0" title="Editar"><td><span class="tz-foto">' + (i.foto_url ? '<img src="' + esc(i.foto_url) + '" alt="" loading="lazy">' : "") + "</span></td>" +
             "<td><strong>" + esc(i.produto) + "</strong>" + (i.nome_fornecedor ? '<small class="tz-nome-forn">No fornecedor: <b>' + esc(i.nome_fornecedor) + "</b></small>" : "") + (i.descricao ? "<small>" + esc(i.descricao) + "</small>" : "") + "<small>" + esc([i.categoria, i.material, i.cor, medidas(i)].filter(Boolean).join(" · ")) + "</small></td>" +
-            "<td>" + esc(i.codigo || "—") + '</td><td class="num">' + (Number(i.quantidade) || 0) + '</td><td class="num">' + brl(i.custo) + '</td><td class="num">' + brl(i.valor_locacao) + '</td><td class="num">' + (margem == null ? "—" : margem + "%") + "</td><td>" + (i.ativo ? '<span class="tz-sit ok">Ativo</span>' : '<span class="tz-sit">Inativo</span>') + "</td></tr>";
+            "<td>" + esc(i.codigo || "—") + '</td><td class="num">' + (Number(i.quantidade) || 0) + (Number(i.qtd_manutencao) > 0 ? '<small class="tz-manut">' + Number(i.qtd_manutencao) + ' em manutenção</small>' : "") + '</td><td class="num">' + brl(i.custo) + '</td><td class="num">' + brl(i.valor_locacao) + '</td><td class="num">' + (margem == null ? "—" : margem + "%") + "</td><td>" + (i.ativo ? '<span class="tz-sit ok">Ativo</span>' : '<span class="tz-sit">Inativo</span>') + "</td></tr>";
         }).join("") + "</tbody></table>";
   }
 
@@ -122,7 +125,7 @@
           try {
             await rpc("terceirizacao_empresa_marcar", { p_empresa: S.emp, p_fornecedor: b.dataset.marcar, p_sim: true }); S.atual = b.dataset.marcar; fechar(); await carregar();
             const nova = S.empresas.find((x) => x.id === b.dataset.marcar);
-            if (nova && !nova.foto_url && nova.categoria === "locacao_moveis" && await pedirFoto(nova.id, "Foto de " + nova.nome, true)) await carregar();
+            if (nova && !nova.foto_url && nova.categoria === "locacao_moveis" && await pedirFoto(nova.id)) await carregar();
           }
           catch (err) { $("tzErro").textContent = err.message; }
         });
@@ -139,10 +142,10 @@
     $("tzNovoItem").addEventListener("click", () => abrirItem(null));
     $("tzBusca").addEventListener("input", (e) => { S.busca = e.target.value; pintar(); });
     $("tzListaEmpresas").addEventListener("click", (e) => { const b = e.target.closest("[data-empresa]"); if (b) { S.atual = b.dataset.empresa; pintar(); } });
+    $("tzSubAbas").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) { S.sub = b.dataset.sub; pintar(); } });
     $("tzEmpresaFoto")?.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-trocar-foto]"); if (!b) return;
-      const emp = S.empresas.find((x) => x.id === b.dataset.trocarFoto);
-      if (await pedirFoto(b.dataset.trocarFoto, "Foto de " + (emp?.nome || "empresa"), false)) await carregar();
+      if (await pedirFoto(b.dataset.trocarFoto)) await carregar();
     });
     $("tzEmpresaSub").addEventListener("click", async (e) => {
       const b = e.target.closest("[data-remover-empresa]"); if (!b) return;

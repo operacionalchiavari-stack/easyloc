@@ -100,3 +100,6 @@
 
 /* arrastar um item até outro ambiente (nov/2026) */
 .pa-geral tbody.pa-destino-amb{outline:2px dashed #123f86;outline-offset:-2px;background:#eef3fb}
+
+/* Pedido com o operacional: a quantidade vira só texto, sem caixa e sem o × de excluir. */
+.cpj-work-comercial .pa-geral .pa-quantidade>b{display:block;text-align:center;font-size:17px;font-weight:600}

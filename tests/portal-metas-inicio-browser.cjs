@@ -21,7 +21,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    document.getElementById('portalInicio').innerHTML=portalMural.metasTeste({premiacoes:{itens:[]}});
    portalMural.iniciarTeste();
   },resposta);
-  await page.addScriptTag({content:fs.readFileSync('js/ui/portalMural.js','utf8').replace('window.portalMural = { mostrar: mostrar };','window.portalMural = { mostrar: mostrar, metasTeste:metasSetoresVisaoHtml, iniciarTeste:iniciarConquistasSetores };')});
+  await page.addScriptTag({content:fs.readFileSync('js/ui/portalMural.js','utf8').replace('window.portalMural = { mostrar: mostrar };','window.portalMural = { mostrar: mostrar, metasTeste:d=>metasSetoresVisaoHtml(d)+premiacoesInicioHtml(d), iniciarTeste:iniciarConquistasSetores };')});
   const M=(id,nome,at,extra={})=>({id,nome,indicador:'pecas',escopo:'empresa',status:'ativa',peso:1,regra:'minimo',alvo:10,inicio:'2026-12-01',fim:'2026-12-31',resultado:{valor:at,atingimento:at,atingida:at>=100,amostra:3},...extra});
   const dados={hoje:'2026-12-17',indicadores:[{chave:'pecas',nome:'Peças',area:'Acervo',unidade:'quantidade'}],pessoas:[],
    metas:[M('1','Concluir 15 peças',73),M('2','Limitar avarias',100),M('3','Rascunho antigo',0,{status:'rascunho'}),M('4','Fechada',90,{status:'encerrada'})]};

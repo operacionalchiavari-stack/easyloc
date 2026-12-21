@@ -35,7 +35,7 @@ const BASE='http://localhost:9907/';
    assert.ok(medidas.head.left>=medidas.paper.left-1&&medidas.head.right<=medidas.paper.right+1,'largura do cabecalho');
    assert.ok(medidas.conteudo.every(c=>c.top>=medidas.head.top-1&&c.bottom<=medidas.head.bottom+1&&c.left>=medidas.head.left-1&&c.right<=medidas.head.right+1),'logo, cliente e pedido inteiros '+etapa+' '+width+' '+JSON.stringify(medidas));
    assert.equal(medidas.overflow,false,'sem corte horizontal '+etapa+' '+width);
-   assert.equal(await page.locator('.ec-responsaveis,#ecImprimir,.ec-observacoes-pedido').count(),0,'blocos removidos continuam ausentes');
+   assert.equal(await page.locator('.ec-responsaveis,.ec-observacoes-pedido').count(),0,'blocos removidos continuam ausentes');
    await page.screenshot({path:'.tmp/painel-'+etapa+'-cabecalho-'+width+'.png'});
   }
  }

@@ -182,7 +182,7 @@
     img.onload = () => {
       img.classList.toggle("is-quadrada", !!img.naturalWidth && img.naturalWidth / img.naturalHeight < 1.6);
       img.classList.add("ver");
-      logoPronta = true;
+      logoPronta = true; if (!el) return; // a abertura já saiu da tela
       // Brilho que passa por dentro da logo: usa a própria logo como máscara.
       const b = el.querySelector(".ab-brilho");
       if (!img.classList.contains("is-quadrada")) { b.style.setProperty("--ab-mascara", `url("${url}")`); b.hidden = false; }

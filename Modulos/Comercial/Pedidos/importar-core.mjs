@@ -27,6 +27,26 @@ const mesmasPalavras = (a, b) => a.size === b.size && [...a].every((p) => b.has(
 export function prepararItens(itens) {
   return itens.map((i) => ({ ...i, _nome: nomeLimpo(i.descricao_total || i.produto), _pal: palavras(i.descricao_total || i.produto), _med: medidas(i.descricao_total) }));
 }
+export const medidasSublocado = (i) => ["L", "A", "P"].map((k, n) => `(${k}) ${Number([i.largura, i.altura, i.profundidade][n]) || 0} m`).join(" ");
+export function prepararSublocados(itens) {
+  return prepararItens(itens.map((i) => ({ ...i, tipo: "Sublocado", descricao_total: i.produto, _sublocado: true })))
+    .map((i) => ({ ...i, _med: medidas(medidasSublocado(i)) }));
+}
+// Marcadores explícitos impedem reservar uma peça do acervo por engano.
+export function casarLinha(linha, itens, sublocados = [], codigos = {}) {
+  const texto = limpar(`${linha.descricao} ${linha.observacao || ""}`);
+  const fornecedor = /\bvimoso\b/.test(texto) ? "vimoso" : "";
+  const marcada = Boolean(fornecedor || /\bsublocad[oa]s?\b|\bsublocacao\b/.test(texto));
+  const limpa = { ...linha, descricao: String(linha.descricao || "").replace(/\b(?:vimoso|sublocad[oa]s?|subloca[çc][aã]o)\b/gi, " ").replace(/\(\s*\)/g, " ").replace(/\s+-\s*$/, "") };
+  const parceiros = fornecedor ? sublocados.filter((i) => limpar(i.fornecedor_nome).includes(fornecedor)) : sublocados;
+  const propria = casarItem(linha, itens, codigos), terceira = casarItem(limpa, parceiros);
+  if (marcada) return terceira;
+  if (propria.certeza === "certa" && terceira.certeza === "certa") return { item: null, certeza: "duvida", motivo: "Existe no acervo e em sublocação: escolha a origem", opcoes: [propria.item, terceira.item] };
+  if (propria.certeza === "certa") return propria;
+  if (terceira.certeza === "certa") return terceira;
+  if (propria.certeza === "nenhuma" && terceira.opcoes.length) return terceira;
+  return propria;
+}
 // { item, certeza: 'certa' | 'duvida' | 'nenhuma', motivo, opcoes: [itens parecidos] }
 export function casarItem(linha, itens, codigos = {}) {
   const nome = nomeLimpo(linha.descricao), pal = palavras(linha.descricao), med = medidas(linha.descricao);
@@ -112,8 +132,29 @@ export function servicosDoPdf(leitura, catalogo = []) {
   return [...(leitura.servicos || []).map((s) => um(s.descricao, s.observacao, s.quantidade, s.valor_unitario)), ...(leitura.outros_valores || []).map((o) => um(o.descricao, "", 1, o.valor))];
 }
 
+// Leituras antigas também trazem a escolha apenas no recado: "*** VERDE PADRÃO ***".
+export function personalizacaoDaLinha(i) {
+  const obs = String(i.observacao || ""), marcada = obs.match(/\*{2,}\s*(.+?)\s*\*{2,}/)?.[1] || "";
+  const explicita = obs.match(/(?:personaliza[çc][aã]o|customiza[çc][aã]o)\s*[:\-]\s*(.+)/i)?.[1];
+  const recado = /\b(entreg|colet|retir|montag|desmont|separ|confer|nao|não|usar)/i.test(marcada);
+  const escolha = marcada && !recado && (/customiz|personaliz/i.test(i.descricao) || /\b(verde|azul|vermelh|amarel|branc|pret|rosa|bege|linho|veludo|suede|sarja|tecido|pintura)/i.test(marcada)) ? marcada : "";
+  const texto = String(i.personalizacao_nome || explicita || escolha).replace(/\*+/g, "").trim();
+  const dinheiro = texto.match(/(?:R\$|valor\s*[:=])\s*([\d.]+(?:,\d{1,2})?)/i);
+  const valor = i.personalizacao_valor ?? (dinheiro ? Number(dinheiro[1].replace(/\./g, "").replace(",", ".")) : 0);
+  return { nome: texto.replace(/\s*[-·|]?\s*(?:R\$|valor\s*[:=])\s*[\d.,]+(?:\s*\/\s*un\.?)?/i, "").trim().slice(0, 300), valor: r2(valor) };
+}
+export function completarPersonalizacoes(c) {
+  let mudou = false;
+  for (const a of c.ambientes) for (const i of a.itens) if (!i.personalizacao) {
+    i.personalizacao = personalizacaoDaLinha(i);
+    if (i.personalizacao.nome) mudou = true;
+  }
+  if (mudou && c.conferido) c.conferido.itens = false;
+  return c;
+}
+
 // Estado inicial da conferência a partir da leitura + cadastro
-export function montarConferencia(leitura, { itens, codigos, clientes, locais, hoje, arquivo = "", vinculos = { cliente: {}, local: {} }, servicos = [] }) {
+export function montarConferencia(leitura, { itens, codigos, clientes, locais, hoje, arquivo = "", vinculos = { cliente: {}, local: {} }, servicos = [], sublocados = [] }) {
   const doNome = lerNomeArquivo(arquivo);
   const cli = casarNome(leitura.cliente, clientes, { telefone: leitura.telefone }), loc = casarNome(leitura.entrega?.local_nome || doNome?.local, locais);
   const lembrar = (achado, cadastro, id) => { const r = id && cadastro.find((x) => x.id === id); if (r) { achado.registro = r; achado.certeza = "certa"; } };
@@ -130,8 +171,8 @@ export function montarConferencia(leitura, { itens, codigos, clientes, locais, h
     observacoes: leitura.observacoes || "", alertas: {},
     observacoes_entrega: "", servicos: servicosDoPdf(leitura, servicos),
     ambientes: leitura.ambientes.map((a) => ({ nome: a.nome, itens: a.itens.map((i) => {
-      const m = casarItem(i, itens, codigos);
-      return { ...i, item_id: m.item?.id || "", certo: m.certeza === "certa", motivo: m.motivo, servico: false };
+      const m = casarLinha(i, itens, sublocados, codigos);
+      return { ...i, personalizacao: personalizacaoDaLinha(i), item_id: m.item?._sublocado ? "" : m.item?.id || "", terceirizado_id: m.item?._sublocado ? m.item.id : "", certo: m.certeza === "certa", motivo: m.motivo, servico: false };
     }) })),
     frete: leitura.valor_frete, montagem: r2(leitura.valor_montagem - servicosNaMontagem(leitura)), desconto: leitura.desconto,
     parcelas: parcelasDoTexto(leitura.condicoes_pagamento, total, leitura.data_evento, hoje), conferido: {},
@@ -164,8 +205,11 @@ export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = ""
   if (c.status === "pre_reserva" && (!c.pre_reserva_ate || c.pre_reserva_ate < hoje)) add("dados", "A validade da pré-reserva precisa ser de hoje em diante");
   for (const a of c.ambientes) for (const i of a.itens) {
     if (i.servico) continue;
-    if (!i.item_id) add("itens", `${a.nome}: escolha o item de "${i.descricao.slice(0, 50)}"`); else if (!i.certo) add("itens", `${a.nome}: confirme "${i.descricao.slice(0, 50)}"`);
+    if (!i.item_id && !i.terceirizado_id) add("itens", `${a.nome}: escolha o item de "${i.descricao.slice(0, 50)}"`); else if (!i.certo) add("itens", `${a.nome}: confirme "${i.descricao.slice(0, 50)}"`);
     if (!(i.quantidade > 0)) add("itens", `${a.nome}: quantidade de "${i.descricao.slice(0, 50)}"`);
+    const pers = i.personalizacao;
+    if (pers?.nome && (!Number.isFinite(Number(pers.valor)) || pers.valor < 0 || pers.valor > i.valor_unitario)) add("itens", `${a.nome}: revise o valor da personalização de "${i.descricao.slice(0, 50)}"`);
+    if (!pers?.nome && Number(pers?.valor)) add("itens", `${a.nome}: informe o nome da personalização`);
   }
   for (const s of c.servicos || []) if (s.etapa && (!s.data || !s.hora)) add("itens", `Informe a data e o horário do serviço "${s.nome.slice(0, 40)}"`);
   const t = totais(c);
@@ -178,18 +222,28 @@ export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = ""
 }
 
 // { pedido, itens, codigos } para pedido_importacao_confirmar
-export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid }) {
-  const t = totais(c), porItem = new Map(), codigos = [], servicos = [], operacionais = [];
+export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid, sublocadosPorId = new Map() }) {
+  const t = totais(c), porItem = new Map(), codigos = [], servicos = [], operacionais = [], terceirizados = [];
   const ambientes = c.ambientes.map((a) => {
-    const linhas = new Map();
+    const linhas = new Map(), ambienteId = uuid();
     for (const i of a.itens) {
+      if (i.terceirizado_id && !i.servico) {
+        const cad = sublocadosPorId.get(i.terceirizado_id);
+        if (!cad || cad.ativo === false) throw new Error(`Revise o item sublocado: ${i.descricao}`);
+        terceirizados.push({ id: uuid(), terceirizado_id: cad.id, nome: cad.produto, foto: cad.foto_url || "", medidas: medidasSublocado(cad), codigo: cad.codigo || "", fornecedor_id: cad.fornecedor_id, fornecedor_nome: cad.fornecedor_nome || "", nome_fornecedor: cad.nome_fornecedor || "", ambiente_id: ambienteId, quantidade: i.quantidade, valor: r2(i.valor_unitario), valor_reposicao: Number(i.valor_reposicao) || Number(cad.valor_reposicao) || 0, custo: Number(cad.custo) || 0 });
+        continue;
+      }
       if (i.servico) { servicos.push({ id: uuid(), servico_id: null, nome: i.descricao, quantidade: i.quantidade, valor: r2(i.valor_unitario) }); continue; }
-      linhas.set(i.item_id, (linhas.get(i.item_id) || 0) + i.quantidade);
-      const g = porItem.get(i.item_id) || { q: 0, v: 0, obs: [] }; g.q += i.quantidade; g.v += i.quantidade * i.valor_unitario; if (i.valor_reposicao) g.rep = i.valor_reposicao;
+      const pers = i.personalizacao, valorPers = pers?.nome ? r2(pers.valor) : 0;
+      if (valorPers < 0 || valorPers > i.valor_unitario) throw new Error("Revise o valor da personalização");
+      const chave = JSON.stringify([i.item_id, pers?.nome || "", valorPers]);
+      const linha = linhas.get(chave) || { id: uuid(), item_id: i.item_id, quantidade: 0, ...(pers?.nome ? { personalizacao_nome: pers.nome, personalizacao_descricao: pers.nome, personalizacao_valor: valorPers, personalizacao_escolhas: {}, personalizacao_importada: true } : {}) };
+      linha.quantidade += i.quantidade; linhas.set(chave, linha);
+      const g = porItem.get(i.item_id) || { q: 0, v: 0, obs: [] }; g.q += i.quantidade; g.v += i.quantidade * (i.valor_unitario - valorPers); if (i.valor_reposicao) g.rep = i.valor_reposicao;
       if (i.observacao) g.obs.push(`${a.nome}: ${i.observacao}`); porItem.set(i.item_id, g);
       if (i.codigo) codigos.push({ codigo: i.codigo, item_id: i.item_id });
     }
-    return { id: uuid(), nome: a.nome, itens: [...linhas].map(([item_id, quantidade]) => ({ item_id, quantidade })), renders: [], notas: a.itens.filter((i) => i.observacao).map((i) => `${i.descricao}: ${i.observacao}`).join("\n") };
+    return { id: ambienteId, nome: a.nome, itens: [...linhas.values()], renders: [], notas: a.itens.filter((i) => i.observacao).map((i) => `${i.descricao}: ${i.observacao}`).join("\n") };
   });
   for (const s of c.servicos || []) servicos.push({ id: uuid(), servico_id: s.servico_id || null, nome: s.nome, quantidade: s.quantidade, valor: r2(s.valor), ...(s.etapa ? { etapa: s.etapa, data: s.data, hora: s.hora } : {}) });
   const itens = [...porItem].map(([id, g], index) => {
@@ -198,13 +252,15 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid 
     return { item_id: id, item_nome: nome, codigo_item: i.codigo || "", foto_url: i.foto_url || "", quantidade_solicitada: g.q, valor_locacao: g.v / g.q, valor_reposicao: g.rep || Number(i.valor_reposicao) || 0,
       volume_cubico: Number(i.volume_cubico) || 0, quantidade_separada: 0, tipo_controle: "quantidade", status: "pendente" };
   });
+  const customizacoes = r2(ambientes.flatMap((a) => a.itens).reduce((s, i) => s + i.quantidade * (i.personalizacao_valor || 0), 0));
+  const valorTerceiros = r2(terceirizados.reduce((s, i) => s + i.quantidade * i.valor, 0));
   const motivo = "Valor do orçamento do sistema anterior (nº " + (leitura.numero || c.numero) + ")", n = c.parcelas.length, locacao = r2(t.locacao + t.servicos), desconto = r2(c.desconto);
   return { itens, codigos, pedido: {
     empresa_id: empresa, atualizado_em: new Date().toISOString(), numero_pedido: c.numero, cliente_id: cliente.id, cliente_nome: cliente.nome_razao, contato_cliente: c.telefone || cliente.telefone || "",
     tipo_evento: c.tipo_evento, local_id: local.id, local_nome: local.nome_razao, data_evento: c.data_evento, data_evento_fim: c.data_evento_fim || null,
     data_entrega: c.data_entrega, data_coleta: c.data_coleta, data_hora: c.data_evento + "T12:00:00", valor_total: t.bruto, status_comercial: c.status, pre_reserva_ate: c.status === "pre_reserva" ? c.pre_reserva_ate : null,
     observacoes: {
-      origem: "importado", projeto_comercial: { id: uuid(), noivos: cliente.nome_razao, status: "rascunho", data_evento: c.data_evento, data_evento_fim: c.data_evento_fim || null, local_evento: local.nome_razao, dados: { ambientes, plantas: [], servicos } },
+      origem: "importado", projeto_comercial: { id: uuid(), noivos: cliente.nome_razao, status: "rascunho", data_evento: c.data_evento, data_evento_fim: c.data_evento_fim || null, local_evento: local.nome_razao, dados: { ambientes, plantas: [], servicos, terceirizados } },
       clientes_finais: [], tem_contrato: c.status !== "aprovado", bv: null, observacoes_entrega: c.observacoes_entrega || "", observacoes_coleta: "", observacoes_separacao: c.observacoes || "", financeiro: leitura.condicoes_pagamento || "",
       parcelas_financeiras: c.parcelas.map((p, i) => ({ numero: String(i + 1), tipo: n === 1 ? "Pagamento" : `Pagamento ${i + 1} de ${n}`, vencimento: p.vencimento, valor: r2(p.valor), recebido: 0, metodo: p.metodo, status: "Programado", componente: "pedido" })),
       pagamento_config: { metodo: c.parcelas[0]?.metodo || "PIX", diaFixo: "", entrada: "0", parcelas: String(n), dataEntrada: "", abatidoBV: "0", descontoBV: "0", creditoCliente: "0", descontoBvPedido: 0, usoSaldoConta: false, descontoFixo: null,
@@ -212,7 +268,7 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid 
       itens_operacionais: operacionais, itens_comerciais: itens,
       logistica_snapshot: { km: Number(local.distancia_galpao_km) || 0, distancia: local.distancia_galpao_texto || "" },
       logistica_manual: { frete: { valor: r2(c.frete), observacao: motivo }, montagem: { valor: r2(c.montagem), observacao: motivo } },
-      valores: { locacao, locacao_bv: t.locacao, customizacoes: 0, servicos: t.servicos, terceirizados: 0, frete: r2(c.frete), montagem: r2(c.montagem), frete_bruto: r2(c.frete), frete_desconto: 0, montagem_bruto: r2(c.montagem), montagem_desconto: 0, subtotal: t.locacao, total: t.bruto },
+      valores: { locacao, locacao_bv: r2(t.locacao - valorTerceiros - customizacoes), customizacoes, servicos: t.servicos, terceirizados: valorTerceiros, frete: r2(c.frete), montagem: r2(c.montagem), frete_bruto: r2(c.frete), frete_desconto: 0, montagem_bruto: r2(c.montagem), montagem_desconto: 0, subtotal: t.locacao, total: t.bruto },
       horario_entrega: c.hora_entrega || "", horario_coleta: c.hora_coleta || "", horarios_pedido: { entrega: c.hora_entrega || "", coleta: c.hora_coleta || "" },
     },
   } };

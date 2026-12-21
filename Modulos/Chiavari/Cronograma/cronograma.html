@@ -7,7 +7,7 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
   <script src="../gas-cliente.js?v=20261120-sem-servidor" data-projeto="cronograma" data-sem-motor></script>
-  <script src="../operacao-sem-motor.js?v=20261209-rapido"></script>
+  <script src="../operacao-sem-motor.js?v=20261219-cronograma-comercial"></script>
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <meta charset="UTF-8" />
 <meta
@@ -769,131 +769,19 @@ body{
   border-radius: 16px;
   padding: 24px;
 }
-/* 🔥 MODAL AGENDA - VISUAL PREMIUM */
-
-#modalAgenda .modal{
-  border-radius:20px;
-  box-shadow:0 30px 80px rgba(31,32,32,0.25);
-  border:1px solid #e3e7ec;
-}
-
-/* HEADER */
-#modalAgenda .modal-header{
-  border-bottom:1px solid #edf0f3;
-  padding:20px;
-}
-
-#modalAgenda .modal-header h2{
-  font-size:22px;
-  font-weight:600;
-  color:#2b2b2b;
-  letter-spacing:-0.01em;
-}
-
-/* BODY */
-#modalAgenda .modal-body{
-  padding:20px;
-  display:flex;
-  flex-direction:column;
-  gap:14px;
-}
-
-/* LABELS */
-#modalAgenda .field label{
-  font-size:11px;
-  font-weight:600;
-  color:#6b6b6b;
-  text-transform:uppercase;
-  letter-spacing:.06em;
-}
-
-/* INPUTS E SELECT */
-#modalAgenda .field input,
-#modalAgenda .field select{
-  border-radius:14px;
-  border:1px solid #e3e7ec;
-  padding:14px;
-  font-size:14px;
-  background:#fafbfc;
-  transition:all .2s ease;
-}
-
-/* HOVER */
-#modalAgenda .field input:hover,
-#modalAgenda .field select:hover{
-  border-color:var(--el-color-border,#e3e7ec);
-}
-
-/* FOCUS (EFEITO BONITO) */
-#modalAgenda .field input:focus,
-#modalAgenda .field select:focus{
-  background:#fff;
-  border-color:var(--el-color-border,#e3e7ec);
-  box-shadow:0 0 0 3px rgba(31,32,32,0.1);
-}
-
-/* BOTÕES */
-#modalAgenda .modal-footer{
-  border-top:1px solid #edf0f3;
-  padding:16px 20px;
-}
-
-#modalAgenda .btn-light{
-  background:#edf0f3;
-  border:1px solid #e3e7ec;
-  font-weight:600;
-}
-
-#modalAgenda .btn-accent{
-  background:linear-gradient(135deg, #ff6a00, #ff8c42);
-  border:none;
-  font-weight:600;
-  box-shadow:0 10px 20px rgba(255,106,0,0.25);
-}
-
-#modalAgenda .btn-accent:hover{
-  transform:translateY(-1px);
-}
-
-/* INPUT MAIS IMPORTANTE (OBSERVAÇÃO) */
-#modalAgenda #agendaDescricao{
-  font-weight:600;
-  color:#1f2020;
-}
-
-/* ESPAÇAMENTO MAIS CLEAN */
-#modalAgenda .field{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-}
 /* 🔥 BORDA LATERAL FORTE */
-.task-card[class*="agenda-setor-"]{
-  border:1px solid rgba(0,0,0,.05);
-  border-left-width:6px;
-  border-left-style:solid;
-}
+
 
 /* CORES POR SETOR */
-.agenda-setor-geral{
-  border-left-color:#6b6b6b !important;
-}
 
-.agenda-setor-setor01{
-  border-left-color:var(--el-color-border,#e3e7ec) !important;
-}
 
-.agenda-setor-setor02{
-  border-left-color:#16a34a !important;
-}
 
-.agenda-setor-setor03{
-  border-left-color:#f59e0b !important;
-}
 
-.agenda-setor-montagem{
-  border-left-color:#7c3aed !important;
-}
+
+
+
+
+
 
 .multi-select-container {
   max-height: 140px;
@@ -3438,7 +3326,7 @@ body{
 
   .title-wrap::after{
     content:
-  
+
 
     color:var(--el-button-primary-bg,#7d603d) !important;
 
@@ -3692,11 +3580,7 @@ body{
   display:flex !important;
 }
 
-#modalAgenda.show{
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-}
+
 
 @media(max-width:1px){
 }
@@ -4309,311 +4193,6 @@ body{
 
   white-space:nowrap;
 }
-/* =====================================================
-   CONCLUSÃO DO CARREGAMENTO
-===================================================== */
-
-.task-carregamento{
-  position:relative;
-}
-
-/*
- * Apenas a borda pisca.
- * O fundo roxo original permanece igual.
- */
-.task-carregamento.carregamento-com-pendencia{
-  border:2px solid #dc2626 !important;
-
-  animation:
-    piscarBordaCarregamento
-    1.1s
-    ease-in-out
-    infinite;
-}
-
-@keyframes piscarBordaCarregamento{
-
-  0%,
-  100%{
-    border-color:#dc2626;
-
-    box-shadow:
-      0 0 0 0 rgba(220,38,38,0),
-      0 4px 14px rgba(31,32,32,0.05);
-  }
-
-  50%{
-    border-color:#ef4444;
-
-    box-shadow:
-      0 0 0 4px rgba(220,38,38,.13),
-      0 4px 14px rgba(31,32,32,0.05);
-  }
-}
-
-
-/* =====================================================
-   INDICAÇÃO DENTRO DO CARD
-===================================================== */
-
-.carregamento-status-pendencia{
-  margin-top:7px;
-
-  display:flex;
-  align-items:center;
-  gap:5px;
-
-  color:#b91c1c;
-
-  font-size:11px;
-  font-weight:600;
-}
-
-
-/* =====================================================
-   TOOLTIP ESTILO COMENTÁRIO DO EXCEL
-===================================================== */
-
-.tooltip-carregamento{
-  position:absolute;
-
-  left:calc(100% + 12px);
-  top:0;
-
-  width:330px;
-
-  display:none;
-
-  padding:15px;
-
-  background:#ffffff;
-  color:#2b2b2b;
-
-  border:1px solid #fecaca;
-  border-radius:13px;
-
-  box-shadow:
-    0 20px 46px rgba(31,32,32,0.2);
-
-  z-index:9999999;
-
-  font-size:12px;
-  line-height:1.55;
-
-  text-align:left;
-
-  pointer-events:none;
-}
-
-.task-carregamento.carregamento-com-pendencia:hover
-.tooltip-carregamento{
-  display:block;
-}
-
-.tooltip-carregamento::before{
-  content:"";
-
-  position:absolute;
-
-  left:-7px;
-  top:18px;
-
-  width:12px;
-  height:12px;
-
-  background:#ffffff;
-
-  border-left:1px solid #fecaca;
-  border-bottom:1px solid #fecaca;
-
-  transform:rotate(45deg);
-}
-
-.tooltip-carregamento-titulo{
-  margin-bottom:11px;
-
-  color:#b91c1c;
-
-  font-size:13px;
-  font-weight:600;
-}
-
-.tooltip-carregamento-linha{
-  margin-top:7px;
-}
-
-.tooltip-carregamento-linha strong{
-  display:block;
-
-  margin-bottom:2px;
-
-  color:#1f2020;
-
-  font-weight:600;
-}
-
-.tooltip-carregamento-texto{
-  white-space:pre-line;
-  overflow-wrap:anywhere;
-}
-
-
-/* =====================================================
-   MODAL FINALIZAR CARREGAMENTO
-===================================================== */
-
-#modalConclusaoCarregamento{
-  z-index:10000000;
-}
-
-.modal-conclusao-carregamento{
-  width:min(580px, 100%);
-}
-
-.carregamento-resumo{
-  margin-bottom:18px;
-
-  padding:14px;
-
-  background:#fafbfc;
-
-  border:1px solid #e3e7ec;
-  border-radius:14px;
-
-  font-size:13px;
-  line-height:1.5;
-
-  color:#4f4f4f;
-}
-
-.carregamento-resumo strong{
-  color:#1f2020;
-}
-
-.carregamento-opcoes{
-  display:grid;
-
-  grid-template-columns:
-    repeat(2, minmax(0, 1fr));
-
-  gap:12px;
-}
-
-.carregamento-opcao{
-  min-height:105px;
-
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  justify-content:center;
-
-  gap:7px;
-
-  padding:15px;
-
-  background:#ffffff;
-
-  border:1px solid #e3e7ec;
-  border-radius:15px;
-
-  cursor:pointer;
-
-  text-align:left;
-
-  transition:.18s ease;
-}
-
-.carregamento-opcao:hover{
-  border-color:#9e9e9e;
-  transform:translateY(-1px);
-}
-
-.carregamento-opcao.ativa{
-  background:var(--el-color-surface-soft,#f6f7f9);
-
-  border-color:var(--el-color-border,#e3e7ec);
-
-  box-shadow:
-    0 0 0 3px rgba(31,32,32,0.08);
-}
-
-.carregamento-opcao-icon{
-  font-size:20px;
-}
-
-.carregamento-opcao-titulo{
-  color:#1f2020;
-
-  font-size:14px;
-  font-weight:600;
-}
-
-.carregamento-opcao-descricao{
-  color:#6b6b6b;
-
-  font-size:12px;
-  line-height:1.4;
-}
-
-#camposPendenciaCarregamento{
-  display:none;
-
-  margin-top:18px;
-
-  padding-top:18px;
-
-  border-top:1px solid #edf0f3;
-}
-
-#camposPendenciaCarregamento.show{
-  display:block;
-}
-
-#camposPendenciaCarregamento .field + .field{
-  margin-top:14px;
-}
-
-#camposPendenciaCarregamento textarea{
-  min-height:110px;
-}
-
-.erro-carregamento{
-  display:none;
-
-  margin-top:14px;
-
-  color:#dc2626;
-
-  font-size:13px;
-  font-weight:600;
-}
-
-.btn-salvar-carregamento{
-  background:var(--el-button-primary-bg, #7d603d);
-  color:#ffffff;
-}
-
-.btn-salvar-carregamento:disabled{
-  opacity:.55;
-  cursor:not-allowed;
-  transform:none;
-}
-
-@media(max-width:1px){
-
-  .carregamento-opcoes{
-    grid-template-columns:1fr;
-  }
-
-  /*
-   * No celular não existe hover.
-   * Posteriormente o tooltip pode ser aberto por toque.
-   */
-  .tooltip-carregamento{
-    display:none !important;
-  }
-}
-
 /* =====================================================
    RESUMO DA MONTAGEM — LATERAL E COMPACTO
 ===================================================== */
@@ -6483,91 +6062,6 @@ body,
 
 }
 /* =====================================================
-   CONFIRMAÇÃO DE DATA — MONTAGEM / DESMONTAGEM
-===================================================== */
-
-/* Etapa ainda não confirmada pelo decorador: só um aviso pequeno dentro do card */
-.aviso-decorador{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  margin-top:6px;
-  padding:3px 8px;
-  border-radius:999px;
-  background:#fff7c7;
-  color:#92400e;
-  font-size:10.5px;
-  font-weight:600;
-  line-height:1.3;
-}
-
-.aviso-decorador::before{
-  content:"";
-  width:6px;
-  height:6px;
-  border-radius:50%;
-  background:#f59e0b;
-  flex:none;
-}
-
-
-/* Caixa no cadastro da etapa */
-.confirmacao-decorador-box{
-  display:none;
-  grid-column:1 / -1;
-
-  padding:12px 14px;
-
-  border:1px solid #fde68a;
-  border-radius:12px;
-
-  background:#fffbeb;
-}
-
-.confirmacao-decorador-box.show{
-  display:block;
-}
-
-.confirmacao-decorador-label{
-  display:flex;
-  align-items:flex-start;
-  gap:10px;
-
-  cursor:pointer;
-  user-select:none;
-}
-
-.confirmacao-decorador-checkbox{
-  width:18px !important;
-  min-width:18px;
-  height:18px;
-
-  margin:1px 0 0;
-  padding:0 !important;
-
-  accent-color:#16a34a;
-  cursor:pointer;
-}
-
-.confirmacao-decorador-conteudo{
-  display:flex;
-  flex-direction:column;
-  gap:3px;
-}
-
-.confirmacao-decorador-titulo{
-  font-size:13px;
-  font-weight:600;
-  color:#1f2020;
-}
-
-.confirmacao-decorador-descricao{
-  font-size:11px;
-  line-height:1.4;
-  font-weight:500;
-  color:#6b6b6b;
-}
-/* =====================================================
    AJUSTE FINAL DE ROLAGEM DO CRONOGRAMA
 
    - A página inteira rola normalmente
@@ -6906,7 +6400,6 @@ table.board{
   #modalAlertas,
   .loading,
   .timer-edicao-cronograma,
-  .tooltip-carregamento,
   .tooltip-montagem,
   .zoom-overlay{
     display:none !important;
@@ -7098,10 +6591,7 @@ table.board{
   .board .task-card,
   .board .task-evento,
   .board .agenda-card,
-  .board .task-card.etapa-nao-confirmada,
-  .board .task-carregamento.carregamento-com-pendencia,
-  .board .task-montagem.montagem-com-registros,
-  .board .task-card[class*="agenda-setor-"]{
+  .board .task-montagem.montagem-com-registros{
     position:relative !important;
 
     width:100% !important;
@@ -7134,13 +6624,8 @@ table.board{
 
 
   /* Remove elementos que criam bordas ou setas */
-
-  .task-carregamento.carregamento-com-pendencia::before,
-  .task-carregamento.carregamento-com-pendencia::after,
   .task-montagem.montagem-com-registros::before,
-  .task-montagem.montagem-com-registros::after,
-  .task-card.etapa-nao-confirmada::before,
-  .task-card.etapa-nao-confirmada::after{
+  .task-montagem.montagem-com-registros::after{
     display:none !important;
     content:none !important;
   }
@@ -7292,7 +6777,7 @@ table.board{
   }
 
 }
-  
+
 /* =========================================================
    IDENTIDADE PORTAL INTERNO
    Mesma linguagem da Central de Metas / Itens Danificados:
@@ -7990,7 +7475,7 @@ textarea{ font-family:inherit; }
 .toolbar-right .acao-principal{ background:var(--el-color-surface-soft,#f6f7f9) !important; border-color:var(--el-color-border,#e3e7ec) !important;color:var(--el-color-text,#1f2020) !important; }
 .toolbar-right .acao-principal:hover{ background:var(--el-color-surface-soft,#f6f7f9) !important; border-color:var(--el-color-border,#e3e7ec) !important; }
 
-  
+
 /* =========================================================
    CRONOGRAMA — VERSÃO APP (CELULAR)
    Só aparece em telas de até 760px. Visual monocromático:
@@ -8707,7 +8192,7 @@ textarea{ font-family:inherit; }
   html body .board .col-evento .evento-meta,
   html body .board .col-evento .evento-meta span{ font-size:12.5px !important; line-height:1.45 !important; }
   html body .board .col-evento .evento-info-tag{ font-size:11px !important; line-height:1.3 !important; }
-  /* Semana, título e Agenda na mesma linha (computador) */
+  /* Semana, título e ações na mesma linha (computador) */
   @media (min-width: 1200px){
     html body .topbar{
       display:grid !important;
@@ -8739,7 +8224,6 @@ textarea{ font-family:inherit; }
     html body .board tbody td.col-evento{ position:sticky !important; left:0 !important; z-index:4 !important; background:#ffffff !important; }
     /* altura mínima menor (era 150px por linha): a linha cresce só o que os cartões pedem */
     html body .board td.day-cell{ height:96px !important; }
-    html body .board .linha-agenda-interna td{ height:64px !important; }
     /* número do pedido e nome da cliente na mesma linha */
     html body .board .col-evento .evento-box{ display:grid !important; grid-template-columns:auto minmax(0,1fr) !important; column-gap:10px !important; align-items:center !important; }
     html body .board .col-evento .evento-box > *{ grid-column:1 / -1; }
@@ -8867,7 +8351,7 @@ function cronoFotoDecorador(nome, url){
   <div class="toolbar-right">
 
     <!-- Visualização fixa: somente cronograma -->
-    <input type="hidden" id="filtroEtapa" value="semAgenda">
+    <input type="hidden" id="filtroEtapa" value="">
 
     <div class="acoes-cronograma">
 
@@ -8947,7 +8431,7 @@ function cronoFotoDecorador(nome, url){
   <div class="loading" id="loadingBox">Salvando...</div>
 
   <script>
-    
+
     let semanaInicioAtual = null;
     let cronogramaData = [];
 
@@ -9076,9 +8560,8 @@ function carregarCronograma(silencioso){
   const inicioSemanaStr = formatDateISO(semanaInicioAtual);
 
   if (typeof google === "undefined" || !google.script || !google.script.run) {
-    // Mock local
-    cronogramaData = gerarMock();
-    window.agendaData = [];
+    // Sem dados locais: o cronograma depende dos pedidos do sistema.
+    cronogramaData = [];
 atualizarIndicadoresCronograma();
     renderCronograma();
     esconderLoading();
@@ -9135,27 +8618,9 @@ google.script.run
   );
 
 
-// 🔥 BUSCA AGENDA JUNTO
-google.script.run
-        .withSuccessHandler(function(lista){
-
-window.agendaData = lista || [];
-
 renderCronograma();
 atualizarIndicadoresCronograma();
-
 esconderLoading();
-
-        })
-        .withFailureHandler(function(){
-window.agendaData = [];
-
-renderCronograma();
-atualizarIndicadoresCronograma();
-
-esconderLoading();
-        })
-        .getAgenda();
 registrarHorarioUltimaAtualizacao();
     })
     .withFailureHandler(function(err){
@@ -9248,19 +8713,6 @@ function filtrarEtapas(etapas){
       .trim()
       .toLowerCase();
 atualizarIndicadoresCronograma();
-  /*
-   * Estes modos controlam a exibição da agenda,
-   * portanto não devem filtrar o nome da etapa.
-   */
-  const modo = filtroEtapa;
-
-  if(
-    filtroEtapa === "semagenda" ||
-    filtroEtapa === "comagenda" ||
-    filtroEtapa === "triagemagenda"
-  ){
-    filtroEtapa = "";
-  }
 
   return (etapas || []).filter(function(etapa){
 
@@ -9269,23 +8721,8 @@ atualizarIndicadoresCronograma();
         .toLowerCase()
         .trim();
 
-    const okEtapa =
-      (
-        modo === "triagemagenda" &&
-        nomeEtapa.includes("triagem")
-      )
-      ||
-      (
-        modo !== "triagemagenda" &&
-        (
-          !filtroEtapa ||
-          nomeEtapa === filtroEtapa ||
-          (
-            filtroEtapa === "separação" &&
-            nomeEtapa.includes("triagem")
-          )
-        )
-      );
+    const okEtapa = !filtroEtapa || nomeEtapa === filtroEtapa ||
+      (filtroEtapa === "separação" && nomeEtapa.includes("triagem"));
 
     return okEtapa;
 
@@ -11719,8 +11156,7 @@ if(tipo === "alteracoes"){
       const quantidadeDias=window.CronoSequencia.dias();
 
       if(!cronogramaData.length){
-        tbody.innerHTML = (typeof renderLinhaAgendaInterna === "function" ? renderLinhaAgendaInterna() : "") +
-          `<tr><td colspan="8" class="empty-state">Nenhum pedido encontrado para esta semana.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Nenhum pedido encontrado para esta semana.</td></tr>`;
         window.CronoSequencia.estrutura();
         return;
       }
@@ -11728,80 +11164,7 @@ if(tipo === "alteracoes"){
       const listaOrdenada = ordenarPedidos(cronogramaData);
 let html = "";
 
-const filtro = document.getElementById("filtroEtapa").value;
 
-if(filtro === "comAgenda" || filtro === "triagemAgenda"){
-
-html += `<tr class="linha-agenda">`;
-html += `<td class="col-evento" style="text-align:center; vertical-align:middle;">
-  <strong>Cronograma Interno</strong>
-</td>`;
-
-  for(let i=0; i<quantidadeDias; i++){
-
-    html += `<td class="day-cell"><div class="cards">`;
-
-    const dataDia = formatDateISO(
-      new Date(
-        semanaInicioAtual.getFullYear(),
-        semanaInicioAtual.getMonth(),
-        semanaInicioAtual.getDate() + i
-      )
-    );
-
-    const eventos = (window.agendaData || []).filter(a => a.data === dataDia);
-
-    eventos.forEach(a => {
-
-      const tipo = (a.tipo || "").toLowerCase();
-
-html += `
-<div class="task-card agenda-card agenda-${tipo} agenda-setor-${(a.setor || "").toLowerCase().trim().replace(/\s+/g,"")}"
-     onclick='abrirSenhaAgenda(this)'
-     data-envio="${a.envio}"
-     data-responsavel="${a.responsavel}"
-     data-info='${encodeURIComponent(JSON.stringify(a).replace(/'/g, "%27"))}'
-     style="cursor:pointer;">
-
-  <div class="task-top">
-    <div class="task-title">${escapeHtml(a.tipo || "AGENDA")}</div>
-  </div>
-
-<div class="task-line"><strong>Para:</strong> ${escapeHtml(a.setor || "-")}</div>
-<div class="task-line"><strong>Enviado por:</strong> ${escapeHtml(a.responsavel || "-")}</div>
-
-${a.caminhao ? `
-  <div class="task-line">
-    <strong>Caminhão:</strong> ${escapeHtml(a.caminhao)}
-  </div>
-` : ``}
-
-${a.equipe ? `
-  <div class="task-line">
-    <strong>Equipe:</strong> ${escapeHtml(a.equipe)}
-  </div>
-` : ``}
-
-${a.descricao ? `
-  <div class="task-line task-obs" style="color:#dc2626;">
-    <strong>Obs:</strong> ${escapeHtml(a.descricao)}
-  </div>
-` : ``}
-
-</div>
-`;
-    });
-
-    html += `</div></td>`;
-  }
-
-  html += `</tr>`;
-}
-
-// Agenda interna: primeira linha, discreta, antes dos pedidos
-html += typeof renderLinhaAgendaInterna === "function" ? renderLinhaAgendaInterna() : "";
-
-// 🔥 CONTINUA O LOOP NORMAL (MANTIDO)
 listaOrdenada.forEach(pedido => {
         const etapasFiltradas = filtrarEtapas(pedido.etapas || []);
 
@@ -11900,29 +11263,7 @@ const ehDesmontagem =
 const ehCarregamento =
   etapaClasse ===
   "carregamento";
-/* =====================================================
-   CONFIRMAÇÃO DO DECORADOR
-===================================================== */
 
-const confirmacaoDecoradorOk = true; /* confirmação do decorador saiu (out/2026) */
-
-const etapaSemConfirmacao =
-  (
-    ehMontagem ||
-    ehDesmontagem
-  ) &&
-  !confirmacaoDecoradorOk;
-
-    const registroCarregamento =
-      etapa.carregamento || null;
-
-    const carregamentoComPendencia =
-      ehCarregamento &&
-      registroCarregamento &&
-      String(
-        registroCarregamento.status || ""
-      ).toUpperCase() ===
-        "COM_PENDENCIAS";
 
 const registroMontagem =
   etapa.montagem || null;
@@ -11948,27 +11289,7 @@ const tooltipMontagem =
 
     let onclickEtapa = "";
 
-/* Clicar em Montagem/Desmontagem abria a operação do App do Montador: removido (out/2026). */
-if(
-  false
-){
-
-  onclickEtapa = `
-    onclick="abrirExecucaoMontagem({
-      id: '${etapa.id || ""}',
-      etapa: '${String(etapa.etapa || "").replace(/'/g,"\\'")}',
-      dataEtapa: '${etapa.dataEtapa || ""}',
-      horario: '${etapa.horario || ""}',
-      caminhao: '${String(etapa.caminhao || "").replace(/'/g,"\\'")}',
-      responsavel: '${String(etapa.responsavel || "").replace(/'/g,"\\'")}',
-      equipe: '${String(etapa.equipe || "").replace(/'/g,"\\'")}',
-      observacao: '${String(etapa.observacao || "").replace(/'/g,"\\'")}',
-      confirmadoDecorador: ${confirmacaoDecoradorOk}
-    }); event.stopPropagation();"
-  `;
-
-}
-    else if(etapaClasse === "descarregamento" && pedido.pedidoSistemaId){
+    if(etapaClasse === "descarregamento" && pedido.pedidoSistemaId){
       onclickEtapa = `onclick="abrirConferenciaCronograma('${String(pedido.pedidoSistemaId).replace(/'/g, "")}', 'descarregamento'); event.stopPropagation();"`;
     }
     else if(ehCarregamento && pedido.pedidoSistemaId){
@@ -11977,97 +11298,12 @@ if(
         onclick="abrirConferenciaCronograma('${String(pedido.pedidoSistemaId).replace(/'/g,"")}', 'carregamento'); event.stopPropagation();"
       `;
     }
-    else if(ehCarregamento){
-
-      /*
-       * O objeto é codificado para evitar erro
-       * com aspas, acentos ou quebras de linha.
-       */
-const etapaCodificada =
-  encodeURIComponent(
-    JSON.stringify(etapa)
-  )
-  .replace(
-    /'/g,
-    "%27"
-  );
-
-      onclickEtapa = `
-        onclick="
-          abrirConclusaoCarregamento(
-            '${String(pedido.pedido || "").replace(/'/g,"\\'")}',
-            JSON.parse(
-              decodeURIComponent(
-                '${etapaCodificada}'
-              )
-            )
-          );
-          event.stopPropagation();
-        "
-      `;
-    }
-
     // Triagem de um pedido do sistema (out/2026): abre a separação daquele pedido.
     if(!onclickEtapa && etapaClasse === "separacao"){
       onclickEtapa = `
         onclick="abrirTriagemCronograma('${String(pedido.pedidoSistemaId || "").replace(/'/g,"")}', '${String(etapa.etapa || "").replace(/'/g,"")}'); event.stopPropagation();"
       `;
     }
-
-    const tooltipCarregamento =
-      carregamentoComPendencia
-
-        ? `
-          <div class="tooltip-carregamento">
-
-            <div class="tooltip-carregamento-titulo">
-              Carregamento concluído com pendências
-            </div>
-
-            <div class="tooltip-carregamento-linha">
-              <strong>Registrado por</strong>
-
-              <div class="tooltip-carregamento-texto">
-                ${escapeHtml(
-                  registroCarregamento.usuario || "-"
-                )}
-              </div>
-            </div>
-
-            <div class="tooltip-carregamento-linha">
-              <strong>Data e hora</strong>
-
-              <div class="tooltip-carregamento-texto">
-                ${escapeHtml(
-                  registroCarregamento.dataHora || "-"
-                )}
-              </div>
-            </div>
-
-            <div class="tooltip-carregamento-linha">
-              <strong>Materiais não carregados</strong>
-
-              <div class="tooltip-carregamento-texto">
-                ${escapeHtml(
-                  registroCarregamento.materiais || "-"
-                )}
-              </div>
-            </div>
-
-            <div class="tooltip-carregamento-linha">
-              <strong>Motivo</strong>
-
-              <div class="tooltip-carregamento-texto">
-                ${escapeHtml(
-                  registroCarregamento.motivo || "-"
-                )}
-              </div>
-            </div>
-
-          </div>
-        `
-
-        : "";
 
     html += `
       <div
@@ -12076,11 +11312,7 @@ class="
   task-card
   task-${etapaClasse}
 
-  ${
-    carregamentoComPendencia
-      ? "carregamento-com-pendencia"
-      : ""
-  }
+
 
   ${
     montagemComRegistros
@@ -12088,11 +11320,7 @@ class="
       : ""
   }
 
-  ${
-    etapaSemConfirmacao
-      ? "etapa-nao-confirmada"
-      : ""
-  }
+
 "
 
         style="
@@ -12126,12 +11354,12 @@ ${
 
         <div class="task-extra">
           ${obsEtapaCompleta(etapa, pedido) ? `<div class="task-line task-obs"><strong>Obs:</strong> ${escapeHtml(obsEtapaCompleta(etapa, pedido))}</div>` : ""}
-          ${carregamentoComPendencia ? `<div class="carregamento-status-pendencia">⚠ Carregamento com pendências</div>` : ""}
+
           ${typeof renderSacolasDesmontagem === "function" ? renderSacolasDesmontagem(etapa, pedido) : ""}
           ${typeof renderFreeBadgeDesktop === "function" ? renderFreeBadgeDesktop(etapa, pedido, ehMontagem || ehDesmontagem) : ""}
         </div>
 
-${tooltipCarregamento}
+
 
 ${tooltipMontagem}
 
@@ -12251,9 +11479,7 @@ function abrirExecucaoMontagem(etapa){
     window.tokenAuditoria
   ){
 
-    perguntarConfirmacaoDecorador(
-      etapa
-    );
+    abrirOperacaoEtapa(etapa);
 
     return;
   }
@@ -12300,7 +11526,7 @@ function abrirExecucaoMontagem(etapa){
   }, 150);
 
 }
-    
+
 
 /* Pedido que veio do Comercial (out/2026): número, cliente e local só mudam no pedido.
    Aqui ficam travados, com um atalho para abrir o pedido. */
@@ -12681,119 +11907,6 @@ function filtrarOpcoesMultiSelect(input){
         .replaceAll("'", "&#039;");
     }
 
-    // Mock para testar fora do Apps Script
-    function gerarMock(){
-      const inicio = new Date(semanaInicioAtual);
-
-      function somaDias(date, days){
-        const d = new Date(date);
-        d.setDate(d.getDate() + days);
-        return formatDateISO(d);
-      }
-
-      return [
-        {
-          pedido: "2451",
-          cliente: "Erika",
-          local: "Barra da Tijuca",
-          dataEvento: somaDias(inicio, 4),
-          alertaMotorista: {
-            status: "PENDENTE",
-            enviadoPor: "Simas Frete",
-            problema: "Endereço não encontrado",
-            observacao: "O GPS direciona para uma entrada diferente e o contato ainda não respondeu.",
-            abertoEm: "23/07/2026 08:42",
-            resolvidoEm: "",
-            resolucao: ""
-          },
-          etapas: [
-            {
-              etapa: "Carregamento",
-              dataEtapa: somaDias(inicio, 2),
-              horario: "08:00",
-              caminhao: "Caminhão M",
-              responsavel: "João",
-              equipe: "Equipe 02",
-              observacao: "Saída pontual"
-            },
-            {
-              etapa: "Montagem",
-              dataEtapa: somaDias(inicio, 3),
-              horario: "10:00",
-              caminhao: "Caminhão M",
-              responsavel: "João",
-              equipe: "Equipe 02",
-              observacao: "Acesso lateral"
-            },
-            {
-              etapa: "Evento",
-              dataEtapa: somaDias(inicio, 4),
-              horario: "18:00",
-              caminhao: "-",
-              responsavel: "Carlos",
-              equipe: "Produção",
-              observacao: ""
-            },
-            {
-              etapa: "Desmontagem",
-              dataEtapa: somaDias(inicio, 5),
-              horario: "02:00",
-              caminhao: "Caminhão M",
-              responsavel: "João",
-              equipe: "Equipe 02",
-              observacao: "Retorno imediato"
-            }
-          ]
-        },
-        {
-          pedido: "2458",
-          cliente: "RL Cassano",
-          local: "Casa das Canoas",
-          dataEvento: somaDias(inicio, 5),
-          etapas: [
-            {
-              etapa: "Separação",
-              dataEtapa: somaDias(inicio, 1),
-              horario: "14:00",
-              caminhao: "Interno",
-              responsavel: "Marcos",
-              equipe: "Almoxarifado",
-              observacao: ""
-            },
-            {
-              etapa: "Carregamento",
-              dataEtapa: somaDias(inicio, 3),
-              horario: "07:00",
-              caminhao: "Caminhão G",
-              responsavel: "Pedro",
-              equipe: "Terceirizada ABC",
-              observacao: "Volume alto"
-            },
-            {
-              etapa: "Montagem",
-              dataEtapa: somaDias(inicio, 4),
-              horario: "09:30",
-              caminhao: "Caminhão G",
-              responsavel: "Pedro",
-              equipe: "Terceirizada ABC",
-              observacao: ""
-            },
-            {
-              etapa: "Evento",
-              dataEtapa: somaDias(inicio, 5),
-              horario: "20:00",
-              caminhao: "-",
-              responsavel: "Pedro",
-              equipe: "Terceirizada ABC",
-              observacao: ""
-            }
-          ]
-        }
-      ];
-    }
-
-    
-
 function fecharModalSenhaExecucao(){
   document
     .getElementById("modalSenhaExecucao")
@@ -12881,10 +11994,7 @@ if(
         }
 
 
-        perguntarConfirmacaoDecorador(
-          etapa,
-          senha
-        );
+        abrirOperacaoEtapa(etapa);
 
       }
     )
@@ -12897,10 +12007,7 @@ if(
          * ao gerar a sessão, permite fazer
          * esta confirmação atual.
          */
-        perguntarConfirmacaoDecorador(
-          etapa,
-          senha
-        );
+        abrirOperacaoEtapa(etapa);
 
       }
     )
@@ -13061,523 +12168,9 @@ function abrirOperacaoEtapa(etapa){
 }
 
 
-/* =====================================================
-   PERGUNTA AO SUPERVISOR
-===================================================== */
 
-function perguntarConfirmacaoDecorador(
-  etapa,
-  senhaSupervisor = ""
-){
-  /* Sem confirmação do decorador (out/2026): o supervisor abre a operação, igual ao responsável */
-  if(etapa){ abrirOperacaoEtapa(etapa); }
-}
-/* =====================================================
-   CONCLUSÃO DO CARREGAMENTO
-===================================================== */
 
-window.etapaAtualCarregamento = null;
-window.pedidoAtualCarregamento = null;
-window.acessoAtualCarregamento = null;
-window.statusAtualCarregamento = "";
 
-
-/* =====================================================
-   ABRIR FLUXO DO CARREGAMENTO
-===================================================== */
-
-async function abrirConclusaoCarregamento(
-  numeroPedido,
-  etapa
-){
-
-  if(
-    !etapa ||
-    String(etapa.etapa || "")
-      .trim()
-      .toLowerCase() !== "carregamento"
-  ){
-    return;
-  }
-
-  /*
-   * Impede que o clique do card execute também
-   * o clique da linha ou da coluna do pedido.
-   */
-  const pedido =
-    cronogramaData.find(
-      item =>
-        String(item.pedido) ===
-        String(numeroPedido)
-    );
-
-  if(!pedido){
-
-    mostrarAlerta(
-      "Não foi possível localizar o pedido."
-    );
-
-    return;
-  }
-
-  /*
-   * Sempre solicita uma senha específica
-   * da Expedição.
-   *
-   * Não aproveita o timer administrativo
-   * de edição do cronograma.
-   */
-  const acesso =
-    await pedirSenha(
-      "Expedição",
-      {
-        forcarNovaSenha: true,
-        salvarSessao: false
-      }
-    );
-
-  if(
-    !acesso ||
-    acesso.valido !== true
-  ){
-    return;
-  }
-
-  window.etapaAtualCarregamento =
-    etapa;
-
-  window.pedidoAtualCarregamento =
-    pedido;
-
-  window.acessoAtualCarregamento =
-    acesso;
-
-  abrirModalConclusaoCarregamento(
-    pedido,
-    etapa
-  );
-}
-
-
-/* =====================================================
-   ABRIR MODAL
-===================================================== */
-
-function abrirModalConclusaoCarregamento(
-  pedido,
-  etapa
-){
-
-  window.statusAtualCarregamento = "";
-
-  document
-    .getElementById(
-      "opcaoCarregamentoConcluido"
-    )
-    .classList
-    .remove("ativa");
-
-  document
-    .getElementById(
-      "opcaoCarregamentoPendencia"
-    )
-    .classList
-    .remove("ativa");
-
-  document
-    .getElementById(
-      "camposPendenciaCarregamento"
-    )
-    .classList
-    .remove("show");
-
-  document
-    .getElementById(
-      "materiaisPendenciaCarregamento"
-    )
-    .value = "";
-
-  document
-    .getElementById(
-      "motivoPendenciaCarregamento"
-    )
-    .value = "";
-
-  esconderErroConclusaoCarregamento();
-
-  const resumo =
-    document.getElementById(
-      "resumoConclusaoCarregamento"
-    );
-
-  resumo.innerHTML = `
-    <strong>Pedido:</strong>
-    #${escapeHtml(pedido.pedido || "-")}
-    <br>
-
-    <strong>Cliente:</strong>
-    ${escapeHtml(pedido.cliente || "-")}
-    <br>
-
-    <strong>Data do carregamento:</strong>
-    ${escapeHtml(
-      formatDateBR(
-        etapa.dataEtapa || ""
-      )
-    )}
-
-    &nbsp; às &nbsp;
-
-    ${escapeHtml(
-      etapa.horario || "-"
-    )}
-  `;
-
-  /*
-   * Caso já exista registro, abre o modal
-   * preenchido para consulta ou correção.
-   */
-  const registro =
-    etapa.carregamento || null;
-
-  if(registro){
-
-    const status =
-      String(
-        registro.status || ""
-      ).toUpperCase();
-
-    selecionarStatusCarregamento(
-      status
-    );
-
-    document
-      .getElementById(
-        "materiaisPendenciaCarregamento"
-      )
-      .value =
-        registro.materiais || "";
-
-    document
-      .getElementById(
-        "motivoPendenciaCarregamento"
-      )
-      .value =
-        registro.motivo || "";
-  }
-
-  document
-    .getElementById(
-      "modalConclusaoCarregamento"
-    )
-    .classList
-    .add("show");
-}
-
-
-/* =====================================================
-   FECHAR MODAL
-===================================================== */
-
-function fecharModalConclusaoCarregamento(){
-
-  document
-    .getElementById(
-      "modalConclusaoCarregamento"
-    )
-    .classList
-    .remove("show");
-
-  window.etapaAtualCarregamento = null;
-  window.pedidoAtualCarregamento = null;
-  window.acessoAtualCarregamento = null;
-  window.statusAtualCarregamento = "";
-
-  esconderErroConclusaoCarregamento();
-}
-
-
-/* =====================================================
-   SELECIONAR STATUS
-===================================================== */
-
-function selecionarStatusCarregamento(
-  status
-){
-
-  const statusNormalizado =
-    String(status || "")
-      .trim()
-      .toUpperCase();
-
-  window.statusAtualCarregamento =
-    statusNormalizado;
-
-  const botaoConcluido =
-    document.getElementById(
-      "opcaoCarregamentoConcluido"
-    );
-
-  const botaoPendencia =
-    document.getElementById(
-      "opcaoCarregamentoPendencia"
-    );
-
-  const camposPendencia =
-    document.getElementById(
-      "camposPendenciaCarregamento"
-    );
-
-  botaoConcluido.classList.toggle(
-    "ativa",
-    statusNormalizado ===
-      "CONCLUIDO"
-  );
-
-  botaoPendencia.classList.toggle(
-    "ativa",
-    statusNormalizado ===
-      "COM_PENDENCIAS"
-  );
-
-  camposPendencia.classList.toggle(
-    "show",
-    statusNormalizado ===
-      "COM_PENDENCIAS"
-  );
-
-  esconderErroConclusaoCarregamento();
-}
-
-
-/* =====================================================
-   MOSTRAR E ESCONDER ERRO
-===================================================== */
-
-function mostrarErroConclusaoCarregamento(
-  mensagem
-){
-
-  const erro =
-    document.getElementById(
-      "erroConclusaoCarregamento"
-    );
-
-  erro.textContent =
-    mensagem || "Verifique os dados informados.";
-
-  erro.style.display =
-    "block";
-}
-
-function esconderErroConclusaoCarregamento(){
-
-  const erro =
-    document.getElementById(
-      "erroConclusaoCarregamento"
-    );
-
-  if(!erro){
-    return;
-  }
-
-  erro.textContent = "";
-  erro.style.display = "none";
-}
-
-
-/* =====================================================
-   SALVAR
-===================================================== */
-
-function salvarConclusaoCarregamento(){
-
-  const etapa =
-    window.etapaAtualCarregamento;
-
-  const pedido =
-    window.pedidoAtualCarregamento;
-
-  const acesso =
-    window.acessoAtualCarregamento;
-
-  const status =
-    window.statusAtualCarregamento;
-
-  if(
-    !etapa ||
-    !pedido ||
-    !acesso
-  ){
-
-    mostrarErroConclusaoCarregamento(
-      "Os dados do carregamento não foram encontrados."
-    );
-
-    return;
-  }
-
-  if(!status){
-
-    mostrarErroConclusaoCarregamento(
-      "Selecione o resultado do carregamento."
-    );
-
-    return;
-  }
-
-  const materiais =
-    document
-      .getElementById(
-        "materiaisPendenciaCarregamento"
-      )
-      .value
-      .trim();
-
-  const motivo =
-    document
-      .getElementById(
-        "motivoPendenciaCarregamento"
-      )
-      .value
-      .trim();
-
-  if(
-    status === "COM_PENDENCIAS" &&
-    !materiais
-  ){
-
-    mostrarErroConclusaoCarregamento(
-      "Informe os materiais que não foram carregados."
-    );
-
-    return;
-  }
-
-  if(
-    status === "COM_PENDENCIAS" &&
-    !motivo
-  ){
-
-    mostrarErroConclusaoCarregamento(
-      "Informe o motivo da pendência."
-    );
-
-    return;
-  }
-
-  const botao =
-    document.getElementById(
-      "btnSalvarConclusaoCarregamento"
-    );
-
-  botao.disabled = true;
-  botao.textContent = "Salvando...";
-
-  const payload = {
-
-    idEtapa:
-      etapa.id || "",
-
-    pedido:
-      pedido.pedido || "",
-
-    cliente:
-      pedido.cliente || "",
-
-    dataEtapa:
-      etapa.dataEtapa || "",
-
-    horario:
-      etapa.horario || "",
-
-    status:
-      status,
-
-    materiais:
-      status === "COM_PENDENCIAS"
-        ? materiais
-        : "",
-
-    motivo:
-      status === "COM_PENDENCIAS"
-        ? motivo
-        : "",
-
-    usuario:
-      acesso.usuario || "",
-
-    perfil:
-      acesso.perfil || "",
-
-    token:
-      acesso.token || ""
-  };
-
-  google.script.run
-
-    .withSuccessHandler(
-      function(resultado){
-
-        botao.disabled = false;
-        botao.textContent =
-          "Confirmar conclusão";
-
-        if(
-          !resultado ||
-          resultado.sucesso !== true
-        ){
-
-          mostrarErroConclusaoCarregamento(
-            resultado &&
-            resultado.mensagem
-
-              ? resultado.mensagem
-
-              : "Não foi possível salvar a conclusão."
-          );
-
-          return;
-        }
-
-        fecharModalConclusaoCarregamento();
-
-        avisoRapido(
-      status === "COM_PENDENCIAS" ? "Carregamento registrado com pendências." : "Carregamento concluído."
-        );
-
-        /*
-         * Recarrega o cronograma para receber
-         * o registro salvo pelo GS.
-         */
-        carregarCronograma();
-      }
-    )
-
-    .withFailureHandler(
-      function(erro){
-
-        botao.disabled = false;
-        botao.textContent =
-          "Confirmar conclusão";
-
-        mostrarErroConclusaoCarregamento(
-          erro && erro.message
-
-            ? erro.message
-
-            : "Erro ao salvar a conclusão."
-        );
-      }
-    )
-
-    /*
-     * Esta função será criada no GS.
-     */
-    .salvarConclusaoCarregamento(
-      payload
-    );
-}
 
 window.addEventListener("load", () => {
 
@@ -14781,618 +13374,6 @@ function formatarCaminhao(valor){
   }).filter(Boolean).join(", ");
 
 }
-function abrirModalAgenda(){
-
-  // 🔥 NOVO ITEM
-  window.agendaSelecionada = null;
-  window.modoEdicaoAgenda = false;
-  window.envioEdicaoAgenda = null;
-
-  // 🔥 RESTAURA VISUAL
-  document.getElementById("tituloModalAgenda").innerText = "Novo item da agenda";
-  document.getElementById("blocoAgendaResponsavel").style.display = "";
-  document.getElementById("blocoAgendaSenha").style.display = "";
-  document.getElementById("btnExcluirAgenda").style.display = "none";
-
-  // 🔥 LIMPA CAMPOS
-  document.getElementById("agendaResponsavel").value = "";
-  document.getElementById("agendaSenha").value = "";
-  document.getElementById("agendaData").value = "";
-  document.getElementById("agendaSetor").value = "";
-  document.getElementById("agendaTipo").value = "";
-  document.getElementById("agendaDescricao").value = "";
-
-  // 🔥 ESCONDE MULTI SELECTS INICIALMENTE
-  document.getElementById("blocoAgendaCaminhao").style.display = "none";
-  document.getElementById("blocoAgendaEquipe").style.display = "none";
-
-  // 🔥 ABRE MODAL
-  document.getElementById("modalAgenda").classList.add("show");
-
-  // 🔥 CONTROLA TUDO (carrega caminhão + equipe)
-  controlarTipoAgenda();
-
-}
-function fecharModalAgenda(){
-  document.getElementById("modalAgenda").classList.remove("show");
-}
-
-function salvarAgenda(){
-
-  const data = document.getElementById("agendaData").value;
-  const horario = (document.getElementById("agendaHorario") || {}).value || "";
-  const setor = document.getElementById("agendaSetor").value;
-  const tipo = document.getElementById("agendaTipo").value;
-  const descricao = document.getElementById("agendaDescricao").value;
-
-  // 🚛 CAMINHÃO
-const modal = document.getElementById("modalAgenda");
-
-const caminhao = [...modal.querySelectorAll('[data-type="caminhao"] .multi-option.selected')]
-  .map(el => (el.dataset.value || "").trim())
-  .filter(Boolean)
-  .join("|");
-
-  // 👷 EQUIPE + QTD
-const selecionadosEquipe = [...modal.querySelectorAll('[data-type="equipe"] .multi-option.selected')];
-
-  let listaEquipe = [];
-  let listaQtd = [];
-
-  const inputQtd = document.querySelector(".agenda-qtd-equipe");
-  const qtdInput = Number(inputQtd?.value || 0);
-
-  selecionadosEquipe.forEach(opt => {
-
-    const nome = (opt.dataset.value || "").trim();
-    if(!nome) return;
-
-    const tipoEquipe = (opt.querySelector("span")?.innerText || "").toLowerCase();
-
-    if(tipoEquipe.includes("terceirizada")){
-      listaEquipe.push(nome);
-      listaQtd.push(qtdInput || 0);
-    }else{
-      listaEquipe.push(nome);
-      listaQtd.push(1);
-    }
-
-  });
-
-  const equipe = listaEquipe.join("|");
-  const equipeQtd = listaQtd.join("|");
-
-  // 🔴 VALIDAÇÕES
-  if(!data){
-    mostrarAlerta("Preencha a data.");
-    return;
-  }
-
-  if(!setor){
-    mostrarAlerta("Selecione o setor responsável.");
-    return;
-  }
-
-  if(!tipo){
-    mostrarAlerta("Selecione o tipo.");
-    return;
-  }
-
-  // ✏️ EDIÇÃO
-  if(window.modoEdicaoAgenda){
-
-    google.script.run
-      .withSuccessHandler(function(ok){
-
-        if(ok){
-          fecharModalAgenda();
-          carregarCronograma();
-
-          window.modoEdicaoAgenda = false;
-          window.envioEdicaoAgenda = null;
-
-          avisoRapido("Item atualizado.");
-        }else{
-          mostrarAlerta("Não foi possível atualizar o item.");
-        }
-
-      })
-      .withFailureHandler(function(err){
-        console.error("Erro ao atualizar agenda:", err);
-        mostrarAlerta("Erro ao atualizar.");
-      })
-      .atualizarAgendaPorEnvio({
-        envio: window.envioEdicaoAgenda,
-        dados: {
-          data,
-          horario,
-          setor,
-          tipo,
-          descricao,
-          caminhao,
-          equipe,
-          equipeQtd // 🔥 NOVO
-        }
-      });
-
-    return;
-  }
-
-  // 🆕 NOVO
-  const responsavel = document.getElementById("agendaResponsavel").value;
-  const senha = document.getElementById("agendaSenha").value;
-
-  // Evita salvar o mesmo item várias vezes com cliques repetidos
-  if(window._salvandoAgenda){ return; }
-
-  if(!responsavel){
-    mostrarAlerta("Selecione quem está enviando.");
-    return;
-  }
-
-  window._salvandoAgenda = true;
-
-  google.script.run
-    .withSuccessHandler(function(ok){
-
-      if(!ok){
-        window._salvandoAgenda = false;
-        mostrarAlerta("Seu usuário não tem permissão para mexer na agenda. Peça a liberação na tela Permissões.", "Sem permissão");
-        return;
-      }
-
-      google.script.run
-        .withSuccessHandler(function(){
-          window._salvandoAgenda = false;
-          fecharModalAgenda();
-          carregarCronograma();
-          avisoRapido("Item salvo.");
-        })
-        .withFailureHandler(function(err){
-          window._salvandoAgenda = false;
-          console.error("Erro ao salvar agenda:", err);
-          mostrarAlerta("Erro ao salvar.");
-        })
-        .salvarAgenda({
-          responsavel,
-          data,
-          horario,
-          setor,
-          tipo,
-          descricao,
-          caminhao,
-          equipe,
-          equipeQtd // 🔥 NOVO
-        });
-
-    })
-    .withFailureHandler(function(err){
-      window._salvandoAgenda = false;
-      console.error("Erro ao validar senha agenda:", err);
-      mostrarAlerta("Erro ao validar senha.");
-    })
-    .validarSenhaAgenda(responsavel, senha);
-}
-function carregarAgenda(){
-
-  google.script.run
-    .withSuccessHandler(function(lista){
-      window.agendaData = lista || [];
-      renderCronograma();
-    })
-    .getAgenda();
-
-}
-
-function abrirSenhaAgenda(el){
-
-  const envio = el.dataset.envio;
-  const responsavel = el.dataset.responsavel;
-  const dados = JSON.parse(decodeURIComponent(el.dataset.info));
-
-  window._agendaTemp = {
-    envio,
-    responsavel,
-    dados
-  };
-
-  /* Sem senha (out/2026): confere a permissão da Agenda do usuário logado. */
-  confirmarSenhaAgenda();
-}
-
-function fecharSenhaAgenda(){
-  document.getElementById("modalSenhaAgenda").classList.remove("show");
-}
-
-function confirmarSenhaAgenda(){
-
-  const senha = "";
-  const { envio, responsavel, dados } = window._agendaTemp || {};
-
-  google.script.run
-    .withSuccessHandler(function(ok){
-
-      if(!ok){
-        mostrarAlerta("Seu usuário não tem permissão para mexer na agenda. Peça a liberação na tela Permissões.", "Sem permissão");
-        return;
-      }
-
-      fecharSenhaAgenda();
-
-      abrirEdicaoAgenda(dados, envio);
-
-    })
-.validarSenhaAgenda(responsavel, senha)
-}
-
-function abrirEdicaoAgenda(dados, envio){
-
-  window.modoEdicaoAgenda = true;
-  window.envioEdicaoAgenda = envio;
-
-  // 🔥 VISUAL EDIÇÃO
-  document.getElementById("tituloModalAgenda").innerText = "Editar item da agenda";
-  document.getElementById("blocoAgendaResponsavel").style.display = "none";
-  document.getElementById("blocoAgendaSenha").style.display = "none";
-  document.getElementById("btnExcluirAgenda").style.display = "inline-block";
-
-  // 🔥 LIMPA
-  document.getElementById("agendaResponsavel").value = "";
-  document.getElementById("agendaSenha").value = "";
-  document.getElementById("agendaData").value = dados.data || "";
-  document.getElementById("agendaHorario").value = dados.horario || "";
-  document.getElementById("agendaSetor").value = dados.setor || "";
-  document.getElementById("agendaTipo").value = dados.tipo || "";
-  document.getElementById("agendaDescricao").value = dados.descricao || "";
-
-  // 🔥 ABRE MODAL
-  document.getElementById("modalAgenda").classList.add("show");
-
-  /* Só mostra/esconde os blocos: as listas são carregadas logo abaixo
-     já com a seleção salva (controlarTipoAgenda recarregaria e apagaria a seleção) */
-  const tipoEdicao = String(dados.tipo || "").toLowerCase();
-  const blocoCamEdicao = document.getElementById("blocoAgendaCaminhao");
-  const blocoEqpEdicao = document.getElementById("blocoAgendaEquipe");
-  if(blocoCamEdicao){ blocoCamEdicao.style.display = tipoEdicao.includes("externa") ? "" : "none"; }
-  if(blocoEqpEdicao){ blocoEqpEdicao.style.display = (tipoEdicao.includes("externa") || tipoEdicao.includes("interna")) ? "" : "none"; }
-
-  /* Procura só dentro do modal da agenda (o Novo Pedido também tem esses campos) */
-  const modalAgendaEdicao = document.getElementById("modalAgenda");
-  const camContainer = modalAgendaEdicao.querySelector('[data-type="caminhao"]');
-  const eqpContainer = modalAgendaEdicao.querySelector('[data-type="equipe"]');
-
-  function esperarRender(container, callback){
-    const inicio = Date.now();
-    const interval = setInterval(() => {
-      if(container.querySelectorAll(".multi-option").length){
-        clearInterval(interval);
-        callback();
-      } else if(Date.now() - inicio > 10000){
-        clearInterval(interval); // lista vazia: não fica tentando para sempre
-      }
-    }, 50);
-  }
-
-  // 🚛 CAMINHÃO (SEM CACHE)
-  if(camContainer){
-renderMultiSelectEtapa(camContainer, CACHE.caminhoes, "caminhao");
-
-esperarRender(camContainer, () => {
-
-  const listaCam = (dados.caminhao || "").split("|").map(v => v.trim());
-
-  camContainer.querySelectorAll(".multi-option").forEach(opt => {
-    const val = (opt.dataset.value || "").trim();
-    aplicarVisualSelecaoMulti(opt, listaCam.includes(val));
-  });
-
-});
-  }
-
-  // 👷 EQUIPE (SEM CACHE)
-  if(eqpContainer){
-    google.script.run.withSuccessHandler(lista => {
-
-      renderMultiSelectEtapa(eqpContainer, lista, "equipe");
-
-      esperarRender(eqpContainer, () => {
-
-        const listaEq = (dados.equipe || "").split("|").map(v => v.trim());
-        const listaQtd = (dados.equipeQtd || "").split("|").map(v => Number(v) || 0);
-
-        eqpContainer.querySelectorAll(".multi-option").forEach(opt => {
-          const val = (opt.dataset.value || "").trim();
-          aplicarVisualSelecaoMulti(opt, listaEq.includes(val));
-        });
-
-        const inputQtd = document.querySelector(".agenda-qtd-equipe");
-
-        if(inputQtd){
-
-          const selecionados = [...eqpContainer.querySelectorAll(".selected")];
-
-          const indexTerceirizada = selecionados.findIndex(opt => {
-            const tipo = opt.querySelector("span")?.innerText.toLowerCase() || "";
-            return tipo.includes("terceirizada");
-          });
-
-          if(indexTerceirizada >= 0){
-            inputQtd.style.display = "";
-            inputQtd.value = listaQtd[indexTerceirizada] || "";
-          }else{
-            inputQtd.style.display = "none";
-            inputQtd.value = "";
-          }
-
-        }
-
-      });
-
-    }).getEquipes(); // 🔥 precisa existir no GS
-  }
-
-}
-function excluirAgenda(){
-
-  const envio = window.envioEdicaoAgenda;
-
-  if(!envio) return;
-
-  confirmarAcao("Deseja excluir este item?", (ok) => {
-
-    if(!ok) return;
-
-    google.script.run
-      .withSuccessHandler(function(){
-
-        fecharModalAgenda();
-        carregarCronograma();
-
-        window.modoEdicaoAgenda = false;
-        window.envioEdicaoAgenda = null;
-
-        avisoRapido("Item excluído.");
-
-      })
-      .withFailureHandler(function(){
-        mostrarAlerta("Erro ao excluir.");
-      })
-      .excluirAgendaPorEnvio(envio);
-
-  });
-
-}
-
-document.addEventListener("click", function(e){
-
-  const card = e.target.closest(".task-card");
-  const overlay = document.getElementById("zoomOverlay");
-
-  // 👉 BLOQUEIA ZOOM PARA AGENDA
-  if(card && !card.classList.contains("agenda-card") && !card.hasAttribute("data-crono-detalhes")){
-
-    document.querySelectorAll(".task-card.zoomed").forEach(c => {
-      c.classList.remove("zoomed");
-    });
-
-    card.classList.add("zoomed");
-    overlay.classList.add("show");
-  }
-
-  // 👉 FECHAR OVERLAY
-  if(e.target.id === "zoomOverlay"){
-    document.querySelectorAll(".task-card.zoomed").forEach(c => {
-      c.classList.remove("zoomed");
-    });
-    overlay.classList.remove("show");
-  }
-
-});
-function aplicarVisualSelecaoMulti(el, ativo){
-
-  if(ativo){
-    el.classList.add("selected");
-    el.style.background = (window.EasyLocTheme?.color?.('accent') || '#7d603d');
-    el.style.color = "#fff";
-
-    el.querySelectorAll("strong, span, div").forEach(node => {
-      node.style.color = "#fff";
-    });
-
-  }else{
-    el.classList.remove("selected");
-    el.style.background = "";
-    el.style.color = "";
-
-    el.querySelectorAll("strong, span, div").forEach(node => {
-      node.style.color = "";
-    });
-  }
-
-  // 🔥 NOVO — atualiza campo de quantidade automaticamente
-  if(typeof controlarQtdEquipeAgenda === "function"){
-    controlarQtdEquipeAgenda();
-  }
-
-}
-function abrirAgendaNova(){
-
-  // 🔥 RESET ESTADO
-  window.modoEdicaoAgenda = false;
-  window.envioEdicaoAgenda = null;
-
-  // 🔥 HELPERS SEGUROS
-  const el = (id) => document.getElementById(id);
-
-  const setValor = (id, val = "") => {
-    const campo = el(id);
-    if(campo) campo.value = val;
-  };
-
-  const setTexto = (id, texto = "") => {
-    const campo = el(id);
-    if(campo) campo.innerText = texto;
-  };
-
-  const mostrar = (id) => {
-    const campo = el(id);
-    if(campo) campo.style.display = "";
-  };
-
-  const esconder = (id) => {
-    const campo = el(id);
-    if(campo) campo.style.display = "none";
-  };
-
-  // 🔥 VISUAL
-  setTexto("tituloModalAgenda", "Novo item da agenda");
-
-  mostrar("blocoAgendaResponsavel");
-  mostrar("blocoAgendaSenha");
-  esconder("btnExcluirAgenda");
-
-  // 🔥 LIMPA CAMPOS
-  setValor("agendaResponsavel");
-  setValor("agendaSenha");
-  setValor("agendaData");
-  setValor("agendaHorario");
-  setValor("agendaSetor");
-  setValor("agendaTipo");
-  setValor("agendaDescricao");
-
-  // 🔥 ESCONDE CAMPOS INICIAIS
-  esconder("blocoAgendaCaminhao");
-  esconder("blocoAgendaEquipe");
-
-  // 🔥 LIMPA MULTISELECTS SOMENTE DO MODAL AGENDA
-  const modal = el("modalAgenda");
-
-  if(!modal){
-    console.error("Modal agenda não encontrado: #modalAgenda");
-    mostrarAlerta("Erro: modal de Operação Interna não encontrado.");
-    return;
-  }
-
-  const limparMulti = (type) => {
-    const container = modal.querySelector(`[data-type="${type}"]`);
-    if(container) container.innerHTML = "";
-  };
-
-  limparMulti("caminhao");
-  limparMulti("equipe");
-
-  // 🔥 LIMPA QTD
-  const inputQtd = modal.querySelector(".agenda-qtd-equipe");
-
-  if(inputQtd){
-    inputQtd.value = "";
-    inputQtd.style.display = "none";
-  }
-
-  // 🔥 ABRE MODAL
-  modal.classList.add("show");
-
-  // 🔥 CONTROLA TIPO
-  if(typeof controlarTipoAgenda === "function"){
-    controlarTipoAgenda();
-  }
-
-}
-function controlarTipoAgenda(select){
-
-  const sel = select || document.getElementById("agendaTipo");
-  if(!sel) return;
-
-  const tipo = (sel.value || "").toLowerCase();
-
-  const blocoCam = document.getElementById("blocoAgendaCaminhao");
-  const blocoEqp = document.getElementById("blocoAgendaEquipe");
-
-  if(!blocoCam || !blocoEqp) return;
-
-  const containerCam = blocoCam.querySelector('[data-type="caminhao"]');
-  const containerEqp = blocoEqp.querySelector('[data-type="equipe"]');
-
-  if(containerCam) containerCam.innerHTML = "";
-  if(containerEqp) containerEqp.innerHTML = "";
-
-  if(tipo.includes("externa")){
-
-    blocoCam.style.display = "";
-    blocoEqp.style.display = "";
-
-    // 🚛 CAMINHÃO (CORRIGIDO)
-    if(containerCam){
-      google.script.run.withSuccessHandler(lista => {
-        renderMultiSelectEtapa(containerCam, lista, "caminhao");
-      }).getCaminhoes();
-    }
-
-    // 👷 EQUIPE (já estava certo)
-    if(containerEqp){
-      google.script.run.withSuccessHandler(lista => {
-        renderMultiSelectEtapa(containerEqp, lista, "equipe");
-        controlarQtdEquipeGlobal();
-      }).getEquipes();
-    }
-
-  }else if(tipo.includes("interna")){
-
-    blocoCam.style.display = "none";
-    blocoEqp.style.display = "";
-
-    if(containerEqp){
-      google.script.run.withSuccessHandler(lista => {
-        renderMultiSelectEtapa(containerEqp, lista, "equipe");
-        controlarQtdEquipeGlobal();
-      }).getEquipes();
-    }
-
-  }else{
-
-    blocoCam.style.display = "none";
-    blocoEqp.style.display = "none";
-
-    controlarQtdEquipeGlobal();
-
-  }
-
-}
-function controlarQtdEquipeAgenda(){
-
-  const containerEqp = document.querySelector('[data-type="equipe"]');
-  const inputQtd = document.querySelector(".agenda-qtd-equipe");
-
-  if(!containerEqp || !inputQtd) return;
-
-  const selecionados = [...containerEqp.querySelectorAll(".multi-option.selected")];
-
-  const temTerceirizada = selecionados.some(opt => {
-    const tipo = opt.querySelector("span")?.innerText.toLowerCase() || "";
-    return tipo.includes("terceirizada");
-  });
-
-  if(temTerceirizada){
-    inputQtd.style.display = "";
-  }else{
-    inputQtd.style.display = "none";
-    inputQtd.value = "";
-  }
-
-}
-function esperarRender(container, callback){
-  const inicio = Date.now();
-  const intervalo = setInterval(() => {
-    const itens = container.querySelectorAll(".multi-option");
-
-    if(itens.length){
-      clearInterval(intervalo);
-      callback();
-    } else if(Date.now() - inicio > 10000){
-      clearInterval(intervalo); // lista vazia: não fica tentando para sempre
-    }
-  }, 50);
-}
 function getClasseMobile(etapa){
 
   const e =
@@ -15778,14 +13759,6 @@ const ehMontagem =
 const ehDesmontagem =
   nomeEtapaMobile ===
   "desmontagem";
-  const confirmacaoDecoradorOkMobile = true; /* confirmação do decorador saiu (out/2026) */
-
-const etapaSemConfirmacaoMobile =
-  (
-    ehMontagem ||
-    ehDesmontagem
-  ) &&
-  !confirmacaoDecoradorOkMobile;
 const totalRegistrosMontagem =
   ehMontagem
 
@@ -15810,11 +13783,7 @@ class="
         : ""
     }
 
-    ${
-      etapaSemConfirmacaoMobile
-        ? "etapa-nao-confirmada"
-        : ""
-    }
+
   "
 
 ${
@@ -16710,7 +14679,7 @@ function imprimirCronograma(){
 /* =========================================================
    CRONOGRAMA — VERSÃO APP (CELULAR)
    Usa os mesmos dados do quadro (cronogramaData) e as mesmas
-   ações (abrirExecucaoMontagem, abrirConclusaoCarregamento,
+   ações (abrirConferenciaCronograma,
    etapas operacionais). É redesenhado sempre que renderCronograma roda.
 ========================================================= */
 
@@ -16786,10 +14755,6 @@ function appTextoAtualizado(texto){
   const t = String(texto || "").replace(/^\s*Última atualização:\s*/i, "").replace(/\.$/, "").trim();
   if(!t || /aguardando/i.test(t)){ return "Aguardando atualização"; }
   return "Atualizado às " + t;
-}
-
-function appConfirmado(valor){
-  return valor === true || ["SIM", "S", "TRUE", "1"].includes(String(valor || "").trim().toUpperCase());
 }
 
 /* Monta, para cada um dos 7 dias, a lista de etapas + eventos */
@@ -17004,9 +14969,6 @@ function renderCronogramaApp(){
     }).join("") + '</div>';
   }
 
-  if(typeof renderAgendaDiaMobile === "function"){
-    htmlLista = renderAgendaDiaMobile(formatDateISO(diaAtual)) + htmlLista;
-  }
 
   const atualizado = (document.getElementById("ultimaAtualizacao") || {}).textContent || "";
 
@@ -17090,19 +15052,7 @@ function appAbrirItem(indice){
   const etapa = item.etapa;
 
   if(item.chave === "montagem" || item.chave === "desmontagem"){
-    return; /* sem ir para o App do Montador (out/2026) */
-    abrirExecucaoMontagem({
-      id: etapa.id || "",
-      etapa: String(etapa.etapa || ""),
-      dataEtapa: etapa.dataEtapa || "",
-      horario: etapa.horario || "",
-      caminhao: String(etapa.caminhao || ""),
-      responsavel: String(etapa.responsavel || ""),
-      equipe: String(etapa.equipe || ""),
-      observacao: String(etapa.observacao || ""),
-      confirmadoDecorador: appConfirmado(etapa.confirmadoDecorador)
-    });
-    return;
+    return; /* A execução acontece no App do Montador. */
   }
 
   if(item.chave === "descarregamento" && item.pedido.pedidoSistemaId){
@@ -17112,11 +15062,6 @@ function appAbrirItem(indice){
 
   if(item.chave === "carregamento" && item.pedido.pedidoSistemaId){
     abrirConferenciaCronograma(String(item.pedido.pedidoSistemaId), "carregamento");
-    return;
-  }
-
-  if(item.chave === "carregamento"){
-    abrirConclusaoCarregamento(String(item.pedido.pedido || ""), etapa);
     return;
   }
 
@@ -17197,7 +15142,6 @@ function appAbrirItem(indice){
   renderCronogramaApp();
 })();
 </script>
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBRTnhpv3S0kqV9G56x0npaxd6YABj8dnI&libraries=places"></script>
 
 
 <!-- =====================================================
@@ -17256,31 +15200,6 @@ function appAbrirItem(indice){
   .rm-por{ display:block; margin-top:4px; color:#9e9e9e; font-size:11.5px; }
   .rm-fotos{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:8px; }
   .rm-lista{ display:grid; grid-template-columns:1fr 120px; gap:12px; align-items:center; }
-  /* Agenda interna: discreta, no início do cronograma */
-  .linha-agenda-interna td{ background:#fafbfc !important; border-bottom:2px dashed #e3e7ec !important; }
-  .linha-agenda-interna .ag-cabeca{ vertical-align:middle; text-align:center; }
-  .ag-titulo{ font:600 18px/1.1 var(--serif); color:#2b2b2b; }
-  .ag-sub{ font:600 11.5px/1.4 var(--sans); color:#9e9e9e; margin-top:2px; }
-  .ag-acoes{ display:flex; gap:6px; margin-top:8px; }
-  .ag-acoes button{ padding:4px 9px; border-radius:8px; border:1px solid #e3e7ec; background:#fff; color:#2b2b2b; font:600 11px/1.4 var(--sans); cursor:pointer; }
-  .ag-acoes button:hover{ border-color:var(--el-button-primary-soft,#f4efe8); }
-  .linha-agenda-interna.recolhida td{ padding-top:8px !important; padding-bottom:8px !important; }
-  .ag-celula{ vertical-align:top; }
-  .ag-item{ margin-bottom:6px; padding:6px 8px; border-radius:9px; background:#fff; border:1px solid #e3e7ec; border-left:3px solid #9e9e9e; cursor:pointer; text-align:left; }
-  .ag-item:hover{ border-color:var(--el-color-border,#e3e7ec); }
-  .ag-topo{ display:flex; justify-content:space-between; gap:6px; font:600 10.5px/1.3 var(--sans); letter-spacing:.04em; text-transform:uppercase; color:#2b2b2b; }
-  .ag-topo b{ font-weight:600; color:#1f2020; letter-spacing:0; }
-  .ag-desc{ margin-top:2px; font:500 11.5px/1.35 var(--sans); color:#2b2b2b; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .ag-quem{ margin-top:2px; font:600 10.5px/1.3 var(--sans); color:#9e9e9e; }
-  .ag-visita{ border-left-color:#7c3aed; }
-  .ag-buscar{ border-left-color:var(--el-color-border,#e3e7ec); }
-  .ag-entrega{ border-left-color:#16a34a; }
-  .ag-reuniao{ border-left-color:#b45309; }
-  .ag-folga{ border-left-color:#9e9e9e; }
-  .ag-mobile{ margin-bottom:14px; padding:12px; border-radius:16px; border:1px dashed #e3e7ec; background:#fafbfc; }
-  .ag-mobile-titulo{ font:600 18px/1.2 var(--serif); color:#2b2b2b; margin-bottom:8px; }
-  @media print{ .linha-agenda-interna{ display:none !important; } }
-
   /* Visualizador de fotos */
   .visualizador-foto{ position:fixed; inset:0; z-index:20000030; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px; padding:40px 24px; background:rgba(16,15,13,.9); }
   .visualizador-foto.ver{ display:flex; }
@@ -17406,74 +15325,6 @@ function renderSacolasDesmontagem(etapa, pedido){
    AGENDA INTERNA — linha discreta no início do cronograma
    (visitas, buscar/retirar, reuniões… sem relação com pedido)
 ========================================================= */
-const AGENDA_CHAVE_RECOLHIDA = "agendaInternaRecolhida";
-
-// A linha da agenda fica sempre visível (sem botão de ocultar)
-function agendaRecolhida(){
-  return false;
-}
-
-function alternarAgendaInterna(){
-  try{ localStorage.setItem(AGENDA_CHAVE_RECOLHIDA, agendaRecolhida() ? "0" : "1"); }catch(e){}
-  renderCronograma();
-}
-
-function agendaDoDia(dataISO){
-  return (window.agendaData || [])
-    .filter(function(a){ return a.data === dataISO; })
-    .sort(function(a, b){ return String(a.horario || "99").localeCompare(String(b.horario || "99")); });
-}
-
-function agendaClasseTipo(tipo){
-  const t = String(tipo || "").toLowerCase();
-  if(t.indexOf("visita") >= 0){ return "visita"; }
-  if(t.indexOf("buscar") >= 0 || t.indexOf("retirar") >= 0){ return "buscar"; }
-  if(t.indexOf("entrega") >= 0){ return "entrega"; }
-  if(t.indexOf("reuni") >= 0){ return "reuniao"; }
-  if(t.indexOf("folga") >= 0){ return "folga"; }
-  return "outro";
-}
-
-function agendaItemHtml(a){
-  const info = encodeURIComponent(JSON.stringify(a).replace(/'/g, "%27"));
-  return '<div class="ag-item ag-' + agendaClasseTipo(a.tipo) + '" onclick="abrirSenhaAgenda(this)"' +
-    ' data-envio="' + escapeHtml(a.envio) + '" data-responsavel="' + escapeHtml(a.responsavel) + '" data-info=\'' + info + '\'' +
-    ' title="' + escapeHtml([a.tipo, a.descricao, "Setor: " + (a.setor || "-"), "Por: " + (a.responsavel || "-")].join(" · ")) + '">' +
-      '<div class="ag-topo"><span>' + escapeHtml(a.tipo || "Agenda") + '</span>' + (a.horario ? '<b>' + escapeHtml(a.horario) + '</b>' : "") + '</div>' +
-      (a.descricao ? '<div class="ag-desc">' + escapeHtml(a.descricao) + '</div>' : "") +
-      '<div class="ag-quem">' + escapeHtml(a.setor || "") + (a.caminhao ? ' · ' + escapeHtml(String(a.caminhao).replace(/\|/g, ", ")) : "") + '</div>' +
-    '</div>';
-}
-
-function renderLinhaAgendaInterna(){
-  if(!semanaInicioAtual){ return ""; }
-
-  const recolhida = agendaRecolhida();
-  let total = 0;
-  let celulas = "";
-
-  for(let i = 0; i < window.CronoSequencia.dias(); i++){
-    const dia = formatDateISO(new Date(semanaInicioAtual.getFullYear(), semanaInicioAtual.getMonth(), semanaInicioAtual.getDate() + i));
-    const itens = agendaDoDia(dia);
-    total += itens.length;
-    celulas += '<td class="day-cell ag-celula">' + (recolhida ? "" : itens.map(agendaItemHtml).join("")) + '</td>';
-  }
-
-  return '<tr class="linha-agenda-interna' + (recolhida ? " recolhida" : "") + '">' +
-    '<td class="col-evento ag-cabeca">' +
-      '<div class="ag-titulo">Agenda interna</div>' +
-    '</td>' +
-    celulas +
-  '</tr>';
-}
-
-/* Celular: compromissos do dia no fim da lista */
-function renderAgendaDiaMobile(dataISO){
-  const itens = agendaDoDia(dataISO);
-  if(!itens.length){ return ""; }
-  return '<div class="ag-mobile"><div class="ag-mobile-titulo">Agenda interna</div>' + itens.map(agendaItemHtml).join("") + '</div>';
-}
-
 /* =========================================================
    VISUALIZADOR DE FOTOS (abre dentro do cronograma)
 ========================================================= */
@@ -17607,7 +15458,7 @@ async function trocaMudar(idTroca, status){
 
 <div class="overlay" id="modalSenha">
   <div class="modal" style="max-width:400px;">
-    
+
     <div class="modal-header">
       <h2>Acesso restrito</h2>
       <button class="modal-close" onclick="fecharModalSenha()">✕</button>
@@ -17618,9 +15469,9 @@ async function trocaMudar(idTroca, status){
         Digite a senha de acesso
       </p>
 
-      <input 
-        type="password" 
-        id="inputSenha" 
+      <input
+        type="password"
+        id="inputSenha"
         placeholder="Digite a senha"
         style="width:100%; padding:14px; border-radius:12px; border:1px solid #e3e7ec; font-size:16px; text-align:center;"
       />
@@ -17818,9 +15669,9 @@ async function trocaMudar(idTroca, status){
 
 <div id="modalAlerta" class="modal-alerta">
   <div class="modal-alerta-box">
-    
+
     <div class="modal-alerta-titulo" id="alertaTitulo">Aviso</div>
-    
+
     <div class="modal-alerta-msg" id="alertaMensagem">
       Mensagem aqui
     </div>
@@ -17878,143 +15729,9 @@ async function trocaMudar(idTroca, status){
   </div>
 </div>
 
-<div class="overlay" id="modalAgenda">
-  <div class="modal" style="max-width:500px;">
 
-    <div class="modal-header">
-      <h2 id="tituloModalAgenda">Novo item da agenda</h2>
-      <button class="modal-close" onclick="fecharModalAgenda()">✕</button>
-    </div>
 
-    <div class="modal-body">
 
-      <div class="field" id="blocoAgendaResponsavel">
-        <label>Enviado por</label>
-        <select id="agendaResponsavel">
-          <option value="">Selecione</option>
-          <option>Comercial</option>
-          <option>RH</option>
-          <option>Superv Operações Internas</option>
-                    <option>Superv Montagem</option>
-          <option>Estoque</option>
-          <option>Gerência</option>
-        </select>
-      </div>
-
-      <div class="field" id="blocoAgendaSenha" hidden>
-        <label>Senha</label>
-        <input type="password" id="agendaSenha" placeholder="Digite a senha">
-      </div>
-
-      <div class="field">
-        <label>Data</label>
-        <input type="date" id="agendaData">
-      </div>
-
-      <div class="field">
-        <label>Horário (opcional)</label>
-        <input type="time" id="agendaHorario">
-      </div>
-
-      <div class="field">
-        <label>Setor responsável</label>
-        <select id="agendaSetor">
-          <option value="">Selecione</option>
-          <option>Setor 01</option>
-          <option>Setor 02</option>
-          <option>Geral</option>
-          <option>Setor 03</option>
-          <option>Montagem</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Tipo</label>
-        <select id="agendaTipo" onchange="controlarTipoAgenda(this)">
-          <option value="">Selecione</option>
-          <option>Visita</option>
-          <option>Buscar / Retirar</option>
-          <option>Entrega</option>
-          <option>Operação Interna</option>
-          <option>Operação Externa</option>
-                    <option>Vimoso</option>
-          <option>Folga</option>
-          <option>Unboxing</option>
-          <option>Reunião</option>
-        </select>
-      </div>
-
-      <!-- 🚛 CAMINHÃO -->
-<div class="field caminhao-field" id="blocoAgendaCaminhao" style="display:none;">
-  <label>Caminhão</label>
-
-  <input
-    type="search"
-    class="busca-multi-select"
-    placeholder="Buscar caminhão..."
-    oninput="filtrarOpcoesMultiSelect(this)" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
-
-  <div class="multi-select" data-type="caminhao"></div>
-
-  <div class="multi-select-vazio">
-    Nenhum caminhão encontrado
-  </div>
-</div>
-
-      <!-- 👷 EQUIPE -->
-      <div class="field" id="blocoAgendaEquipe" style="display:none;">
-        <label>Equipe</label>
-        <div class="multi-select" data-type="equipe"></div>
-      </div>
-
-      <div class="field">
-        <label>Observação</label>
-        <input type="text" id="agendaDescricao" placeholder="O que precisa ser feito">
-      </div>
-
-    </div>
-
-    <div class="modal-footer">
-      <button class="btn btn-light" onclick="fecharModalAgenda()">Cancelar</button>
-      <button class="btn btn-danger" id="btnExcluirAgenda" onclick="excluirAgenda()" style="display:none;">Excluir</button>
-      <button class="btn btn-accent" onclick="salvarAgenda()">Salvar</button>
-    </div>
-
-  </div>
-</div>
-
-<div class="overlay" id="modalSenhaAgenda">
-  <div class="modal" style="max-width:400px;">
-
-    <div class="modal-header">
-      <h2>Autorização</h2>
-      <button class="modal-close" onclick="fecharSenhaAgenda()">✕</button>
-    </div>
-
-    <div class="modal-body">
-      <div class="field">
-        <label>Senha</label>
-        <input type="password" id="inputSenhaAgenda" placeholder="Digite a senha">
-      </div>
-
-      <div id="erroSenhaAgenda" style="
-        display:none;
-        color:#dc2626;
-        font-size:13px;
-        font-weight:600;
-        margin-top:8px;
-      ">
-        Senha incorreta.
-      </div>
-    </div>
-
-    <div class="modal-footer">
-      <button class="btn btn-light" onclick="fecharSenhaAgenda()">Cancelar</button>
-      <button class="btn btn-accent" onclick="confirmarSenhaAgenda()">Confirmar</button>
-    </div>
-
-  </div>
-</div>
 
 <div id="zoomOverlay" class="zoom-overlay"></div>
 
@@ -18091,145 +15808,7 @@ async function trocaMudar(idTroca, status){
      MODAL — FINALIZAR CARREGAMENTO
 ===================================================== -->
 
-<div
-  id="modalConclusaoCarregamento"
-  class="overlay"
->
 
-  <div class="modal modal-conclusao-carregamento">
-
-    <div class="modal-header">
-
-      <h2>
-        Finalizar carregamento
-      </h2>
-
-      <button
-        type="button"
-        class="modal-close"
-        onclick="fecharModalConclusaoCarregamento()"
-      >
-        ✕
-      </button>
-
-    </div>
-
-    <div class="modal-body">
-
-      <div
-        id="resumoConclusaoCarregamento"
-        class="carregamento-resumo"
-      >
-      </div>
-
-      <div class="carregamento-opcoes">
-
-        <button
-          type="button"
-          id="opcaoCarregamentoConcluido"
-          class="carregamento-opcao"
-          onclick="selecionarStatusCarregamento('CONCLUIDO')"
-        >
-
-          <div class="carregamento-opcao-icon">
-            ✅
-          </div>
-
-          <div class="carregamento-opcao-titulo">
-            Carregamento concluído
-          </div>
-
-          <div class="carregamento-opcao-descricao">
-            Todos os materiais previstos foram carregados.
-          </div>
-
-        </button>
-
-        <button
-          type="button"
-          id="opcaoCarregamentoPendencia"
-          class="carregamento-opcao"
-          onclick="selecionarStatusCarregamento('COM_PENDENCIAS')"
-        >
-
-          <div class="carregamento-opcao-icon">
-            ⚠️
-          </div>
-
-          <div class="carregamento-opcao-titulo">
-            Concluído com pendências
-          </div>
-
-          <div class="carregamento-opcao-descricao">
-            Existem materiais que não foram carregados.
-          </div>
-
-        </button>
-
-      </div>
-
-      <div id="camposPendenciaCarregamento">
-
-        <div class="field">
-
-          <label>
-            Materiais não carregados
-          </label>
-
-          <textarea
-            id="materiaisPendenciaCarregamento"
-            placeholder="Ex.: 4 cadeiras modelo X, 2 mesas modelo Y..."
-          ></textarea>
-
-        </div>
-
-        <div class="field">
-
-          <label>
-            Motivo
-          </label>
-
-          <textarea
-            id="motivoPendenciaCarregamento"
-            placeholder="Informe por que esses materiais não foram carregados..."
-          ></textarea>
-
-        </div>
-
-      </div>
-
-      <div
-        id="erroConclusaoCarregamento"
-        class="erro-carregamento"
-      >
-      </div>
-
-    </div>
-
-    <div class="modal-footer">
-
-      <button
-        type="button"
-        class="btn btn-light"
-        onclick="fecharModalConclusaoCarregamento()"
-      >
-        Cancelar
-      </button>
-
-      <button
-        type="button"
-        id="btnSalvarConclusaoCarregamento"
-        class="btn btn-salvar-carregamento"
-        onclick="salvarConclusaoCarregamento()"
-      >
-        Confirmar conclusão
-      </button>
-
-    </div>
-
-  </div>
-
-</div>
 
 <script>
 /* (out/2026) Arrastar o cronograma com o mouse: segurar e puxar para o lado mostra os próximos dias

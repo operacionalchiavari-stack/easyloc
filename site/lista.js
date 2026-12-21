@@ -11,7 +11,7 @@ else try {
   if(!quem || sessao()?.token !== s.token) throw new Error("Entre novamente para acessar seus pedidos.");
   const [dados,client,projetos,editor,vitrine] = await Promise.all([
     carregarAcervo(), clienteEditor(),
-    import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261215-dock-foto"),
+    import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261219-parceiro"),
     import("../Modulos/Comercial/Catalogo/catalogo-studio-lazy.mjs?v=20261215-painel-render"),
     prepararVitrinePedidos(quem)
   ]);

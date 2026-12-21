@@ -115,7 +115,7 @@
     const doDia=dados.etapas.filter(e=>e.data===diaSelecionado);
     if($('plPreencher')){$('plPreencher').dataset.automaticadesativada=String(dados.regras.automatica===false);$('plPreencher').hidden=dados.regras.automatica===false||$('plTabEquipe').getAttribute('aria-selected')!=='true';$('plPreencher').disabled=dados.regras.automatica===false||!doDia.some(e=>!e.passada&&podeEditar(e));}
     if(dados.rh_erro)mostrarErro(dados.rh_erro);
-    window.PainelCronogramaEquipe.render({etapas:planejamento,hoje:dados.hoje,pessoa:pessoaInfo,impedimento:impedimentoRH,caminhao:caminhaoInfo,mais:carregarMais,opcoes:opcoesEscolha,podeEditar,podeLiberar:e=>e.passada&&!e.somente_consulta&&window.EasyLocPermissions?.hasPermission?.('logistica.planejamento.editar')!==false});
+    window.PainelCronogramaEquipe.render({etapas:planejamento,abrirPedido:e=>window.PainelPedido?.abrir(e,informacoesSupervisor(e)),hoje:dados.hoje,ultimoDia:somar(dados.inicio,totalDias-1),pessoa:pessoaInfo,impedimento:impedimentoRH,caminhao:caminhaoInfo,mais:carregarMais,opcoes:opcoesEscolha,podeEditar,podeLiberar:e=>e.passada&&!e.somente_consulta&&window.EasyLocPermissions?.hasPermission?.('logistica.planejamento.editar')!==false});
     estadoSalvamento();pintarFotosServicos(planejamento).catch(()=>{});window.PainelUber?.definirPeriodo?.(dados.inicio,somar(dados.inicio,totalDias-1));
   }
 
@@ -149,16 +149,12 @@
     });
   }
 
+  // Cartão amarelo do pedido ao lado da escala (o mesmo de Entregas e Coletas).
   function informacoesSupervisor(e) {
-    const d=e.supervisor||{}, acesso=d.acesso||{};
-    const dataHora=(data,hora)=>[data?br(String(data).slice(0,10)):'',hora||''].filter(Boolean).join(' · ')||'Não informado';
-    const campo=(nome,valor)=>`<div class="pl-info-campo"><dt>${esc(nome)}</dt><dd>${esc(valor||'Não informado')}</dd></div>`;
-    const acessoCampos=[['Baldeação',acesso.baldeacao],['Escada',acesso.escada],['Caminhão próximo',acesso.caminhao_perto],['Horário limite',acesso.horario_limite],['Lona',acesso.lona]].filter(([,v])=>v!=null&&String(v).trim());
-    const obs=(titulo,texto)=>`<div class="pl-info-observacao"><h3>${esc(titulo)}</h3><p>${esc(texto||'Nenhuma observação registrada.')}</p></div>`;
-    return `<section class="pl-painel pl-info-supervisor" aria-label="Informações da operação"><header class="pl-painel-cab"><h2>Informações da operação</h2><dl class="pl-info-datas">${campo('Entrega',dataHora(d.data_entrega,d.horario_entrega))}${campo('Coleta',dataHora(d.data_coleta,d.horario_coleta))}${campo('Evento',dataHora(d.data_evento,''))}</dl></header><div class="pl-info-conteudo"><dl class="pl-info-grade">${campo('Endereço completo',d.endereco)}${e.tipo==='desmontagem'?'':campo('Montagem programada',dataHora(e.data,e.hora))}</dl><div class="pl-info-observacoes">${e.tipo==='desmontagem'?obs('Observações de coleta',d.observacoes_coleta):obs('Observações de entrega',d.observacoes_entrega)}${d.particularidades?obs('Particularidades do local',d.particularidades):''}</div>${window.EasyLocLocalMidia&&!window.EasyLocLocalMidia.vazio(d.midia)?`<div class="pl-info-midia">${window.EasyLocLocalMidia.html(d.midia,{titulo:'Acesso ao local'})}</div>`:''}${acessoCampos.length?`<dl class="pl-info-acesso">${acessoCampos.map(([k,v])=>campo(k,v)).join('')}</dl>`:''}</div></section>`;
+    const d=e.supervisor||{}, a=d.acesso||{},volta=e.tipo==='desmontagem'||e.tipo==='descarregamento';
+    const acesso=[['Baldeação',a.baldeacao],['Escada',a.escada],['Caminhão próximo',a.caminhao_perto],['Horário limite',a.horario_limite],['Lona',a.lona]].filter(([,v])=>v!=null&&String(v).trim());
+    return window.PedidoConferencia?.cartaoObservacoes({etapa:volta?'coleta':'entrega',observacoes:[{texto:volta?d.observacoes_coleta:d.observacoes_entrega}],particularidades:d.particularidades,acesso,midia:d.midia})||'';
   }
-
-
 
   function opcoesEscolha(e,papel){
     const cam=papel==='cam',usados=new Set((cam?e.caminhoes:[e.responsavel,...e.equipe]).filter(Boolean).map(chave));

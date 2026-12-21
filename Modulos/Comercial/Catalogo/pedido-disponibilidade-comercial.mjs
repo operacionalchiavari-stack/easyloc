@@ -30,7 +30,7 @@ export async function sinalizarDisponibilidade(host, projeto, ctx) {
     if (!alertas.length) { aviso.remove(); return; }
     aviso.classList.add('tem-falta');
     aviso.style.setProperty('color', '#b91c1c', 'important');
-    aviso.textContent = 'Estoque insuficiente no período. Confira abaixo as peças que faltam antes de salvar.';
+    aviso.textContent = alertas.every(a => a.aguardando_contagem) ? 'Há peças aguardando contagem no estoque. Confira abaixo.' : 'Estoque insuficiente no período. Confira abaixo as peças que faltam antes de salvar.';
     const numero = v => Number(v).toLocaleString('pt-BR');
     for (const row of host.querySelectorAll('[data-pa-item]')) {
       const faltas = alertas.filter(a => a.origens.includes(row.dataset.paItem));
@@ -42,7 +42,7 @@ export async function sinalizarDisponibilidade(host, projeto, ctx) {
       for (const a of faltas) {
         const linha = document.createElement('p');
         linha.style.setProperty('color', '#b91c1c', 'important');
-        linha.textContent = `${a.descricao}: necessário ${numero(a.necessario)}, disponível ${numero(a.disponivel)}. Faltam ${numero(a.faltante)} unidade(s).`;
+        linha.textContent = a.aguardando_contagem ? `${a.descricao}: aguardando contagem no estoque. Só poderá ser reservada depois que a contagem for concluída.` : `${a.descricao}: necessário ${numero(a.necessario)}, disponível ${numero(a.disponivel)}. Faltam ${numero(a.faltante)} unidade(s).`;
         texto.append(linha);
       }
       row.querySelector('.pa-descricao')?.append(texto);

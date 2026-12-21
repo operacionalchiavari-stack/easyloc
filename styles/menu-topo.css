@@ -102,3 +102,8 @@
 
 /* Selo pequeno ao lado de um item do menu (ex.: Site · Em construção, dez/2026) */
 .menu-selo{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;background:#f6c344;color:#3a2c05;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle;line-height:1.4}
+
+/* 3D do pedido em tela cheia (dez/2026): o quadro da tela cobre o menu. A classe é posta pelo pedido.entrada.mjs. */
+html.pedido-3d-cheio body.portal-shell .main{z-index:6000}
+html.pedido-3d-cheio body.portal-shell .main #appModuleFrame{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;z-index:6000}
+html.pedido-3d-cheio #sidebar{visibility:hidden}

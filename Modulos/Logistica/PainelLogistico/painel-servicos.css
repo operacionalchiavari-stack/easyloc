@@ -48,3 +48,22 @@ html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plAcoesDireita{grid-c
 .pla-tag.pls-serv-frete{background:#eaf0fa;color:#123f86}
 .pla-tag.pls-serv-free{background:#eaf6ef;color:#276743}
 .pla-tag.pls-serv-uber{background:#f4eefb;color:#6d4fc2}
+
+/* Pesquisa na linha das abas, à direita (19/12/2026); vale para a aba aberta */
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plModuloAbas{grid-column:1!important}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-busca-topo{grid-column:2;grid-row:2;justify-self:end;position:relative;display:block;width:clamp(220px,20vw,360px);margin:0}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-busca-topo[hidden]{display:none}
+html:root:is(#plc#plc#plc,html) .pl-page .pl-busca-topo svg{position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;fill:none;stroke:#6b6b6b;stroke-width:2;stroke-linecap:round;pointer-events:none}
+html:root:is(#plc#plc#plc,html) .pl-page .pl-busca-topo input{width:100%;height:40px!important;min-height:40px!important;padding:8px 12px 8px 36px!important;border:1px solid #dfe4ea!important;border-radius:10px!important;background:#fff!important;font:400 14px/1.4 Inter,system-ui,sans-serif!important;text-overflow:ellipsis}
+html:root:is(#plc#plc#plc,html) .pl-page :is(.pla-busca,.pls-busca){display:none!important}
+@media(max-width:760px){html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-busca-topo{grid-column:1;grid-row:4;justify-self:stretch;width:100%;margin-bottom:10px}}
+@media(min-width:761px) and (max-width:1450px){html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plModuloAbas{column-gap:13px!important}html:root:is(#plc#plc#plc,html) .pl-page #plModuloAbas button{font-size:12.5px!important}html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-busca-topo{width:clamp(180px,16vw,230px)}}
+/* Título, abas e pesquisa na mesma linha (19/12/2026); abaixo de 1200px voltam as linhas separadas */
+@media(min-width:1200px){
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado{grid-template-columns:auto minmax(0,1fr) auto!important;column-gap:clamp(16px,1.6vw,28px)!important;padding-top:18px!important}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado>h1{grid-column:1!important;grid-row:1!important;padding:14px 0!important;font-size:clamp(17px,1.35vw,24px)!important;letter-spacing:.07em!important;white-space:nowrap}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plModuloAbas{grid-column:2!important;grid-row:1!important;flex-wrap:nowrap!important;column-gap:clamp(7px,.8vw,18px)!important;padding:14px 0 8px}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plModuloAbas button{font-size:clamp(11.5px,.8vw,14.5px)!important;letter-spacing:.01em!important;white-space:nowrap}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-busca-topo{grid-column:3;grid-row:1;width:clamp(170px,13vw,320px)}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plAcoesDireita{position:absolute;right:0;top:100%;margin-top:4px!important}
+}

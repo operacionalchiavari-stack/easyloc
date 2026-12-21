@@ -69,11 +69,11 @@ const BASE = 'http://painel-abas.teste/';
     const aba = nome => page.locator('#plEscolhaFlutuante').getByRole('tab', { name: nome, exact: true });
     await row.waitFor();
     const confirmacao = row.locator('[data-col="Data"] [data-confirmacao-comercial]');
-    assert.match(await confirmacao.innerText(), /Confirmado pelo Comercial/);
-    assert.match(await confirmacao.getAttribute('title'), /Ana Comercial/);
+    assert.equal(await confirmacao.getAttribute('data-dica'), 'Confirmado pelo Comercial');
+    assert.match(await confirmacao.getAttribute('data-dica2'), /Ana Comercial/);
     for (const [status, texto] of [['pendente', 'Aguardando Comercial'], ['alterado', 'Reconfirmar com Comercial'], ['indisponivel', 'Confirmação indisponível'], ['confirmado', 'Confirmado pelo Comercial']]) {
       await page.evaluate(status => { __confirmacao.status = status; PainelLogisticoEquipe.definirDia('2026-11-22'); }, status);
-      assert.ok((await confirmacao.innerText()).includes(texto));
+      assert.equal(await confirmacao.getAttribute('data-dica'), texto);
       assert.equal(await confirmacao.getAttribute('data-confirmacao-comercial'), status);
     }
     await abrir();

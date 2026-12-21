@@ -12,10 +12,10 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert/s
  });
  const fonte=fs.readFileSync('js/ui/portalMural.js','utf8').replace('window.portalMural = { mostrar: mostrar };','window.portalMural = { mostrar: mostrar, testeHtml:resumoDiaHtml, testeBuscar:buscarResumoDia };');await page.addScriptTag({content:fonte});
  await page.evaluate(async()=>{const r=await portalMural.testeBuscar();document.querySelector('#portalInicio').innerHTML=portalMural.testeHtml(r);});
- assert.equal(await page.locator('.rd-cartao').count(),0);assert.equal(await page.locator('.rd-linha').count(),4);
- assert.deepEqual(await page.locator('.rd-linha td:nth-child(2)').allTextContents(),['08:00','09:00','09:01','11:00']);
+ assert.equal(await page.locator('.rd-cartao').count(),0);assert.equal(await page.locator('.rd-linha').count(),3);
+ assert.deepEqual(await page.locator('.rd-linha td:nth-child(2)').allTextContents(),['08:00','09:00','09:01']);
  assert.equal(await page.locator('.rd-dia').count(),0,'sem faixa do dia da semana');assert.match(await page.locator('.rd-linha').first().locator('td').first().innerText(),/03\/11\/2026/);assert.match(await page.locator('.rd-linha').first().innerText(),/Estrada do Passatempo/);
- assert.equal(await page.locator('.rd-linha').first().locator('.rd-avatar img').count(),2,'fotos do cliente e respons?vel');assert.equal(await page.locator('.rd-cliente img').count(),3,'foto do cliente nas etapas do pedido');assert.match(await page.locator('.rd-cliente img').first().getAttribute('src'),/foto-cliente/);assert.equal(await page.locator('.rd-linha').last().locator('.rd-cliente').count(),0,'agenda interna n?o ? um cliente');
+ assert.equal(await page.locator('.rd-linha').first().locator('.rd-avatar img').count(),2,'fotos do cliente e respons?vel');assert.equal(await page.locator('.rd-cliente img').count(),3,'foto do cliente nas etapas do pedido');assert.match(await page.locator('.rd-cliente img').first().getAttribute('src'),/foto-cliente/);assert.equal(await page.getByText('Agenda interna',{exact:true}).count(),0,'ignora agenda legada mesmo recebida pelo servidor');
  assert.equal(await page.locator('.rd-cliente .rd-avatar>span').first().innerText(),'KK');assert.equal(await page.locator('.rd-pessoa .rd-avatar>span').first().innerText(),'JP');
  assert.equal(await page.locator('.rd-linha').first().locator('td').nth(5).innerText(),'Vale dos Desejos - Estrada do Passatempo - Alberto Torres, 976 - Tres Rios, Areal - RJ, 25850-000');
  assert.equal(await page.locator('.rd-pedido').first().innerText(),'1','order number without hash');

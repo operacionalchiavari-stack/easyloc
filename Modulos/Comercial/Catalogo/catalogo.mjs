@@ -3,7 +3,7 @@ import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
 import { aplicarPrecosEvento } from '../../../js/pedido/precos-evento.mjs?v=20261130-implantacao-comercial';
 import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261029-mesma-conta";
 import { iniciarVitrineLogin } from "./catalogo-login-vitrine.mjs?v=20260926-login-nomes";
-import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs?v=20261215-painel-render";
+import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs?v=20261219-selecao";
 import {prepararImagemPersonalizacao} from './catalogo-personalizacao-imagem.mjs?v=20261118-personalizacao';
 
 
@@ -34,7 +34,7 @@ let buscarPersonalizacoesGeradas = async () => [];
 async function carregarFerramentasCatalogo(visitante){
   if (!visitante) { const m = await import("./catalogo-assistente.mjs?v=20261215-print-historico-auto"); initCatalogAssistente = m.initCatalogAssistente; }
   { const m = await import("./catalogo-biblioteca.mjs?v=20261021-subpastas"); initCatalogBiblioteca = m.initCatalogBiblioteca; openCatalogBiblioteca = m.openCatalogBiblioteca; backCatalogBiblioteca = m.backCatalogBiblioteca; }
-  if (!visitante) { const m = await import("./catalogo-projetos.mjs?v=20261216-congelamento"); definirProjetoComercialPedido = m.definirProjetoComercialPedido; sincronizarProjetoComercialPedido = m.sincronizarProjetoComercialPedido; initCatalogProjetos = m.initCatalogProjetos; escolherProjetoNaEntrada = m.escolherProjetoNaEntrada; openCatalogProjetos = m.openCatalogProjetos; closeCatalogProjetos = m.closeCatalogProjetos; setProjetoDockVisible = m.setProjetoDockVisible; projetoAddMarkupOriginal = m.projetoAddMarkup; atualizarBotoesProjeto = m.atualizarBotoes; backCatalogProjetos = m.backCatalogProjetos; beforeLeaveProjetos = m.beforeLeaveProjetos; personalizacoesDoItem = m.personalizacoesDoItem; abrirPersonalizarItem = m.abrirPersonalizarItem; registrarPersonalizacaoGerada = m.registrarPersonalizacaoGerada; adicionarPersonalizacaoAoProjeto = m.adicionarPersonalizacaoAoProjeto; buscarPersonalizacoesGeradas = m.buscarPersonalizacoesGeradas; }
+  if (!visitante) { const m = await import("./catalogo-projetos.mjs?v=20261219-parceiro"); definirProjetoComercialPedido = m.definirProjetoComercialPedido; sincronizarProjetoComercialPedido = m.sincronizarProjetoComercialPedido; initCatalogProjetos = m.initCatalogProjetos; escolherProjetoNaEntrada = m.escolherProjetoNaEntrada; openCatalogProjetos = m.openCatalogProjetos; closeCatalogProjetos = m.closeCatalogProjetos; setProjetoDockVisible = m.setProjetoDockVisible; projetoAddMarkupOriginal = m.projetoAddMarkup; atualizarBotoesProjeto = m.atualizarBotoes; backCatalogProjetos = m.backCatalogProjetos; beforeLeaveProjetos = m.beforeLeaveProjetos; personalizacoesDoItem = m.personalizacoesDoItem; abrirPersonalizarItem = m.abrirPersonalizarItem; registrarPersonalizacaoGerada = m.registrarPersonalizacaoGerada; adicionarPersonalizacaoAoProjeto = m.adicionarPersonalizacaoAoProjeto; buscarPersonalizacoesGeradas = m.buscarPersonalizacoesGeradas; }
 }
 
 const supabase = window.supabaseClient;
@@ -139,11 +139,15 @@ function otimizarFoto(url, width, quality = 74){
   return `${base}/storage/v1/render/image/public/${caminho}${separador}width=${width}&quality=${quality}&resize=contain`;
 }
 
-function notify({ title, message, status = "done", actionLabel = "", onAction = null, duration = 7000, image = "" }){
+function notify({ title, message, status = "done", actionLabel = "", onAction = null, duration = 7000, image = "", centro = false }){
   const host = $("catalogNotifications");
   if(!host) return { close(){}, update(){} };
   const toast = document.createElement("article");
-  host.appendChild(toast);
+  if(centro){ // aviso no meio da tela, um por vez
+    document.querySelector(".catalog-notifications.is-centro")?.remove();
+    const meio = document.createElement("div"); meio.className = "catalog-notifications is-centro"; meio.setAttribute("role", "alert");
+    meio.appendChild(toast); document.body.appendChild(meio);
+  }else host.appendChild(toast);
   const state = { title, message, status, actionLabel, onAction, image, duration };
   const startedAt = Date.now();
   let closeTimer = null;
@@ -635,6 +639,19 @@ function updateViewToggleVisibility(){
 // (ver bindInteractions/comentário em cima de .catalog-page-label);
 // pra chegar neles de dentro de uma categoria agora é preciso voltar
 // pro Portal primeiro (clicando na logo).
+async function montarModulo3dPedido(){
+  const studio = $("catalogStudio");
+  if(!studio || studio.closest(".modulo3d-editor")) return;
+  const { montarPainelModulo3D } = await import("../../../site/modulo-3d-layout.js?v=20261219-pedido");
+  const casa = document.createElement("div");
+  casa.className = "modulo3d-editor modulo3d-no-pedido";
+  studio.before(casa); casa.append(studio);
+  montarPainelModulo3D({
+    aoVoltar: () => window.parent.__pedidoSairDo3d?.(),
+    marca: { nome: state.company?.nome || "", logo: state.company?.logo_url || "" },
+  });
+}
+
 function openStudioOverlay(){
   if (!state.acessoInterno && state.catalogSession?.site_exclusivo !== true) {
     notify({ title:"Módulo 3D", message:"Este recurso precisa ser liberado pela nossa equipe para a sua conta." });
@@ -4541,6 +4558,8 @@ async function init(){
     bindNavHistory();
     bindAtalhosTeclado();
     startEventRotation();
+    // 3D dentro do pedido (dez/2026): mesma tela do Módulo 3D do site, em tela cheia (a tela do pedido estica a área).
+    if(modoPedido) await montarModulo3dPedido().catch((e) => console.error("3D do pedido", e));
     if(!ehVisitante()) initCatalogStudio3D({ items: state.items, supabase, empresaId, ownerId: state.catalogSession.cliente_id, token: state.catalogSession.token, pedidoComercial: modoPedido, sitePermitido: state.acessoInterno || state.catalogSession?.site_exclusivo === true });
     // Assistente comercial (out/2026): decorador e equipe; visitante não (não tem projeto nem pedido).
     vigiarEstoque(); // estoque/disponível conforme Parâmetros > Catálogo (o visitante também, se liberado)

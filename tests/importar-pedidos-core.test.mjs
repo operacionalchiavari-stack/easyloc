@@ -17,6 +17,48 @@ const leitura = {
 };
 const base = { itens, codigos: {}, hoje: "2026-12-12", clientes: [{ id: "cli", nome_razao: "Ana Decor", telefone: "" }], locais: [{ id: "loc", nome_razao: "Pousada Sol", endereco: "X" }] };
 
+const sublocados = C.prepararSublocados([
+  { id: "t1", produto: "Estátua de Gelo", fornecedor_id: "f1", fornecedor_nome: "Vimoso", ativo: true, custo: 40 },
+  { id: "t2", produto: "Mesa Toalhas", fornecedor_id: "f2", fornecedor_nome: "Parceira", ativo: true, largura: 1.45 },
+]);
+
+test("procura no cadastro sublocado e respeita a origem escrita na linha ou observação", () => {
+  const casar = (descricao, observacao = "") => C.casarLinha({ descricao, observacao }, itens, sublocados);
+  assert.equal(casar("Estátua de Gelo").item.id, "t1");
+  assert.equal(casar("Estátua de Gelo - Vimoso").certeza, "certa");
+  assert.equal(casar("Estátua de Gelo (Sublocação)").item.id, "t1");
+  assert.equal(casar("Mesa Toalhas", "ITEM SUBLOCADO").item.id, "t2");
+  assert.equal(casar("Mesa Toalhas").certeza, "duvida");
+  assert.equal(casar("Mesa Toalhas", "Vimoso").item, null);
+  assert.equal(casar("Cadeira Tiffany Madeira Imbuia", "Sublocada").item, null);
+  const duplicados = [...sublocados, ...C.prepararSublocados([{ id: "t3", produto: "Estátua de Gelo", fornecedor_nome: "Outra" }])];
+  const ambiguo = C.casarLinha({ descricao: "Estátua de Gelo" }, itens, duplicados);
+  assert.equal(ambiguo.certeza, "duvida");
+  assert.equal(ambiguo.item, null);
+  assert.equal(ambiguo.opcoes.length, 2);
+  assert.equal(C.casarLinha({ descricao: "Estátua de Gelo Vimoso" }, itens, duplicados).item.id, "t1");
+  assert.notEqual(casar("Mesa Toalhas 2.00l", "Sublocado").certeza, "certa");
+});
+
+test("sublocado conserva preço e ambiente, fica fora do estoque próprio e do BV", () => {
+  const c = C.montarConferencia(leitura, { ...base, sublocados });
+  assert.equal(c.ambientes[1].itens[1].terceirizado_id, "t1");
+  assert.equal(c.ambientes[1].itens[1].item_id, "");
+  c.conferido = { dados: true, itens: true, valores: true };
+  assert.deepEqual(C.pendencias(c, leitura, { hoje: base.hoje }), []);
+  let n = 0;
+  const opcoes = { empresa: "e", porId: new Map(itens.map((i) => [i.id, i])), sublocadosPorId: new Map(sublocados.map((i) => [i.id, i])), cliente: base.clientes[0], local: base.locais[0], uuid: () => "u" + n++ };
+  const r = C.montarPedido(c, leitura, opcoes), dados = r.pedido.observacoes.projeto_comercial.dados;
+  assert.equal(r.itens.length, 1);
+  assert.equal(r.itens[0].quantidade_solicitada, 15);
+  assert.equal(dados.servicos.length, 0);
+  assert.equal(dados.terceirizados[0].ambiente_id, dados.ambientes[1].id);
+  assert.deepEqual([dados.terceirizados[0].valor, dados.terceirizados[0].custo, dados.terceirizados[0].quantidade], [100, 40, 1]);
+  assert.deepEqual([r.pedido.valor_total, r.pedido.observacoes.valores.terceirizados, r.pedido.observacoes.valores.locacao_bv], [400, 100, 209.85]);
+  assert(r.codigos.every((x) => x.item_id !== "t1"));
+  assert.throws(() => C.montarPedido(c, leitura, { ...opcoes, sublocadosPorId: new Map() }), /Revise o item sublocado/);
+});
+
 test("casa pelo nome e medidas; inativo, peça de kit e desconhecido nunca entram sozinhos", () => {
   const um = (descricao, codigo = "") => C.casarItem({ descricao, codigo }, itens);
   assert.equal(um("Mesa Toalhas 1.45l X 0.77a (4314)").certeza, "certa");

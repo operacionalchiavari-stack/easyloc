@@ -11,7 +11,8 @@
   if(!textos[c.status])return '';
   const detalhes={confirmado:'As datas atuais foram confirmadas pelo Comercial.',pendente:'O Comercial ainda não confirmou as datas deste pedido.',alterado:'As datas do pedido ou desta etapa mudaram após a confirmação. É necessário confirmar novamente.',indisponivel:'Não foi possível consultar a confirmação de datas do Comercial.'};
   const quando=c.em?new Date(c.em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'';
-  return '<span class="pl-crono-confirmacao" data-confirmacao-comercial="'+c.status+'" title="'+esc([detalhes[c.status],c.por?'Registrado por '+c.por:'',quando].filter(Boolean).join(' · '))+'"><span aria-hidden="true">'+(c.status==='confirmado'?'✓':c.status==='indisponivel'?'—':'◷')+'</span>'+textos[c.status]+'</span>';
+  const dica=[detalhes[c.status],c.por?'Registrado por '+c.por:'',quando].filter(Boolean).join(' · ');
+  return '<span class="pl-crono-bolinha" role="img" tabindex="0" data-confirmacao-comercial="'+c.status+'" aria-label="'+esc(textos[c.status])+'" data-dica="'+esc(textos[c.status])+'" data-dica2="'+esc(dica)+'"></span>';
  }
  const iniciais=v=>String(v||'?').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
  function pessoa(nome,foto,cliente=false,acao=null){
@@ -21,10 +22,9 @@
  }
  const iconeVaga='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="9"/><path d="M8 44v-7a16 16 0 0 1 32 0v7"/></svg>';
  function vaga(rotulo,acao=null){const avatar='<span class="pl-vaga-avatar">'+iconeVaga+'</span>';return '<span class="pl-inline-vaga">'+(acao?gatilho(acao.e,acao.papel,'',avatar,true):avatar)+'<span>'+esc(rotulo||'Vaga aberta')+'</span></span>';}
- const iconeEditar='<span class="pl-inline-lapis" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/></svg></span>';
  function gatilho(e,papel,nome,conteudo,foto=false){
   const rotulo=nome?'Trocar '+nome:papel==='cam'?'Escolher caminhão':papel==='resp'?'Escolher responsável':'Preencher vaga da equipe';
-  return '<button type="button" class="pl-inline-escolher'+(foto?' pl-inline-foto':'')+'" data-abrir-escolha="'+papel+'" data-substituir="'+esc(nome||'')+'" aria-haspopup="dialog" aria-expanded="'+String(edicao?.id===e.id&&edicao.papel===papel&&edicao.substituir===(nome||''))+'" aria-label="'+esc(rotulo)+'" title="'+esc(rotulo)+'">'+conteudo+(foto?iconeEditar:'')+'</button>';
+  return '<button type="button" class="pl-inline-escolher'+(foto?' pl-inline-foto':'')+'" data-abrir-escolha="'+papel+'" data-substituir="'+esc(nome||'')+'" aria-haspopup="dialog" aria-expanded="'+String(edicao?.id===e.id&&edicao.papel===papel&&edicao.substituir===(nome||''))+'" aria-label="'+esc(rotulo)+'" title="'+esc(rotulo)+'">'+conteudo+(foto?"":'')+'</button>';
  }
 
  function membro(e,nome,papel){
@@ -34,12 +34,12 @@
  }
  function equipeHtml(e){
   const nomes=e.equipe||[],faltam=Math.max(0,(Number(e.sugerido)||1)-1-nomes.length);
-  return '<div class="pl-inline-equipe">'+nomes.map(n=>membro(e,n,'equipe')).join('')+Array.from({length:faltam},()=>membro(e,'','equipe')).join('')+(ctx.podeEditar(e)&&!faltam?gatilho(e,'equipe','','<span class="pl-inline-adicionar">+ Pessoa</span>'):'')+'</div>';
+  return '<div class="pl-inline-equipe">'+nomes.map(n=>'<div class="pl-inline-membro" title="'+esc(n)+'">'+membro(e,n,'equipe')+'</div>').join('')+Array.from({length:faltam},()=>'<div class="pl-inline-membro" title="Vaga aberta">'+membro(e,'','equipe')+'</div>').join('')+(ctx.podeEditar(e)&&!faltam?gatilho(e,'equipe','','<span class="pl-inline-adicionar">+ Pessoa</span>'):'')+'</div>';
  }
  function caminhoesHtml(e){
   const editavel=ctx.podeEditar(e);
   const lista=(e.caminhoes||[]).map(c=>{const cam=ctx.caminhao(c),foto=cam?.foto_url,avatar='<span class="crono-tabela-avatar"><span aria-hidden="true">'+esc(iniciais(c))+'</span>'+(/^https?:\/\//i.test(foto||'')?'<img src="'+esc(foto)+'" alt="" loading="lazy">':'')+'</span>';return '<span class="pl-crono-cam">'+(editavel?gatilho(e,'cam',c,avatar,true):avatar)+'<span>'+esc(c)+'</span></span>';}).join('');
-  return lista+(editavel?gatilho(e,'cam','','<span class="pl-inline-adicionar">+ Caminhão</span>'):lista?'':'—');
+  return lista||editavel?'<div class="pl-inline-caminhoes">'+lista+(editavel?gatilho(e,'cam','','<span class="pl-inline-adicionar">+ Caminhão</span>'):'')+'</div>':'—';
  }
  const categoriasEscolha=[['responsaveis','Responsáveis'],['interna','Equipe interna'],['free','Free']];
  function filtrarEscolha(){
@@ -80,7 +80,7 @@
  function resumoUber(id){const r=window.PainelUber?.resumo?.(id);return r?.quantidade?esc(r.confirmadas)+' / '+esc(r.quantidade):'—';}
  function preparar(){
   const host=document.getElementById('plDias');root=document.createElement('section');root.id='plCronogramaEquipe';root.setAttribute('aria-label','Montagens e desmontagens em cronograma');
-  root.innerHTML='<button type="button" class="pl-crono-passados" data-crono-passados aria-pressed="false">Ver dias que passaram</button><button type="button" class="pl-crono-mais" data-crono-anteriores hidden>Carregar dias anteriores</button><section id="cronogramaTabela"><div class="crono-tabela-scroll"><table class="crono-tabela pl-crono-tabela"><thead><tr>'+['Data / Horário','Pedido','Cliente','Responsável','Equipe','Caminhão','Uber'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead></table></div></section><button type="button" class="pl-crono-mais" data-crono-proximos>Carregar próximas datas</button>';
+  root.innerHTML='<button type="button" class="pl-crono-passados" data-crono-passados aria-pressed="false">Ver dias que passaram</button><button type="button" class="pl-crono-mais" data-crono-anteriores hidden>Carregar dias anteriores</button><section id="cronogramaTabela"><div class="crono-tabela-scroll"><table class="crono-tabela pl-crono-tabela"><thead><tr>'+['Data / Pedido','Cliente','Responsável','Equipe','Caminhão','Uber'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead></table></div></section><button type="button" class="pl-crono-mais" data-crono-proximos>Carregar próximas datas</button>';
   host.prepend(root);tabela=root.querySelector('table');antes=root.querySelector('[data-crono-anteriores]');depois=root.querySelector('[data-crono-proximos]');
   const topo=document.getElementById('plTopoUnificado');new ResizeObserver(()=>host.closest('.pl-page').style.setProperty('--pl-crono-top',Math.ceil(topo.getBoundingClientRect().height)+'px')).observe(topo);
   antes.onclick=()=>pedir('antes');botaoPassados=root.querySelector('[data-crono-passados]');botaoPassados.onclick=()=>mostrarPassados(!verPassados);depois.onclick=()=>pedir('depois');
@@ -96,6 +96,7 @@
    const pessoa=ctx.pessoa(botao.dataset.substituir);
    edicao={id:e.id,papel:botao.dataset.abrirEscolha,substituir:botao.dataset.substituir||'',categoria:pessoa?.lider?'responsaveis':pessoa?.free?'free':'interna',busca:''};desenharEscolha();
   });
+  root.addEventListener('click',ev=>{const b=ev.target.closest('[data-abrir-pedido]');if(!b)return;const e=ctx.etapas.find(x=>x.id===b.dataset.abrirPedido);if(e)ctx.abrirPedido?.(e);});
   root.addEventListener('input',e=>{if(!edicao||!e.target.matches('[data-buscar-escolha]'))return;edicao.busca=e.target.value;filtrarEscolha();});
   root.addEventListener('keydown',e=>{
    const aba=e.target.closest('[data-categoria-escolha]');if(!aba||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
@@ -114,19 +115,29 @@
   requestAnimationFrame(()=>{const grupos=[...root.querySelectorAll('.crono-tabela-dia')];const alvo=grupos.find(e=>e.dataset.cronoDia>=(dia||procurar||ctx.hoje))||grupos.at(-1);if(alvo){const topo=document.getElementById('plTopoUnificado').getBoundingClientRect().height,cabecalho=tabela.tHead.getBoundingClientRect().height;scrollBy(0,alvo.getBoundingClientRect().top-topo-cabecalho-8);}ultimoY=scrollY;requestAnimationFrame(()=>{ajustando=false;direcao=null;});});
  }
  function colunasDia(){const ths=[...(tabela.tHead?.rows[0]?.cells||[])];return ths.length?'<tr class="pl-crono-colunas" aria-hidden="true">'+ths.map(th=>'<td>'+esc(th.textContent.trim())+'</td>').join('')+'</tr>':'';}
+ const normalizar=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ let termosBusca=[],buscando=false;
+ const acharEtapa=e=>{const t=normalizar([e.pedido,e.cliente,e.local,e.detalhes?.endereco,e.responsavel,...(e.equipe||[]),...(e.caminhoes||[]),e.tipo,data(e.data)].join(' '));return termosBusca.every(x=>t.includes(x));};
+ // Sem resultado nos dias já carregados, busca mais adiante (até ~60 dias) antes de dizer que não há.
+ async function buscar(texto){
+  termosBusca=normalizar(texto).trim().split(/\s+/).filter(Boolean);if(!ctx||!root)return;
+  pintar();scrollTo(0,0);if(buscando)return;buscando=true;
+  try{for(let i=0;i<4&&termosBusca.length&&!ctx.etapas.some(acharEtapa);i++){const antesDe=ctx.ultimoDia;await ctx.mais('depois');if(ctx.ultimoDia===antesDe)break;}}
+  finally{buscando=false;}
+ }
  let verPassados=false,botaoPassados=null;
  function mostrarPassados(v){verPassados=!!v;if(!root)return;botaoPassados.setAttribute('aria-pressed',String(verPassados));botaoPassados.textContent=verPassados?'Esconder dias que passaram':'Ver dias que passaram';antes.hidden=!verPassados;pintar();if(!verPassados)posicionar(ctx.hoje);}
  function pintar(){
   const ancora=posicionado?ancorar():null,abertos=[...root.querySelectorAll("details[data-inline-key][open]")].map(el=>el.dataset.inlineKey);ajustando=true;
-  const grupos=new Map();for(const e of [...ctx.etapas].sort((a,b)=>a.data.localeCompare(b.data)||String(a.hora||'99:99').localeCompare(String(b.hora||'99:99'))||String(a.pedido).localeCompare(String(b.pedido),'pt-BR',{numeric:true}))){if(!verPassados&&e.data<ctx.hoje)continue;if(!grupos.has(e.data))grupos.set(e.data,[]);grupos.get(e.data).push(e);}
+  const grupos=new Map();for(const e of [...ctx.etapas].sort((a,b)=>a.data.localeCompare(b.data)||String(a.hora||'99:99').localeCompare(String(b.hora||'99:99'))||String(a.pedido).localeCompare(String(b.pedido),'pt-BR',{numeric:true}))){if(termosBusca.length?!acharEtapa(e):!verPassados&&e.data<ctx.hoje)continue;if(!grupos.has(e.data))grupos.set(e.data,[]);grupos.get(e.data).push(e);}
   tabela.querySelectorAll('tbody').forEach(e=>e.remove());
-  tabela.insertAdjacentHTML('beforeend',[...grupos].map(([dia,etapas])=>'<tbody class="'+(dia<ctx.hoje?'pl-crono-passado':dia===ctx.hoje?'pl-crono-hoje':'pl-crono-futuro')+'"><tr class="pl-crono-espaco" aria-hidden="true"><td colspan="7"></td></tr><tr class="crono-tabela-dia" data-crono-dia="'+esc(dia)+'"><th colspan="7" scope="rowgroup"><div class="crono-dia-cabecalho"><span class="pl-crono-dia-orn" aria-hidden="true"></span><span class="crono-dia-titulo">'+esc(new Date(dia+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toLocaleUpperCase('pt-BR')))+', <em>'+esc(data(dia))+'</em></span><span class="pl-crono-dia-orn" aria-hidden="true"></span></div></th></tr>'+colunasDia()+etapas.map(e=>{
-   const cheio=e.planejamento_completo,avisos=[...(e.avisos||[]),...(e.conflitos||[])];
+  tabela.insertAdjacentHTML('beforeend',[...grupos].map(([dia,etapas])=>'<tbody class="'+(dia<ctx.hoje?'pl-crono-passado':dia===ctx.hoje?'pl-crono-hoje':'pl-crono-futuro')+'"><tr class="pl-crono-espaco" aria-hidden="true"><td colspan="6"></td></tr><tr class="crono-tabela-dia" data-crono-dia="'+esc(dia)+'"><th colspan="6" scope="rowgroup"><div class="crono-dia-cabecalho"><span class="pl-crono-dia-orn" aria-hidden="true"></span><span class="crono-dia-titulo">'+esc(new Date(dia+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toLocaleUpperCase('pt-BR')))+', <em>'+esc(data(dia))+'</em></span><span class="pl-crono-dia-orn" aria-hidden="true"></span></div></th></tr>'+colunasDia()+etapas.map(e=>{
+   const avisos=[...(e.avisos||[]),...(e.conflitos||[])];
    const situacao=e.somente_consulta?'pre-reserva':e.tipo==='montagem'?'montagem':'desmontagem';
    return '<tr class="crono-tabela-linha" data-etapa-id="'+esc(e.id)+'" data-crono-situacao="'+situacao+'">'+
-   '<td class="crono-tabela-data" data-col="Data">'+esc(data(dia))+'<span class="pl-crono-hora">'+esc(e.hora||'—')+'</span>'+confirmacaoComercialHtml(e)+(ctx.podeLiberar(e)?'<button type="button" class="pl-inline-adicionar" data-liberar-edicao="'+esc(e.id)+'">'+(ctx.podeEditar(e)?'Bloquear':'Liberar edição')+'</button>':'')+'</td><td data-col="Pedido"><span class="crono-tabela-pedido-tag">'+esc(String(e.pedido||'—').replace(/^#/,''))+'</span><div class="pl-crono-pedido-etapa"><span class="crono-tabela-etapa tem-progresso" style="--crono-etapa-fundo:'+(e.tipo==='montagem'?'#dbeafe':'#ede9fe')+'" title="'+esc(avisos.join(' · ')||(cheio?'Planejamento completo':'Planejamento pendente'))+'">'+esc(e.tipo==='montagem'?'Montagem':'Desmontagem')+'<span class="etapa-progresso"><span class="etapa-progresso-trilho"><span class="etapa-progresso-preenchimento" style="width:'+(cheio?'100':'0')+'%"></span></span></span></span>'+(e.somente_consulta?'<small class="pl-crono-consulta">Pré-reserva · consulta</small>':'')+'</div></td>'+
+   '<td class="crono-tabela-data" data-col="Data" title="'+esc([e.tipo==='montagem'?'Montagem':'Desmontagem',...avisos].join(' · '))+'"><button type="button" class="crono-tabela-pedido-tag" data-abrir-pedido="'+esc(e.id)+'" aria-label="Abrir o pedido de entrega '+esc(e.pedido||'')+'">'+esc(String(e.pedido||'—').replace(/^#/,''))+'</button><span class="pl-sr">'+(e.tipo==='montagem'?'Montagem':'Desmontagem')+'</span><span class="pl-crono-dia">'+esc(data(dia))+'</span><span class="pl-crono-hora">'+esc(e.hora||'—')+confirmacaoComercialHtml(e)+'</span>'+(e.somente_consulta?'<small class="pl-crono-consulta">Pré-reserva · consulta</small>':'')+(ctx.podeLiberar(e)?'<button type="button" class="pl-inline-adicionar" data-liberar-edicao="'+esc(e.id)+'">'+(ctx.podeEditar(e)?'Bloquear':'Liberar edição')+'</button>':'')+'</td>'+
    '<td data-col="Cliente">'+pessoa(e.cliente,e.clienteFoto||e.cliente_foto,true)+'<span class="pl-crono-local" title="'+esc(e.detalhes?.endereco||e.local||'')+'">'+esc(e.detalhes?.endereco||e.local||'—')+'</span></td><td data-col="Responsável">'+membro(e,e.responsavel,'resp',0)+'</td><td data-col="Equipe">'+equipeHtml(e)+'</td><td data-col="Caminhão">'+caminhoesHtml(e)+'</td><td data-col="Uber"><details class="pl-inline-editar pl-inline-uber" data-inline-key="'+esc(e.id+'-uber')+'"><summary><span data-crono-uber="'+esc(e.id)+'">'+resumoUber(e.id)+'</span><span class="pl-inline-uber-acao">'+(ctx.podeEditar(e)?'Gerenciar':'Ver')+'</span></summary><div class="pl-etapa pl-painel'+(!ctx.podeEditar(e)?' is-passada':'')+'" data-id="'+esc(e.id)+'"></div></details></td></tr>';
-  }).join('')+'</tbody>').join('')||'<tbody><tr><td colspan="7" class="crono-tabela-vazia">Nenhuma montagem ou desmontagem neste período.</td></tr></tbody>');
+  }).join('')+'</tbody>').join('')||'<tbody><tr><td colspan="6" class="crono-tabela-vazia">'+(termosBusca.length?'Nada encontrado nesta pesquisa.':'Nenhuma montagem ou desmontagem neste período.')+'</td></tr></tbody>');
   desenharEscolha();
   root.querySelectorAll("details[data-inline-key]").forEach(el=>{el.open=abertos.includes(el.dataset.inlineKey);});
   if(ancora){const el=ancora.chave?[...root.querySelectorAll('[data-etapa-id]')].find(e=>e.dataset.etapaId===ancora.chave):[...root.querySelectorAll('.crono-tabela-dia')].find(e=>e.dataset.cronoDia===ancora.dia);if(el)scrollBy(0,el.getBoundingClientRect().top-ancora.top);}
@@ -138,5 +149,5 @@
  addEventListener('wheel',e=>{if(!visivel()||ajustando||!e.deltaY)return;direcao=e.deltaY<0?'antes':'depois';conferir();},{passive:true});
  addEventListener('scroll',()=>{if(!visivel()||ajustando){ultimoY=scrollY;return;}if(scrollY!==ultimoY)direcao=scrollY<ultimoY?'antes':'depois';ultimoY=scrollY;conferir();},{passive:true});
  addEventListener('painel-uber-atualizado',()=>{root?.querySelectorAll('[data-crono-uber]').forEach(e=>e.textContent=resumoUber(e.dataset.cronoUber));});
- window.PainelCronogramaEquipe={render(novo){ctx=novo;if(!root)preparar();pintar();},carregando(valor){carregando=valor;if(!root)return;antes.disabled=depois.disabled=valor;antes.textContent=valor?'Carregando…':'Carregar dias anteriores';depois.textContent=valor?'Carregando…':'Carregar próximas datas';root.setAttribute('aria-busy',String(valor));},irPara(dia){procurar=dia;if(dia&&ctx&&dia<ctx.hoje&&!verPassados){mostrarPassados(true);}posicionar(dia);}};
+ window.PainelCronogramaEquipe={buscar,render(novo){ctx=novo;if(!root)preparar();pintar();},carregando(valor){carregando=valor;if(!root)return;antes.disabled=depois.disabled=valor;antes.textContent=valor?'Carregando…':'Carregar dias anteriores';depois.textContent=valor?'Carregando…':'Carregar próximas datas';root.setAttribute('aria-busy',String(valor));},irPara(dia){procurar=dia;if(dia&&ctx&&dia<ctx.hoje&&!verPassados){mostrarPassados(true);}posicionar(dia);}};
 })();

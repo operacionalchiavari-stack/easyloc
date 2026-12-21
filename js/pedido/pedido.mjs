@@ -8,13 +8,13 @@ import { pendenciaCubagemFrete } from './pedido.prontidao.mjs?v=20261130-implant
 
 import { getEls, bindDiasSemana } from "./pedido.utils.mjs";
 import { initAutocompleteClientes } from "./pedido.clientes.mjs?v=20261118-cadastrar-cliente";
-import { initEquipePedido } from "./pedido.equipe.mjs?v=20261031-bv";
+import { initEquipePedido } from "./pedido.equipe.mjs?v=20261219-dados-travados";
 import { initClientesFinais } from "./pedido.clientes-finais.mjs?v=20261121-no-contrato";
 import { initBvPedido } from "./pedido.bv.mjs?v=20261118-varios";
 import {iniciarExibicaoFinanceira,aplicarExibicaoFinanceira} from './pedido.exibicao-financeiro.mjs?v=20261118-fixo';
 import {linhasDescontoComercial} from './pedido.desconto-area.mjs?v=20261118-resumo-areas';
 import { initAutocompleteLocaisEKm } from "./pedido.locais-km.mjs?v=20261202-midia-obs";
-import { initItens } from "./pedido.itens.mjs?v=20261216-congelamento";
+import { initItens } from "./pedido.itens.mjs?v=20261219-dados-travados";
 import { initFrete } from "./pedido.frete.mjs?v=20261216-congelamento";
 import { initServicos } from "./pedido.servicos.mjs";
 import { carregarLogoEmpresa, imprimirPedido, abrirModalAvisoFrete } from "./pedido.misc.mjs?v=20261108-identidade-global";
@@ -413,27 +413,58 @@ async function setupPedidoWorkspace({ supabase }){
   const statusBloqueiaComercial = pedido => Boolean(pedido && ((pedido.status && pedido.status!=='pendente'&&!pedido.reducao_liberada_em)||pedido.status_operacional||pedido.operacao?.carregamento?.iniciado_em));
 
   const aplicarBloqueioComercialSeparacao = (pedido) => {
-    // Com o operacional só os itens ficam travados (e a situação comercial, que mexe na reserva): datas, horários, plantas,
-    // financeiro e contrato continuam livres (pedido_salvar_sem_itens).
+    // Com o operacional ficam travados os itens, a situação comercial e os Dados do pedido (19/12/2026);
+    // plantas, financeiro e contrato continuam livres (pedido_salvar_sem_itens).
     const bloqueado = statusBloqueiaComercial(pedido);
     window.__PEDIDO_BLOQUEADO_SEPARACAO = bloqueado;
+    document.querySelectorAll("iframe").forEach((f) => { try { f.contentWindow?.atualizarTravaItensPedido?.(); } catch {} });
     ["pedidoStatusComercial", "preReservaAte"].forEach((id) => { const c = document.getElementById(id); if (c) c.disabled = bloqueado; });
+    travarDadosPedido(bloqueado);
     const btnSalvar = document.getElementById("btnSalvarPedido");
     if (btnSalvar) {
       btnSalvar.dataset.separacaoBloqueada = bloqueado ? "1" : "0";
       btnSalvar.title = bloqueado
-        ? "Pedido com o operacional: os itens estão travados, o resto pode ser alterado."
+        ? "Pedido com o operacional: itens e dados do pedido travados; financeiro, plantas e contrato podem ser alterados."
         : "";
       let aviso = document.getElementById("pedidoRegraOperacional");
       if(!aviso){
         aviso = document.createElement("p"); aviso.id="pedidoRegraOperacional"; aviso.setAttribute("role","status");
         btnSalvar.parentElement?.appendChild(aviso);
       }
-      aviso.textContent = bloqueado ? "Pedido com o operacional: os itens estão travados. Para alterar itens, solicite a liberação pela Triagem." :
+      aviso.textContent = bloqueado ? "Pedido com o operacional: itens e dados do pedido travados. Para alterar, solicite a liberação pela Triagem." :
         pedido?.reducao_liberada_em ? "Pedido devolvido ao Comercial. Ao salvar a revisão, ele volta para Aguardando triagem." : "";
       aviso.hidden = !aviso.textContent;
     }
   };
+
+  // Dados do pedido só para leitura com o operacional (19/12/2026, pedido do usuário: "igual em Ambientes e lista").
+  // Ficam livres: mapa, fotos do local e o "+ Pedido extra".
+  const LIVRES_DADOS = ".pedido-mini-map-card,#pedidoExtraMini,[data-midia-local]";
+  let vigiaDados = null;
+  const aplicarTravaDados = () => {
+    const info = document.querySelector(".pedido-info-card");
+    if(!info) return;
+    info.querySelectorAll("input,select,textarea,button").forEach((el) => {
+      if(el.closest(LIVRES_DADOS) || el.type === "hidden") return;
+      if(!el.disabled){ el.disabled = true; el.dataset.travaOp = "1"; }
+    });
+  };
+  function travarDadosPedido(bloqueado){
+    const info = document.querySelector(".pedido-info-card");
+    if(!info) return;
+    info.classList.toggle("dados-travados", !!bloqueado);
+    if(bloqueado){
+      aplicarTravaDados();
+      if(!vigiaDados){
+        vigiaDados = new MutationObserver(() => { if(window.__PEDIDO_BLOQUEADO_SEPARACAO) aplicarTravaDados(); });
+        vigiaDados.observe(info, { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled"] });
+      }
+    } else {
+      vigiaDados?.disconnect(); vigiaDados = null;
+      info.querySelectorAll("[data-trava-op]").forEach((el) => { el.disabled = false; delete el.dataset.travaOp; });
+      window.__pedidoSincronizarDatas?.();
+    }
+  }
 
   window.__PEDIDO_BLOQUEADO_SEPARACAO = false;
 

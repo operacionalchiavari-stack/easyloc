@@ -24,56 +24,51 @@ const BASE='http://portal-feedback.teste/';
    window.__feedbacks=Array.from({length:6},(_,i)=>({id:'f'+i,decorador:['Kelly Khawam','Bruna Lima','Ana Paula','Rita Gomes','Fabiane Gabrich','Decorador <script>teste</script>'][i],foto:i===0?BASE+'foto.svg':i===2?BASE+'inexistente.jpg':i===3?'javascript:alert(1)':'',recebido_em:'2026-11-15T02:00:00Z',atencao:i===1||i===2,retorno_concluido:i===2,
     observacao:i===0?relato.repeat(35):i===1?'A coleta demorou mais do que o combinado. Gostaria de um retorno.':i===2?'O retorno foi feito e conseguimos resolver.':i===3?'':relato,
     respostas:[{pergunta:'Como foi a montagem?',respostas:[i===1?'Teve atraso':'Tudo certo'],ruim:i===1},{pergunta:'Estado dos móveis',respostas:['Impecáveis']}],observacoes_setor:{montagem:'Montadores muito educados'},eventos:[{pedido:String(101+i),data:'2026-11-12',tipo:'Casamento',local:'Villa do Lago'},...(i===0?[{pedido:'109',data:'2026-11-11',tipo:'Aniversário',local:'Casa de Festas'}]:[])]}));
+   window.__resumo={dias:90,total:20,sem_reclamacao:17,total_anterior:25,sem_reclamacao_anterior:20,aguardando_retorno:1,
+    elogios:[{texto:'Equipe de montagem',n:10},{texto:'<b>Pontualidade</b>',n:5}],
+    areas:[{pergunta:'Entrega e montagem',total:20,bom:14,medio:4,ruim:2,total_anterior:25,melhorar_anterior:2,motivo:'Teve problema'},{pergunta:'Como foi o atendimento comercial?',total:20,bom:18,medio:2,ruim:0,total_anterior:25,melhorar_anterior:9,motivo:'Regular'},{pergunta:'Coleta',total:20,bom:20,medio:0,ruim:0,total_anterior:0,melhorar_anterior:0,motivo:null}]};
    window.__CONTEXT={empresa_id:'empresa-1'};window.__rpc=[];window.__navegacoes=[];window.__falhar=false;
    window.shellNavigate=url=>__navegacoes.push(url);
    window.EasyLocPermissions={hasPermission:()=>true};
    window.fetch=async()=>({ok:true,json:async()=>({ok:true,resultado:{metasSetores:{setores:[]}}})});
    window.supabaseClient={auth:{getSession:async()=>({data:{session:{access_token:'teste'}}})},rpc:async(n,a)=>{
-    __rpc.push({n,a});if(n==='portal_feedbacks_decoradores')return __falhar?{error:{message:'offline'}}:{data:{itens:__feedbacks}};
+    __rpc.push({n,a});if(n==='portal_feedbacks_decoradores')return __falhar?{error:{message:'offline'}}:{data:{itens:__feedbacks}};if(n==='portal_feedbacks_resumo')return __falhar?{error:{message:'offline'}}:{data:__resumo};
     if(n==='operacao_resumo_dia')return {data:{data:'2026-11-15',etapas:[],agenda:[]}};
     if(n==='operacao_pessoas')return {data:[]};return {data:null};
    }};
   },BASE);
   const fonte=fs.readFileSync('js/ui/portalMural.js','utf8').replace('window.portalMural = { mostrar: mostrar };','window.portalMural = { mostrar: mostrar, feedbackTeste:feedbacksDecoradoresHtml, recarregarTeste:atualizarFeedbacksDecoradores };');
   await page.addScriptTag({content:fonte});await page.evaluate(()=>portalMural.mostrar());
-  await page.waitForSelector('.fd-linha');await page.evaluate(()=>document.fonts.ready);
-  await page.waitForFunction(()=>document.querySelectorAll('.fd-avatar img').length===1);
-  assert.doesNotMatch(await page.locator('#feedbackDecoradores').innerText(),/Um olhar de quem viveu/);
-  assert.equal(await page.locator('#resumoDia + #feedbackDecoradores + #metasSetores').count(),1);
-  assert.equal(await page.locator('.fd-linha').count(),6);
-  assert.equal(await page.locator('.fd-status-atencao').count(),1);
-  assert.equal(await page.locator('.fd-status-resolvido').count(),1);
-  assert.equal(await page.locator('.fd-avatar img').count(),1,'foto inexistente e protocolo inválido usam iniciais');
-  assert.equal(await page.locator('.fd-decorador small').first().innerText(),'Registrado em 14/11/2026','data do retorno no fuso de São Paulo');
-  assert.equal(await page.locator('.fd-linha script').count(),0,'nome escapado');
-  assert.match(await page.locator('.fd-nome').last().innerText(),/<script>/);
-  assert.ok(await page.evaluate(()=>__rpc.some(x=>x.n==='portal_feedbacks_decoradores'&&x.a.p_empresa==='empresa-1'&&x.a.p_limite===6)));
+  await page.waitForSelector('.fdr-placar');await page.evaluate(()=>document.fonts.ready);
+  const texto=async q=>(await page.locator(q).innerText()).replace(/\s+/g,' ');
+  assert.equal(await page.evaluate(()=>!!(document.getElementById('nossaAgendaInicio').compareDocumentPosition(document.getElementById('feedbackDecoradores'))&4)),true);
+  assert.equal(await page.locator('#feedbackDecoradores + #premiacoesInicio').count(),1,'feedback logo antes das premiações');
+  assert.match(await texto('.fdr-periodo'),/Últimos 90 dias · 20 avaliações/);
+  assert.match(await texto('.fdr-placar'),/85%.*17 de 20 avaliações sem reclamação.*▲ 5 pontos acima do período anterior.*1 decorador espera retorno/);
+  assert.match(await texto('.fdr-bom'),/O que mais elogiam.*Equipe de montagem.*10 elogios.*<b>Pontualidade<\/b>/);
+  const melhorar=await texto('.fdr-melhorar');
+  assert.match(melhorar,/Entrega e montagem.*piorando.*6 de 20.*Teve problema.*Atendimento comercial.*melhorando.*2 de 20.*Regular.*Sem críticas: Coleta/);
+  assert.equal(await page.locator('.fdr-fala').count(),3);
+  assert.match(await page.locator('.fdr-fala').first().innerText(),/coleta demorou.*Espera retorno/s,'quem espera retorno vem primeiro');
+  assert.equal(await page.locator('.fdr-fala script').count(),0,'nome escapado');
+  assert.ok(await page.evaluate(()=>['portal_feedbacks_decoradores','portal_feedbacks_resumo'].every(n=>__rpc.some(x=>x.n===n&&x.a.p_empresa==='empresa-1'))));
   await page.locator('[data-fd-abrir]').click();assert.deepEqual(await page.evaluate(()=>__navegacoes),['Modulos/Chiavari/Feedback/feedback.html']);
   for(const width of [1500,1024,768,390,320]){
    await page.setViewportSize({width,height:1000});
    await page.locator('#feedbackDecoradores').scrollIntoViewIfNeeded();
-   const layout=await page.locator('#feedbackDecoradores h2').evaluate(el=>{const r=el.getBoundingClientRect(),s=el.closest('section').getBoundingClientRect();return{center:Math.abs((r.left+r.right-s.left-s.right)/2),font:getComputedStyle(el).fontFamily,italic:getComputedStyle(el.querySelector('em')).fontFamily,overflow:document.documentElement.scrollWidth>innerWidth,clipped:r.left<s.left||r.right>s.right};});
-   assert.ok(layout.center<1,JSON.stringify(layout));assert.equal(layout.font,layout.italic);assert.equal(layout.overflow,false,'sem rolagem lateral '+width);assert.equal(layout.clipped,false,'título completo '+width);
-   if(width>800){const topo=await page.locator('.fd-topo').evaluate(el=>{const h=el.querySelector('h2').getBoundingClientRect(),b=el.querySelector('[data-fd-abrir]').getBoundingClientRect();return{mesmaLinha:Math.abs((h.top+h.bottom-b.top-b.bottom)/2)<1,sobreposicao:h.right>b.left};});assert.equal(topo.mesmaLinha,true);assert.equal(topo.sobreposicao,false);}
-   await page.locator('[data-fd-avaliacao]').first().click();
-   assert.equal(await page.locator('[data-fd-avaliacao]').first().getAttribute('aria-expanded'),'true');
-   assert.match(await page.locator('.fd-completo').first().innerText(),/Montadores muito educados.*Eventos desta avaliação/s);
-   assert.ok((await page.locator('.fd-completo').first().innerText()).length>2000,'relato completo disponível');
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-   await page.locator('[data-fd-avaliacao]').first().click();
+   const layout=await page.locator('#feedbackDecoradores h2').evaluate(el=>{const r=el.getBoundingClientRect(),s=el.closest('section').getBoundingClientRect();return{center:Math.abs((r.left+r.right-s.left-s.right)/2),overflow:document.documentElement.scrollWidth>innerWidth,clipped:r.left<s.left||r.right>s.right,vaza:[...document.querySelectorAll('.fdr-card *,.fdr-fala *')].some(e=>{const c=e.closest('.fdr-card,.fdr-fala').getBoundingClientRect();return e.getBoundingClientRect().right>c.right+1;})};});
+   assert.ok(layout.center<1,JSON.stringify(layout));assert.equal(layout.overflow,false,'sem rolagem lateral '+width);assert.equal(layout.clipped,false,'título completo '+width);assert.equal(layout.vaza,false,'nada sai do cartão '+width);
    if(width===1500||width===390)await page.locator('#feedbackDecoradores').screenshot({path:`.tmp/portal-feedbacks-${width}.png`});
   }
-  await page.locator('[data-fd-avaliacao]').first().focus();await page.keyboard.press('Enter');assert.equal(await page.locator('[data-fd-avaliacao]').first().getAttribute('aria-expanded'),'true');
   await page.evaluate(()=>{__falhar=true;return portalMural.recarregarTeste();});
   assert.equal(await page.locator('[data-fd-recarregar]').isVisible(),true);
-  assert.equal(await page.locator('.fd-linha').count(),0);
-  await page.evaluate(()=>{__falhar=false;});await page.locator('[data-fd-recarregar]').click();await page.waitForSelector('.fd-linha');
-  assert.equal(await page.locator('.fd-linha').count(),6,'recarrega após falha');
-  await page.evaluate(()=>{__feedbacks=[];return portalMural.recarregarTeste();});
+  assert.equal(await page.locator('.fdr-placar').count(),0);
+  await page.evaluate(()=>{__falhar=false;});await page.locator('[data-fd-recarregar]').click();await page.waitForSelector('.fdr-placar');
+  await page.evaluate(()=>{__feedbacks=[];__resumo={total:0};return portalMural.recarregarTeste();});
   assert.match(await page.locator('.fd-vazio').innerText(),/próximos retornos/);
   const semPermissao=await page.evaluate(()=>{EasyLocPermissions.hasPermission=()=>false;return portalMural.feedbackTeste({itens:[]});});
   assert.doesNotMatch(semPermissao,/data-fd-abrir/);
   assert.deepEqual(errors,[]);
-  console.log('OK: feedbacks reais por empresa, posição na página, fotos, relatos completos, teclado, celular e recuperação de falha.');
+  console.log('OK: satisfação, elogios, o que melhorar, falas, celular e recuperação de falha.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

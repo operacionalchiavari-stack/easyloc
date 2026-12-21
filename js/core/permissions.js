@@ -244,6 +244,8 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     if (/\/Modulos\/RH\/IdeiaPremiada\/ideia-premiada\.html$/i.test(path)) return true;
     // Reuniões (nov/2026): toda a equipe; cada reunião só aparece para quem pode vê-la (reuniao_pode_ver no banco).
     if (/\/Modulos\/Gestao\/Reunioes\/reunioes\.html$/i.test(path)) return true;
+    // A agenda reúne somente dados permitidos pelas regras de cada fonte.
+    if (/\/Modulos\/Gestao\/Agenda\/agenda\.html$/i.test(path)) return true;
     // Site (dez/2026, em construção): é público, toda a equipe pode abrir pelo menu.
     if (/\/site\/[^/]*$/i.test(path)) return true;
     if (cache.legacyAdmin) return true;

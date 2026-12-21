@@ -1091,3 +1091,8 @@ body.catalog-no-portal .catalog-global-back.is-sistema{display:none}
 
 /* Página do item: nome mais perto do topo. Com o botão "Voltar" embaixo da logo (catalog-tem-voltar) o espaço dele continua. */
 @media(min-width:768px){html:not(.catalogo-comercial-pedido) body.catalog-modo-sistema:not(.catalog-tem-voltar) .catalog-detail-panel{padding-top:16px}html:not(.catalogo-comercial-pedido) body.catalog-modo-sistema:not(.catalog-tem-voltar) .product-copy{padding-top:0}}
+
+/* Aviso no meio da tela (notify com centro:true — ex.: itens travados com o operacional). */
+.catalog-notifications.is-centro{inset:0!important;width:auto;z-index:400!important;align-items:center;justify-content:center;padding:16px}
+.catalog-notifications.is-centro .catalog-notification{width:min(440px,100%);padding:22px 26px;gap:16px;animation-name:catalog-aviso-centro}
+@keyframes catalog-aviso-centro{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}

@@ -350,3 +350,98 @@ html:root .ec-documento-pedido .cpj-order-photo .ec-sem-foto-item{display:flex;a
 @media print{.ec-dr-equipe{display:none!important}}
 html:root #ecDetalhe#ecDetalhe :is(.cpj-order-qty,.cpj-order-qty *){white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important}
 html:root #ecDetalhe#ecDetalhe .cpj-order-col-qty{width:64px!important}
+
+/* Cartão amarelo das observações, entre as datas e os itens (Entregas e Coletas, lista impressa e pedido ao lado da escala) */
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs{display:grid;gap:14px;margin:2px 0 26px;padding:18px 22px;border:1px solid #f0dfa6;border-radius:14px;background:#fffaea;color:#4a3c17;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs h3{margin:0 0 5px;font:600 11.5px/1.4 Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;text-align:left;color:#94701a}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs p{margin:0;min-height:1.55em;font:400 15.5px/1.55 Inter,sans-serif;color:#3d3418;white-space:pre-line;overflow-wrap:anywhere}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs p span{display:inline-block;margin-right:18px}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs p b{font-weight:600}
+/* Quantidade das peças do kit numa linha só, também na folha impressa */
+.ec-documento-tabela td:first-child{white-space:nowrap}
+
+/* Kit: foto do conjunto à esquerda, componentes empilhados à direita (agruparKits) */
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-quadro{width:auto!important;padding:14px 12px!important;text-align:center;vertical-align:middle;white-space:normal!important;background:#fff!important;border:1px solid #d5d9d5!important;border-radius:0}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-foto :is(img,.pa-sem-foto){display:block;width:100%;max-width:150px;height:110px;margin:0 auto;object-fit:contain;background:#fff;border-radius:8px;transform:none}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-foto .pa-sem-foto{display:grid;place-items:center}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-nome{margin-top:8px;font:400 12px/1.4 Inter,sans-serif;color:#3a3f3c;overflow-wrap:anywhere}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-nome b{display:block;font-size:20px;line-height:1.3;font-weight:700;color:#1f2020}
+/* a cor da conferência (amarelo/verde) continua mandando na linha */
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha:not([class*="ec-entregue-"],[class*="ec-entrega-"],[class*="ec-coleta-"])>td:not(.ec-kit-quadro){background:#fff!important}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td:not(.ec-kit-quadro){border-bottom:1px solid #d5d9d5!important;vertical-align:middle}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-primeira>td:not(.ec-kit-quadro){border-top:1px solid #d5d9d5!important}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td:last-child{border-right:1px solid #d5d9d5!important;border-radius:0}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-peca-cel{padding:10px 14px!important;width:auto!important;white-space:normal!important}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca{display:flex;align-items:center;gap:14px}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-qtd{flex:0 0 auto;min-width:44px;text-align:center;font-size:20px;font-weight:700;white-space:nowrap;color:#1f2020}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-foto{flex:0 0 64px}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-foto :is(img,.pa-sem-foto){display:block;width:64px;height:56px;object-fit:contain;background:#fff;border-radius:6px;transform:none}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-foto .pa-sem-foto{display:grid;place-items:center;font-size:10px}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-texto{flex:1;min-width:0}
+@media screen and (max-width:700px){
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>:is(td.ec-kit-quadro,td.ec-kit-peca-cel){display:block;grid-column:1/-1!important;border:0!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-quadro{border-radius:10px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido :is(td.ec-kit-quadro,td.ec-kit-peca-cel)::before{display:none!important}
+}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td:not(.ec-kit-quadro,.ec-kit-peca-cel){padding:8px 6px!important;text-align:center}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-primeira>td{border-top:2px solid #c3c9c4!important}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-documento-componente-ultimo>td,html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-quadro{border-bottom:2px solid #c3c9c4!important}
+@media screen and (max-width:700px){html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td:not(.ec-kit-quadro,.ec-kit-peca-cel){grid-column:auto!important;border:0!important}}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-peca-cel{border-radius:0}
+@media screen and (max-width:700px){html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+/* Item avulso no mesmo padrão dos kits */
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-item-avulso>td{border-bottom:2px solid #c3c9c4!important}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-texto>strong{font-weight:600!important}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha:not([class*="ec-entregue-"],[class*="ec-entrega-"],[class*="ec-coleta-"]){background:#fff!important}
+/* Imprimir o pedido (vertical ou horizontal) */
+html:root:is(#ecobs#ecobs#ecobs,html) body .ec-barra-imprimir{display:flex;justify-content:flex-end;margin:0 0 12px}
+html:root:is(#ecobs#ecobs#ecobs,html) body .ec-barra-imprimir button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:9px 18px;border:1px solid #cfd6dd;border-radius:10px;background:#fff;color:#1f2020;font:600 14px/1.3 Inter,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
+html:root:is(#ecobs#ecobs#ecobs,html) body .ec-barra-imprimir button:is(:hover,:focus-visible){background:#f3f5f6;border-color:#8b96a1}
+/* Papel corrido e compacto (pedido do usuário): uma folha só muda quando a anterior enche; a linha nunca é cortada ao meio */
+@media print{
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr{break-inside:avoid!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido :is(tr.cpj-order-environment,tr.cpj-order-colhead){break-after:avoid!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-letterhead{padding:5mm 14mm!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-letterhead .cpj-order-logo{max-height:38px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-event{padding:10px 0 8px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-local h2{font-size:22px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-datas>div{padding:6px 12px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-obs{margin:0 0 6px;padding:8px 14px;gap:6px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-obs h3{margin:0;font-size:9.5px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-obs p{font-size:12px;line-height:1.4}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-table thead.pa-sr th{height:7mm!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.cpj-order-environment th{padding:7px 8px 2px!important;font-size:17px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.cpj-order-colhead td{padding:0 4px 3px!important;vertical-align:bottom;line-height:1.2!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.cpj-order-colhead td:nth-child(n+4){white-space:normal!important;text-align:center!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-col-qty{width:44px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-col-photo{width:100px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-col-conferencia{width:66px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-quadro{padding:4px!important;vertical-align:top}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-item-avulso>td.ec-kit-quadro{vertical-align:middle}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-foto{break-inside:avoid}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-foto :is(img,.pa-sem-foto){height:50px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-nome{margin-top:2px;font-size:9px;line-height:1.25}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-nome b{display:inline;margin-right:4px;font-size:12px;line-height:1.2}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-peca-cel{padding:3px 6px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td:not(.ec-kit-quadro,.ec-kit-peca-cel){padding:3px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca{gap:8px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-qtd{min-width:36px;font-size:15px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-foto{flex-basis:42px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-foto :is(img,.pa-sem-foto){width:42px;height:38px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-texto{font-size:11px!important;line-height:1.35}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-texto>strong{display:block;font-size:11.5px;line-height:1.3}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-texto>:is(small,.pa-medidas,span){display:inline!important;margin:0 8px 0 0!important;font-size:10px!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-impressao-quantidade{width:11mm;height:8mm;min-width:11mm}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-paper-total{margin-top:6px!important;padding-top:4px!important}
+}
+@media print{
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-table{margin-top:-7mm!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .cpj-order-event{margin:0!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td.ec-kit-quadro.ec-kit-parte{border-top:0!important;border-bottom:0!important;vertical-align:middle}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td.ec-kit-quadro.ec-kit-parte.is-primeira{border-top:2px solid #c3c9c4!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha>td.ec-kit-quadro.ec-kit-parte.is-ultima{border-bottom:2px solid #c3c9c4!important}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-parte .ec-kit-foto :is(img,.pa-sem-foto){height:42px}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido td.ec-kit-parte .ec-kit-nome{margin:0}
+ html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha:has(>.ec-kit-parte.is-primeira){break-after:avoid!important}
+}
+@media print{html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-texto>:is(small,.pa-medidas,span){margin-right:5px!important;font-size:9px!important}}

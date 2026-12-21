@@ -1098,3 +1098,16 @@ html:root:is(#cp-foto#cp-foto#cp-foto,html) .central-cliente-foto{flex-basis:46p
 
 /* Helena: importar pedidos do sistema anterior (PDF) */
 .central-helena img{width:24px;height:24px;margin:0 7px 0 -4px;border-radius:50%;object-fit:cover;vertical-align:middle}
+/* Um clique na linha abre o pedido; três ícones em Ações (19/12/2026) */
+html:root #centralPedidosPage #centralPedidosTbody tr[data-pedido-id]{cursor:pointer}
+html:root #centralPedidosPage table.central-sem-rolagem:not(.cp-acomp-table) .central-col-acoes{width:8%}
+html:root #centralPedidosPage table.central-sem-rolagem:not(.cp-acomp-table) .central-col-fluxo{width:38%}
+html:root #centralPedidosPage table.central-sem-rolagem:not(.cp-acomp-table) td:last-child{padding-right:8px!important}
+html:root #centralPedidosPage table.central-sem-rolagem .central-actions{flex-wrap:nowrap}
+@media(max-width:1500px){html:root #centralPedidosPage table.central-sem-rolagem .central-actions{flex-wrap:wrap}}
+@media(max-width:1300px){html:root #centralPedidosPage table.central-sem-rolagem:not(.cp-acomp-table) .central-col-fluxo{width:34.1%}}
+/* Pedidos em blocos (20/12/2026): marca cinza enquanto o fluxo e o recebido da linha chegam; fim da lista */
+#centralPedidosPage .central-lendo{display:block;height:54px;border-radius:8px;background:linear-gradient(90deg,#f1f4f7 25%,#f8fafb 50%,#f1f4f7 75%);background-size:200% 100%;animation:central-skeleton 1.2s ease-in-out infinite}
+#centralPedidosPage .central-lendo.is-fino{height:8px;margin-top:8px;width:80%}
+html:root #centralPedidosPage .central-sentinela td{padding:16px!important;text-align:center!important;color:#6b6b6b;font-size:13px}
+@media(prefers-reduced-motion:reduce){#centralPedidosPage .central-lendo{animation:none}}

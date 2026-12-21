@@ -96,7 +96,16 @@ export function iniciarEntradaComercial(vitrine){
     trilha.querySelectorAll('.ct-linha [data-etapa]').forEach(el=>mapa.set(el.dataset.etapa,el.getBoundingClientRect()));
     return mapa;
   }
+  // 3D em tela cheia (dez/2026): enquanto a etapa é o 3D, o catálogo cobre a tela do pedido e também o menu do sistema.
+  let antesDo3d='lista';
+  function tela3d(ligar){
+    tela.classList.toggle('em-3d-cheio',ligar);
+    try{window.parent!==window && window.parent.document.documentElement.classList.toggle('pedido-3d-cheio',ligar);}catch(_){}
+  }
+  window.addEventListener('pagehide',()=>tela3d(false));
+  window.__pedidoSairDo3d=()=>irPara(antesDo3d);
   function pintarTrilha(animar){
+    tela3d(etapaAtual==='modulo3d');
     const antes=animar && !reduzido()?medir():null;
     // Etapas da barra (out/2026): Catálogo logo depois de Dados do pedido e Plantas depois de Ambientes e lista; o 3D continua como ferramenta.
     const passos=['dados','catalogo','lista','plantas','financeiro','contrato','pedido','historico'].map(id=>ETAPAS.find(e=>e.id===id));
@@ -203,7 +212,7 @@ export function iniciarEntradaComercial(vitrine){
       const el=elData(id);if(!el)continue;
       // Só regrava o que mudou: regravar max/min/title num campo de data enquanto a pessoa digita apaga o que
       // ela já digitou (nov/2026, "não consigo digitar a data de entrega").
-      const off=!evento || (ehExtra() && (id==='dataColeta'||id==='horaColeta'));
+      const off=!evento || !!window.__PEDIDO_BLOQUEADO_SEPARACAO || (ehExtra() && (id==='dataColeta'||id==='horaColeta'));
       if(el.disabled!==off)el.disabled=off;
       const tit=evento?'':'Preencha primeiro a data do evento';if(el.title!==tit)el.title=tit;
     }
@@ -488,6 +497,7 @@ export function iniciarEntradaComercial(vitrine){
         if(destino==='lista')await (await esperarCatalogo('abrirProjetoComercialPedido')).abrirProjetoComercialPedido();
         mostrarCatalogo();
       }
+      if(destino==='modulo3d')antesDo3d=etapaAtual;
       etapaAtual=destino;pintarTrilha(true);
     }catch(error){erroTrilha(error.message);}
     finally{ocupado=false;trilha.classList.remove('is-ocupado');trilha.querySelectorAll('.is-abrindo').forEach(b=>b.classList.remove('is-abrindo'));}
@@ -582,6 +592,7 @@ export function iniciarEntradaComercial(vitrine){
   ]});
   window.__pedidoSincronizarEtapa=etapa=>{
     if(ocupado || etapaAtual==='dados' || etapa===etapaAtual || !ETAPAS.some(e=>e.id===etapa))return;
+    if(etapa==='modulo3d')antesDo3d=etapaAtual;
     etapaAtual=etapa;pintarTrilha(true);
   };
   pintarTrilha(false);

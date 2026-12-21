@@ -54,7 +54,30 @@ function resposta(fn, args) {
   assert.strictEqual(await cron.locator("#linkAppMontador").count(), 0, "sem acesso ao app do montador");
   assert.ok(await cron.evaluate(() => typeof adicionarAoLote === "undefined" && typeof abrirNovoPedidoProtegido === "undefined"), "sem criação de pedido");
   assert.strictEqual(await cron.locator('#modalNovoPedido, #etapasList, [onclick*="editarPedido"], [onclick*="appVerPedido"]').count(),0,'sem editor antigo ou caminhos para abri-lo');
+  assert.strictEqual(await cron.locator('#modalAgenda, #modalSenhaAgenda, .linha-agenda-interna, #modalConclusaoCarregamento').count(),0,'sem agenda ou conclusão manual');
+  assert.strictEqual(await cron.locator('script[src*="maps.googleapis.com"]').count(),0,'sem biblioteca antiga do Maps');
+  assert.ok(!chamadas.includes('getAgenda'),'não consulta a agenda antiga');
+  assert.ok(await cron.evaluate(()=>typeof salvarConclusaoCarregamento==='undefined' && typeof salvarAgenda==='undefined' && typeof perguntarConfirmacaoDecorador==='undefined' && typeof alternarAgendaInterna==='undefined'),'ações antigas removidas');
   assert.ok(await cron.evaluate(()=>typeof editarPedido==='undefined' && typeof salvarPedido==='undefined' && typeof adicionarEtapa==='undefined'),'editor e salvamento antigos removidos');
+  await cron.setViewportSize({width:390,height:844});
+  await cron.evaluate(()=>{
+    const data=formatDateISO(semanaInicioAtual);
+    cronogramaData=[{pedido:'101',pedidoSistemaId:'pedido-comercial',cliente:'Cliente comercial',local:'Salão',dataEvento:data,etapas:[{id:'etapa-comercial',etapa:'Carregamento',dataEtapa:data,horario:'08:00',responsavel:'Equipe'}]}];
+    renderCronograma();renderCronogramaApp();appEstado.dia=0;renderCronogramaApp();
+  });
+  assert.match(await cron.locator('#appCronograma').innerText(),/Cliente comercial/,'pedido comercial aparece no celular');
+  assert.equal(await cron.locator('.ag-mobile, .linha-agenda-interna').count(),0);
+  const conferencias=await cron.evaluate(()=>{
+    const chamadas=[];const original=window.abrirConferenciaCronograma;
+    window.abrirConferenciaCronograma=(id,tipo)=>chamadas.push({id,tipo});
+    const anteriores=appEstado.itens;
+    try{
+      appEstado.itens=[{chave:'carregamento',pedido:{pedidoSistemaId:'pedido-comercial'},etapa:{}},{chave:'carregamento',pedido:{pedido:'antigo'},etapa:{}}];
+      appAbrirItem(0);appAbrirItem(1);
+    }finally{appEstado.itens=anteriores;window.abrirConferenciaCronograma=original;}
+    return chamadas;
+  });
+  assert.deepEqual(conferencias,[{id:'pedido-comercial',tipo:'carregamento'}],'celular usa conferência atual e não oferece conclusão manual');
   await cron.evaluate(() => avisoRapido("Equipe salva."));
   await cron.waitForSelector("#avisoRapido.show");
   assert.strictEqual(await cron.locator("#modalAlerta.show, #modalAlerta[style*='flex']").count(), 0, "sucesso não abre janela");

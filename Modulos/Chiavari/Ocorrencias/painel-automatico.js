@@ -18,7 +18,7 @@
  const objetos={capa:'Capa',caixa:'Caixa',item:'Item do acervo',etapa:'Etapa operacional',presenca:'Presença da equipe',transporte:'Transporte',atendimento:'Retorno do cliente'};
  const data=v=>v?new Date(v).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—';
  const dia=v=>v?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date(v)):'';
- let sb,empresa,registros=[],ocupado=false,pagina=1,visiveis=[];
+ let sb,empresa,registros=[],ocupado=false,mostrados=30,visiveis=[];
  function filtrar(){
   const q=$('opBusca').value.trim().toLocaleLowerCase('pt-BR');
   return registros.filter(r=>!q||[r.pedido,r.cliente,r.item,r.descricao,r.responsavel_nome,tipos[r.tipo],nomes[r.origem],estados[r.status]].join(' ').toLocaleLowerCase('pt-BR').includes(q));
@@ -28,11 +28,22 @@
  function fotoCliente(nome){const url=fotos[normNome(nome)],ini=String(nome||'?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?';
   return '<span class="op-foto"><i>'+esc(ini)+'</i>'+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span>';}
  async function carregarFotos(){try{const {data}=await sb.from('clientes_empresas').select('nome_razao,catalogo_logo_url').eq('empresa_id',empresa);(data||[]).forEach(c=>{if(c.catalogo_logo_url)fotos[normNome(c.nome_razao)]=c.catalogo_logo_url;});if(registros.length)render();}catch(e){console.warn('fotos dos clientes',e);}}
+ const linha=r=>'<tr data-caso="'+esc(r.id)+'" tabindex="0" title="Abrir a ocorrência e as provas"><td>'+esc(data(r.data))+'</td><td class="op-num-ped">'+(r.pedido?'<span class="op-num-card">'+esc(r.pedido)+'</span>':'<small>Sem pedido</small>')+'</td><td class="op-cli"><span class="op-cli-linha">'+fotoCliente(r.cliente)+'<span>'+esc(r.cliente||'—')+'</span></span></td><td>'+esc(r.item||'Etapa operacional')+'<small>'+esc(objetos[r.objeto]||'Registro operacional')+'</small></td><td>'+esc(tipos[r.tipo]||r.tipo)+'<small>'+esc(nomes[r.origem])+' · '+esc(etapas[r.etapa]||r.etapa||'')+'</small></td><td>'+esc(r.quantidade??'—')+(r.pendente!=null&&r.pendente!==r.quantidade?'<small>'+esc(r.pendente)+' pendente(s)</small>':'')+'</td><td><span class="op-status op-'+esc(r.status)+'">'+esc(estados[r.status]||r.status)+'</span>'+(r.responsavel_nome?'<small>Responsável: '+esc(r.responsavel_nome)+'</small>':'')+'</td></tr>';
+ // 19/12/2026: sem páginas. Começa com 30 casos e acrescenta mais 30 quando a pessoa chega perto do fim da lista.
+ const fim=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting))maisCasos();},{rootMargin:'400px 0px'});
+ function fimDaLista(){
+  const n=visiveis.length;
+  $('opPaginacao').textContent=mostrados<n?'Mostrando '+mostrados+' de '+n+' casos · carregando mais…':n+(n===1?' caso':' casos');
+  fim.disconnect();if(mostrados<n)fim.observe($('opFim'));
+ }
+ function maisCasos(){
+  if(mostrados>=visiveis.length)return;
+  $('opLinhas').insertAdjacentHTML('beforeend',visiveis.slice(mostrados,mostrados+30).map(linha).join(''));mostrados+=30;fimDaLista();
+ }
  function render(){
-  visiveis=filtrar();const n=visiveis.length;
-  pagina=Math.max(1,Math.min(pagina,Math.ceil(n/30)||1));
-  $('opLinhas').innerHTML=visiveis.slice((pagina-1)*30,pagina*30).map(r=>'<tr data-caso="'+esc(r.id)+'" tabindex="0" title="Abrir a ocorrência e as provas"><td>'+esc(data(r.data))+'</td><td class="op-num-ped">'+(r.pedido?'<span class="op-num-card">'+esc(r.pedido)+'</span>':'<small>Sem pedido</small>')+'</td><td class="op-cli"><span class="op-cli-linha">'+fotoCliente(r.cliente)+'<span>'+esc(r.cliente||'—')+'</span></span></td><td>'+esc(r.item||'Etapa operacional')+'<small>'+esc(objetos[r.objeto]||'Registro operacional')+'</small></td><td>'+esc(tipos[r.tipo]||r.tipo)+'<small>'+esc(nomes[r.origem])+' · '+esc(etapas[r.etapa]||r.etapa||'')+'</small></td><td>'+esc(r.quantidade??'—')+(r.pendente!=null&&r.pendente!==r.quantidade?'<small>'+esc(r.pendente)+' pendente(s)</small>':'')+'</td><td><span class="op-status op-'+esc(r.status)+'">'+esc(estados[r.status]||r.status)+'</span>'+(r.responsavel_nome?'<small>Responsável: '+esc(r.responsavel_nome)+'</small>':'')+'</td></tr>').join('')||'<tr><td colspan="7" class="op-vazio">Nenhuma ocorrência com estes filtros.</td></tr>';
-  $('opPaginacao').textContent='Página '+pagina+' de '+(Math.ceil(n/30)||1)+' · '+n+' caso(s)';$('opAnterior').disabled=pagina<=1;$('opProxima').disabled=pagina*30>=n;
+  visiveis=filtrar();
+  $('opLinhas').innerHTML=visiveis.slice(0,mostrados).map(linha).join('')||'<tr><td colspan="7" class="op-vazio">Nenhuma ocorrência com estes filtros.</td></tr>';
+  fimDaLista();
  }
  async function carregar(){
   if(ocupado||!empresa||document.hidden)return;ocupado=true;
@@ -44,8 +55,7 @@
  function abrirCaso(id){const r=registros.find(x=>x.id===id);if(r&&window.OPTela)window.OPTela.abrir(r,{sb,empresa,rotulos:{nomes,tipos,estados,etapas,objetos}});}
  $('opLinhas').addEventListener('click',e=>{const tr=e.target.closest('tr[data-caso]');if(tr)abrirCaso(tr.dataset.caso);});
  $('opLinhas').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-caso]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();abrirCaso(tr.dataset.caso);}});
- $('opBusca').addEventListener('input',()=>{pagina=1;render();});
- $('opAnterior').onclick=()=>{pagina--;render();};$('opProxima').onclick=()=>{pagina++;render();};
+ $('opBusca').addEventListener('input',()=>{mostrados=30;render();});
  // nov/2026: "Consultar registros anteriores" (arquivo da planilha antiga) saiu da tela a pedido do usuário.
  (async()=>{const ctx=await window.aguardarContexto?.();empresa=ctx?.empresa_id||window.__CONTEXT?.empresa_id;sb=window.supabaseClient;if(!empresa)throw Error('Entre no sistema para visualizar as ocorrências.');
   carregarFotos();await carregar();window.EasyLocAoVivo?.vigiar({nome:'ocorrencias',empresa,tabelas:['operacao_ocorrencias','operacao_etapas','operacao_etapa_pessoas','logistica_confirmacoes','operacao_registros','separacoes_pedidos','posvenda_contatos','separacao_ocorrencias'],aoMudar:()=>carregar()});

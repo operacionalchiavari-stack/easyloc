@@ -37,7 +37,7 @@ const modulePath='Modulos/Comercial/Catalogo/catalogo-studio3d.mjs';
     await p.goto(base+'/site/modulo-3d.html');
     console.log('Página carregada',width);
     await p.locator('#studioCanvasHost canvas').waitFor({timeout:60000}).catch(async e=>{console.error(await p.locator('body').innerText());throw e;});
-    await p.evaluate(async()=>{window.cameraState=(await import('/Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261215-comandos-diretos')).cameraFixture;});
+    await p.evaluate(async()=>{window.cameraState=(await import('/Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261219-selecao2')).cameraFixture;});
     await p.locator('[data-studio-add="mesa"]').first().click();
     await p.waitForFunction(()=>window.cameraState.objects.length===1);
     await p.locator('[data-studio-add="mesa"]').first().click();

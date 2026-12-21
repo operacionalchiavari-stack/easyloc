@@ -257,3 +257,59 @@ html:root:is(#so#so#so#so#so#so,html) .so-dialog label{font-size:13px!important;
 html:root:is(#so#so#so#so#so#so,html) .so-dialog textarea{font-size:14px!important;border:1px solid #ced8e4!important;box-shadow:none!important}
 html:root:is(#so#so#so#so#so#so,html) .so-dialog>header>button{background:#fff!important;color:#5b6b7d!important;border:1px solid #d6dee8!important;width:34px!important;height:34px!important;min-height:0!important;padding:0!important;font-size:18px!important;font-weight:400!important}
 html:root:is(#so#so#so#so#so#so,html) .so-dialog [type=submit]{background:var(--el-button-primary-bg,#123f86)!important;color:#fff!important;border:0!important;font-size:13px!important;font-weight:600!important;padding:9px 18px!important}
+
+/* Fila do Comercial em tabela (20/12/2026): número do pedido em vermelho na 1ª coluna, cliente com foto, linha mais leve. */
+html:root:is(#so#so#so#so#so#so,html) .so-table-wrap{margin:0;border:0;border-radius:0}
+html:root:is(#so#so#so#so#so#so,html) .so-table :is(th,td){background:transparent!important;border:0!important;border-bottom:1px solid #eceff3!important;text-align:left!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table th{padding:0 14px 12px!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table td{padding:16px 14px!important;vertical-align:middle!important;font-size:13px;line-height:1.45;color:#1f2020}
+html:root:is(#so#so#so#so#so#so,html) .so-table tbody tr:last-child td{border-bottom:0!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table tbody tr[data-so-linha]:is(:hover,[aria-selected=true]){background:#f8fafb!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table :is(th,td):first-child{width:1%;white-space:nowrap}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-qtd-col{width:1%;text-align:center!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table td.so-qtd-col{font-size:16px;font-weight:600}
+html:root:is(#so#so#so#so#so#so,html) .so-table td strong{font-size:14px;font-weight:500;line-height:1.35}
+html:root:is(#so#so#so#so#so#so,html) .so-table td small{margin-top:3px;font-size:12px;color:#6b6b6b}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-num{display:inline-block;box-sizing:border-box;min-width:54px;height:28px;line-height:26px;padding:0 8px;border:1px solid rgba(220,38,38,.18);border-radius:8px;background:rgba(220,38,38,.1);color:#b91c1c;font-size:13px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+html:root:is(#so#so#so#so#so#so,html) .so-table :is(.so-cliente-linha,.so-item-linha){display:flex;align-items:center;gap:12px;min-width:0}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-avatar{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#eef1f5;color:#4f4f4f;font-size:13px}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-item-foto{flex:none;width:72px;height:72px;border:0;border-radius:10px;background:#fff}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-item-foto button{min-height:0!important;padding:0!important;background:#fff!important;border:0!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-item-col{min-width:260px;max-width:340px}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-cliente-col{min-width:190px}
+html:root:is(#so#so#so#so#so#so,html) .so-table :is(.so-problema-col,.so-resposta-col) p{margin:3px 0 0;font-size:13px;color:#4f4f4f}
+html:root:is(#so#so#so#so#so#so,html) .so-table td [data-abrir-conversa]{min-height:0!important;margin-top:5px;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#123f86!important;font-size:12.5px!important;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-estado{padding:5px 12px;border:1px solid #dfe4ea;border-radius:999px;background:#f3f5f6;color:#4f4f4f;font-size:12px;font-weight:600;white-space:nowrap}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-estado[data-estado=comercial]{border-color:#ecdca0;background:#fdf6dd;color:#7a5b00}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-estado[data-estado=triagem]{border-color:#bfe0cb;background:#e9f6ee;color:#1f7a44}
+
+/* Linha da fila do Comercial mais bonita (19/12/2026): problema em selo âmbar, resposta do Estoque num balão, qtd. em pílula, linha escolhida com faixa à esquerda. */
+html:root:is(#so#so#so#so#so#so,html) .so-table th{font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;color:#6b6b6b!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table td{padding:18px 14px!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table td:first-child{padding-left:20px!important;box-shadow:inset 3px 0 0 transparent;transition:box-shadow .15s}
+html:root:is(#so#so#so#so#so#so,html) .so-table tbody tr[data-so-linha]{transition:background .15s}
+html:root:is(#so#so#so#so#so#so,html) .so-table tbody tr[data-so-linha]:hover{background:#fafbfc!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table tbody tr[data-so-linha][aria-selected=true]{background:#f7f9fc!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table tbody tr[data-so-linha][aria-selected=true] td:first-child{box-shadow:inset 3px 0 0 #c4302b}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-num{width:calc(5ch + 14px);min-width:0;padding:0 6px;color:#b91c1c}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-item-foto{width:64px;height:64px;border:1px solid #eceff3;border-radius:12px;padding:4px;box-sizing:border-box}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-item-col strong{font-weight:600}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-item-col small{font-size:11.5px;color:#7a838e}
+html:root:is(#so#so#so#so#so#so,html) .so-table td.so-qtd-col{font-size:14px}
+html:root:is(#so#so#so#so#so#so,html) .so-table td.so-qtd-col::before{content:none}
+html:root:is(#so#so#so#so#so#so,html) .so-table td.so-qtd-col{font-variant-numeric:tabular-nums}
+html:root:is(#so#so#so#so#so#so,html) .so-table td.so-qtd-col{color:#1f2020}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-problema-col strong{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #f1d39a;border-radius:999px;background:#fff7e6;color:#8a5a00;font-size:12.5px;font-weight:600;line-height:1.3}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-problema-col strong::before{content:"";width:6px;height:6px;border-radius:50%;background:#e0a325}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-problema-col p{margin:7px 0 0;font-size:12.5px;color:#5f6670}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-resposta{padding:9px 12px;border-radius:4px 12px 12px 12px;background:#f3f5f8}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-resposta+.so-resposta{margin-top:6px}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-resposta small{margin:0;font-size:11px;font-weight:600;color:#6b7684}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-resposta p{margin:3px 0 0!important;font-size:12.5px!important;color:#30363d!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table .so-sem-resposta{display:inline-block;font-size:12px;color:#8a929c;font-style:italic}
+html:root:is(#so#so#so#so#so#so,html) .so-table td [data-abrir-conversa]{display:inline-flex!important;align-items:center;gap:6px;margin-top:8px;padding:5px 11px!important;border:1px solid #d6e0ee!important;border-radius:999px!important;background:#fff!important;color:#123f86!important;font-size:12px!important;text-decoration:none}
+html:root:is(#so#so#so#so#so#so,html) .so-table td [data-abrir-conversa]::before{content:"💬";font-size:12px}
+html:root:is(#so#so#so#so#so#so,html) .so-table td [data-abrir-conversa]:hover{border-color:#123f86!important;background:#f2f6fc!important}
+html:root:is(#so#so#so#so#so#so,html) .so-table td>p:has(>[data-abrir-conversa]){margin:0}
+html:root:is(#so#so#so#so#so#so,html) .so-painel-rodape{padding:14px 20px 4px}

@@ -24,6 +24,9 @@ html:root:is(#ip#ip#ip#ip,html) .ip-solte input{position:absolute;opacity:0;widt
 .ip-tab td{padding:10px 12px;border-top:1px solid #edf0f4;vertical-align:middle}
 .ip-tab .d{text-align:right}
 .ip-tab small{display:block;color:#6b7178;font-size:12px}
+.ip-usuario{display:flex;align-items:center;gap:9px;min-width:150px}
+.ip-avatar{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;overflow:hidden;border-radius:50%;background:#eaf0fa;color:#123f86;font-size:12px;font-weight:600}
+.ip-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ip-num{padding:3px 9px;border-radius:7px;background:#fdecec;color:#c4302b;font-weight:600}
 .ip-s{font-size:12.5px}
 html:root:is(#ip#ip#ip#ip#ip#ip,html) .ip-s.e{color:#b42318}
@@ -51,9 +54,9 @@ html:root:is(#ip#ip#ip#ip,html) .ip-sec textarea{height:auto;resize:vertical}
 .ip-esc small,.ip-item small{display:block;color:#5b6067;font-size:12px}
 .ip-item small.obs{color:#8a5a00}
 .ip-esc span,.ip-item span{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:5px}
-.ip-page .certa{border-color:#a9dcbc;background:#f6fcf8}
-.ip-page .duvida{border-color:#eecb7a;background:#fffaec}
-.ip-page .falta{border-color:#efb3ad;background:#fef5f4}
+.ip-page .certa{border-color:#70be8d;background:#e3f4e9}
+.ip-page .duvida{border-color:#dcb34f;background:#fff1cc}
+.ip-page .falta{border-color:#df8d84;background:#fbe3df}
 .ip-page .servico{background:#f3f5f6}
 .ip-amb+.ip-amb{margin-top:18px}
 html:root:is(#ip#ip#ip#ip,html) .ip-sec input.ip-amb-nome{margin-bottom:8px;border-color:transparent;background-color:#eef1f5;font-weight:600}
@@ -102,3 +105,14 @@ html:root:is(#ip#ip#ip#ip#ip,html) #ipPend .ip-b{height:auto;min-height:30px;pad
 html:root:is(#ip#ip#ip#ip,html) .ip-serv label{display:flex;flex-direction:column;gap:4px;font:400 12px Inter,sans-serif;color:#5b6067;text-transform:none;letter-spacing:0}
 .ip-grade label{justify-content:flex-end}
 .ip-dica{color:#8a5a00;font-size:11.5px}
+.ip-pers{margin:8px 0;padding:8px;border:1px solid #d5dbe3;border-radius:8px;background:#fff}
+.ip-pers summary{cursor:pointer;font-size:12px;font-weight:600}
+.ip-pers label{display:inline-flex;flex-direction:column;gap:4px;margin:8px 8px 4px 0;font-size:12px;max-width:100%}
+.ip-pers input{max-width:100%;box-sizing:border-box}
+
+/* Componentes do kit, embaixo do nome (21/12/2026) */
+.ip-item ul.ip-comps{list-style:none;margin:6px 0 2px;padding:6px 0 0;border-top:1px dashed #d8dde3;display:grid;gap:4px}
+.ip-item ul.ip-comps li{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#3b4048}
+.ip-item ul.ip-comps li img,.ip-item ul.ip-comps li .ip-semfoto{width:34px;height:34px;flex:none;object-fit:contain;border-radius:4px;background:#fff}
+.ip-item ul.ip-comps li b{font-weight:600;min-width:34px}
+.ip-item ul.ip-comps li span{display:block;margin:0;min-width:0}

@@ -1117,8 +1117,8 @@ html:is(#cpj-pedido-compacto,html) .cpj-order-status{padding:7px 14px;font-size:
 html:is(#cpj-pedido-compacto,html) .cpj-order-letterhead .cpj-order-requester>img{width:52px;height:52px}
 html:is(#cpj-pedido-compacto,html) .cpj-order-letterhead .cpj-order-requester strong{font-size:17px}
 html:is(#cpj-pedido-compacto,html) .cpj-order-table td{padding-top:4px!important;padding-bottom:4px!important}
-html:is(#cpj-pedido-compacto,html) .cpj-order-photo img,html:is(#cpj-pedido-compacto,html) .cpj-order-photo .pa-sem-foto{width:56px;height:44px}
-html:is(#cpj-pedido-compacto,html) .cpj-order-col-photo{width:68px}
+html:is(#cpj-pedido-compacto,html) .cpj-order-photo img,html:is(#cpj-pedido-compacto,html) .cpj-order-photo .pa-sem-foto{width:88px;height:66px}
+html:is(#cpj-pedido-compacto,html) .cpj-order-col-photo{width:102px}
 html:is(#cpj-pedido-compacto,html) .cpj-order-table .cpj-order-environment th{padding:10px 8px 6px;font-size:21px}
 html:is(#cpj-pedido-compacto,html) .cpj-order-amb{margin-bottom:14px}
 html:is(#cpj-pedido-compacto,html) .cpj-order-amb-nome{padding:10px 8px 4px;font-size:21px}
@@ -1544,3 +1544,17 @@ html:is(#cpj-kind#cpj-kind#cpj-kind,html) .cpj-order-kind-bloco .cpj-order-statu
 /* Pílula Projeto/Ambiente: a foto dos noivos no lugar do ícone, quando o projeto tem foto (15/12/2026). */
 .cpj-dock-foto{display:block;flex:none;width:34px;height:34px;overflow:hidden;border:2px solid rgba(255,255,255,.75);border-radius:50%;background:#fff}
 .cpj-dock-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+/* Foto dos itens maior no documento do pedido (dez/2026); no celular, um pouco menor para caber. */
+@media screen and (max-width:600px){html:is(#cpj-pedido-compacto,html) .cpj-order-photo img,html:is(#cpj-pedido-compacto,html) .cpj-order-photo .pa-sem-foto{width:64px;height:50px}html:is(#cpj-pedido-compacto,html) .cpj-order-col-photo{width:72px}}
+/* Colunas de valor com largura para o título e para R$ 10.000,00 sem encostar uma na outra (dez/2026). */
+@media print,(min-width:601px){html:is(#cpj-pedido-compacto,html) .cpj-order-table .cpj-order-col-valor{width:112px}html:is(#cpj-pedido-compacto,html) .cpj-order-table :is(th,td).pa-valor,html:is(#cpj-pedido-compacto,html) .cpj-order-colhead .pa-valor{white-space:nowrap}}
+/* Documento em modal sem título (Central de Pedidos, 19/12/2026): só o documento rola; os botões ficam sempre inteiros embaixo. */
+dialog.cpj-modal.cpj-order-preview.is-so-documento[open]{padding:0;max-height:calc(100dvh - 32px);overflow:hidden}
+dialog.cpj-order-preview.is-so-documento .cpj-modal-form{display:flex;flex-direction:column;box-sizing:border-box;min-width:0;max-height:calc(100dvh - 32px);gap:0}
+dialog.cpj-order-preview.is-so-documento .cpj-modal-body{display:block;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+dialog.cpj-order-preview.is-so-documento .cpj-modal-form>footer{position:static;flex:none;margin:0;padding:14px 0 0;border-top:0}
+dialog.cpj-order-preview.is-so-documento .cpj-order-letterhead .cpj-order-logo:not(.is-quadrada){height:auto;max-height:46px;max-width:200px;object-fit:contain;object-position:left center}
+/* Resposta do parceiro de sublocação na linha do item sublocado (19/12/2026) */
+.pa-parceiro{display:inline-block!important;margin-top:4px;padding:2px 9px;border-radius:999px;background:#fdf6dd;color:#7a5b00;font-size:11.5px!important;font-weight:600}
+.pa-parceiro.pa-parceiro-ok{background:#e6f4ea;color:#1f7a44}
+.pa-parceiro.pa-parceiro-nao{background:#fdeceb;color:#b42318}

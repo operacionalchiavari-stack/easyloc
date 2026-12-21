@@ -2521,16 +2521,30 @@ function aplicarFiltrosPainel(){
 }
 
 
-function mudarPaginaPainel(direcao){
-
-  paginaAtual += direcao;
-
-  if(paginaAtual < 1){
-    paginaAtual = 1;
-  }
-
-  render();
-
+// 19/12/2026: sem páginas. A lista começa com 20 pedidos e acrescenta mais 20 quando a pessoa chega perto do fim.
+// paginaAtual = quantos blocos de 20 já estão na tela (uma atualização da lista mantém o que já foi carregado).
+let observadorPedidos = null;
+function infoPedidos(mostrando, total){
+  return mostrando < total ? "Mostrando " + mostrando + " de " + total + " pedidos · carregando mais…" : total + (total === 1 ? " pedido" : " pedidos");
+}
+function vigiarFimDosPedidos(){
+  observadorPedidos?.disconnect();
+  const fim = document.getElementById("cxFimLista");
+  if(!fim) return;
+  observadorPedidos = new IntersectionObserver((e) => { if(e.some(x => x.isIntersecting)) carregarMaisPedidos(); }, { rootMargin: "400px 0px" });
+  observadorPedidos.observe(fim);
+}
+function carregarMaisPedidos(){
+  const todos = obterPedidosFiltradosOrdenados(), inicio = paginaAtual * ITENS_POR_PAGINA;
+  if(inicio >= todos.length){ observadorPedidos?.disconnect(); return; }
+  paginaAtual++;
+  const corpo = document.querySelector("#listaPedidos .cx-tabela-geral tbody");
+  if(setorAtual !== "geral" || !corpo){ render(); return; }
+  const molde = document.createElement("template");
+  molde.innerHTML = tabelaGeral(todos.slice(inicio, inicio + ITENS_POR_PAGINA));
+  corpo.append(...molde.content.querySelectorAll("tbody > tr"));
+  document.querySelector("#cxFimLista .paginacao-info").textContent = infoPedidos(Math.min(paginaAtual * ITENS_POR_PAGINA, todos.length), todos.length);
+  vigiarFimDosPedidos(); // confere de novo: em tela alta, o fim pode continuar à vista
 }
 // "Todos os setores" (nov/2026): os pedidos com o score de cada setor lado a lado. As perguntas de cada setor ficam na aba
 // do setor; clicar no título da coluna abre essa aba.
@@ -2624,10 +2638,9 @@ function render(){
     paginaAtual = totalPaginas;
   }
 
-  const inicio = (paginaAtual - 1) * ITENS_POR_PAGINA;
-  const fim = inicio + ITENS_POR_PAGINA;
+  const fim = paginaAtual * ITENS_POR_PAGINA;
 
-  const pedidosPagina = pedidosFiltrados.slice(inicio, fim);
+  const pedidosPagina = pedidosFiltrados.slice(0, fim);
 
   if(!pedidosPagina.length){
 
@@ -2786,27 +2799,11 @@ ${p.automatico ? CXRegras.apresentarScore(p.complexidade.setores[setorAtual]).te
       </tbody>
     </table>`) + `
 
-    <div class="paginacao-pedidos">
-
-      <div class="paginacao-info">
-        Mostrando ${inicio + 1} até ${Math.min(fim, totalPedidos)} de ${totalPedidos} pedido(s)
-      </div>
-
-      <div class="paginacao-acoes">
-        <button onclick="mudarPaginaPainel(-1)" ${paginaAtual <= 1 ? "disabled" : ""}>
-          ← Anterior
-        </button>
-
-        <button disabled>
-          Página ${paginaAtual} de ${totalPaginas}
-        </button>
-
-        <button onclick="mudarPaginaPainel(1)" ${paginaAtual >= totalPaginas ? "disabled" : ""}>
-          Próxima →
-      </div>
-
+    <div class="paginacao-pedidos" id="cxFimLista">
+      <div class="paginacao-info" role="status">${infoPedidos(Math.min(fim, totalPedidos), totalPedidos)}</div>
     </div>
   `;
+  vigiarFimDosPedidos();
 }
 function limparFormulario(){
 

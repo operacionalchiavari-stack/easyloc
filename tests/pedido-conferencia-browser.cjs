@@ -24,8 +24,8 @@ const BASE='http://localhost:9907/';
  await page.addScriptTag({url:BASE+'js/core/alerta.js'});
  await page.addScriptTag({url:BASE+'js/logistica/pedido-conferencia.js'});await page.addScriptTag({url:BASE+'Modulos/Logistica/EntregasColetas/entregas-coletas.js'});
  await page.locator('[data-pedido=p1]').click();await page.locator('.ec-documento-tabela').waitFor();
- assert.match(await page.locator('.ec-observacoes-pedido').innerText(),/ENTREGA: usar o portao lateral/);
- assert.doesNotMatch(await page.locator('.ec-observacoes-pedido').innerText(),/COLETA:/);
+ assert.match(await page.locator('.ec-obs').innerText(),/ENTREGA: usar o portao lateral/);
+ assert.doesNotMatch(await page.locator('.ec-obs').innerText(),/COLETA:/);
  const coletaObs=await page.evaluate(async()=> (await PedidoConferencia.carregar(supabaseClient,'e1',window.b,'coleta')).observacoesOperacao);
  assert.deepEqual(coletaObs,[{numero:'8',texto:'COLETA: falar com o porteiro'}]);
  const fontesDocumento=await page.evaluate(()=>Object.fromEntries([

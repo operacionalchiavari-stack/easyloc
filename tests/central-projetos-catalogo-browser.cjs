@@ -14,7 +14,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const mockSupabase = `
 (() => {
   const banco = {
-    separacoes_pedidos: [{ id: "p1", empresa_id: "e1", numero_pedido: "003", cliente_nome: "Lis Baêtas", status: "orcamento",
+    separacoes_pedidos: [{ id: "p1", empresa_id: "e1", numero_pedido: "3", cliente_nome: "Lis Baêtas", status: "orcamento",
       data_evento: "2026-11-11", data_evento_fim: "2026-11-13", local_nome: "Vale dos Desejos", valor_total: 900,
       created_at: "2026-10-09T10:00:00Z", data_hora: "2026-10-09T10:00:00Z",
       observacoes: { projeto_comercial: { noivos: "Lis Baêtas", dados: { ambientes: [
@@ -95,16 +95,16 @@ const mockSupabase = `
     status: tr.querySelector(".central-fluxo")?.textContent, valor: tr.querySelector(".central-finance-value")?.textContent,
     acoes: [...tr.querySelectorAll("[data-action]")].map((b) => b.dataset.action).filter((a) => !a.startsWith("abrir-")),
   }));
-  assert.strictEqual(r.numero, "001");
+  assert.strictEqual(r.numero, "1");
   assert.strictEqual(r.origem, "Veio do catálogo");
-  assert.strictEqual(await page.locator('[data-pedido-id="projeto:pr3"] .pedido-numero-card').textContent(), "002");
+  assert.strictEqual(await page.locator('[data-pedido-id="projeto:pr3"] .pedido-numero-card').textContent(), "2");
   assert.strictEqual(r.cliente, "Lis Baêtas", "decorador como cliente");
   assert.strictEqual(r.evento, "05/12/2026");
   assert.match(r.status,/Comercial/);
   assert.ok(r.valor.includes("800,00"), "2×300 + 1×200: " + r.valor);
-  assert.deepStrictEqual(r.acoes, ["whatsapp"], "sem contrato nem PIX");
+  assert.deepStrictEqual(r.acoes, ["whatsapp", "visualizar"], "sem contrato nem PIX");
   assert.strictEqual(await page.locator('[data-pedido-id="projeto:pr2"]').count(), 0, "projeto da equipe não entra");
-  assert.strictEqual(await page.locator('[data-pedido-id="p1"] .pedido-numero-card').textContent(), "003", "pedidos de sempre continuam");
+  assert.strictEqual(await page.locator('[data-pedido-id="p1"] .pedido-numero-card').textContent(), "3", "pedidos de sempre continuam");
   const pres = await page.evaluate(() => ({
     primeira: document.querySelector("#centralPedidosTbody tr[data-pedido-id]")?.dataset.pedidoId,
     ativa: document.querySelector('[data-pedido-id="projeto:pr3"] .pedido-presenca.is-ativa')?.textContent,
@@ -125,7 +125,7 @@ const mockSupabase = `
   console.log("ok 3 - filtro de status do catálogo");
   assert.deepStrictEqual(erros, [], erros.join("\n"));
   // Duplo clique abre o projeto na tela do pedido, igual a um pedido feito pelo sistema (out/2026).
-  await Promise.all([page.waitForURL(/pedido\.html\?projeto=/), page.locator("#centralPedidosTbody tr[data-pedido-id]").first().locator("td").nth(3).dblclick()]);
+  await Promise.all([page.waitForURL(/pedido\.html\?projeto=/), page.locator("#centralPedidosTbody tr[data-pedido-id]").first().locator("td").nth(3).click()]);
   console.log("ok 4 - duplo clique abre o projeto na tela do pedido");
   await browser.close();
   console.log("todos os testes passaram");

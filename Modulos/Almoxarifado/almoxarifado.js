@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadWarehouse();
   // ?aba=epi (pendência "Trocar EPI" da Agenda) abre direto a aba pedida
   const abaPedida = new URLSearchParams(window.location.search).get("aba");
-  const abaInicial = ({ recebimento: "receiving", recebimentos: "receipts", compras: "purchases", solicitacoes: "purchases", producao: "toseparate", separar: "toseparate", historico: "movements", contagem: "count", enderecos: "stock", vinculos: "supplier-links" })[abaPedida] || abaPedida;
+  const abaInicial = ({ recebimento: "receiving", recebimentos: "receipts", compras: "purchases", solicitacoes: "purchases", producao: "toseparate", separar: "toseparate", eventos: "toseparate", historico: "movements", contagem: "count", enderecos: "stock", vinculos: "supplier-links" })[abaPedida] || abaPedida;
   if (abaInicial === 'locations') switchTab('stock');
   else if (abaInicial === 'receipts') switchTab('receipts');
   else if (abaInicial) document.querySelector(`.almox-tabs > button[data-tab="${CSS.escape(abaInicial)}"]`)?.click();
@@ -3121,6 +3121,7 @@ async function openMaterialRegistrationEditor(id) {
         <label>Valor de custo<input class="tw-field" name="valor_unitario" type="number" min="0" step="0.01" value="${escapeAttr(item.valor_unitario ?? 0)}" ${canEdit ? "" : "disabled"}></label>
         <label class="full mat-edit-check"><input type="checkbox" name="exige_lote" ${item.exige_lote ? "checked" : ""} ${canEdit ? "" : "disabled"}> Exige lote no recebimento</label>
         <label class="full mat-edit-check"><input type="checkbox" name="is_epi" ${epi.is_epi ? "checked" : ""} ${canEdit ? "" : "disabled"}> É EPI (a saída para uma pessoa vira entrega de EPI na ficha dela)</label>
+        <label class="full mat-edit-check"><input type="checkbox" name="volta_evento" ${item.volta_evento ? "checked" : ""} ${canEdit ? "" : "disabled"}> Volta do evento (parafuso, sargento, lona…: tem conferência de retorno na aba Eventos)</label>
         <div class="full mat-edit-epi ${epi.is_epi ? "" : "hidden"}"><label>Número do CA *<input class="tw-field" id="matEditEpiCa" value="${escapeAttr(epi.ca || "")}" ${canEdit ? "" : "disabled"}></label><label>Validade do CA<input class="tw-field" id="matEditEpiCaVal" type="date" value="${escapeAttr(epi.ca_validade || "")}" ${canEdit ? "" : "disabled"}></label><label>Troca a cada (dias)<input class="tw-field" id="matEditEpiTroca" type="number" min="0" step="1" value="${escapeAttr(epi.troca_dias ?? "")}" placeholder="vazio = sem troca" ${canEdit ? "" : "disabled"}></label></div>
         <label class="full">Observações<textarea class="tw-field" name="observacoes" rows="3" ${canEdit ? "" : "disabled"}>${escapeHtml(item.observacoes || "")}</textarea></label>
       </div>
@@ -3150,6 +3151,7 @@ async function openMaterialRegistrationEditor(id) {
       const { error } = await TecnoweldAPI.getClient().rpc("warehouse_material_update_registration", { p_id: item.id, p_data: data });
       if (error) throw error;
       if (f.is_epi.checked || epi.is_epi) await saveMaterialEpi(item.id, f.is_epi.checked, "matEdit");
+      if (f.volta_evento.checked !== Boolean(item.volta_evento)) { const v = await TecnoweldAPI.getClient().rpc("almox_material_volta", { p_material: item.id, p_volta: f.volta_evento.checked }); if (v.error) throw v.error; }
       d.close();
       window.TecnoAlert?.success?.(`Cadastro de ${item.codigo} atualizado.`, "Almoxarifado");
       await loadWarehouse();

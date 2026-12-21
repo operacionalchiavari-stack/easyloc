@@ -117,7 +117,7 @@
           { rotulo: "Gestão do acervo", href: "Modulos/Estoque/Acervo/acervo.html" },
           { rotulo: "Almoxarifado", href: "Modulos/Almoxarifado/almoxarifado.html" },
           // 16/11/2026: Ordens de serviço e de produção numa tela só, com abas; saiu do menu principal (era a categoria Produção).
-          { rotulo: "O.S e O.P", href: "Modulos/Producao/ordens-painel.html" },
+          { rotulo: "Ordens de serviço e Ordens de produção", href: "Modulos/Producao/ordens-painel.html" },
           {
             rotulo: "Compras",
               href: "Modulos/Estoque/Compras/compras.html",
@@ -133,7 +133,7 @@
             rotulo: "Cadastros",
             grupo: [
               { rotulo: "Caminhões", href: "Modulos/Logistica/cadastro-caminhoes.html" },
-              { rotulo: "Free", href: "Modulos/Logistica/cadastro-prestadores.html?tipo=free" },
+              { rotulo: "Freelancer", href: "Modulos/Logistica/cadastro-prestadores.html?tipo=free" },
               { rotulo: "Uber", href: "Modulos/Logistica/cadastro-prestadores.html?tipo=uber" },
             ],
           },

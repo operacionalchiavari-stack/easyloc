@@ -49,6 +49,7 @@ const studio = {
   cameraFrame: null,
   directDrag: null,
   grouping: false, groupSelection: new Set(), groupHelpers: [],
+  multi: new Set(), copiados: null,
   performance: detectPerformanceProfile(), lastFrameAt: 0,
   modelCache: new Map(), modelLoads: new Map(), modelProgress: new Map(),
 };
@@ -745,7 +746,7 @@ function setModelLoading(item, loading, progress = 0){
     button.toggleAttribute("disabled", loading);
     button.toggleAttribute("aria-busy", loading);
     button.title = `${loading ? "Carregando" : "Adicionar"} ${item.name}`;
-    const indicator = button.querySelector("b");
+    const indicator = button.querySelector(":scope > b");
     if(indicator) indicator.textContent = loading ? "" : "+";
   });
 }
@@ -853,6 +854,7 @@ async function createScene(){
     if(time - studio.lastFrameAt < minimumFrameTime) return;
     studio.lastFrameAt = time;
     studio.orbit.update();
+    acompanharContornos();
     studio.renderer.render(studio.scene, studio.camera);
   };
   loop();
@@ -902,7 +904,7 @@ function frameCamera(scope = "composition", direction = null, measure = true){
   if(measure) resize();
   const { THREE } = studio.three;
   const box = new THREE.Box3();
-  const objects = scope === "selection" && studio.selected ? groupMembers(studio.selected) : studio.objects;
+  const objects = scope === "selection" && studio.selected ? selecionados() : studio.objects;
   if(scope !== "room") objects.forEach(object => box.union(new THREE.Box3().setFromObject(object)));
   if(box.isEmpty()){
     box.set(new THREE.Vector3(-studio.roomWidth / 2, 0, -studio.roomDepth / 2),
@@ -1064,6 +1066,7 @@ function updateCount(){
   host?.classList.toggle("has-furniture", studio.objects.length > 0);
   if(host) host.dataset.furnitureCount = String(studio.objects.length);
   $("studioCanvasEmpty")?.classList.toggle("hidden", studio.objects.length > 0);
+  document.querySelectorAll("[data-studio-selecao]").forEach((botao) => { botao.disabled = studio.objects.length < 2; });
   validateRoomFit();
 }
 
@@ -1334,6 +1337,77 @@ function groupMembers(object){
   return groupId ? studio.objects.filter((item) => item.userData.catalogGroupId === groupId) : object ? [object] : [];
 }
 
+// Seleção (dez/2026): clicar contorna o móvel (ou o bloco inteiro); Ctrl/Shift+clique e Ctrl+A juntam vários
+// (studio.multi) sem precisar criar bloco. Tudo que age na seleção (mover, girar, remover, copiar, formato) usa isto.
+function selecionados(){
+  return studio.multi.size > 1 ? [...studio.multi].filter((object) => studio.objects.includes(object)) : groupMembers(studio.selected);
+}
+function selecionarVarios(objetos){
+  const todos = new Set(); objetos.forEach((object) => groupMembers(object).forEach((membro) => todos.add(membro)));
+  const lista = [...todos];
+  selectObject(lista[0] || null, lista);
+}
+function selecionarTodos(){
+  if(!studio.objects.length) return;
+  if(studio.grouping){ studio.groupSelection = new Set(studio.objects); refreshGroupHelpers(); return; }
+  selecionarVarios(studio.objects);
+}
+// "Criar formato" num clique só: usa o que estiver selecionado (2 ou mais) ou todos os móveis da cena.
+function criarFormatoDaCena(){
+  if(studio.grouping) cancelGrouping();
+  if(selecionados().length < 2) selecionarTodos();
+  if(selecionados().length < 2){
+    window.catalogNotify?.({ title: "Coloque mais móveis", message: "Um formato precisa de pelo menos dois móveis no ambiente.", status: "error" });
+    return;
+  }
+  openSaveFormat();
+}
+function copiarSelecionados(){
+  const membros = selecionados();
+  if(!membros.length) return false;
+  studio.copiados = membros.map((object) => ({ item: object.userData.item, position: object.position.toArray(), rotation: object.rotation.y, scale: object.scale.toArray(), group: object.userData.catalogGroupId || null }));
+  window.catalogNotify?.({ title: membros.length === 1 ? "Móvel copiado" : `${membros.length} móveis copiados`, message: "Ctrl + V para colar.", status: "success" });
+  return true;
+}
+// Onde a cópia entra: ao lado do original, no primeiro lugar livre dentro do espaço (direita, esquerda, frente, fundo).
+function lugarDaCopia(){
+  const { THREE } = studio.three, caixa = new THREE.Box3(), M = .1;
+  studio.copiados.forEach((c) => {
+    const d = c.item.dimensions || {}, r = Math.max(Number(d.width) || .6, .2) / 2, p = Math.max(Number(d.depth) || .6, .2) / 2;
+    const cos = Math.abs(Math.cos(c.rotation)), sen = Math.abs(Math.sin(c.rotation)), x = r * cos + p * sen, z = r * sen + p * cos;
+    caixa.union(new THREE.Box3(new THREE.Vector3(c.position[0] - x, 0, c.position[2] - z), new THREE.Vector3(c.position[0] + x, 1, c.position[2] + z)));
+  });
+  const passoX = caixa.max.x - caixa.min.x + M, passoZ = caixa.max.z - caixa.min.z + M, w = studio.roomWidth / 2, d = studio.roomDepth / 2;
+  const ocupadas = studio.objects.map((object) => new THREE.Box3().setFromObject(object));
+  for(let n = 1; n <= 12; n += 1) for(const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]){
+    const dx = sx * passoX * n, dz = sz * passoZ * n;
+    const a = { x1: caixa.min.x + dx, x2: caixa.max.x + dx, z1: caixa.min.z + dz, z2: caixa.max.z + dz };
+    if(a.x1 < -w || a.x2 > w || a.z1 < -d || a.z2 > d) continue;
+    if(ocupadas.some((b) => a.x1 < b.max.x - .02 && a.x2 > b.min.x + .02 && a.z1 < b.max.z - .02 && a.z2 > b.min.z + .02)) continue;
+    return [dx, dz];
+  }
+  return [passoX, 0];
+}
+let colando = false;
+async function colarCopiados(){
+  if(colando || !studio.copiados?.length) return;
+  colando = true;
+  const novos = [], grupos = new Map(), copiados = studio.copiados;
+  try{
+    await ensureScene();
+    const [dx, dz] = lugarDaCopia();
+    for(const c of copiados){
+      const object = await addItem(c.item, 0, { position: [c.position[0] + dx, 0, c.position[2] + dz], rotation: c.rotation });
+      object.position.y = c.position[1]; object.scale.fromArray(c.scale);
+      if(c.group){ if(!grupos.has(c.group)) grupos.set(c.group, crypto.randomUUID()); object.userData.catalogGroupId = grupos.get(c.group); }
+      rememberValidTransform(object); novos.push(object);
+    }
+  }catch(error){
+    window.catalogNotify?.({ title: "Não foi possível colar tudo", message: error?.message || "Tente de novo.", status: "error" });
+  }finally{ colando = false; }
+  if(novos.length){ selecionarVarios(novos); validateRoomFit(); }
+}
+
 function clearGroupHelpers(){
   studio.groupHelpers.forEach((helper) => { studio.scene?.remove(helper); helper.geometry?.dispose?.(); helper.material?.dispose?.(); });
   studio.groupHelpers = [];
@@ -1341,9 +1415,10 @@ function clearGroupHelpers(){
 
 function refreshGroupHelpers(){
   clearGroupHelpers();
-  if(!studio.three) return;
-  studio.groupSelection.forEach((object) => {
-    const helper = new studio.three.THREE.BoxHelper(object, 0xc28b46);
+  if(!studio.three || studio.cenaModal) return;
+  (studio.grouping ? studio.groupSelection : selecionados()).forEach((object) => {
+    const helper = new studio.three.THREE.BoxHelper(object, 0xc28b46); // por cima do móvel, para o contorno aparecer inteiro
+    helper.material.depthTest = false; helper.renderOrder = 10;
     studio.scene.add(helper); studio.groupHelpers.push(helper);
   });
   const count = studio.groupSelection.size;
@@ -1352,7 +1427,21 @@ function refreshGroupHelpers(){
   if(label) label.lastChild.textContent = count === 1 ? " móvel selecionado" : " móveis selecionados";
 }
 
+// O contorno acompanha o móvel enquanto ele é arrastado/girado e some se o móvel saiu da cena.
+function acompanharContornos(){
+  studio.groupHelpers.forEach((helper) => {
+    const vivo = !studio.cenaModal && studio.objects.includes(helper.object);
+    helper.visible = vivo; if(vivo) helper.update();
+  });
+}
+
 function toggleGrouping(){
+  if(!studio.grouping && studio.multi.size > 1){ // vários já selecionados: vira bloco direto
+    const groupId = crypto.randomUUID(), membros = selecionados();
+    membros.forEach((object) => { object.userData.catalogGroupId = groupId; });
+    selectObject(membros[0]);
+    return;
+  }
   if(!studio.grouping){
     studio.grouping = true;
     $("studioSaveFormatButton")?.classList.add("hidden");
@@ -1582,7 +1671,7 @@ function effectiveFormatCategory(){
 }
 
 function openSaveFormat(){
-  const members = groupMembers(studio.selected);
+  const members = selecionados();
   if(members.length < 2 || studio.grouping) return;
   const { THREE } = studio.three;
   const bounds = new THREE.Box3();
@@ -1665,9 +1754,14 @@ async function saveSelectedFormat(event){
   }
 }
 
-function selectObject(object){
+function selectObject(object, varios = null){
   studio.selected = object || null;
-  $("studioSaveFormatButton")?.classList.toggle("hidden", !object || studio.grouping || groupMembers(object).length < 2);
+  studio.multi = new Set(object && varios?.length > 1 ? varios : []);
+  // vários que são exatamente um bloco = o próprio bloco
+  if(studio.multi.size && groupMembers(object).length === studio.multi.size && groupMembers(object).every((o) => studio.multi.has(o))) studio.multi.clear();
+  if(!studio.grouping) refreshGroupHelpers();
+  $("studioSaveFormatButton")?.classList.toggle("hidden", !object || studio.grouping || selecionados().length < 2);
+  $("studioSwapItemButton")?.classList.toggle("hidden", studio.multi.size > 1);
   if(object){
     studio.transform.detach();
     $("studioSelectedLabel").textContent = object.userData.item?.name || "Móvel selecionado";
@@ -1677,7 +1771,8 @@ function selectObject(object){
     $("studioEasyControls")?.classList.remove("hidden");
     const members = groupMembers(object);
     if(members.length > 1) $("studioSelectedLabel").textContent = `Bloco com ${members.length} móveis`;
-    $("studioUngroupButton")?.classList.toggle("hidden", members.length < 2);
+    if(studio.multi.size > 1){ $("studioSelectedLabel").textContent = `${studio.multi.size} selecionados`; $("studioSelectedDimensions").textContent = ""; }
+    $("studioUngroupButton")?.classList.toggle("hidden", members.length < 2 || studio.multi.size > 1);
     atualizarAnguloGiro();
   }else{
     studio.transform.detach();
@@ -1825,11 +1920,17 @@ function selectFromPointer(event){
     refreshGroupHelpers();
     return;
   }
-  selectObject(root);
+  if(event.ctrlKey || event.metaKey || event.shiftKey){ // junta ou tira da seleção, sem arrastar
+    const atual = new Set(selecionados()), membros = groupMembers(root), tirar = atual.has(root);
+    membros.forEach((membro) => tirar ? atual.delete(membro) : atual.add(membro));
+    selecionarVarios([...atual]);
+    return;
+  }
+  if(!(studio.multi.size > 1 && studio.multi.has(root))) selectObject(root);
   const point = new studio.three.THREE.Vector3();
   const plane = new studio.three.THREE.Plane(new studio.three.THREE.Vector3(0, 1, 0), 0);
   if(ray.ray.intersectPlane(plane, point)){
-    const members = groupMembers(root);
+    const members = selecionados();
     studio.directDrag = {
       object: root, members, plane, startPoint: point.clone(),
       starts: members.map((member) => member.position.clone()),
@@ -1890,7 +1991,7 @@ function atualizarAnguloGiro(){
 }
 function girarSelecionado(radianos){
   if(!studio.selected || !radianos) return;
-  const members = groupMembers(studio.selected);
+  const members = selecionados();
   if(members.length > 1){
     const centerX = members.reduce((sum, member) => sum + member.position.x, 0) / members.length;
     const centerZ = members.reduce((sum, member) => sum + member.position.z, 0) / members.length;
@@ -2171,10 +2272,10 @@ async function addItem(item, attempt = 0, placement = null){
 function removeSelected(){
   if(!studio.selected) return;
   studio.transform.detach();
-  const removing = new Set(groupMembers(studio.selected));
+  const removing = new Set(selecionados());
   removing.forEach((object) => studio.scene.remove(object));
   studio.objects = studio.objects.filter((object) => !removing.has(object));
-  studio.selected = null; updateCount(); trimModelTemplateCache();
+  studio.selected = null; studio.multi.clear(); clearGroupHelpers(); updateCount(); trimModelTemplateCache();
 }
 
 // Pedido explícito do usuário: "eu quero que seja possivel eu trocar um
@@ -3562,6 +3663,28 @@ export function initCatalogStudio3D({ items, supabase, empresaId, ownerId, token
   });
   campoAngulo?.addEventListener("focus", () => campoAngulo.select());
   campoAngulo?.addEventListener("blur", atualizarAnguloGiro);
+  // Botões "Selecionar todos" e "Criar formato" na barra da câmera (site e pedido usam o mesmo módulo).
+  const barraCamera = document.querySelector(".studio-camera-controls");
+  if(barraCamera && !barraCamera.querySelector("[data-studio-selecao]")){
+    barraCamera.insertAdjacentHTML("beforeend", '<button type="button" data-studio-selecao="todos" title="Selecionar todos os móveis (Ctrl + A). Ctrl ou Shift + clique junta um por um" disabled>Selecionar todos</button>'
+      + '<button type="button" data-studio-selecao="formato" title="Salvar como formato os móveis selecionados, ou todos se nada estiver selecionado" disabled>Criar formato</button>');
+    barraCamera.addEventListener("click", (event) => {
+      const acao = event.target.closest("[data-studio-selecao]")?.dataset.studioSelecao;
+      if(acao === "todos") selecionarTodos();
+      if(acao === "formato") criarFormatoDaCena();
+    });
+  }
+  // Ctrl+A seleciona tudo, Ctrl+C copia e Ctrl+V cola os móveis (no Mac, Command).
+  document.addEventListener("keydown", (event) => {
+    const tecla = event.key.toLowerCase();
+    if(!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || !["a", "c", "v"].includes(tecla)) return;
+    if($("catalogStudio")?.classList.contains("hidden") || studio.cenaModal || document.querySelector("dialog[open]")) return;
+    if(event.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
+    if(tecla === "c" && String(window.getSelection?.() || "")) return; // texto selecionado: cópia normal
+    if(tecla === "a"){ if(studio.objects.length){ event.preventDefault(); selecionarTodos(); } return; }
+    if(tecla === "c"){ if(copiarSelecionados()) event.preventDefault(); return; }
+    if(studio.copiados?.length){ event.preventDefault(); if(!event.repeat) colarCopiados(); }
+  });
   // Q / E giram o móvel selecionado (Shift = 90°), fora de campos de texto e só com o 3D Livre aberto.
   document.addEventListener("keydown", (event) => {
     const tecla = event.key.toLowerCase();

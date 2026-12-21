@@ -142,7 +142,7 @@
     const conf = ps.filter((p) => p.resposta === 'confirmado').length;
     const meta = (o.compacta ? [r.tipo, r.local] : [r.tipo, r.local, r.organizador_nome ? 'marcada por ' + r.organizador_nome : '']).filter(Boolean).map(esc).join(' · ');
     const extra = o.resumo && r.resumo ? `<span class="rn-linha-resumo">${esc(r.resumo)}</span>` : '';
-    const rsvp = o.rsvp ? `<span class="rn-linha-rsvp">${[['confirmado', 'Vou'], ['talvez', 'Talvez'], ['recusado', 'Não vou']].map(([k, t]) => `<button type="button" class="rn-rsvp-mini ${k}" data-rsvp-linha="${k}" data-id="${r.id}">${t}</button>`).join('')}</span>` : '';
+    const rsvp = o.rsvp ? `<span class="rn-linha-rsvp">${[['confirmado', 'Sim, vou'], ['recusado', 'Não vou']].map(([k, t]) => `<button type="button" class="rn-rsvp-mini ${k}" data-rsvp-linha="${k}" data-id="${r.id}">${t}</button>`).join('')}</span>` : '';
     return `<div class="rn-linha ${o.compacta ? 'compacta' : ''} ${r.status === 'cancelada' ? 'cancelada' : ''}" role="button" tabindex="0" data-abrir="${r.id}" style="--rn-cor:${cor(r.tipo || r.titulo)}">
       <span class="rn-linha-hora"><b>${hora(r.inicio)}</b><small>${duracaoTxt(r.duracao_min)}</small></span>
       <span class="rn-linha-txt"><span class="rn-linha-tit">${esc(r.titulo)}${r.visibilidade === 'confidencial' ? ' <span title="Confidencial">🔒</span>' : ''}</span><span class="rn-linha-meta">${meta}</span>${extra}</span>
@@ -561,7 +561,7 @@
     const atrasada = t.prazo && !t.concluida && t.prazo < hojeChave();
     return `<div class="rn-tarefa ${t.concluida ? 'feita' : ''}">
       <button type="button" class="rn-check ${t.concluida ? 'ok' : ''}" data-tarefa-ok="${t.id}" data-v="${!t.concluida}" aria-label="${t.concluida ? 'Reabrir' : 'Concluir'} tarefa"></button>
-      <div class="rn-tarefa-txt"><span>${esc(t.descricao)}</span><small>${t.responsavel_nome ? `<span>${esc(t.responsavel_nome)}</span>` : ''}${t.prazo ? `<span class="${atrasada ? 'atrasada' : ''}">${atrasada ? 'Atrasada · ' : 'até '}${new Date(t.prazo + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}${o.link ? `<a href="#" data-abrir="${t.reuniao_id}">${esc(t.reuniao_titulo)}</a>` : ''}</small></div>
+      <div class="rn-tarefa-txt"><span>${esc(t.descricao)}</span><small>${t.responsavel_nome ? `<span>${esc(t.responsavel_nome)}</span>` : ''}${t.prazo ? `<span class="${atrasada ? 'atrasada' : ''}">${atrasada ? 'Atrasada · ' : 'até '}${new Date(t.prazo + 'T12:00').toLocaleDateString('pt-BR')}</span>` : ''}${o.link ? (t.reuniao_id ? `<a href="#" data-abrir="${t.reuniao_id}">${esc(t.reuniao_titulo)}</a>` : `<span>${t.criado_por_nome ? 'Passada por ' + esc(t.criado_por_nome) : 'Tarefa da agenda'}</span>`) : ''}</small></div>
       ${o.excluir ? `<button type="button" class="rn-x" data-tarefa-x="${t.id}" aria-label="Excluir tarefa">×</button>` : '<span></span>'}</div>`;
   }
   function tarefasSecao() {
@@ -726,7 +726,7 @@
     const respTxt = { confirmado: ['Vai', 'verde'], talvez: ['Talvez', 'amarelo'], recusado: ['Não vai', 'vermelho'], pendente: ['Sem resposta', ''] };
     $('rnDireita').innerHTML = `
       ${eu && !r.sou_organizador && r.status === 'agendada' && futura ? `<section class="rn-card rn-card-pad"><div class="rn-tit-sec">Você vai?</div><div class="rn-rsvp">
-        ${['confirmado', 'talvez', 'recusado'].map((k) => `<button type="button" data-rsvp="${k}" class="${eu.resposta === k ? 'on ' + k : ''}">${respTxt[k][0]}</button>`).join('')}</div></section>` : ''}
+        ${['confirmado', 'recusado'].map((k) => `<button type="button" data-rsvp="${k}" class="${eu.resposta === k ? 'on ' + k : ''}">${k === 'confirmado' ? 'Sim, vou' : 'Não vou'}</button>`).join('')}</div></section>` : ''}
       <section class="rn-card rn-card-pad"><div class="rn-tit-sec">Convidados<span>${conf} de ${ps.length} confirmados</span></div>
         ${ps.map((p) => `<div class="rn-pessoa">${av(p.funcionario_id, p.nome)}<div><div class="rn-pessoa-nome"><span>${esc(p.nome)}</span>${p.externo ? '' : `<svg class="rn-mic ${p.tem_voz ? '' : 'sem'}" viewBox="0 0 24 24" aria-label="${p.tem_voz ? 'Voz cadastrada' : 'Sem voz cadastrada'}"><title>${p.tem_voz ? 'Voz cadastrada: reconhecida pelo nome' : 'Sem voz cadastrada'}</title><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`}</div>
           <small>${p.funcionario_id === r.organizador_id ? 'Organizador · ' : ''}${p.externo ? 'Convidado de fora' + (p.email ? ' · ' + esc(p.email) : '') : esc(p.setor || '')}</small></div>
