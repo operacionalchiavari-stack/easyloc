@@ -156,3 +156,14 @@ html:root:is(#ip-o#ip-o#ip-o,html) .ip-obs-fin{display:grid;gap:6px;margin-top:1
 html:root:is(#ip-o#ip-o#ip-o,html) .ip-obs-fin textarea{width:100%;min-height:64px;resize:vertical;padding:9px 11px;border:1px solid #dfe4ea;border-radius:10px;font:inherit;font-weight:400;font-size:14px;line-height:1.4}
 html:root:is(#ip-o#ip-o#ip-o,html) .ip-dial-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 html:root:is(#ip-o#ip-o#ip-o,html) .ip-esc.certa span{display:flex;gap:12px;flex-wrap:wrap}
+/* Pedido extra (21/12/2026) */
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra{display:grid;gap:8px;padding:10px 12px;border:1px dashed #c9d3e0;border-radius:12px;background:#f7f9fb}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra.ligado{border-style:solid;border-color:#123f86;background:#eef3fb}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra>label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:#1f2020;cursor:pointer}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra-info{display:grid;gap:3px;font-size:13px;color:#2b3240}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra-info small{font-size:12.5px;color:#4f4f4f}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra-info.falta b{color:#b42318}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra-st{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff;border:1px solid #c9d3e0;font-size:11.5px;font-weight:600}
+html:root:is(#ip-o#ip-o#ip-o#ip-o,html) .ip-extra .ip-extra-marca{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px;text-align:left!important;width:auto}
+html:root:is(#ip-o#ip-o#ip-o#ip-o,html) .ip-extra .ip-extra-marca input{width:18px;height:18px;margin:0;flex:none}
+html:root:is(#ip-o#ip-o#ip-o#ip-o,html) .ip-extra .ip-extra-st{display:inline-block;width:auto}

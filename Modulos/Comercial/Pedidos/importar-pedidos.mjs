@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261221-obs-fin";
+import * as C from "./importar-core.mjs?v=20261221-extra";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -13,7 +13,7 @@ const quando = (d) => (d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit",
 const hoje = () => new Date().toLocaleDateString("sv-SE");
 const avisar = (m, tipo = "erro") => window.alerta(m, "Importar pedidos", tipo);
 const uuid = () => crypto.randomUUID();
-const S = { empresa: "", lista: [], aba: "conferir", itens: [], porId: new Map(), sublocados: [], sublocadosPorId: new Map(), clientes: [], locais: [], codigos: {}, numeros: new Set(), x: null, c: null, pdfUrl: "", timer: 0, lendo: new Set(), fila: [], ativos: 0 };
+const S = { empresa: "", lista: [], aba: "conferir", itens: [], porId: new Map(), sublocados: [], sublocadosPorId: new Map(), clientes: [], locais: [], codigos: {}, numeros: new Set(), x: null, c: null, principal: null, pdfUrl: "", timer: 0, lendo: new Set(), fila: [], ativos: 0 };
 const ABAS = [["conferir", "Para conferir"], ["lendo", "Lendo"], ["abastecido", "No sistema"], ["descartado", "Descartados"]];
 const VAZIO = { conferir: "Nenhum pedido esperando conferência.", lendo: "Nenhum arquivo sendo lido.", abastecido: "Nenhum pedido importado ainda.", descartado: "Nada descartado." };
 const grupo = (x) => (x.status === "erro" ? "lendo" : x.status);
@@ -162,6 +162,8 @@ async function abrir(id) {
     if (S.c.tipo_evento) S.c.tipo_evento = C.tipoEventoNome(S.c.tipo_evento);
     if (S.c.versao == null) S.c.versao = C.versaoDoPedido(x.leitura, x.arquivo_nome);
     if (S.c.obs_financeiro == null) S.c.obs_financeiro = x.leitura?.condicoes_pagamento || "";
+    S.principal = S.c.extra ? await buscarPrincipal(S.c.numero) : null;
+    if (S.principal) copiarDoPrincipal(S.c, S.principal);
     tela.innerHTML = `<div class="ip-cab"><button type="button" class="ip-b" data-voltar>← Voltar</button><div><strong class="ip-titulo">Conferir pedido ${esc(S.c.numero)}</strong><span>${esc(x.arquivo_nome)} · enviado por ${esc(x.enviado_por_nome)}</span></div><button type="button" class="ip-b" data-descartar>Descartar</button></div>
       <div class="ip-duas"><div class="ip-pdf"><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a><div id="ipPaginas" tabindex="0" aria-label="PDF original"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
       <div class="ip-rodape"><div id="ipPend" role="status"></div><button type="button" class="ip-b p g" id="ipOk">Está certo, criar o pedido</button></div>`;
@@ -169,7 +171,7 @@ async function abrir(id) {
     if (pdf.data) mostrarPdf(pdf.data, $("ipPaginas")).catch((e) => { console.warn("[Importar] PDF:", e); $("ipPaginas").textContent = "Não foi possível mostrar o PDF aqui. Use o link acima."; });
   } catch (e) { avisar("Não foi possível abrir: " + e.message); fechar(); }
 }
-function fechar() { salvarRascunho(); window.EasyLocTrava?.soltar(); S.x = S.c = null; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
+function fechar() { salvarRascunho(); window.EasyLocTrava?.soltar(); S.x = S.c = S.principal = null; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
 
 const opt = (v, atual, r = v) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(r)}</option>`;
 const campo = (k, rot, tipo = "text", extra = "") => `<label><span>${rot}</span><input type="${tipo}" data-c="${k}" value="${esc(S.c[k] ?? "")}" ${extra}></label>`;
@@ -201,19 +203,44 @@ function servicoHtml(s, n) {
   return `<div class="ip-serv ${falta ? "falta" : "certa"}" data-s="${n}"><input type="number" min="1" step="1" data-sv="quantidade" value="${s.quantidade}" aria-label="Quantidade"><label>Serviço no PDF<input type="text" data-sv="nome" value="${esc(s.nome)}"></label><label>Valor unitário<input type="number" min="0" step="0.01" data-sv="valor" value="${s.valor}"></label>
     <label class="tipo">Tipo de serviço<select data-sv="servico_id">${opt("", s.servico_id, "Outro (só o valor)")}${S.servicos.map((x) => opt(x.id, s.servico_id, x.nome + (x.etapa_operacao ? " · entra no cronograma" : ""))).join("")}</select></label>${s.etapa ? `<label>Data<input type="date" data-sv="data" value="${s.data}"></label><label>Horário<input type="time" data-sv="hora" value="${s.hora}"></label>` : ""}</div>`;
 }
+// Pedido extra (21/12/2026): o PDF é marcado como extra do pedido que já está no sistema com o mesmo número.
+// Cliente, local, evento e coleta vêm do principal (o banco copia de novo ao criar).
+async function buscarPrincipal(numero) {
+  if (!numero) return null;
+  const { data, error } = await sb.from("separacoes_pedidos").select("id,numero_pedido,status_comercial,pedido_origem_id,cliente_id,cliente_nome,local_id,local_nome,tipo_evento,data_evento,data_evento_fim,data_coleta,hora_coleta:observacoes->>horario_coleta")
+    .eq("empresa_id", S.empresa).eq("numero_pedido", String(numero)).limit(1);
+  if (error) { console.warn("[Importar] principal:", error); return null; }
+  return data?.[0] || null;
+}
+function copiarDoPrincipal(c, pr) {
+  Object.assign(c, { cliente_id: pr.cliente_id || c.cliente_id, cliente_certo: !!pr.cliente_id, local_id: pr.local_id || c.local_id, local_certo: !!pr.local_id,
+    tipo_evento: C.tipoEventoNome(pr.tipo_evento || c.tipo_evento), data_evento: pr.data_evento || "", data_evento_fim: pr.data_evento_fim || "", data_coleta: pr.data_coleta || "", hora_coleta: pr.hora_coleta || c.hora_coleta || "" });
+}
+const ST_PEDIDO = { orcamento: "Orçamento", pre_reserva: "Pré-reserva", aprovado: "Reservado", finalizado: "Reservado", enviado: "Reservado", cancelado: "Cancelado" };
+function extraHtml(c) {
+  const mostrar = c.extra || S.numeros.has(c.numero) || Number(c.versao) > 1;
+  if (!mostrar) return "";
+  const pr = S.principal, dia = (d) => (d ? d.split("-").reverse().join("/") : "—");
+  const info = c.extra ? (pr ? `<div class="ip-extra-info"><div><b>Vem do pedido ${esc(pr.numero_pedido)}</b> <span class="ip-extra-st">${esc(ST_PEDIDO[pr.status_comercial] || pr.status_comercial || "")}</span></div>
+      <small>${esc(pr.cliente_nome || "")} · ${esc(pr.local_nome || "")} · ${esc(C.tipoEventoNome(pr.tipo_evento) || "")} · evento ${dia(pr.data_evento)}${pr.data_evento_fim && pr.data_evento_fim !== pr.data_evento ? " a " + dia(pr.data_evento_fim) : ""} · coleta ${dia(pr.data_coleta)}${pr.hora_coleta ? " às " + esc(pr.hora_coleta) : ""}</small>
+      <small>Cliente, local, evento e coleta são os do pedido principal. Este PDF vira o pedido ${esc(pr.numero_pedido)}/2 (ou o próximo número de extra), com itens, entrega e pagamentos próprios.</small></div>`
+      : `<div class="ip-extra-info falta"><b>O pedido ${esc(c.numero)} ainda não está no sistema.</b><small>Importe primeiro o pedido principal; depois este PDF entra como extra dele.</small></div>`) : "";
+  return `<div class="larga ip-extra${c.extra ? " ligado" : ""}"><label class="ip-extra-marca"><input type="checkbox" data-extra${c.extra ? " checked" : ""}><span>Este PDF é um <b>pedido extra</b> do pedido ${esc(c.numero || "")}</span></label>${info}</div>`;
+}
 function pintarForm() {
   const c = S.c, l = S.x.leitura, doNome = C.lerNomeArquivo(S.x.arquivo_nome);
   const alerta = (k, ruim, txt) => (ruim && !c.alertas?.[k] ? `<p class="ip-al">${txt} <button type="button" class="ip-b" data-alerta="${k}">Conferi, está certo</button></p>` : "");
   const dica = (v) => (v ? ` <small class="ip-dica">no PDF: ${esc(v)}</small>` : "");
   const dados = `<div class="ip-grade">
-      <div class="larga"><h4>Cliente</h4>${escolha("cliente", S.clientes.find((x) => x.id === c.cliente_id), [l.cliente, l.telefone].filter(Boolean).join(" · "))}</div>
-      <div class="larga"><h4>Local</h4>${escolha("local", S.locais.find((x) => x.id === c.local_id), [l.entrega?.local_nome, l.entrega?.endereco].filter(Boolean).join(" · "))}</div>
+      ${c.extra ? "" : `<div class="larga"><h4>Cliente</h4>${escolha("cliente", S.clientes.find((x) => x.id === c.cliente_id), [l.cliente, l.telefone].filter(Boolean).join(" · "))}</div>
+      <div class="larga"><h4>Local</h4>${escolha("local", S.locais.find((x) => x.id === c.local_id), [l.entrega?.local_nome, l.entrega?.endereco].filter(Boolean).join(" · "))}</div>`}
       ${campo("numero", "Número do pedido")}<label><span>Situação${dica(l.situacao)}</span><select data-c="status">${opt("orcamento", c.status, "Orçamento")}${opt("pre_reserva", c.status, "Pré-reserva")}${opt("aprovado", c.status, "Reservado")}</select></label>
       ${c.status === "pre_reserva" ? campo("pre_reserva_ate", "Reserva até", "date") : ""}${campo("telefone", "Telefone")}
-      <label>Versão do pedido${dica(C.versaoDoPedido(l, S.x.arquivo_nome) ? "nº " + l.numero : "")}<input type="text" inputmode="numeric" data-c="versao" value="${esc(c.versao ?? "")}" placeholder="Ex.: 3"></label>
+      ${extraHtml(c)}
+      ${c.extra ? "" : `<label>Versão do pedido${dica(C.versaoDoPedido(l, S.x.arquivo_nome) ? "nº " + l.numero : "")}<input type="text" inputmode="numeric" data-c="versao" value="${esc(c.versao ?? "")}" placeholder="Ex.: 3"></label>
       <label>Tipo de evento<select data-c="tipo_evento">${["", ...C.TIPOS_EVENTO].map((t) => opt(t, C.tipoEventoNome(c.tipo_evento), t || "Escolha")).join("")}</select></label>
-      ${campo("data_evento", "Data do evento", "date")}${campo("data_evento_fim", "Último dia (se houver)", "date")}
-      ${campo("data_entrega", "Entrega", "date")}${campo("hora_entrega", "Horário da entrega" + dica(l.entrega?.periodo), "time")}${campo("data_coleta", "Coleta", "date")}${campo("hora_coleta", "Horário da coleta" + dica(l.coleta?.periodo), "time")}
+      ${campo("data_evento", "Data do evento", "date")}${campo("data_evento_fim", "Último dia (se houver)", "date")}`}
+      ${campo("data_entrega", "Entrega", "date")}${campo("hora_entrega", "Horário da entrega" + dica(l.entrega?.periodo), "time")}${c.extra ? "" : campo("data_coleta", "Coleta", "date") + campo("hora_coleta", "Horário da coleta" + dica(l.coleta?.periodo), "time")}
       <label class="larga">Observações de entrega<textarea rows="2" data-c="observacoes_entrega">${esc(c.observacoes_entrega)}</textarea></label>
       <label class="larga">Observações do PDF<textarea rows="2" data-c="observacoes">${esc(c.observacoes)}</textarea></label></div>
       ${alerta("cancelado", /cancelad/i.test(l.situacao), "No PDF este pedido está <b>cancelado</b>. Se não for para entrar no sistema, use Descartar.")}${alerta("data", doNome && c.data_evento && doNome.data !== c.data_evento, `O nome do arquivo diz ${dia(doNome?.data)}, mas a data aqui é ${dia(c.data_evento)}.`)}${alerta("numero", doNome && c.numero && doNome.numero !== c.numero, `O nome do arquivo diz pedido ${esc(doNome?.numero)}.`)}`;
@@ -226,7 +253,7 @@ function pintarForm() {
   $("ipForm").innerHTML = avisos + secao("dados", "Dados do pedido", dados) + secao("itens", `Itens <small>${c.ambientes.reduce((n, a) => n + a.itens.length, 0)} linhas em ${c.ambientes.length} ambiente(s)</small>`, itens) + secao("valores", "Valores e pagamento", valores);
   pintarPend();
 }
-const pend = () => C.pendencias(S.c, S.x.leitura, { hoje: hoje(), numeros: S.numeros, arquivo: S.x.arquivo_nome });
+const pend = () => C.pendencias(S.c, S.x.leitura, { hoje: hoje(), numeros: S.numeros, arquivo: S.x.arquivo_nome, principal: S.principal });
 function pintarPend() {
   const l = S.x.leitura, t = C.totais(S.c), p = pend(), doPdf = (S.c.servicos || []).reduce((s, x) => s + x.quantidade * x.valor, 0), porFora = (l.outros_valores || []).reduce((s, o) => s + o.valor, 0);
   const linha = (r, meu, pdf) => `<tr class="${Math.abs(meu - pdf) < 0.06 ? "ok" : "dif"}"><td>${r}</td><td>${brl(meu)}</td><td>${brl(pdf)}</td></tr>`;
@@ -378,10 +405,16 @@ $("ipConferir").addEventListener("click", (e) => {
     limparMarcas(); arrastando = null; mudou(true, "itens");
   });
 }
-$("ipConferir").addEventListener("change", (e) => {
+$("ipConferir").addEventListener("change", async (e) => {
   const el = e.target, d = el.dataset, c = S.c; if (!c) return;
   if (d.conferi) { c.conferido[d.conferi] = el.checked; el.closest(".ip-sec").classList.toggle("ok", el.checked); return mudou(); }
+  if ("extra" in d) {
+    c.extra = el.checked;
+    if (c.extra) { S.principal = await buscarPrincipal(c.numero); if (S.principal) copiarDoPrincipal(c, S.principal); } else S.principal = null;
+    if (!S.c) return; return mudou(true, "dados");
+  }
   if (d.c === "obs_financeiro") { c.obs_financeiro = el.value.trim(); return mudou(false); }
+  if (d.c === "numero" && c.extra) { c.numero = el.value.trim(); S.principal = await buscarPrincipal(c.numero); if (!S.c) return; if (S.principal) copiarDoPrincipal(c, S.principal); return mudou(true, "dados"); }
   if (d.c) { const valor = ["frete", "montagem", "desconto"].includes(d.c); c[d.c] = valor ? C.r2(el.value) : el.value.trim(); return mudou(["status", "data_evento", "numero"].includes(d.c), valor ? "valores" : "dados"); }
   if ("amb" in d) { c.ambientes[Number(d.amb)].nome = el.value.trim() || "Evento"; return mudou(true, "itens"); }
   if (d.pers) {
@@ -412,13 +445,13 @@ async function confirmar(botao) {
   const { x, c } = S; if (pend().length) return pintarPend();
   botao.disabled = true; botao.textContent = "Criando o pedido…"; clearTimeout(S.timer); S.timer = 0;
   let payload;
-  try { payload = C.montarPedido(c, x.leitura, { empresa: S.empresa, porId: S.porId, cliente: S.clientes.find((y) => y.id === c.cliente_id), local: S.locais.find((y) => y.id === c.local_id), uuid, sublocadosPorId: S.sublocadosPorId }); }
+  try { payload = C.montarPedido(c, x.leitura, { empresa: S.empresa, porId: S.porId, cliente: S.clientes.find((y) => y.id === c.cliente_id), local: S.locais.find((y) => y.id === c.local_id), uuid, sublocadosPorId: S.sublocadosPorId, principal: S.principal }); }
   catch (error) { botao.disabled = false; botao.textContent = "Criar o pedido"; return avisar(error.message); }
   const { pedido, itens, codigos } = payload;
   const temPersonalizacao = pedido.observacoes.projeto_comercial.dados.ambientes.some((a) => a.itens.some((i) => i.personalizacao_importada));
   const { data, error } = await sb.rpc(temPersonalizacao ? "pedido_importacao_confirmar_personalizacoes" : "pedido_importacao_confirmar", { p_id: x.id, p_pedido: pedido, p_itens: itens, p_codigos: codigos, p_conferencia: c });
   if (error) { botao.disabled = false; botao.textContent = "Está certo, criar o pedido"; return avisar("O pedido não foi criado.\n" + error.message); }
-  avisar(`Pedido ${c.numero} criado. Conferido por ${data.conferido_por}.`, "sucesso");
+  avisar(`${c.extra ? "Pedido extra do " + c.numero : "Pedido " + c.numero} criado. Conferido por ${data.conferido_por}.`, "sucesso");
   await carregarLista();
   const proximo = S.lista.find((y) => y.status === "conferir");
   if (proximo) abrir(proximo.id); else { S.aba = "abastecido"; fechar(); }

@@ -199,9 +199,22 @@ export function totais(c) {
 }
 
 // Lista do que impede o OK: [{ secao, texto }]
-export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = "" }) {
+// Pedido extra (21/12/2026): c.extra = true marca o PDF como extra do pedido que já está no sistema com o mesmo número.
+// principal = { id, numero_pedido, status_comercial, pedido_origem_id, data_coleta } (null enquanto não foi achado).
+export const RESERVADO = ["aprovado", "finalizado", "enviado"];
+export function pendenciasExtra(c, principal) {
+  if (!c.extra) return [];
+  if (!principal) return [`Importe primeiro o pedido ${c.numero || "principal"}: o extra só entra depois dele`];
+  if (principal.pedido_origem_id) return [`O pedido ${principal.numero_pedido} já é um pedido extra`];
+  const p = [];
+  if (!RESERVADO.includes(principal.status_comercial)) p.push(`O pedido ${principal.numero_pedido} precisa estar Reservado para receber um extra`);
+  if (c.data_entrega && principal.data_coleta && c.data_entrega > principal.data_coleta) p.push("A entrega do extra precisa ser até a coleta do pedido principal");
+  return p;
+}
+export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = "", principal = null }) {
   const p = [], add = (secao, texto) => p.push({ secao, texto });
-  if (!/^\d+$/.test(c.numero)) add("dados", "Informe o número do pedido"); else if (numeros.has(c.numero)) add("dados", `Já existe o pedido ${c.numero} no sistema`);
+  if (!/^\d+$/.test(c.numero)) add("dados", "Informe o número do pedido"); else if (!c.extra && numeros.has(c.numero)) add("dados", `Já existe o pedido ${c.numero} no sistema`);
+  for (const t of pendenciasExtra(c, principal)) add("dados", t);
   const doNome = lerNomeArquivo(arquivo);
   if (doNome && c.data_evento && doNome.data !== c.data_evento && !c.alertas?.data) add("dados", "A data do evento é diferente da data no nome do arquivo: confirme no PDF");
   if (doNome && c.numero && doNome.numero !== c.numero && !c.alertas?.numero) add("dados", "O número é diferente do nome do arquivo: confirme no PDF");
@@ -209,9 +222,9 @@ export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = ""
   if (!c.cliente_id) add("dados", "Escolha o cliente"); else if (!c.cliente_certo) add("dados", "Confirme se o cliente é este mesmo");
   if (!c.local_id) add("dados", "Escolha ou cadastre o local"); else if (!c.local_certo) add("dados", "Confirme se o local é este mesmo");
   if (!c.tipo_evento) add("dados", "Escolha o tipo de evento");
-  if (!/^\d+$/.test(String(c.versao ?? "").trim())) add("dados", "Informe a versão do pedido");
+  if (!c.extra && !/^\d+$/.test(String(c.versao ?? "").trim())) add("dados", "Informe a versão do pedido");
   if (!c.data_evento) add("dados", "Informe a data do evento"); if (!c.data_entrega) add("dados", "Informe a data de entrega"); if (!c.hora_entrega) add("dados", "Informe o horário da entrega"); if (!c.data_coleta) add("dados", "Informe a data de coleta"); if (!c.hora_coleta) add("dados", "Informe o horário da coleta");
-  if (c.data_entrega && c.data_evento && c.data_entrega > c.data_evento) add("dados", "A entrega está depois do evento");
+  if (!c.extra && c.data_entrega && c.data_evento && c.data_entrega > c.data_evento) add("dados", "A entrega está depois do evento");
   if (c.data_coleta && c.data_evento && c.data_coleta < (c.data_evento_fim || c.data_evento)) add("dados", "A coleta está antes do fim do evento");
   if (c.status === "pre_reserva" && (!c.pre_reserva_ate || c.pre_reserva_ate < hoje)) add("dados", "A validade da pré-reserva precisa ser de hoje em diante");
   for (const a of c.ambientes) for (const i of a.itens) {
@@ -234,7 +247,8 @@ export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = ""
 }
 
 // { pedido, itens, codigos } para pedido_importacao_confirmar
-export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid, sublocadosPorId = new Map() }) {
+export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid, sublocadosPorId = new Map(), principal = null }) {
+  if (c.extra && !principal) throw new Error(`Importe primeiro o pedido ${c.numero}`);
   const t = totais(c), porItem = new Map(), codigos = [], servicos = [], operacionais = [], terceirizados = [];
   const ambientes = c.ambientes.map((a) => {
     const linhas = new Map(), ambienteId = uuid();
@@ -268,12 +282,14 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid,
   const valorTerceiros = r2(terceirizados.reduce((s, i) => s + i.quantidade * i.valor, 0));
   const motivo = "Valor do orçamento do sistema anterior (nº " + (leitura.numero || c.numero) + ")", n = c.parcelas.length, locacao = r2(t.locacao + t.servicos), desconto = r2(c.desconto);
   return { itens, codigos, pedido: {
+    // pedido extra: o banco numera (1845/2…) e copia cliente, local, evento e coleta do principal
+    ...(c.extra && principal ? { pedido_origem_id: principal.id } : {}),
     empresa_id: empresa, atualizado_em: new Date().toISOString(), numero_pedido: c.numero, cliente_id: cliente.id, cliente_nome: cliente.nome_razao, contato_cliente: c.telefone || cliente.telefone || "",
     tipo_evento: c.tipo_evento, local_id: local.id, local_nome: local.nome_razao, data_evento: c.data_evento, data_evento_fim: c.data_evento_fim || null,
     data_entrega: c.data_entrega, data_coleta: c.data_coleta, data_hora: c.data_evento + "T12:00:00", valor_total: t.bruto, status_comercial: c.status, pre_reserva_ate: c.status === "pre_reserva" ? c.pre_reserva_ate : null,
     observacoes: {
       origem: "importado", projeto_comercial: { id: uuid(), noivos: cliente.nome_razao, status: "rascunho", data_evento: c.data_evento, data_evento_fim: c.data_evento_fim || null, local_evento: local.nome_razao, dados: { ambientes, plantas: [], servicos, terceirizados } },
-      versao_pedido: String(c.versao ?? "").trim(), clientes_finais: [], tem_contrato: c.status !== "aprovado", bv: null, observacoes_entrega: c.observacoes_entrega || "", observacoes_coleta: "", observacoes_separacao: c.observacoes || "", financeiro: String(c.obs_financeiro ?? leitura.condicoes_pagamento ?? "").trim(),
+      versao_pedido: c.extra ? "" : String(c.versao ?? "").trim(), clientes_finais: [], tem_contrato: c.status !== "aprovado", bv: null, observacoes_entrega: c.observacoes_entrega || "", observacoes_coleta: "", observacoes_separacao: c.observacoes || "", financeiro: String(c.obs_financeiro ?? leitura.condicoes_pagamento ?? "").trim(),
       parcelas_financeiras: c.parcelas.map((p, i) => ({ numero: String(i + 1), tipo: n === 1 ? "Pagamento" : `Pagamento ${i + 1} de ${n}`, vencimento: p.vencimento, valor: r2(p.valor), recebido: 0, metodo: p.metodo, status: "Programado", componente: "pedido" })),
       pagamento_config: { metodo: c.parcelas[0]?.metodo || "PIX", diaFixo: "", entrada: "0", parcelas: String(n), dataEntrada: "", abatidoBV: "0", descontoBV: "0", creditoCliente: "0", descontoBvPedido: 0, usoSaldoConta: false, descontoFixo: null,
         descontosAreas: { locacao: desconto, frete: 0, montagem: 0, customizacao: 0 }, descontoComercial: desconto, descontoComercialArea: desconto ? "locacao" : "" },
