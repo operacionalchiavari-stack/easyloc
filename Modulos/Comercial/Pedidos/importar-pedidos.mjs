@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261218-personalizacoes";
+import * as C from "./importar-core.mjs?v=20261221-incluir";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -109,7 +109,7 @@ async function reler(id) {
 async function carregarCadastros() {
   const e = S.empresa, tudo = async (q) => { const { data, error } = await buscarTodos(q); if (error) throw error; return data; };
   const [itens, clientes, locais, codigos, peds, feitos, servicos, sublocados, empresas, kitItens] = await Promise.all([
-    tudo(() => sb.from("itens").select("id,tipo,codigo,referencia,produto,descricao_total,ativo,foto_url,valor_reposicao,volume_cubico").eq("empresa_id", e).order("id")),
+    tudo(() => sb.from("itens").select("id,tipo,codigo,referencia,produto,descricao_total,ativo,foto_url,valor_locacao,valor_reposicao,volume_cubico").eq("empresa_id", e).order("id")),
     tudo(() => sb.from("clientes_empresas").select("id,nome_razao,telefone").eq("empresa_id", e).order("id")),
     tudo(() => sb.from("locais_empresas").select("id,nome_razao,endereco,numero_endereco,distancia_galpao_km,distancia_galpao_texto").eq("empresa_id", e).order("id")),
     tudo(() => sb.from("pedido_importacao_codigos").select("codigo,item_id").eq("empresa_id", e).order("codigo")),
@@ -181,8 +181,8 @@ function itemHtml(i, ia, k) {
   const foto = it?.foto_url || comps.find((x) => x.item.foto_url)?.item.foto_url || "";
   const compsHtml = comps.length ? `<ul class="ip-comps" aria-label="Componentes do kit">${comps.map((x) => `<li>${x.item.foto_url ? `<img src="${esc(x.item.foto_url)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}<b>${x.qtd * (Number(i.quantidade) || 1)}×</b><span>${esc(x.item.descricao_total || x.item.produto)}</span></li>`).join("")}</ul>` : "";
   return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${foto && !i.servico ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
-    <div><small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc((it.descricao_total || it.produto) + (i.terceirizado_id ? ` | Sublocado | ${it.fornecedor_nome}` : "")) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}${compsHtml}${!i.servico && !i.terceirizado_id ? `<details class="ip-pers"${i.personalizacao?.nome ? " open" : ""}><summary>Personalização${i.personalizacao?.nome ? ": " + esc(i.personalizacao.nome) : " (adicionar)"}</summary><label>Nome<input type="text" maxlength="300" data-pers="nome" value="${esc(i.personalizacao?.nome || "")}"></label><label>Valor por unidade<input type="number" min="0" step="0.01" data-pers="valor" value="${i.personalizacao?.valor || 0}"></label><small>O valor já faz parte do preço acima. Sem valor no PDF: R$ 0,00.</small></details>` : ""}
-    <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button><button type="button" class="ip-l" data-picar="sublocado">Escolher item sublocado</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}</span></div>
+    <div>${i.incluido ? '<small class="ip-incluido">Incluído na conferência (não estava no PDF)</small>' : `<small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>`}${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc((it.descricao_total || it.produto) + (i.terceirizado_id ? ` | Sublocado | ${it.fornecedor_nome}` : "")) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}${compsHtml}${!i.servico && !i.terceirizado_id ? `<details class="ip-pers"${i.personalizacao?.nome ? " open" : ""}><summary>Personalização${i.personalizacao?.nome ? ": " + esc(i.personalizacao.nome) : " (adicionar)"}</summary><label>Nome<input type="text" maxlength="300" data-pers="nome" value="${esc(i.personalizacao?.nome || "")}"></label><label>Valor por unidade<input type="number" min="0" step="0.01" data-pers="valor" value="${i.personalizacao?.valor || 0}"></label><small>O valor já faz parte do preço acima. Sem valor no PDF: R$ 0,00.</small></details>` : ""}
+    <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button><button type="button" class="ip-l" data-picar="sublocado">Escolher item sublocado</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}<button type="button" class="ip-l ip-tirar" data-tirar>✕ Tirar do pedido</button></span></div>
     <div class="ip-vals"><input type="number" min="0" step="0.01" data-v value="${i.valor_unitario}" aria-label="Valor unitário"><b>${brl(i.quantidade * i.valor_unitario)}</b></div></div>`;
 }
 // Serviço do PDF: montagem/desmontagem extra entra no cronograma e pede data e horário.
@@ -206,9 +206,9 @@ function pintarForm() {
       <label class="larga">Observações de entrega<textarea rows="2" data-c="observacoes_entrega">${esc(c.observacoes_entrega)}</textarea></label>
       <label class="larga">Observações do PDF<textarea rows="2" data-c="observacoes">${esc(c.observacoes)}</textarea></label></div>
       ${alerta("cancelado", /cancelad/i.test(l.situacao), "No PDF este pedido está <b>cancelado</b>. Se não for para entrar no sistema, use Descartar.")}${alerta("data", doNome && c.data_evento && doNome.data !== c.data_evento, `O nome do arquivo diz ${dia(doNome?.data)}, mas a data aqui é ${dia(c.data_evento)}.`)}${alerta("numero", doNome && c.numero && doNome.numero !== c.numero, `O nome do arquivo diz pedido ${esc(doNome?.numero)}.`)}`;
-  const itens = c.ambientes.map((a, ia) => `<div class="ip-amb"><input type="text" class="ip-amb-nome" data-amb="${ia}" value="${esc(a.nome)}" aria-label="Nome do ambiente">${a.itens.map((i, k) => itemHtml(i, ia, k)).join("")}</div>`).join("") + (c.servicos?.length ? `<div class="ip-amb"><h4>Serviços <small>${l.servicos?.length ? "no PDF já estavam somados na montagem; aqui ficam separados e o total não muda" : "cobrados à parte no PDF"}</small></h4>${c.servicos.map(servicoHtml).join("")}</div>` : "");
+  const itens = c.ambientes.map((a, ia) => `<div class="ip-amb" data-amb-n="${ia}"><div class="ip-amb-topo"><input type="text" class="ip-amb-nome" data-amb="${ia}" value="${esc(a.nome)}" aria-label="Nome do ambiente">${!a.itens.length ? '<button type="button" class="ip-l ip-tirar" data-tirar-amb>✕ Tirar ambiente</button>' : ""}</div>${a.itens.map((i, k) => itemHtml(i, ia, k)).join("")}${!a.itens.length ? '<p class="ip-amb-vazio">Ambiente sem itens.</p>' : ""}<div class="ip-incluir"><button type="button" class="ip-b" data-incluir="item">+ Incluir item</button><button type="button" class="ip-b" data-incluir="sublocado">+ Incluir item sublocado</button></div></div>`).join("") + '<button type="button" class="ip-b ip-novo-amb" data-novo-amb>+ Novo ambiente</button>' + (c.servicos?.length ? `<div class="ip-amb"><h4>Serviços <small>${l.servicos?.length ? "no PDF já estavam somados na montagem; aqui ficam separados e o total não muda" : "cobrados à parte no PDF"}</small></h4>${c.servicos.map(servicoHtml).join("")}</div>` : "");
   const valores = `<div class="ip-grade">${campo("frete", "Frete", "number", 'step="0.01" min="0"')}${campo("montagem", "Montagem", "number", 'step="0.01" min="0"')}${campo("desconto", "Desconto", "number", 'step="0.01" min="0"')}</div>
-    <div id="ipTotais"></div><h4>Pagamentos <small>No PDF: ${esc(l.condicoes_pagamento || "—")} · as datas são sugestão, ajuste se precisar</small></h4>
+    <div id="ipTotais"></div><div id="ipTotAl"></div><h4>Pagamentos <small>No PDF: ${esc(l.condicoes_pagamento || "—")} · as datas são sugestão, ajuste se precisar</small></h4>
     ${c.parcelas.map((p, n) => `<div class="ip-parc" data-p="${n}"><input type="date" data-pd value="${p.vencimento}" aria-label="Vencimento"><input type="number" step="0.01" min="0" data-pv value="${p.valor}" aria-label="Valor"><select data-pm aria-label="Forma">${["PIX", "Transferencia", "Boleto", "Cartao", "Dinheiro"].map((m) => opt(m, p.metodo, { Transferencia: "Transferência", Cartao: "Cartão" }[m] || m)).join("")}</select><button type="button" class="ip-l" data-px aria-label="Tirar pagamento">✕</button></div>`).join("")}<button type="button" class="ip-l" data-pmais>+ Pagamento</button>`;
   const avisos = l.divergencias?.length ? `<div class="ip-al"><b>A leitura não fechou os valores. Confira no PDF:</b>${l.divergencias.map((d) => `<br>• ${esc(typeof d === "string" ? d : d.texto)}`).join("")}</div>` : "";
   $("ipForm").innerHTML = avisos + secao("dados", "Dados do pedido", dados) + secao("itens", `Itens <small>${c.ambientes.reduce((n, a) => n + a.itens.length, 0)} linhas em ${c.ambientes.length} ambiente(s)</small>`, itens) + secao("valores", "Valores e pagamento", valores);
@@ -219,6 +219,9 @@ function pintarPend() {
   const l = S.x.leitura, t = C.totais(S.c), p = pend(), doPdf = (S.c.servicos || []).reduce((s, x) => s + x.quantidade * x.valor, 0), porFora = (l.outros_valores || []).reduce((s, o) => s + o.valor, 0);
   const linha = (r, meu, pdf) => `<tr class="${Math.abs(meu - pdf) < 0.06 ? "ok" : "dif"}"><td>${r}</td><td>${brl(meu)}</td><td>${brl(pdf)}</td></tr>`;
   $("ipTotais").innerHTML = `<table class="ip-tot"><thead><tr><th></th><th>Aqui</th><th>No PDF</th></tr></thead><tbody>${linha("Locação", t.locacao + t.servicos - doPdf, l.valor_locacao)}${linha(doPdf ? "Montagem + serviços" : "Montagem", S.c.montagem + doPdf, l.valor_montagem + porFora)}${linha("Frete", S.c.frete, l.valor_frete)}${linha("Total", t.total, l.valor_total)}</tbody></table>`;
+  const dif = l.valor_total && Math.abs(t.total - l.valor_total) > 0.05, pagDif = Math.abs(t.parcelas - t.total) > 0.009;
+  $("ipTotAl").innerHTML = (dif && !S.c.alertas?.total ? `<p class="ip-al">O total aqui (${brl(t.total)}) está diferente do PDF (${brl(l.valor_total)}). Se a diferença vem de itens que você incluiu, tirou ou mudou, confirme. <button type="button" class="ip-b" data-alerta="total">Conferi, o total é este</button></p>` : "")
+    + (pagDif ? `<p class="ip-al">Os pagamentos somam ${brl(t.parcelas)} e o total é ${brl(t.total)}. <button type="button" class="ip-b" data-ajustar-pag>Ajustar os pagamentos ao total</button></p>` : "");
   $("ipPend").innerHTML = p.length ? `<b>Para criar o pedido, falta:</b>${p.slice(0, 4).map((x) => `<button type="button" class="ip-b" data-ir="${x.secao}"${/^Marque/.test(x.texto) ? " data-caixa" : ""}>${esc(x.texto)}</button>`).join("")}${p.length > 4 ? `<span>e mais ${p.length - 4}</span>` : ""}` : `<b class="ok">Tudo conferido</b> · ${brl(t.total)}`;
   $("ipOk").disabled = p.length > 0;
 }
@@ -247,6 +250,10 @@ function picar(tipo, lido, opcoes, aoEscolher) {
   d.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) return d.close(); const b = e.target.closest("[data-id]"); if (b) { d.close(); aoEscolher(base.find((x) => x.id === b.dataset.id)); } });
   document.body.append(d); pintar(); d.showModal(); d.querySelector("[data-busca]").focus();
 }
+function confirmarAcao(texto, sim) {
+  if (typeof window.confirmarGlobal === "function") return Promise.resolve(window.confirmarGlobal(texto, "Conferência")).then((ok) => ok && sim());
+  if (window.confirm(texto)) sim();
+}
 const linhaDe = (el) => { const [a, k] = el.closest("[data-ref]").dataset.ref.split(".").map(Number); return { a, k, i: S.c.ambientes[a].itens[k] }; };
 const definir = (tipo, reg) => { S.c[tipo + "_id"] = reg.id; S.c[tipo + "_certo"] = true; if (tipo === "cliente" && reg.telefone) S.c.telefone = reg.telefone; mudou(true, "dados"); };
 
@@ -263,6 +270,30 @@ $("ipConferir").addEventListener("click", (e) => {
     const cli = d.novo === "cliente";
     if (!cli && l.entrega?.endereco) navigator.clipboard?.writeText(l.entrega.endereco).then(() => avisar("O endereço do PDF foi copiado. Cole em \"Endereço completo\" e escolha na lista do Google.", "info"), () => {});
     return abrirCadastroDoPedido({ tipo: d.novo, supabase: sb, nome: cli ? l.cliente : l.entrega?.local_nome || C.lerNomeArquivo(S.x.arquivo_nome)?.local || "", aoSelecionar: (reg) => { if (!S.c) return; S[cli ? "clientes" : "locais"].push(reg); definir(d.novo, reg); } });
+  }
+  if ("tirar" in d) {
+    const { a, k, i } = linhaDe(b), nome = i.item_id ? (S.porId.get(i.item_id)?.descricao_total || i.descricao) : i.descricao;
+    return confirmarAcao(`Tirar "${nome}" (${i.quantidade} un.) do pedido?`, () => { c.ambientes[a].itens.splice(k, 1); delete (c.alertas ||= {}).total; mudou(true, "itens"); });
+  }
+  if ("tirarAmb" in d) { c.ambientes.splice(Number(b.closest("[data-amb-n]").dataset.ambN), 1); return mudou(true, "itens"); }
+  if ("novoAmb" in d) { c.ambientes.push({ nome: "Novo ambiente", itens: [] }); mudou(true, "itens"); const campos = document.querySelectorAll(".ip-amb-nome"); const ultimo = campos[campos.length - 1]; ultimo?.focus(); ultimo?.select(); return; }
+  if (d.incluir) {
+    const ia = Number(b.closest("[data-amb-n]").dataset.ambN), sub = d.incluir === "sublocado";
+    return picar(sub ? "sublocado" : "item", "", [], (it) => {
+      if (!it) return;
+      c.ambientes[ia].itens.push({ descricao: it.descricao_total || it.produto, codigo: "", observacao: "", quantidade: 1,
+        valor_unitario: C.r2(it.valor_locacao || 0), valor_reposicao: Number(it.valor_reposicao) || 0,
+        item_id: sub ? "" : it.id, terceirizado_id: sub ? it.id : "", certo: true, servico: false, motivo: "", personalizacao: { nome: "", valor: 0 }, incluido: true });
+      delete (c.alertas ||= {}).total;
+      mudou(true, "itens");
+      const novos = document.querySelectorAll(`[data-amb-n="${ia}"] .ip-item input[data-q]`); const q = novos[novos.length - 1]; q?.focus(); q?.select();
+    });
+  }
+  if ("ajustarPag" in d) {
+    const t = C.totais(c), soma = t.parcelas || 0;
+    if (!c.parcelas.length) c.parcelas.push({ valor: t.total, metodo: "PIX", vencimento: "" });
+    else { let resto = t.total; c.parcelas.forEach((x, n) => { x.valor = n === c.parcelas.length - 1 ? C.r2(resto) : C.r2(soma ? (x.valor / soma) * t.total : t.total / c.parcelas.length); resto -= x.valor; }); }
+    return mudou(true, "valores");
   }
   if (d.picar === "sublocado") { const { i } = linhaDe(b); return picar("sublocado", i.descricao, C.casarLinha(i, [], S.sublocados).opcoes, (it) => { Object.assign(i, { terceirizado_id: it.id, item_id: "", certo: true, servico: false, motivo: "" }); mudou(true, "itens"); }); }
   if (d.picar === "item") { const { i } = linhaDe(b); return picar("item", i.descricao, C.casarItem(i, S.itens, S.codigos).opcoes, (it) => { Object.assign(i, { item_id: it.id, terceirizado_id: "", certo: true, servico: false, motivo: "" }); mudou(true, "itens"); }); }
@@ -286,9 +317,10 @@ $("ipConferir").addEventListener("change", (e) => {
     const { i } = linhaDe(el);
     if ("q" in d) el.value = i.quantidade = Math.max(1, Math.round(Number(el.value) || 1)); else i.valor_unitario = C.r2(el.value);
     el.closest(".ip-item").querySelector(".ip-vals b").textContent = brl(i.quantidade * i.valor_unitario);
+    delete (c.alertas ||= {}).total;
     return mudou(false, "itens");
   }
-  if ("mover" in d) { const { a, k, i } = linhaDe(el); c.ambientes[a].itens.splice(k, 1); c.ambientes[Number(el.value)].itens.push(i); c.ambientes = c.ambientes.filter((x) => x.itens.length); return mudou(true, "itens"); }
+  if ("mover" in d) { const { a, k, i } = linhaDe(el); c.ambientes[a].itens.splice(k, 1); c.ambientes[Number(el.value)].itens.push(i); if (!c.ambientes[a].itens.length) c.ambientes.splice(a, 1); return mudou(true, "itens"); }
   if (d.sv) {
     const s = c.servicos[Number(el.closest("[data-s]").dataset.s)];
     if (d.sv === "quantidade") s.quantidade = Math.max(1, Math.round(Number(el.value) || 1)); else if (d.sv === "valor") s.valor = C.r2(el.value);

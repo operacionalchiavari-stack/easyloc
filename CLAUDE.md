@@ -14053,3 +14053,8 @@ Pedido: uma central para o parceiro acompanhar reservas, orçamentos, avarias e 
 
 ## Um pedido aberto por uma pessoa de cada vez (21/12/2026)
 Conferência da Importação de pedidos e pedidos abertos pela Central (`pedido.html?pedido=` / `?projeto=`): quem abre primeiro fica com o pedido; quem tenta abrir vê a janela "Pedido em uso" no centro da tela com a foto e o nome de quem está com ele, e não abre nada (ninguém toma o pedido). Libera ao fechar a aba/voltar à lista, sem sinal por 2 min (computador desligado) ou com 30 min sem mexer. Nas listas (fila da Importação e Central) aparece "Com <nome>" com a foto. Tabela `edicao_travas` (recurso importacao/pedido/projeto + registro_id; só leitura, Realtime) e RPCs `edicao_trava_pegar` (pega e renova; sinal a cada 30 s com "mexeu"), `edicao_trava_soltar`, `edicao_travas_ativas` (migration `20261221000100`). Tela: `js/ui/trava-edicao.js` (`EasyLocTrava.travar/soltar/ocupado/ativas/vigiar/avatar`). Também: Importação mostra os componentes embaixo de cada kit na conferência; Tabelas de Preço com foto, nome completo, tipo (Item/Kit/Componente), filtros por tipo e lista em blocos de 80.
+- **Conferência da Importação com liberdade para alterar (21/12/2026)**:
+  - **Botões novos**: "✕ Tirar do pedido" em cada item (com confirmação); "+ Incluir item" e "+ Incluir item sublocado" em cada ambiente, que entram com o preço da tabela ativa e o selo "Incluído na conferência"; "+ Novo ambiente"; "✕ Tirar ambiente" quando ele está vazio.
+  - **Total diferente do PDF**: deixou de travar e virou um aviso com "Conferi, o total é este" (`c.alertas.total`, apagado a cada alteração nos itens).
+  - **Pagamentos**: "Ajustar os pagamentos ao total" reparte o total nas parcelas.
+  - **Ambiente vazio**: vira pendência.

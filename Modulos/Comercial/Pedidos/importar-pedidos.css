@@ -116,3 +116,13 @@ html:root:is(#ip#ip#ip#ip,html) .ip-serv label{display:flex;flex-direction:colum
 .ip-item ul.ip-comps li img,.ip-item ul.ip-comps li .ip-semfoto{width:34px;height:34px;flex:none;object-fit:contain;border-radius:4px;background:#fff}
 .ip-item ul.ip-comps li b{font-weight:600;min-width:34px}
 .ip-item ul.ip-comps li span{display:block;margin:0;min-width:0}
+
+/* Conferência: incluir e tirar itens (21/12/2026) */
+.ip-amb-topo{display:flex;align-items:center;gap:10px}
+.ip-amb-topo .ip-amb-nome{flex:1}
+.ip-l.ip-tirar{color:#b42318}
+.ip-incluir{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.ip-incluir .ip-b,.ip-b.ip-novo-amb{border-style:dashed}
+.ip-b.ip-novo-amb{margin:2px 0 14px}
+.ip-amb-vazio{color:#6b6b6b;font-size:13px;margin:6px 0}
+.ip-item small.ip-incluido{color:#1f7a44;font-weight:600}

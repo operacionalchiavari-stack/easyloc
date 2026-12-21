@@ -213,7 +213,8 @@ export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = ""
   }
   for (const s of c.servicos || []) if (s.etapa && (!s.data || !s.hora)) add("itens", `Informe a data e o horário do serviço "${s.nome.slice(0, 40)}"`);
   const t = totais(c);
-  if (leitura.valor_total && Math.abs(t.total - leitura.valor_total) > 0.05) add("valores", `O total (${t.total.toFixed(2)}) está diferente do PDF (${leitura.valor_total.toFixed(2)})`);
+  if (leitura.valor_total && Math.abs(t.total - leitura.valor_total) > 0.05 && !c.alertas?.total) add("valores", `O total (${t.total.toFixed(2)}) está diferente do PDF (${leitura.valor_total.toFixed(2)}): confira ou confirme a mudança`);
+  for (const a of c.ambientes) if (!a.itens.length) add("itens", `O ambiente "${a.nome}" está sem itens: inclua um item ou tire o ambiente`);
   if (Math.abs(t.parcelas - t.total) > 0.009) add("valores", "A soma dos pagamentos não bate com o total");
   if (c.parcelas.some((x) => !x.vencimento || !(x.valor > 0))) add("valores", "Complete a data e o valor dos pagamentos");
   if (c.desconto > t.locacao) add("valores", "O desconto é maior que a locação");
