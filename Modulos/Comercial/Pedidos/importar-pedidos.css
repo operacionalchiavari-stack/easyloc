@@ -135,3 +135,12 @@ html:root:is(#ip#ip#ip#ip,html) .ip-serv label{display:flex;flex-direction:colum
 .ip-item.ip-solta-antes{box-shadow:0 -3px 0 #123f86}
 .ip-item.ip-solta-depois{box-shadow:0 3px 0 #123f86}
 .ip-amb.ip-amb-alvo{outline:2px dashed #123f86;outline-offset:4px}
+
+/* Coluna "Com quem está" (21/12/2026) */
+.ip-com .ip-avatar{box-shadow:0 0 0 2px #fff,0 0 0 4px #e0a59f}
+.ip-com>span:last-child{color:#b42318;font-weight:500}
+.ip-com.eu .ip-avatar{box-shadow:0 0 0 2px #fff,0 0 0 4px #9fbbe0}
+.ip-com.eu>span:last-child{color:#123f86}
+html:root:is(#ip-l#ip-l#ip-l,html) .ip-livre{color:#a3a9b1;font-size:12.5px}
+html:root:is(#ip-l#ip-l#ip-l,html) .ip-com>span:last-child{color:#b42318}
+html:root:is(#ip-l#ip-l#ip-l,html) .ip-com.eu>span:last-child{color:#123f86}

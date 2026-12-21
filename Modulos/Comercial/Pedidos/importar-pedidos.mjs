@@ -35,6 +35,13 @@ function enviadoPorHtml(x) {
   try { if (x.enviado_por) foto = sb.storage.from("avatares").getPublicUrl(`${S.empresa}/${x.enviado_por}.jpg`).data?.publicUrl || ""; } catch (_) {}
   return `<div class="ip-usuario"><span class="ip-avatar" aria-hidden="true">${esc(iniciais)}${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span>${esc(nome)}<small>${quando(x.enviado_em)}</small></span></div>`;
 }
+function comQuemHtml(x) {
+  const t = S.travas?.get(x.id); if (!t) return '<span class="ip-livre">Livre</span>';
+  const eu = t.usuario_id === window.__CONTEXT?.usuario_id, nome = eu ? "Você" : t.nome || "Outra pessoa";
+  const iniciais = String(t.nome || "?").trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  let foto = ""; try { foto = sb.storage.from("avatares").getPublicUrl(`${S.empresa}/${t.usuario_id}.jpg`).data?.publicUrl || ""; } catch (_) {}
+  return `<div class="ip-usuario ip-com${eu ? " eu" : ""}" title="${esc(t.nome)} está com este pedido aberto"><span class="ip-avatar" aria-hidden="true">${esc(iniciais)}${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span>${esc(nome)}<small>conferindo desde ${new Date(t.desde).toDateString() === new Date().toDateString() ? new Date(t.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : quando(t.desde)}</small></span></div>`;
+}
 function linhaLista(x) {
   const parado = x.status === "erro" || (x.status === "lendo" && !S.lendo.has(x.id) && Date.now() - new Date(x.enviado_em) > 240000);
   const doNome = C.lerNomeArquivo(x.arquivo_nome), num = C.numeroBase(x.numero_origem) || doNome?.numero || "";
@@ -49,7 +56,7 @@ function linhaLista(x) {
   const acao = x.status === "conferir" ? `<button type="button" class="ip-b p" data-conferir="${x.id}">Conferir</button>`
     : x.status === "abastecido" && x.pedido_id ? `<a class="ip-b" href="pedido.html?pedido=${x.pedido_id}&modo=editar">Abrir pedido</a>`
     : parado ? `<button type="button" class="ip-b" data-reler="${x.id}">Ler de novo</button>` : "";
-  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td><td>${sit}${com ? `<div class="trv-na-lista" title="${esc(com.nome)} está conferindo este pedido">${window.EasyLocTrava.avatar(com, S.empresa, 22)}Com ${esc(com.nome)}</div>` : ""}</td><td class="d">${acao}</td></tr>`;
+  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td>${S.aba === "conferir" ? `<td>${comQuemHtml(x)}</td>` : ""}<td>${sit}</td><td class="d">${acao}</td></tr>`;
 }
 function pintarLista() {
   const n = (k) => S.lista.filter((x) => grupo(x) === k).length;
@@ -57,7 +64,7 @@ function pintarLista() {
   const linhas = S.lista.filter((x) => grupo(x) === S.aba);
   if (S.aba === "abastecido") linhas.reverse();
   $("ipTabela").innerHTML = !linhas.length ? `<p class="ip-vazio">${VAZIO[S.aba]}</p>`
-    : `<table class="ip-tab"><thead><tr><th>Nº</th><th>Cliente</th><th>Evento</th><th>Local</th><th class="d">Total</th><th>Enviado por</th><th>${S.aba === "abastecido" ? "Conferido por" : "Situação"}</th><th></th></tr></thead><tbody>${linhas.map(linhaLista).join("")}</tbody></table>`;
+    : `<table class="ip-tab"><thead><tr><th>Nº</th><th>Cliente</th><th>Evento</th><th>Local</th><th class="d">Total</th><th>Enviado por</th>${S.aba === "conferir" ? "<th>Com quem está</th>" : ""}<th>${S.aba === "abastecido" ? "Conferido por" : "Situação"}</th><th></th></tr></thead><tbody>${linhas.map(linhaLista).join("")}</tbody></table>`;
 }
 
 // ---------------------------------------------------------------- envio e leitura (2 por vez)
