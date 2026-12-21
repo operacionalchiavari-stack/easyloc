@@ -5,7 +5,7 @@
 <script src="js/core/versaoCelular.js?v=20261106-app" data-ir-para-app></script>
   <meta charset="UTF-8" />
   <title>Portal Interno • Chiavari Eventos</title>
-  <link rel="icon" type="image/png" href="logo%20nova%20-%20com%20fundo%20branco.png">
+  <link rel="icon" type="image/png" href="favicon-64.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- Fonte -->
@@ -71,7 +71,8 @@
       const cached = empresaId && localStorage.getItem("easyloc_theme_" + empresaId);
       const theme = cached ? JSON.parse(cached) : null;
       if (theme?.logo_url) {
-        const cleanUrl = theme.logo_url.replace(/([?&])v=[^&]*(&?)/, (m, prefix, suffix) => suffix ? prefix : "");
+        const logoLeve = (u) => (typeof u === "string" && /\/storage\/v1\/object\/public\//.test(u) && !/\.svg(\?|$)/i.test(u)) ? u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + (u.includes("?") ? "&" : "?") + "width=640&resize=contain&quality=90" : u;
+        const cleanUrl = logoLeve(theme.logo_url).replace(/([?&])v=[^&]*(&?)/, (m, prefix, suffix) => suffix ? prefix : "");
         const separator = cleanUrl.includes("?") ? "&" : "?";
         document.getElementById("sidebarLogo").src = theme.logo_url.startsWith("blob:") || theme.logo_url.startsWith("data:")
           ? theme.logo_url : cleanUrl + separator + "v=stable";
@@ -272,6 +273,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </div>
 <script src="js/ui/dica-card.js?v=20261210-versao"></script>
-<script src="js/core/versao.js?v=20261221-10"></script>
+<script src="js/core/versao.js?v=20261221-11"></script>
 </body>
 </html>

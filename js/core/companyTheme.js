@@ -144,6 +144,10 @@
     return theme?.logo_cache || theme?.updated_at || "";
   }
 
+  // Logo do menu pelo Storage reduzido (dez/2026): o original tem ~210 KB e aparece pequena; a 640 px fica ~36 KB.
+  // O mesmo cálculo está no anti-flash do dashboard.html e em js/core/abertura.js.
+  const logoLeve = (u) => (typeof u === "string" && /\/storage\/v1\/object\/public\//.test(u) && !/\.svg(\?|$)/i.test(u)) ? u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + (u.includes("?") ? "&" : "?") + "width=640&resize=contain&quality=90" : u;
+
   function withCacheBust(url, version = "") {
     if (!url) return "";
     if (url.startsWith("blob:") || url.startsWith("data:")) return url;
@@ -235,7 +239,7 @@
     if (sidebarLogo) {
       // Nunca a logo Acervo (pedido do usuário, nov/2026): sem logo da empresa, fica a que já estava (ou nenhuma).
       if (theme.logo_url) {
-        const nextLogoSrc = withCacheBust(theme.logo_url, logoCacheVersion(rawTheme));
+        const nextLogoSrc = withCacheBust(logoLeve(theme.logo_url), logoCacheVersion(rawTheme));
         if ((sidebarLogo.getAttribute("src") || "") !== nextLogoSrc) sidebarLogo.src = nextLogoSrc;
       }
       // Tamanho da logo do menu e todo em CSS (hoje styles/portal-shell.css,

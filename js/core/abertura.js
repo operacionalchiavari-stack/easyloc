@@ -9,6 +9,7 @@
  *    partir da faixa do topo; o sistema começa com ela já montada, sem piscar).
  */
 (function () {
+  const logoLeve = (u) => (typeof u === "string" && /\/storage\/v1\/object\/public\//.test(u) && !/\.svg(\?|$)/i.test(u)) ? u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + (u.includes("?") ? "&" : "?") + "width=640&resize=contain&quality=90" : u;
   "use strict";
   if (window.AcervoAbertura) return;
   const raiz = document.documentElement;
@@ -46,7 +47,8 @@
       const id = sessionStorage.getItem("empresa_id") || localStorage.getItem("acervo_ultima_empresa");
       const t = id && JSON.parse(localStorage.getItem("easyloc_theme_" + id) || "null");
       if (t) {
-        logo = t.logo_url || "";
+        // logo pelo Storage reduzido (dez/2026): o arquivo original tem ~210 KB, a 640 px fica ~36 KB
+        logo = logoLeve(t.logo_url || "");
         const c = String(t.cor_sidebar || "").trim().toLowerCase();
         if (hex(c) && c !== "#290610") cor = c;
         // Tema festivo (Natal, Carnaval…) no período: a cor do menu é a do tema (mesma regra do themePrepaint).
@@ -256,7 +258,7 @@
     const minimo = window.AcervoPerformance ? 0 : reduzido ? 300 : (veioDoLogin ? 1500 : 1100);
     const maximo = window.AcervoPerformance ? 2000 : 9000;
     window.addEventListener("easyloc:themechange", e => {
-      const logo = e.detail && e.detail.logo_url;
+      const logo = logoLeve(e.detail && e.detail.logo_url);
       if (logo && el && !el.querySelector(".ab-logo").dataset.url) {
         el.querySelector(".ab-filete").classList.remove("espera");
         definirLogo(logo);

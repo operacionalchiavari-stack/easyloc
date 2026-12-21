@@ -14,7 +14,15 @@
   const reads = new Map(), pending = new Map();
   let generation = 0, bytes = 0;
   const MAX_BYTES = 2 * 1024 * 1024, MAX_ENTRIES = 40;
-  const stableTables = new Set(['configuracoes_empresa', 'cadastro_etiquetas', 'rh_cadastro_opcoes', 'fin_config', 'fin_categorias', 'fin_centros_custo', 'fin_contas']);
+  const stableTables = new Set(['configuracoes_empresa', 'cadastro_etiquetas', 'rh_cadastro_opcoes', 'fin_config', 'fin_categorias', 'fin_centros_custo', 'fin_contas',
+    // configurações que a tela do pedido lia várias vezes ao abrir (dez/2026)
+    'contratos_assinaturas_empresa', 'contratos_modelos', 'empresas', 'empresas_configuracoes', 'empresa_financeiro', 'categorias_montagem', 'categorias_caminhao', 'comercial_motivos_bv', 'comercial_motivos_cancelamento', 'servicos_adicionais']);
+  // (dez/2026) Funções do banco que só leem: não apagam o que está guardado e chamadas iguais seguidas viram uma só.
+  // Antes, qualquer chamada de função (mesmo de leitura) apagava tudo e a tela repetia as mesmas consultas.
+  const readRpc = /^(funcionario_contexto|get_permissoes_usuario_resolvidas|comercial_minimo_km|pedido_logistica_manual_permissoes|pedido_email_ultimo|pedido_saldo_conta_cliente|pedido_bv_regra|pedido_precos_evento|pedido_extras|pedido_catalogo_carregar|pedido_catalogo_estoque|pedido_estoque_detalhes|catalogo_capas_carregar_interno|comercial_avisos_pedido_ler|comercial_avisos_pedido_textos|personalizacao_lista|central_pedidos_indice|comercial_fluxo_pedidos|pedidos_recebimentos|comercial_followup_lista|metas_contexto|operacao_resumo_dia|almox_compra_config|acervo_setores_os|app_celular_modulos|seguranca_2fa_status|.*_(ler|lista|listar|painel|contexto|obter|indice)$)$/;
+  // têm nome de leitura mas gravam algo (conferido no banco em dez/2026): nunca guardar
+  const rpcQueGrava = new Set(['app_notif_ler', 'comercial_prod_contexto', 'frete_veiculos_lista', 'pagamento_link_obter', 'triagem_app_ler']);
+  const SHORT_MS = 2500;
   function load(url, css) {
     url = new URL(url, base).href;
     const map = css ? styles : scripts;
@@ -43,13 +51,20 @@
     const url = new URL(input instanceof Request ? input.url : String(input), location.href);
     const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const database = /\.supabase\.co$/.test(url.hostname) && url.pathname.startsWith('/rest/v1/');
-    if ((database || /\.supabase\.co$/.test(url.hostname) && url.pathname.startsWith('/functions/v1/')) && !['GET', 'HEAD'].includes(method)) invalidate();
     const table = url.pathname.split('/')[3];
+    const rpcName = table === 'rpc' ? url.pathname.split('/')[4] : '';
+    const readOnlyRpc = database && method === 'POST' && rpcName && readRpc.test(rpcName) && !rpcQueGrava.has(rpcName);
+    if (!readOnlyRpc && (database || /\.supabase\.co$/.test(url.hostname) && url.pathname.startsWith('/functions/v1/')) && !['GET', 'HEAD'].includes(method)) invalidate();
     const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
     const auth = headers.get('authorization');
     const context = window.__CONTEXT;
-    if (!database || method !== 'GET' || !stableTables.has(table) || !auth || !context?.empresa_id || !context?.usuario_id || init.signal?.aborted) return fetch(input, init);
-    const key = [context.empresa_id, context.usuario_id, auth, url.href, ...['accept', 'accept-profile', 'prefer', 'range'].map(k => headers.get(k) || '')].join('|');
+    // estáveis: guardadas 60 s; outras leituras e funções de leitura: só junta pedidos iguais feitos em 2,5 s
+    // (qualquer gravação feita nesta aba apaga tudo)
+    const stable = method === 'GET' && stableTables.has(table);
+    const shortRead = (method === 'GET' && !stable) || readOnlyRpc;
+    const body = readOnlyRpc ? (typeof init.body === 'string' ? init.body : null) : '';
+    if (!database || !(stable || shortRead) || body === null || !auth || !context?.empresa_id || !context?.usuario_id || init.signal?.aborted || headers.get('prefer')?.includes('count')) return fetch(input, init);
+    const key = [context.empresa_id, context.usuario_id, auth, method, url.href, body, ...['accept', 'accept-profile', 'prefer', 'range'].map(k => headers.get(k) || '')].join('|');
     const hit = reads.get(key);
     if (hit && hit.until > Date.now()) return new Response(hit.body, { status: hit.status, headers: hit.headers });
     if (hit) { bytes -= hit.body.length; reads.delete(key); }
@@ -63,7 +78,7 @@
         const body = await response.clone().text();
         if (epoch === generation && body.length <= 256 * 1024) {
           while (reads.size && (reads.size >= MAX_ENTRIES || bytes + body.length > MAX_BYTES)) { const first = reads.keys().next().value; bytes -= reads.get(first).body.length; reads.delete(first); }
-          reads.set(key, { body, status: response.status, headers: [...response.headers], until: Date.now() + 60000 }); bytes += body.length;
+          reads.set(key, { body, status: response.status, headers: [...response.headers], until: Date.now() + (stable ? 60000 : SHORT_MS) }); bytes += body.length;
         }
       }
       return response;

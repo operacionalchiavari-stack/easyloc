@@ -64,6 +64,8 @@
       if (rodando) { pendente = true; return; }
       rodando = true; pendente = false;
       const lista = new Set(mudadas); mudadas.clear();
+      // outra pessoa mudou algo: as leituras guardadas por alguns segundos (js/core/performance.js) não valem mais
+      try { const rt = (window.parent !== window && window.parent.AcervoPerformance) || window.AcervoPerformance; rt?.invalidate(); } catch (_) { window.AcervoPerformance?.invalidate(); }
       try { await op.aoMudar(lista); } catch (e) { console.warn('[ao vivo] ' + (op.nome || ''), e?.message || e); }
       rodando = false;
       if (pendente || mudadas.size) agendar();

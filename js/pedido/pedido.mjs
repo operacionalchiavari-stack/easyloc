@@ -1650,7 +1650,11 @@ async function setupPedidoWorkspace({ supabase }){
   // Catálogo carregado escondido depois que o pedido terminou de abrir (out/2026): o 1º clique em Catálogo/Lista não
   // espera mais o catálogo inteiro carregar (~5 s). Só agora, porque o catálogo lê o projeto do pedido ao iniciar.
   const preCarregarCatalogo = () => { const f = document.querySelector("iframe.pedido-catalogo-real"); if(document.getElementById('dataEvento')?.value && f && !f.getAttribute("src") && f.dataset.src) f.src = f.dataset.src; };
-  if(window.requestIdleCallback) requestIdleCallback(preCarregarCatalogo, { timeout: 2500 }); else setTimeout(preCarregarCatalogo, 1200);
+  // (dez/2026) Com internet fraca (ou economia de dados) não carrega o catálogo escondido: ele disputava a conexão com o
+  // próprio pedido. Ele carrega quando a pessoa abre a etapa Catálogo. Com internet boa, espera o pedido terminar de abrir.
+  const conexao = navigator.connection || {};
+  const internetFraca = conexao.saveData || /(^|-)(2g|3g)$/.test(conexao.effectiveType || "") || (conexao.downlink && conexao.downlink < 3) || window.AcervoPerformance?.economy;
+  if(!internetFraca){ if(window.requestIdleCallback) requestIdleCallback(preCarregarCatalogo, { timeout: 6000 }); else setTimeout(preCarregarCatalogo, 3000); }
 
   // "+ Pedido extra" (out/2026): pedido.html?extra_de=<principal> abre um pedido novo com os dados do principal
   async function carregarPedidoExtraSeNecessario(){
