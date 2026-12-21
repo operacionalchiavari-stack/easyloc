@@ -403,7 +403,7 @@ const itemData = {
   locar_somente_kit: locarSomenteKit,
   exclusivo,
 
-  foto_url: fotoUrl || undefined
+  foto_url: fotoUrl || (window.__itemFotoRemovida ? null : undefined)
 
 };
     /* =====================================================

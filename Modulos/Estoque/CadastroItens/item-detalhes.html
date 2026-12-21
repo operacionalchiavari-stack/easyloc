@@ -55,7 +55,7 @@
           <button class="btn-foto-icon" type="button" title="Aumentar zoom" aria-label="Aumentar zoom" onmousedown="itens_startZoom(1)" onmouseup="itens_stopZoom()" onmouseleave="itens_stopZoom()">+</button>
           <button class="btn-foto-action" type="button" onclick="itens_selecionarFoto()">Escolher</button>
           <button class="btn-foto-action" type="button" onclick="itens_colarFoto(this)" title="Colar a foto copiada (Ctrl+V)">Colar</button>
-          <button class="btn-foto-action danger" type="button" onclick="itens_resetarFoto()">Remover</button>
+          <button class="btn-foto-action danger" type="button" onclick="itens_removerFotoPrincipal()">Remover</button>
           <button class="btn-foto-icon" type="button" title="Diminuir zoom" aria-label="Diminuir zoom" onmousedown="itens_startZoom(-1)" onmouseup="itens_stopZoom()" onmouseleave="itens_stopZoom()">-</button>
         </div>
       </section>
@@ -548,7 +548,7 @@
 <script src="../../../js/ui/complexidade-cadastros.js?v=20261115-item-cards"></script>
 <script src="../../../js/ui/materiais-almox-cadastro.js?v=20261219"></script>
 <script src="../../../js/ui/capas-cadastro.js?v=20261115-custo"></script>
-<script type="module" src="item-detalhes.mjs?v=20261219-almox"></script>
+<script type="module" src="item-detalhes.mjs?v=20261221-remover-foto"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

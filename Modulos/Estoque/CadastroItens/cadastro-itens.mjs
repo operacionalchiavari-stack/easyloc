@@ -3,10 +3,10 @@
    EasyLoc
 ===================================================== */
 
-import { carregarItens } from "./itens.api.mjs?v=20261212-ordem";
+import { carregarItens } from "./itens.api.mjs?v=20261221-remover-foto";
 import "./itens.modal.mjs?v=20261115-qr-protegido";
 import "./itens.tabela.mjs?v=20261212-lugar";
-import "./itens.foto.mjs?v=20261008-banco";
+import "./itens.foto.mjs?v=20261221-remover-foto";
 import "./itens.colar-foto.mjs?v=20261212-colar";
 // itens.3d.mjs antes só era carregado em item-detalhes.html (Item/Componente).
 // Kit precisa do mesmo upload direto de GLB (ver kits.modal.mjs) — o módulo é

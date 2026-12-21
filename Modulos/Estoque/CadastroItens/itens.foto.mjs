@@ -187,6 +187,7 @@ document.addEventListener("change", async function(e){
 
   fotoBlobOriginal = file;
   fotoUrlExistente = null;
+  window.__itemFotoRemovida = false;
 
   const { foto } = getEls();
   if(!foto) return;
@@ -207,7 +208,17 @@ document.addEventListener("change", async function(e){
    RESET
 ===================================================== */
 
+// botão "Remover" da foto principal (21/12/2026): marca para o Salvar apagar a foto do item
+// (o itens_resetarFoto sozinho só limpava a tela e o Salvar mantinha a foto antiga)
+window.itens_removerFotoPrincipal = function(){
+  const tinha = Boolean(fotoUrlExistente || fotoBlobOriginal);
+  window.itens_resetarFoto();
+  const input = document.getElementById("itensFotoInput"); if(input) input.value = "";
+  if(tinha) window.__itemFotoRemovida = true;
+};
+
 window.itens_resetarFoto = function(){
+  window.__itemFotoRemovida = false;
 
   const { foto } = getEls();
 
@@ -575,6 +586,7 @@ window.itens_carregarFotoExistente = async function(url){
 
   fotoUrlExistente = globalThis.AcervoImagens.original(url);
   fotoBlobOriginal = null;
+  window.__itemFotoRemovida = false;
   foto.src = globalThis.AcervoImagens.exibicao(fotoUrlExistente, 640, 86);
 
   fotoScale = 1;

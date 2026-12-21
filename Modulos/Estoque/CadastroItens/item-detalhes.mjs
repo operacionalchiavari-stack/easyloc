@@ -1,8 +1,8 @@
-import { getEmpresaAtualId, valorMoeda } from "./itens.api.mjs?v=20261212-ordem";
+import { getEmpresaAtualId, valorMoeda } from "./itens.api.mjs?v=20261221-remover-foto";
 import "./itens.modal.mjs?v=20261115-qr-protegido";
 import { criarHistoricoQuantidades } from "./item-historico.mjs?v=20261115-movimentos3";
 import { criarEditorComponentes } from "./kit-componentes.mjs?v=20261103-unificado";
-import "./itens.foto.mjs?v=20261008-banco";
+import "./itens.foto.mjs?v=20261221-remover-foto";
 import "./itens.colar-foto.mjs?v=20261212-colar";
 import "./itens.3d.mjs?v=20261005-otimizar";
 import { initPatrimonios } from "./itens.patrimonios.mjs?v=20261115-somente-ver";
