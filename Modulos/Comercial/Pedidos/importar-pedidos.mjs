@@ -13,7 +13,7 @@ const quando = (d) => (d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit",
 const hoje = () => new Date().toLocaleDateString("sv-SE");
 const avisar = (m, tipo = "erro") => window.alerta(m, "Importar pedidos", tipo);
 const uuid = () => crypto.randomUUID();
-const S = { empresa: "", lista: [], aba: "conferir", itens: [], porId: new Map(), sublocados: [], sublocadosPorId: new Map(), clientes: [], locais: [], codigos: {}, numeros: new Set(), x: null, c: null, principal: null, pdfUrl: "", timer: 0, lendo: new Set(), fila: [], ativos: 0 };
+const S = { empresa: "", lista: [], aba: "conferir", itens: [], porId: new Map(), sublocados: [], sublocadosPorId: new Map(), clientes: [], locais: [], codigos: {}, numeros: new Set(), x: null, c: null, principal: null, estoqueHtml: "", pdfUrl: "", timer: 0, lendo: new Set(), fila: [], ativos: 0 };
 const ABAS = [["conferir", "Para conferir"], ["lendo", "Lendo"], ["abastecido", "No sistema"], ["descartado", "Descartados"]];
 const VAZIO = { conferir: "Nenhum pedido esperando conferência.", lendo: "Nenhum arquivo sendo lido.", abastecido: "Nenhum pedido importado ainda.", descartado: "Nada descartado." };
 const grupo = (x) => (x.status === "erro" ? "lendo" : x.status);
@@ -171,7 +171,7 @@ async function abrir(id) {
     if (pdf.data) mostrarPdf(pdf.data, $("ipPaginas")).catch((e) => { console.warn("[Importar] PDF:", e); $("ipPaginas").textContent = "Não foi possível mostrar o PDF aqui. Use o link acima."; });
   } catch (e) { avisar("Não foi possível abrir: " + e.message); fechar(); }
 }
-function fechar() { salvarRascunho(); window.EasyLocTrava?.soltar(); S.x = S.c = S.principal = null; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
+function fechar() { salvarRascunho(); window.EasyLocTrava?.soltar(); S.x = S.c = S.principal = null; S.estoqueHtml = ""; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
 
 const opt = (v, atual, r = v) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(r)}</option>`;
 const campo = (k, rot, tipo = "text", extra = "") => `<label><span>${rot}</span><input type="${tipo}" data-c="${k}" value="${esc(S.c[k] ?? "")}" ${extra}></label>`;
@@ -227,6 +227,26 @@ function extraHtml(c) {
       : `<div class="ip-extra-info falta"><b>O pedido ${esc(c.numero)} ainda não está no sistema.</b><small>Importe primeiro o pedido principal; depois este PDF entra como extra dele.</small></div>`) : "";
   return `<div class="larga ip-extra${c.extra ? " ligado" : ""}"><label class="ip-extra-marca"><input type="checkbox" data-extra${c.extra ? " checked" : ""}><span>Este PDF é um <b>pedido extra</b> do pedido ${esc(c.numero || "")}</span></label>${info}</div>`;
 }
+// Estoque (21/12/2026): pedidos importados entram mesmo faltando peça (pedido já fechado no sistema anterior). A
+// conferência só avisa, em amarelo, o que vai faltar nessas datas; o estoque vê em Gestão do acervo > Próximas saídas.
+let estoqueTimer = 0, estoqueSeq = 0;
+function conferirEstoque() {
+  clearTimeout(estoqueTimer);
+  estoqueTimer = setTimeout(async () => {
+    const c = S.c; if (!c) return;
+    const inicio = c.data_entrega || c.data_evento, fim = c.data_coleta || c.data_evento_fim || c.data_evento;
+    const soma = new Map();
+    for (const a of c.ambientes) for (const i of a.itens) if (i.item_id && !i.servico && !i.terceirizado_id && i.quantidade > 0) soma.set(i.item_id, (soma.get(i.item_id) || 0) + Number(i.quantidade));
+    const pintar = (html) => { S.estoqueHtml = html; const box = $("ipEstoqueAl"); if (box) box.innerHTML = html; };
+    if (!inicio || !fim || fim < inicio || !soma.size) return pintar("");
+    const seq = ++estoqueSeq;
+    const { data, error } = await sb.rpc("pedido_disponibilidade_comercial", { p_empresa: S.empresa, p_pedido: null, p_itens: [...soma].map(([item_id, q]) => ({ item_id, quantidade_solicitada: q })), p_inicio: inicio, p_fim: fim });
+    if (seq !== estoqueSeq || S.c !== c) return;
+    if (error) { console.warn("[Importar] estoque:", error); return pintar(""); }
+    const faltas = Array.isArray(data) ? data : [];
+    pintar(faltas.length ? `<div class="ip-estoque-al"><b>Faltam peças no estoque nessas datas.</b> O pedido entra mesmo assim (já estava fechado no sistema anterior); o estoque vê a falta em Gestão do acervo › Próximas saídas.<ul>${faltas.map((f) => `<li>${esc(f.descricao)}: precisa de ${Number(f.necessario)}, ${f.aguardando_contagem ? "aguardando contagem no estoque" : `${Number(f.disponivel)} livre(s) · faltam ${Number(f.faltante)}`}</li>`).join("")}</ul></div>` : "");
+  }, 700);
+}
 function pintarForm() {
   const c = S.c, l = S.x.leitura, doNome = C.lerNomeArquivo(S.x.arquivo_nome);
   const alerta = (k, ruim, txt) => (ruim && !c.alertas?.[k] ? `<p class="ip-al">${txt} <button type="button" class="ip-b" data-alerta="${k}">Conferi, está certo</button></p>` : "");
@@ -250,8 +270,9 @@ function pintarForm() {
     ${c.parcelas.map((p, n) => `<div class="ip-parc" data-p="${n}"><input type="date" data-pd value="${p.vencimento}" aria-label="Vencimento"><input type="number" step="0.01" min="0" data-pv value="${p.valor}" aria-label="Valor"><select data-pm aria-label="Forma">${["PIX", "Transferencia", "Boleto", "Cartao", "Dinheiro"].map((m) => opt(m, p.metodo, { Transferencia: "Transferência", Cartao: "Cartão" }[m] || m)).join("")}</select><button type="button" class="ip-l" data-px aria-label="Tirar pagamento">✕</button></div>`).join("")}<button type="button" class="ip-l" data-pmais>+ Pagamento</button>
     <label class="larga ip-obs-fin">Observação para o Financeiro<textarea rows="3" data-c="obs_financeiro" placeholder="Ex.: entrada paga em dinheiro; cliente pediu boleto para a última parcela…">${esc(c.obs_financeiro ?? "")}</textarea></label>`;
   const avisos = l.divergencias?.length ? `<div class="ip-al"><b>A leitura não fechou os valores. Confira no PDF:</b>${l.divergencias.map((d) => `<br>• ${esc(typeof d === "string" ? d : d.texto)}`).join("")}</div>` : "";
-  $("ipForm").innerHTML = avisos + secao("dados", "Dados do pedido", dados) + secao("itens", `Itens <small>${c.ambientes.reduce((n, a) => n + a.itens.length, 0)} linhas em ${c.ambientes.length} ambiente(s)</small>`, itens) + secao("valores", "Valores e pagamento", valores);
+  $("ipForm").innerHTML = avisos + secao("dados", "Dados do pedido", dados) + secao("itens", `Itens <small>${c.ambientes.reduce((n, a) => n + a.itens.length, 0)} linhas em ${c.ambientes.length} ambiente(s)</small>`, '<div id="ipEstoqueAl" aria-live="polite">' + (S.estoqueHtml || "") + "</div>" + itens) + secao("valores", "Valores e pagamento", valores);
   pintarPend();
+  conferirEstoque();
 }
 const pend = () => C.pendencias(S.c, S.x.leitura, { hoje: hoje(), numeros: S.numeros, arquivo: S.x.arquivo_nome, principal: S.principal });
 function pintarPend() {
@@ -271,7 +292,7 @@ function salvarRascunho() {
 // Mexeu numa seção já marcada: ela precisa ser conferida de novo.
 function mudou(redesenhar, secaoMexida = "") {
   if (S.c.conferido[secaoMexida]) { S.c.conferido[secaoMexida] = false; const el = document.querySelector(`[data-conferi="${secaoMexida}"]`); el.checked = false; el.closest(".ip-sec").classList.remove("ok"); }
-  if (redesenhar) pintarForm(); else pintarPend();
+  if (redesenhar) pintarForm(); else { pintarPend(); conferirEstoque(); }
   clearTimeout(S.timer); S.timer = setTimeout(salvarRascunho, 1000);
 }
 

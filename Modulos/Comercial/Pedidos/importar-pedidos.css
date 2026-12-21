@@ -167,3 +167,6 @@ html:root:is(#ip-o#ip-o#ip-o,html) .ip-extra-st{display:inline-block;margin-left
 html:root:is(#ip-o#ip-o#ip-o#ip-o,html) .ip-extra .ip-extra-marca{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px;text-align:left!important;width:auto}
 html:root:is(#ip-o#ip-o#ip-o#ip-o,html) .ip-extra .ip-extra-marca input{width:18px;height:18px;margin:0;flex:none}
 html:root:is(#ip-o#ip-o#ip-o#ip-o,html) .ip-extra .ip-extra-st{display:inline-block;width:auto}
+/* Falta de estoque na importação (21/12/2026): só aviso, não trava */
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-estoque-al{margin:0 0 12px;padding:10px 12px;border:1px solid #ead9a8;border-radius:10px;background:#fff8e1;color:#5c4710;font-size:13px;line-height:1.45}
+html:root:is(#ip-o#ip-o#ip-o,html) .ip-estoque-al ul{margin:6px 0 0;padding-left:18px}
