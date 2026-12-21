@@ -122,7 +122,7 @@ async function abrirDetalheTabela(tabelaId) {
   $("tabelaDetalheTitulo").textContent = `${tabela.nome} (${tabela.ano_referencia})`;
 
   const [{ data: itens, error: erroItens }, { data: precos, error: erroPrecos }] = await Promise.all([
-    buscarTodos(() => supabase.from("itens").select("id,codigo,produto,categoria").eq("empresa_id", state.empresaId).order("produto").order("id")),
+    buscarTodos(() => supabase.from("itens").select("id,codigo,referencia,produto,produto_base,descricao_total,categoria,tipo,foto_url,ativo").eq("empresa_id", state.empresaId).order("descricao_total").order("id")),
     buscarTodos(() => supabase.from("itens_precos").select("item_id,valor_locacao").eq("empresa_id", state.empresaId).eq("tabela_preco_id", tabelaId).order("item_id")),
   ]);
 
@@ -135,41 +135,88 @@ async function abrirDetalheTabela(tabelaId) {
   const precoPorItem = new Map((precos || []).map((p) => [p.item_id, p.valor_locacao]));
   state.itensParaTabela = (itens || []).map((i) => ({ ...i, valor: precoPorItem.get(i.id) ?? null }));
 
-  renderItensTabela();
+  tpTipo = ""; const busca = $("tabelaDetalheBusca"); if (busca) busca.value = "";
+  renderItensTabela("");
   document.querySelector(".container").classList.add("hidden");
   $("tabelaDetalheView").classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function renderItensTabela(filtro = "") {
-  const termo = filtro.trim().toLowerCase();
+const TIPOS_ITEM = [["", "Todos"], ["Item", "Itens"], ["Kit", "Kits"], ["Componente", "Componentes"]];
+const semAcento = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function separarNome(i) {
+  const total = String(i.descricao_total || [i.produto_base, i.produto].filter(Boolean).join(" ") || "Item sem nome");
+  const m = total.match(/\s*\(L\)[\s\S]*$/);
+  return { nome: m ? total.slice(0, m.index).trim() : total, medidas: m ? m[0].trim() : "" };
+}
+const BLOCO_TP = 80;
+let tpFiltro = "", tpTipo = "", tpMostrar = BLOCO_TP, tpObserver = null;
+
+function pintarTiposTabela() {
+  const host = $("tabelaDetalheTipos"); if (!host) return;
+  const conta = (t) => state.itensParaTabela.filter((i) => !t || i.tipo === t).length;
+  host.innerHTML = TIPOS_ITEM.map(([v, r]) => `<button type="button" class="tp-tipo-chip${tpTipo === v ? " ativo" : ""}" data-tp-tipo="${v}">${r} <small>${conta(v)}</small></button>`).join("");
+}
+
+function renderItensTabela(filtro = tpFiltro, manterQtd = false) {
+  tpFiltro = filtro;
+  if (!manterQtd) tpMostrar = BLOCO_TP;
+  const palavras = semAcento(filtro).split(/\s+/).filter(Boolean);
   const corpo = $("tabelaItensBody");
-  const linhas = state.itensParaTabela.filter((i) =>
-    !termo || i.produto?.toLowerCase().includes(termo) || i.codigo?.toLowerCase().includes(termo)
-  );
+  pintarTiposTabela();
+  const linhas = state.itensParaTabela.filter((i) => {
+    if (tpTipo && i.tipo !== tpTipo) return false;
+    if (!palavras.length) return true;
+    const alvo = semAcento([i.descricao_total, i.produto, i.produto_base, i.codigo, i.referencia, i.categoria, i.tipo].join(" "));
+    return palavras.every((p) => alvo.includes(p));
+  });
+  const resumo = $("tabelaDetalheResumo");
+  if (resumo) resumo.textContent = `${linhas.length} ${linhas.length === 1 ? "item" : "itens"} · ${linhas.filter((i) => i.valor == null && !state.precosAlterados.has(i.id)).length} sem preço`;
 
   if (!linhas.length) {
-    corpo.innerHTML = '<tr><td colspan="4">Nenhum item encontrado.</td></tr>';
+    corpo.innerHTML = '<tr><td colspan="4" class="tp-vazio">Nenhum item encontrado.</td></tr>';
     return;
   }
 
-  corpo.innerHTML = linhas.map((i) => `
-    <tr>
-      <td>${escapeHtml(i.codigo)}</td>
-      <td>${escapeHtml(i.produto)}</td>
-      <td>${escapeHtml(i.categoria || "-")}</td>
-      <td><input class="el-input tp-preco-input" data-item-id="${i.id}" value="${i.valor != null ? Number(i.valor).toFixed(2) : ""}" placeholder="Sem preço"></td>
-    </tr>
-  `).join("");
+  const visiveis = linhas.slice(0, tpMostrar);
+  corpo.innerHTML = visiveis.map((i) => {
+    const { nome, medidas } = separarNome(i);
+    const tipo = i.tipo || "Item";
+    const valor = state.precosAlterados.has(i.id) ? state.precosAlterados.get(i.id) : i.valor;
+    const foto = i.foto_url ? `<img src="${escapeHtml(i.foto_url)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tp-foto-vazia'}))">` : '<span class="tp-foto-vazia"></span>';
+    return `<tr class="${state.precosAlterados.has(i.id) ? "tp-alterado" : ""}">
+      <td class="tp-col-foto"><div class="tp-foto">${foto}</div></td>
+      <td class="tp-col-item">
+        <div class="tp-item-nome">${escapeHtml(nome)}</div>
+        ${medidas ? `<div class="tp-item-medidas">${escapeHtml(medidas)}</div>` : ""}
+        <div class="tp-item-meta"><span class="tp-tipo tp-tipo-${semAcento(tipo)}">${escapeHtml(tipo)}</span>${i.codigo ? `<span class="tp-item-codigo">${escapeHtml(i.codigo)}</span>` : ""}${i.ativo === false ? '<span class="tp-inativo">Inativo</span>' : ""}</div>
+      </td>
+      <td class="tp-col-cat">${escapeHtml(i.categoria || "—")}</td>
+      <td class="tp-col-preco"><label class="tp-preco"><span>R$</span><input class="el-input tp-preco-input" data-item-id="${i.id}" inputmode="decimal" value="${valor != null ? Number(valor).toFixed(2).replace(".", ",") : ""}" placeholder="Sem preço" aria-label="Preço de locação de ${escapeHtml(nome)}"></label></td>
+    </tr>`;
+  }).join("") + (linhas.length > visiveis.length ? `<tr class="tp-mais"><td colspan="4">Carregando mais itens… (${visiveis.length} de ${linhas.length})</td></tr>` : "");
 
   corpo.querySelectorAll(".tp-preco-input").forEach((input) => {
     input.addEventListener("input", () => {
       const valor = parseMoedaInput(input.value);
-      if (input.value.trim() === "") { state.precosAlterados.delete(input.dataset.itemId); return; }
-      if (Number.isFinite(valor) && valor >= 0) state.precosAlterados.set(input.dataset.itemId, valor);
+      const tr = input.closest("tr");
+      if (input.value.trim() === "") { state.precosAlterados.delete(input.dataset.itemId); tr.classList.remove("tp-alterado"); return; }
+      if (Number.isFinite(valor) && valor >= 0) { state.precosAlterados.set(input.dataset.itemId, valor); tr.classList.add("tp-alterado"); }
     });
   });
+
+  tpObserver?.disconnect();
+  const mais = corpo.querySelector(".tp-mais");
+  if (mais) {
+    tpObserver = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { tpMostrar += BLOCO_TP; renderItensTabela(tpFiltro, true); } }, { rootMargin: "400px" });
+    tpObserver.observe(mais);
+  }
 }
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tp-tipo]"); if (!b) return;
+  tpTipo = b.dataset.tpTipo; renderItensTabela(tpFiltro);
+});
 
 async function salvarPrecosAlterados() {
   if (!state.tabelaAtual) return;

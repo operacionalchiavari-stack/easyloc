@@ -66,6 +66,35 @@ export async function initPedido(){
   }
 
   /* =====================================================
+     UMA PESSOA POR VEZ (21/12/2026): o pedido (ou o projeto do catálogo) fica travado com quem abriu.
+  ===================================================== */
+  const voltarCentral = () => { window.location.href = "CentralPedidos.html"; };
+  async function travarPedido(recurso, id){
+    if(!window.EasyLocTrava || !id) return { ok: true };
+    return window.EasyLocTrava.travar({ empresa: window.__CONTEXT.empresa_id, recurso, id, aoPerder: (dono) => {
+      document.querySelector(".pedido-screen")?.setAttribute("inert", "");
+      window.EasyLocTrava.ocupado(dono, { empresa: window.__CONTEXT.empresa_id, titulo: "Pedido aberto com outra pessoa",
+        texto: "Você ficou mais de 30 minutos sem mexer e o pedido foi liberado. As alterações não salvas ficaram guardadas neste navegador.",
+        botao: "Voltar à Central de Pedidos", aoVoltar: voltarCentral });
+    } });
+  }
+  window.__pedidoTravar = travarPedido;
+  {
+    const qs = new URLSearchParams(location.search);
+    const alvo = qs.get("pedido") ? ["pedido", qs.get("pedido")] : qs.get("projeto") ? ["projeto", qs.get("projeto")] : null;
+    if(alvo){
+      const r = await travarPedido(alvo[0], alvo[1]);
+      if(!r.ok){
+        document.querySelector(".pedido-screen")?.setAttribute("inert", "");
+        window.EasyLocTrava.ocupado(r.dono, { empresa: window.__CONTEXT.empresa_id, titulo: "Pedido em uso",
+          texto: "Para duas pessoas não mexerem no mesmo pedido ao mesmo tempo, ele só abre quando for fechado. Se ficar 30 minutos sem uso, é liberado sozinho.",
+          botao: "Voltar à Central de Pedidos", aoVoltar: voltarCentral });
+        return;
+      }
+    }
+  }
+
+  /* =====================================================
      CARREGAR CONFIGURAÇÃO FINANCEIRA (ABSORÇÃO FRETE/MONTAGEM)
   ===================================================== */
   async function carregarFinanceiro(){
@@ -1404,6 +1433,7 @@ async function setupPedidoWorkspace({ supabase }){
       history.replaceState(null, "", `pedido.html?pedido=${encodeURIComponent(pedidoId)}&modo=editar`);
     }
     setupPedidoRealtime(pedidoId);
+    if(eraNovo) travarPedido("pedido", pedidoId);
     window.__PEDIDO_DADOS_ATUAL = {
       ...(window.__PEDIDO_DADOS_ATUAL || {}),
       id: pedidoId,

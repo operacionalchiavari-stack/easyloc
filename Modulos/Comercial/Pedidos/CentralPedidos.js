@@ -393,6 +393,7 @@
   }
 
   function abrirPedido(pedidoId = "", modo = "editar"){
+    if(pedidoId && avisarEmUso(state.pedidos.find((p) => String(p.id) === String(pedidoId)) || { id: pedidoId })) return;
     window.__PEDIDO_ATUAL_ID = pedidoId || null;
     window.__PEDIDO_MODO_ABERTURA = modo;
 
@@ -1463,13 +1464,40 @@ function infoCadastro(rotulo, valor, icone){
     pintarBloco(0);
   }
 
+  /* Uma pessoa por pedido (21/12/2026): quem está com cada pedido aberto agora. */
+  function travaDe(pedido){
+    const mapa = pedido?.origemCatalogo ? state.travas?.projeto : state.travas?.pedido;
+    const t = mapa?.get(String(pedido?.origemCatalogo ? pedido.projetoId : pedido?.id));
+    return t && t.usuario_id !== window.__CONTEXT?.usuario_id ? t : null;
+  }
+  function travaHtml(pedido){
+    const t = travaDe(pedido); if(!t || !window.EasyLocTrava) return "";
+    return `<span class="trv-na-lista" title="${escapeHtml(t.nome)} está com este pedido aberto">${window.EasyLocTrava.avatar(t, state.empresaId, 22)}Com ${escapeHtml(String(t.nome).split(/\s+/)[0])}</span>`;
+  }
+  async function carregarTravas(){
+    if(!window.EasyLocTrava || !state.empresaId) return;
+    const [pedido, projeto] = await Promise.all([window.EasyLocTrava.ativas(state.empresaId, "pedido"), window.EasyLocTrava.ativas(state.empresaId, "projeto")]);
+    state.travas = { pedido: new Map([...pedido].map(([k, v]) => [String(k), v])), projeto: new Map([...projeto].map(([k, v]) => [String(k), v])) };
+    els.centralPedidosTbody?.querySelectorAll("tr[data-pedido-id]").forEach((tr) => {
+      const p = state.pedidos.find((x) => String(x.id) === tr.dataset.pedidoId);
+      const slot = tr.querySelector("[data-trava-slot]"); if(p && slot) slot.innerHTML = travaHtml(p);
+    });
+  }
+  function avisarEmUso(pedido){
+    const t = travaDe(pedido); if(!t) return false;
+    window.EasyLocTrava.ocupado(t, { empresa: state.empresaId, titulo: "Pedido em uso",
+      texto: "Para duas pessoas não mexerem no mesmo pedido ao mesmo tempo, ele só abre quando for fechado. Se ficar 30 minutos sem uso, é liberado sozinho.",
+      botao: "Entendi" });
+    return true;
+  }
+
   function linhaPedido(pedido){
     const statusAba = els.filtroStatusPedido?.value || "";
     const comAcomp = ["pre_reserva", "orcamento", "catalogo"].includes(statusAba) && !!window.CentralAcompanhamento;
     const lendo = !pedido.detalhado && !pedido.origemCatalogo;
     return `
       <tr data-pedido-id="${escapeHtml(pedido.id)}" class="${pedido.origemCatalogo ? "is-catalogo" : ""}${pedido.origemId ? " is-extra" : ""}${presencaDe(pedido)?.ativo ? " is-montando" : ""}" title="${pedido.origemCatalogo ? "Projeto do catálogo: clique para abrir como pedido" : "Clique para abrir o pedido"}">
-        <td><span class="pedido-numero-card${pedido.origemCatalogo ? " pedido-numero-catalogo" : ""}" title="${pedido.origemCatalogo ? "Veio do catálogo" : "Pedido comercial"}" aria-label="${pedido.origemCatalogo ? "Pedido do catálogo" : "Pedido comercial"} ${escapeHtml(pedido.numero)}">${escapeHtml(pedido.numero)}</span>${presencaHtml(pedido)}</td>
+        <td><span class="pedido-numero-card${pedido.origemCatalogo ? " pedido-numero-catalogo" : ""}" title="${pedido.origemCatalogo ? "Veio do catálogo" : "Pedido comercial"}" aria-label="${pedido.origemCatalogo ? "Pedido do catálogo" : "Pedido comercial"} ${escapeHtml(pedido.numero)}">${escapeHtml(pedido.numero)}</span>${presencaHtml(pedido)}<span class="central-trava" data-trava-slot>${travaHtml(pedido)}</span></td>
         <td>
           <button type="button" class="central-record-link central-cliente-link" data-action="abrir-cliente" title="Abrir cadastro do cliente">
             <span class="central-cliente-foto" aria-hidden="true">${pedido.clienteFoto ? `<img src="${escapeHtml(pedido.clienteFoto)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span>${escapeHtml(iniciais(pedido.cliente))}</span></span><span class="central-cliente-nome">${escapeHtml(pedido.cliente)}</span>
@@ -1873,7 +1901,7 @@ function infoCadastro(rotulo, valor, icone){
       const row = event.target.closest("[data-pedido-id]");
       const pedidoId = row?.dataset?.pedidoId || "";
       const doCatalogo = state.pedidos.find((item) => String(item.id) === String(pedidoId) && item.origemCatalogo);
-      if(doCatalogo){ window.location.href = `pedido.html?projeto=${encodeURIComponent(doCatalogo.projetoId)}&modo=editar`; return; }
+      if(doCatalogo){ if(avisarEmUso(doCatalogo)) return; window.location.href = `pedido.html?projeto=${encodeURIComponent(doCatalogo.projetoId)}&modo=editar`; return; }
       if(pedidoId) abrirPedido(pedidoId, "editar");
     });
 
@@ -1901,6 +1929,8 @@ function infoCadastro(rotulo, valor, icone){
     await carregarPedidos();
     setupRealtime();
     iniciarPresenca();
+    await carregarTravas();
+    window.EasyLocTrava?.vigiar(state.empresaId, "pedido", () => carregarTravas().catch(() => {}));
   }
 
   function destroy(){

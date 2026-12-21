@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="tabelas-preco.css?v=20261018-inter">
+  <link rel="stylesheet" href="tabelas-preco.css?v=20261221-itens">
 </head>
 <body>
 <div class="container el-page">
@@ -77,7 +77,7 @@
   </div>
 
   <div class="tp-detalhe-toolbar">
-    <input class="el-input" type="search" id="tabelaDetalheBusca" placeholder="Buscar item por nome ou código..." autocomplete="off" data-lpignore="true" data-1p-ignore="true">
+    <input class="el-input" type="search" id="tabelaDetalheBusca" placeholder="Buscar item por nome, código ou categoria..." autocomplete="off" data-lpignore="true" data-1p-ignore="true">
     <label class="el-field tp-reajuste-field">
       <span>Reajuste geral (%)</span>
       <div class="tp-reajuste-row">
@@ -87,11 +87,13 @@
     </label>
   </div>
 
+  <div class="tp-detalhe-filtros"><div class="tp-tipos" id="tabelaDetalheTipos" role="group" aria-label="Tipo"></div><span class="tp-resumo" id="tabelaDetalheResumo"></span></div>
+
   <div class="el-table-card">
     <div class="el-table-scroll">
-      <table>
+      <table class="tp-tabela-itens">
         <thead>
-          <tr><th>Código</th><th>Item</th><th>Categoria</th><th>Preço de locação (R$)</th></tr>
+          <tr><th class="tp-col-foto"></th><th>Item</th><th>Categoria</th><th class="tp-col-preco">Preço de locação</th></tr>
         </thead>
         <tbody id="tabelaItensBody"></tbody>
       </table>
@@ -203,7 +205,7 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/context.js?v=20261026-limpeza"></script>
 <script src="../../../js/core/permissions.js?v=20261214-site"></script>
-<script type="module" src="tabelas-preco.mjs?v=20261130-implantacao-comercial"></script>
+<script type="module" src="tabelas-preco.mjs?v=20261221-itens"></script>
 <script>lucide.createIcons();</script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
 </body>

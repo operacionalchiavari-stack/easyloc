@@ -24,8 +24,11 @@ async function carregarLista() {
     .select("id,arquivo_nome,arquivo_path,status,erro,numero_origem,pedido_id,enviado_por,enviado_por_nome,enviado_em,conferido_por_nome,conferido_em,descartado_por_nome,descartado_motivo,cliente:leitura->>cliente,data_evento:leitura->>data_evento,local:leitura->entrega->>local_nome,total:leitura->valor_total,divergencias:leitura->divergencias")
     .eq("empresa_id", S.empresa).order("enviado_em").order("id"));
   if (error) { avisar("Não foi possível carregar a fila. " + error.message); return; }
-  S.lista = data; pintarLista();
+  S.lista = data;
+  S.travas = window.EasyLocTrava ? await window.EasyLocTrava.ativas(S.empresa, "importacao") : new Map();
+  pintarLista();
 }
+function travadoPorOutro(id) { const t = S.travas?.get(id); return t && t.usuario_id !== window.__CONTEXT?.usuario_id ? t : null; }
 function enviadoPorHtml(x) {
   const nome = x.enviado_por_nome || "Usuário", iniciais = nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   let foto = "";
@@ -42,10 +45,11 @@ function linhaLista(x) {
     : x.status === "lendo" ? `<span class="ip-s l">${parado ? "Leitura interrompida" : S.fila.some((f) => f.id === x.id) ? "Na fila" : "A Helena está lendo…"}</span>`
     : repetido ? `<span class="ip-s e">O pedido ${esc(num)} apareceu mais de uma vez: confira um e descarte o outro</span>`
     : x.divergencias?.length ? '<span class="ip-s e">Os valores não fecharam: confira com atenção</span>' : '<span class="ip-s c">Aguardando conferência</span>';
+  const com = x.status === "conferir" ? travadoPorOutro(x.id) : null;
   const acao = x.status === "conferir" ? `<button type="button" class="ip-b p" data-conferir="${x.id}">Conferir</button>`
     : x.status === "abastecido" && x.pedido_id ? `<a class="ip-b" href="pedido.html?pedido=${x.pedido_id}&modo=editar">Abrir pedido</a>`
     : parado ? `<button type="button" class="ip-b" data-reler="${x.id}">Ler de novo</button>` : "";
-  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td><td>${sit}</td><td class="d">${acao}</td></tr>`;
+  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td><td>${sit}${com ? `<div class="trv-na-lista" title="${esc(com.nome)} está conferindo este pedido">${window.EasyLocTrava.avatar(com, S.empresa, 22)}Com ${esc(com.nome)}</div>` : ""}</td><td class="d">${acao}</td></tr>`;
 }
 function pintarLista() {
   const n = (k) => S.lista.filter((x) => grupo(x) === k).length;
@@ -128,6 +132,16 @@ async function carregarCadastros() {
   S.codigos = Object.fromEntries(codigos.map((c) => [c.codigo, c.item_id])); S.numeros = new Set(peds.map((p) => String(p.numero_pedido)));
 }
 async function abrir(id) {
+  if (window.EasyLocTrava) {
+    const r = await window.EasyLocTrava.travar({ empresa: S.empresa, recurso: "importacao", id, aoPerder: (dono) => {
+      window.EasyLocTrava.ocupado(dono, { empresa: S.empresa, titulo: "Pedido aberto com outra pessoa", texto: "Você ficou mais de 30 minutos sem mexer e o pedido foi liberado. O que você preencheu até alguns segundos antes ficou guardado.", botao: "Voltar para a lista", aoVoltar: () => { clearTimeout(S.timer); S.timer = 0; fechar(); } });
+    } });
+    if (!r.ok) {
+      if (S.x) { S.x = S.c = null; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; }
+      window.EasyLocTrava.ocupado(r.dono, { empresa: S.empresa, titulo: "Pedido em conferência", texto: "Para duas pessoas não conferirem o mesmo pedido, ele só abre quando for fechado. Se ficar 30 minutos sem uso, é liberado sozinho.", botao: "Voltar para a lista" });
+      return carregarLista();
+    }
+  }
   const tela = $("ipConferir"); $("ipLista").hidden = true; tela.hidden = false; tela.innerHTML = '<p class="ip-vazio">Abrindo o pedido…</p>'; scrollTo(0, 0);
   try {
     const [{ data: x, error }] = await Promise.all([sb.from("pedido_importacoes").select("*").eq("id", id).single(), carregarCadastros()]);
@@ -145,7 +159,7 @@ async function abrir(id) {
     if (pdf.data) mostrarPdf(pdf.data, $("ipPaginas")).catch((e) => { console.warn("[Importar] PDF:", e); $("ipPaginas").textContent = "Não foi possível mostrar o PDF aqui. Use o link acima."; });
   } catch (e) { avisar("Não foi possível abrir: " + e.message); fechar(); }
 }
-function fechar() { salvarRascunho(); S.x = S.c = null; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
+function fechar() { salvarRascunho(); window.EasyLocTrava?.soltar(); S.x = S.c = null; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
 
 const opt = (v, atual, r = v) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(r)}</option>`;
 const campo = (k, rot, tipo = "text", extra = "") => `<label><span>${rot}</span><input type="${tipo}" data-c="${k}" value="${esc(S.c[k] ?? "")}" ${extra}></label>`;
@@ -325,5 +339,6 @@ for (const ev of ["dragover", "dragleave", "drop"]) $("ipSolte").addEventListene
 addEventListener("beforeunload", (e) => { if (S.ativos || S.fila.length) e.preventDefault(); });
 (async () => {
   await window.aguardarContexto(); S.empresa = window.__CONTEXT.empresa_id; await carregarLista();
+  window.EasyLocTrava?.vigiar(S.empresa, "importacao", () => { if (!S.x) carregarLista(); });
   setInterval(() => { if (!S.x && document.visibilityState === "visible") carregarLista(); }, 20000);
 })();
