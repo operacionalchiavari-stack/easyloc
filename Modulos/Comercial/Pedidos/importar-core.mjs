@@ -104,6 +104,9 @@ export function lerNomeArquivo(nome) {
 }
 // Vínculo feito numa conferência vale para os próximos PDFs: o mesmo nome (e, no local, o mesmo endereço) já vem vinculado.
 export const chaveVinculo = (nome, endereco = "") => limpar(nome) && limpar(nome + " | " + (endereco || ""));
+// Versão do orçamento: o número depois da barra ("1764/3", "1764_3" → "3"). Sem barra: "".
+export const versaoDoNumero = (n) => (String(n || "").match(/^\s*\d+\s*[\/_]\s*(\d+)/) || [])[1]?.replace(/^0+(?=\d)/, "") || "";
+export const versaoDoPedido = (leitura, arquivo = "") => versaoDoNumero(leitura?.numero) || versaoDoNumero((String(arquivo).match(/-\s*(\d+\s*[\/_]\s*\d+)\s*-/) || [])[1]);
 export const numeroBase = (n) => String(n || "").split(/[\/_]/)[0].replace(/\D/g, "").replace(/^0+(?=\d)/, "");
 export const TIPOS_EVENTO = ["Casamento", "Pré-wedding", "Noivado", "Bodas", "Aniversário", "15 Anos", "Batizado", "Chá de Bebê", "Formatura", "Corporativo", "Almoço", "Natal", "Réveillon", "Editorial", "Ensaio", "Filmagem", "Outro"];
 // Ordem importa: o mais específico primeiro ("pré-wedding" antes de "casamento", "noivado" antes de "noivos").
@@ -170,7 +173,7 @@ export function montarConferencia(leitura, { itens, codigos, clientes, locais, h
   const reservar = leitura.pre_reserva_ate && leitura.pre_reserva_ate >= hoje;
   const total = leitura.valor_total;
   return {
-    numero: numeroBase(leitura.numero), status: reservar ? "pre_reserva" : /^reservad|^confirmad|^aprovad/.test(limpar(leitura.situacao)) ? "aprovado" : "orcamento", pre_reserva_ate: leitura.pre_reserva_ate || "",
+    numero: numeroBase(leitura.numero), versao: versaoDoPedido(leitura, arquivo), status: reservar ? "pre_reserva" : /^reservad|^confirmad|^aprovad/.test(limpar(leitura.situacao)) ? "aprovado" : "orcamento", pre_reserva_ate: leitura.pre_reserva_ate || "",
     cliente_id: cli.registro?.id || "", cliente_certo: cli.certeza === "certa", telefone: cli.registro?.telefone || String(leitura.telefone || "").replace(/\D/g, ""),
     local_id: loc.registro?.id || "", local_certo: loc.certeza === "certa",
     tipo_evento: tipoEvento(leitura.tipo_evento), data_evento: leitura.data_evento, data_evento_fim: leitura.data_evento_fim && leitura.data_evento_fim > leitura.data_evento ? leitura.data_evento_fim : "",
@@ -206,6 +209,7 @@ export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = ""
   if (!c.cliente_id) add("dados", "Escolha o cliente"); else if (!c.cliente_certo) add("dados", "Confirme se o cliente é este mesmo");
   if (!c.local_id) add("dados", "Escolha ou cadastre o local"); else if (!c.local_certo) add("dados", "Confirme se o local é este mesmo");
   if (!c.tipo_evento) add("dados", "Escolha o tipo de evento");
+  if (!/^\d+$/.test(String(c.versao ?? "").trim())) add("dados", "Informe a versão do pedido");
   if (!c.data_evento) add("dados", "Informe a data do evento"); if (!c.data_entrega) add("dados", "Informe a data de entrega"); if (!c.hora_entrega) add("dados", "Informe o horário da entrega"); if (!c.data_coleta) add("dados", "Informe a data de coleta"); if (!c.hora_coleta) add("dados", "Informe o horário da coleta");
   if (c.data_entrega && c.data_evento && c.data_entrega > c.data_evento) add("dados", "A entrega está depois do evento");
   if (c.data_coleta && c.data_evento && c.data_coleta < (c.data_evento_fim || c.data_evento)) add("dados", "A coleta está antes do fim do evento");
@@ -269,7 +273,7 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid,
     data_entrega: c.data_entrega, data_coleta: c.data_coleta, data_hora: c.data_evento + "T12:00:00", valor_total: t.bruto, status_comercial: c.status, pre_reserva_ate: c.status === "pre_reserva" ? c.pre_reserva_ate : null,
     observacoes: {
       origem: "importado", projeto_comercial: { id: uuid(), noivos: cliente.nome_razao, status: "rascunho", data_evento: c.data_evento, data_evento_fim: c.data_evento_fim || null, local_evento: local.nome_razao, dados: { ambientes, plantas: [], servicos, terceirizados } },
-      clientes_finais: [], tem_contrato: c.status !== "aprovado", bv: null, observacoes_entrega: c.observacoes_entrega || "", observacoes_coleta: "", observacoes_separacao: c.observacoes || "", financeiro: leitura.condicoes_pagamento || "",
+      versao_pedido: String(c.versao ?? "").trim(), clientes_finais: [], tem_contrato: c.status !== "aprovado", bv: null, observacoes_entrega: c.observacoes_entrega || "", observacoes_coleta: "", observacoes_separacao: c.observacoes || "", financeiro: leitura.condicoes_pagamento || "",
       parcelas_financeiras: c.parcelas.map((p, i) => ({ numero: String(i + 1), tipo: n === 1 ? "Pagamento" : `Pagamento ${i + 1} de ${n}`, vencimento: p.vencimento, valor: r2(p.valor), recebido: 0, metodo: p.metodo, status: "Programado", componente: "pedido" })),
       pagamento_config: { metodo: c.parcelas[0]?.metodo || "PIX", diaFixo: "", entrada: "0", parcelas: String(n), dataEntrada: "", abatidoBV: "0", descontoBV: "0", creditoCliente: "0", descontoBvPedido: 0, usoSaldoConta: false, descontoFixo: null,
         descontosAreas: { locacao: desconto, frete: 0, montagem: 0, customizacao: 0 }, descontoComercial: desconto, descontoComercialArea: desconto ? "locacao" : "" },

@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261221-tipos";
+import * as C from "./importar-core.mjs?v=20261221-versao";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -153,6 +153,7 @@ async function abrir(id) {
     S.x = x; S.c = x.conferencia || C.montarConferencia(x.leitura, { itens: S.itens, codigos: S.codigos, clientes: S.clientes, locais: S.locais, hoje: hoje(), arquivo: x.arquivo_nome, vinculos: S.vinculos, servicos: S.servicos, sublocados: S.sublocados });
     C.completarPersonalizacoes(S.c);
     if (S.c.tipo_evento) S.c.tipo_evento = C.tipoEventoNome(S.c.tipo_evento);
+    if (S.c.versao == null) S.c.versao = C.versaoDoPedido(x.leitura, x.arquivo_nome);
     tela.innerHTML = `<div class="ip-cab"><button type="button" class="ip-b" data-voltar>← Voltar</button><div><strong class="ip-titulo">Conferir pedido ${esc(S.c.numero)}</strong><span>${esc(x.arquivo_nome)} · enviado por ${esc(x.enviado_por_nome)}</span></div><button type="button" class="ip-b" data-descartar>Descartar</button></div>
       <div class="ip-duas"><div class="ip-pdf"><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a><div id="ipPaginas" tabindex="0" aria-label="PDF original"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
       <div class="ip-rodape"><div id="ipPend" role="status"></div><button type="button" class="ip-b p g" id="ipOk">Está certo, criar o pedido</button></div>`;
@@ -181,7 +182,7 @@ function itemHtml(i, ia, k) {
   const comps = !i.servico && !i.terceirizado_id && it?.tipo === "Kit" ? S.componentes?.get(it.id) || [] : [];
   const foto = it?.foto_url || comps.find((x) => x.item.foto_url)?.item.foto_url || "";
   const compsHtml = comps.length ? `<ul class="ip-comps" aria-label="Componentes do kit">${comps.map((x) => `<li>${x.item.foto_url ? `<img src="${esc(x.item.foto_url)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}<b>${x.qtd * (Number(i.quantidade) || 1)}×</b><span>${esc(x.item.descricao_total || x.item.produto)}</span></li>`).join("")}</ul>` : "";
-  return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${foto && !i.servico ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
+  return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><span class="ip-alca" data-alca title="Arraste para mudar a ordem ou o ambiente" aria-label="Arrastar item">⠿</span><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${foto && !i.servico ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
     <div>${i.incluido ? '<small class="ip-incluido">Incluído na conferência (não estava no PDF)</small>' : `<small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>`}${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc((it.descricao_total || it.produto) + (i.terceirizado_id ? ` | Sublocado | ${it.fornecedor_nome}` : "")) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}${compsHtml}${!i.servico && !i.terceirizado_id ? `<details class="ip-pers"${i.personalizacao?.nome ? " open" : ""}><summary>Personalização${i.personalizacao?.nome ? ": " + esc(i.personalizacao.nome) : " (adicionar)"}</summary><label>Nome<input type="text" maxlength="300" data-pers="nome" value="${esc(i.personalizacao?.nome || "")}"></label><label>Valor por unidade<input type="number" min="0" step="0.01" data-pers="valor" value="${i.personalizacao?.valor || 0}"></label><small>O valor já faz parte do preço acima. Sem valor no PDF: R$ 0,00.</small></details>` : ""}
     <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button><button type="button" class="ip-l" data-picar="sublocado">Escolher item sublocado</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}<button type="button" class="ip-l ip-tirar" data-tirar>✕ Tirar do pedido</button></span></div>
     <div class="ip-vals"><input type="number" min="0" step="0.01" data-v value="${i.valor_unitario}" aria-label="Valor unitário"><b>${brl(i.quantidade * i.valor_unitario)}</b></div></div>`;
@@ -201,6 +202,7 @@ function pintarForm() {
       <div class="larga"><h4>Local</h4>${escolha("local", S.locais.find((x) => x.id === c.local_id), [l.entrega?.local_nome, l.entrega?.endereco].filter(Boolean).join(" · "))}</div>
       ${campo("numero", "Número do pedido")}<label><span>Situação${dica(l.situacao)}</span><select data-c="status">${opt("orcamento", c.status, "Orçamento")}${opt("pre_reserva", c.status, "Pré-reserva")}${opt("aprovado", c.status, "Reservado")}</select></label>
       ${c.status === "pre_reserva" ? campo("pre_reserva_ate", "Reserva até", "date") : ""}${campo("telefone", "Telefone")}
+      <label>Versão do pedido${dica(C.versaoDoPedido(l, S.x.arquivo_nome) ? "nº " + l.numero : "")}<input type="text" inputmode="numeric" data-c="versao" value="${esc(c.versao ?? "")}" placeholder="Ex.: 3"></label>
       <label>Tipo de evento<select data-c="tipo_evento">${["", ...C.TIPOS_EVENTO].map((t) => opt(t, C.tipoEventoNome(c.tipo_evento), t || "Escolha")).join("")}</select></label>
       ${campo("data_evento", "Data do evento", "date")}${campo("data_evento_fim", "Último dia (se houver)", "date")}
       ${campo("data_entrega", "Entrega", "date")}${campo("hora_entrega", "Horário da entrega" + dica(l.entrega?.periodo), "time")}${campo("data_coleta", "Coleta", "date")}${campo("hora_coleta", "Horário da coleta" + dica(l.coleta?.periodo), "time")}
@@ -304,6 +306,35 @@ $("ipConferir").addEventListener("click", (e) => {
   if ("px" in d) { c.parcelas.splice(Number(b.closest("[data-p]").dataset.p), 1); return mudou(true, "valores"); }
   if ("pmais" in d) { const t = C.totais(c); c.parcelas.push({ valor: Math.max(0, C.r2(t.total - t.parcelas)), metodo: c.parcelas[0]?.metodo || "PIX", vencimento: "" }); return mudou(true, "valores"); }
 });
+// Arrastar itens: muda a ordem dentro do ambiente ou leva para outro ambiente (21/12/2026).
+{
+  const tela = $("ipConferir"); let arrastando = null;
+  const limparMarcas = () => tela.querySelectorAll(".ip-solta-antes,.ip-solta-depois,.ip-amb-alvo").forEach((el) => el.classList.remove("ip-solta-antes", "ip-solta-depois", "ip-amb-alvo"));
+  tela.addEventListener("pointerdown", (e) => { const al = e.target.closest("[data-alca]"); if (al) al.closest(".ip-item").draggable = true; });
+  tela.addEventListener("dragstart", (e) => {
+    const item = e.target.closest?.(".ip-item"); if (!item || !item.draggable) return;
+    arrastando = item.dataset.ref; item.classList.add("ip-arrastando"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", arrastando);
+  });
+  tela.addEventListener("dragend", (e) => { tela.querySelectorAll(".ip-item[draggable]").forEach((el) => { el.draggable = false; el.classList.remove("ip-arrastando"); }); limparMarcas(); arrastando = null; });
+  tela.addEventListener("dragover", (e) => {
+    if (!arrastando) return; const amb = e.target.closest(".ip-amb[data-amb-n]"); if (!amb) return;
+    e.preventDefault(); limparMarcas();
+    const alvo = e.target.closest(".ip-item");
+    if (alvo && alvo.dataset.ref !== arrastando) { const r = alvo.getBoundingClientRect(); alvo.classList.add(e.clientY < r.top + r.height / 2 ? "ip-solta-antes" : "ip-solta-depois"); }
+    else if (!alvo) amb.classList.add("ip-amb-alvo");
+  });
+  tela.addEventListener("drop", (e) => {
+    if (!arrastando || !S.c) return; const amb = e.target.closest(".ip-amb[data-amb-n]"); if (!amb) return;
+    e.preventDefault();
+    const [a0, k0] = arrastando.split(".").map(Number), destino = Number(amb.dataset.ambN), alvo = e.target.closest(".ip-item");
+    let pos = S.c.ambientes[destino].itens.length;
+    if (alvo) { const [, k1] = alvo.dataset.ref.split(".").map(Number), r = alvo.getBoundingClientRect(); pos = k1 + (e.clientY < r.top + r.height / 2 ? 0 : 1); }
+    const [item] = S.c.ambientes[a0].itens.splice(k0, 1);
+    if (a0 === destino && k0 < pos) pos--;
+    S.c.ambientes[destino].itens.splice(pos, 0, item);
+    limparMarcas(); arrastando = null; mudou(true, "itens");
+  });
+}
 $("ipConferir").addEventListener("change", (e) => {
   const el = e.target, d = el.dataset, c = S.c; if (!c) return;
   if (d.conferi) { c.conferido[d.conferi] = el.checked; el.closest(".ip-sec").classList.toggle("ok", el.checked); return mudou(); }

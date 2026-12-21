@@ -126,3 +126,12 @@ html:root:is(#ip#ip#ip#ip,html) .ip-serv label{display:flex;flex-direction:colum
 .ip-b.ip-novo-amb{margin:2px 0 14px}
 .ip-amb-vazio{color:#6b6b6b;font-size:13px;margin:6px 0}
 .ip-item small.ip-incluido{color:#1f7a44;font-weight:600}
+
+/* Arrastar itens na conferência (21/12/2026) */
+.ip-item{position:relative;grid-template-columns:18px 62px 62px minmax(0,1fr) 112px!important}
+.ip-alca{cursor:grab;color:#9aa3ad;font-size:18px;line-height:1;user-select:none;text-align:center;align-self:center}
+.ip-alca:hover{color:#123f86}
+.ip-item.ip-arrastando{opacity:.45}
+.ip-item.ip-solta-antes{box-shadow:0 -3px 0 #123f86}
+.ip-item.ip-solta-depois{box-shadow:0 3px 0 #123f86}
+.ip-amb.ip-amb-alvo{outline:2px dashed #123f86;outline-offset:4px}

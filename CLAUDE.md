@@ -14062,3 +14062,7 @@ Conferência da Importação de pedidos e pedidos abertos pela Central (`pedido.
   - **Lista única**, em `TIPOS_EVENTO` de `importar-core.mjs` e de `catalogo-projetos.mjs` e nas opções de `#tipoEventoSelect` em `pedido.html`: Casamento, Pré-wedding, Noivado, Bodas, Aniversário, 15 Anos, Batizado, Chá de Bebê, Formatura, Corporativo, Almoço, Natal, Réveillon, Editorial, Ensaio, Filmagem e Outro (este último só no pedido e na importação). **Tipo novo: incluir nos três.**
   - **O pedido grava o nome do tipo**, e `selecionarOpcaoPorTexto` acha a opção ignorando acento e maiúscula, então "Aniversario" antigo abre como "Aniversário".
   - **Importação**: o PDF é casado com o tipo pelo texto, em `TIPOS` de `importar-core.mjs`.
+- **Conferência: arrastar itens e versão do pedido (21/12/2026)**:
+  - **Arrastar**: cada item tem a alça ⠿. Arrastando, muda a ordem ou vai para outro ambiente (o ambiente de destino fica tracejado).
+  - **Versão do pedido**: campo ao lado de Tipo de evento, preenchido sozinho com o número depois da barra (`versaoDoPedido`: "1764/3" ou "1764_3" dão 3; sem barra no número, olha o nome do arquivo; não achando, fica vazio).
+  - **Obrigatória para criar o pedido.** Fica gravada em `observacoes.versao_pedido` e na conferência.
