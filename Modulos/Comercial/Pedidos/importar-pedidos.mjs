@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261221-versao";
+import * as C from "./importar-core.mjs?v=20261221-obs-fin";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -161,6 +161,7 @@ async function abrir(id) {
     C.completarPersonalizacoes(S.c);
     if (S.c.tipo_evento) S.c.tipo_evento = C.tipoEventoNome(S.c.tipo_evento);
     if (S.c.versao == null) S.c.versao = C.versaoDoPedido(x.leitura, x.arquivo_nome);
+    if (S.c.obs_financeiro == null) S.c.obs_financeiro = x.leitura?.condicoes_pagamento || "";
     tela.innerHTML = `<div class="ip-cab"><button type="button" class="ip-b" data-voltar>← Voltar</button><div><strong class="ip-titulo">Conferir pedido ${esc(S.c.numero)}</strong><span>${esc(x.arquivo_nome)} · enviado por ${esc(x.enviado_por_nome)}</span></div><button type="button" class="ip-b" data-descartar>Descartar</button></div>
       <div class="ip-duas"><div class="ip-pdf"><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a><div id="ipPaginas" tabindex="0" aria-label="PDF original"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
       <div class="ip-rodape"><div id="ipPend" role="status"></div><button type="button" class="ip-b p g" id="ipOk">Está certo, criar o pedido</button></div>`;
@@ -219,7 +220,8 @@ function pintarForm() {
   const itens = c.ambientes.map((a, ia) => `<div class="ip-amb" data-amb-n="${ia}"><div class="ip-amb-topo"><input type="text" class="ip-amb-nome" data-amb="${ia}" value="${esc(a.nome)}" aria-label="Nome do ambiente">${!a.itens.length ? '<button type="button" class="ip-l ip-tirar" data-tirar-amb>✕ Tirar ambiente</button>' : ""}</div>${a.itens.map((i, k) => itemHtml(i, ia, k)).join("")}${!a.itens.length ? '<p class="ip-amb-vazio">Ambiente sem itens.</p>' : ""}<div class="ip-incluir"><button type="button" class="ip-b" data-incluir="item">+ Incluir item</button><button type="button" class="ip-b" data-incluir="sublocado">+ Incluir item sublocado</button></div></div>`).join("") + '<button type="button" class="ip-b ip-novo-amb" data-novo-amb>+ Novo ambiente</button>' + (c.servicos?.length ? `<div class="ip-amb"><h4>Serviços <small>${l.servicos?.length ? "no PDF já estavam somados na montagem; aqui ficam separados e o total não muda" : "cobrados à parte no PDF"}</small></h4>${c.servicos.map(servicoHtml).join("")}</div>` : "");
   const valores = `<div class="ip-grade">${campo("frete", "Frete", "number", 'step="0.01" min="0"')}${campo("montagem", "Montagem", "number", 'step="0.01" min="0"')}${campo("desconto", "Desconto", "number", 'step="0.01" min="0"')}</div>
     <div id="ipTotais"></div><div id="ipTotAl"></div><h4>Pagamentos <small>No PDF: ${esc(l.condicoes_pagamento || "—")} · as datas são sugestão, ajuste se precisar</small></h4>
-    ${c.parcelas.map((p, n) => `<div class="ip-parc" data-p="${n}"><input type="date" data-pd value="${p.vencimento}" aria-label="Vencimento"><input type="number" step="0.01" min="0" data-pv value="${p.valor}" aria-label="Valor"><select data-pm aria-label="Forma">${["PIX", "Transferencia", "Boleto", "Cartao", "Dinheiro"].map((m) => opt(m, p.metodo, { Transferencia: "Transferência", Cartao: "Cartão" }[m] || m)).join("")}</select><button type="button" class="ip-l" data-px aria-label="Tirar pagamento">✕</button></div>`).join("")}<button type="button" class="ip-l" data-pmais>+ Pagamento</button>`;
+    ${c.parcelas.map((p, n) => `<div class="ip-parc" data-p="${n}"><input type="date" data-pd value="${p.vencimento}" aria-label="Vencimento"><input type="number" step="0.01" min="0" data-pv value="${p.valor}" aria-label="Valor"><select data-pm aria-label="Forma">${["PIX", "Transferencia", "Boleto", "Cartao", "Dinheiro"].map((m) => opt(m, p.metodo, { Transferencia: "Transferência", Cartao: "Cartão" }[m] || m)).join("")}</select><button type="button" class="ip-l" data-px aria-label="Tirar pagamento">✕</button></div>`).join("")}<button type="button" class="ip-l" data-pmais>+ Pagamento</button>
+    <label class="larga ip-obs-fin">Observação para o Financeiro<textarea rows="3" data-c="obs_financeiro" placeholder="Ex.: entrada paga em dinheiro; cliente pediu boleto para a última parcela…">${esc(c.obs_financeiro ?? "")}</textarea></label>`;
   const avisos = l.divergencias?.length ? `<div class="ip-al"><b>A leitura não fechou os valores. Confira no PDF:</b>${l.divergencias.map((d) => `<br>• ${esc(typeof d === "string" ? d : d.texto)}`).join("")}</div>` : "";
   $("ipForm").innerHTML = avisos + secao("dados", "Dados do pedido", dados) + secao("itens", `Itens <small>${c.ambientes.reduce((n, a) => n + a.itens.length, 0)} linhas em ${c.ambientes.length} ambiente(s)</small>`, itens) + secao("valores", "Valores e pagamento", valores);
   pintarPend();
@@ -379,6 +381,7 @@ $("ipConferir").addEventListener("click", (e) => {
 $("ipConferir").addEventListener("change", (e) => {
   const el = e.target, d = el.dataset, c = S.c; if (!c) return;
   if (d.conferi) { c.conferido[d.conferi] = el.checked; el.closest(".ip-sec").classList.toggle("ok", el.checked); return mudou(); }
+  if (d.c === "obs_financeiro") { c.obs_financeiro = el.value.trim(); return mudou(false); }
   if (d.c) { const valor = ["frete", "montagem", "desconto"].includes(d.c); c[d.c] = valor ? C.r2(el.value) : el.value.trim(); return mudou(["status", "data_evento", "numero"].includes(d.c), valor ? "valores" : "dados"); }
   if ("amb" in d) { c.ambientes[Number(d.amb)].nome = el.value.trim() || "Evento"; return mudou(true, "itens"); }
   if (d.pers) {

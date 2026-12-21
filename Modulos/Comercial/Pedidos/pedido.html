@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="pedido.css?v=20261219-dados-travados">
+  <link rel="stylesheet" href="pedido.css?v=20261221-obs-fin">
   <link rel="stylesheet" href="../Historico/historico.css?v=20261215-historico">
   <link rel="stylesheet" href="../../../styles/local-midia.css?v=20261202-local-midia">
   <link rel="stylesheet" href="../../../styles/pedido-pagamentos-responsivo.css?v=20261118-varios">
@@ -268,7 +268,6 @@
             <input type="number" id="pagamentoIntervalo" value="30">
             <select id="pagamentoTipo"><option value="entrada_parcelado">Entrada + Parcelado</option></select>
             <input type="text" id="bvPendente" value="R$ 0,00" readonly>
-            <textarea id="pagamentoObservacaoFinanceira" rows="1"></textarea>
             <span id="pgTotalContrato">R$ 0,00</span>
             <span id="pgTotalDescontos">R$ 0,00</span>
             <span id="pgTotalCreditos">R$ 0,00</span>
@@ -281,6 +280,11 @@
           <div class="pagamento-table-wrap">
             <div id="cronogramaParcelas" class="pg-componentes"></div>
           </div>
+
+          <label class="pg-obs-financeiro" for="pagamentoObservacaoFinanceira">
+            <span>Observação para o Financeiro</span>
+            <textarea id="pagamentoObservacaoFinanceira" rows="3" placeholder="Ex.: cliente vai pagar a entrada em dinheiro na entrega; combinar o boleto com a assistente…"></textarea>
+          </label>
         </section>
 
         <section class="contrato pedido-contrato-card" id="pedidoContratoCard">

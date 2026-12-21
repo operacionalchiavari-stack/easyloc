@@ -7474,3 +7474,8 @@ html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-
 html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados input[type=date]:disabled::-webkit-calendar-picker-indicator,html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados input[type=time]:disabled::-webkit-calendar-picker-indicator{display:none}
 html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados button:disabled:not(.pedido-mini-map-card button){opacity:.55!important;cursor:default!important}
 html:root:is(#pd-trava#pd-trava#pd-trava#pd-trava,html) .pedido-info-card.dados-travados .autocomplete-list{display:none!important}
+
+/* Observação para o Financeiro (21/12/2026) */
+html:root:is(#pgobs,html) .pedido-screen .pg-obs-financeiro{display:grid;gap:6px;margin-top:14px;padding:14px 16px;background:#fff;border:1px solid #e3e7ec;border-radius:14px;box-shadow:0 0 8px rgba(15,23,42,.08)}
+html:root:is(#pgobs,html) .pedido-screen .pg-obs-financeiro>span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4f4f4f}
+html:root:is(#pgobs,html) .pedido-screen .pg-obs-financeiro textarea{width:100%;min-height:64px;resize:vertical;padding:10px 12px;border:1px solid #dfe4ea;border-radius:10px;font:inherit;font-size:14px;line-height:1.4;background:#fff;color:#1f2020}

@@ -123,7 +123,7 @@
     const ids = [...new Set(receber.map((r) => r.pedido_id).filter(Boolean))];
     S.pedidos = {};
     for (let i = 0; i < ids.length; i += 100) {
-      const { data } = await S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_id,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial").in("id", ids.slice(i, i + 100));
+      const { data } = await S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_id,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial,obs_fin:observacoes->>financeiro").in("id", ids.slice(i, i + 100));
       (data || []).forEach((p) => { S.pedidos[p.id] = p; });
     }
     // CNPJ de cada pedido (28/11/2026): escolhido no primeiro pagamento pelo link ou quando o pedido vira Reservado
@@ -176,11 +176,13 @@
     const [rec, pag] = await Promise.all(["fin_receber", "fin_pagar"].map((t) => todos(t, "*", (q) => q.gte("competencia", ini).lte("competencia", fim).order("id"))));
     const junta = (a, b) => [...new Map(a.concat(b).map((t) => [t.id, t])).values()];
     const pedidos = { ...S.pedidos }, faltam = rec.map((t) => t.pedido_id).filter((id) => id && !pedidos[id]);
-    (await lerIds("separacoes_pedidos", "id,numero_pedido,cliente_id,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial", "id", faltam)).forEach((p) => { pedidos[p.id] = p; });
+    (await lerIds("separacoes_pedidos", "id,numero_pedido,cliente_id,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial,obs_fin:observacoes->>financeiro", "id", faltam)).forEach((p) => { pedidos[p.id] = p; });
     return { ...S, receber: junta(rec, S.receber), pagar: junta(pag, S.pagar), pedidos };
   }
 
   const conta = (id) => S.contas.find((c) => c.id === id);
+  // observação do Comercial para o Financeiro (21/12/2026): observacoes.financeiro do pedido (texto)
+  const obsFin = (p) => { const v = String((p && p.obs_fin) || "").trim(); return /^[{[]/.test(v) ? "" : v; };
   // Número do pedido no card vermelho da Central de Pedidos (nov/2026)
   const numeroPedidoCard = (n) => '<span class="fin-num-card" title="Pedido ' + esc(n || "") + '">' + esc(n || "—") + "</span>";
   // Foto de quem recebe no A pagar (nov/2026): fornecedor (cadastro de fornecedores), decorador do BV (cadastro de cliente:
@@ -370,7 +372,7 @@
     // dados do pedido (cliente, local, entrega, coleta) para a tabela ficar igual à de A receber (nov/2026)
     const faltam = [...new Set(S.prevLista.map((x) => x.pedido_id).filter((id) => id && !S.pedidos[id]))];
     for (let i = 0; i < faltam.length; i += 100) {
-      const { data } = await S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_id,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial").in("id", faltam.slice(i, i + 100));
+      const { data } = await S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_id,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial,obs_fin:observacoes->>financeiro").in("id", faltam.slice(i, i + 100));
       (data || []).forEach((p) => { S.pedidos[p.id] = p; });
     }
     desenharPrevistos();
@@ -847,6 +849,7 @@
         divs.map((d) => { const v = todosDoGrupo.filter((x) => x.componente === d).reduce((s, x) => s + Number(x.valor), 0); return '<span class="fin-chip ' + d + '">' + DIV[d] + " " + brl(v) + "</span>"; }).join("") +
         (dif ? '<span class="fin-alerta-dif" title="As parcelas somam ' + brl(total) + " e o pedido está em " + brl(ped.valor_total) + '">As parcelas somam ' + brl(total) + " e o pedido está em " + brl(ped.valor_total) + "</span>" : "") +
         '</div>' + (ped && aberto > 0.005 ? '<button type="button" class="fin-btn peq claro fin-link-pag" data-link-pag="' + t0.pedido_id + '" title="Pedido digital: o cliente vê o pedido e paga pelo mesmo link">Link do pedido</button>' : "") +
+        (obsFin(ped) ? '<span class="fin-obs-fin" tabindex="0" data-dica="Observação do Comercial" data-dica2="' + esc(obsFin(ped)) + '" aria-label="Observação do Comercial: ' + esc(obsFin(ped)) + '">✎ Obs. do Comercial</span>' : "") +
         '<div class="fin-pedido-tot">Total <b>' + brl(total) + "</b></div></div>" +
         '<div class="fin-rolar"><table class="fin-tabela"><thead><tr><th class="fin-col-comp" aria-label="Observação e vencimento"></th><th>Vencimento</th><th>Pagamento</th><th>Conta (CNPJ · PIX)</th><th class="num">Valor</th><th class="num">Recebido</th><th>Status</th><th class="num">Falta no pedido</th><th></th></tr></thead><tbody>' +
         ts.map((t) => {
@@ -1112,7 +1115,7 @@
       ler(S.sb.from("payment_gateway_payments").select("id,pagador_nome,pagador_mascara,status,paid_at,created_at,amount").eq("empresa_id", S.emp).eq("receber_id", id).not("pagador_nome", "is", null).order("created_at", { ascending: false }))
     ]);
     if (t.pedido_id && !S.pedidos[t.pedido_id]) {
-      const ped = await ler(S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial").eq("id", t.pedido_id));
+      const ped = await ler(S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial,obs_fin:observacoes->>financeiro").eq("id", t.pedido_id));
       if (ped[0]) S.pedidos[ped[0].id] = ped[0];
     }
     const p = t.pedido_id ? S.pedidos[t.pedido_id] || {} : null;
@@ -1128,6 +1131,7 @@
       origemHtml = '<article class="fpd-pedido"><header><div class="fpd-ped-quem">' + fotoCliente(p, t, "peq") + '<span class="fpd-selo">Pedido ' + esc(p.numero_pedido || t.pedido_numero || "—") + "</span><strong>" + esc(p.cliente_nome || t.cliente_nome || "Pedido") + "</strong></div>" +
         '<a class="fpd-abrir" href="../Comercial/Pedidos/pedido.html?pedido=' + encodeURIComponent(t.pedido_id) + '&modo=editar">Abrir pedido →</a></header>' +
         (dados.length ? '<div class="fpd-ped-dados">' + dados.map(([a, b]) => "<div><span>" + a + "</span><b>" + b + "</b></div>").join("") + "</div>" : "") +
+        (obsFin(p) ? '<div class="fpd-obs fpd-obs-fin"><span>Observação do Comercial para o Financeiro</span><p>' + esc(obsFin(p)) + "</p></div>" : "") +
         (sit ? '<div class="fpd-ped-pago"><div class="fpd-barra"><i style="width:' + sit.pct + '%"></i></div><small>Pedido: ' + brl(sit.recebido) + " recebido de " + brl(sit.total) + " · " + sit.pagas + " de " + sit.ts.length + " parcela(s) pagas</small></div>" : "") + "</article>";
     } else {
       origemHtml = '<div class="fpd-fech"><span class="fpd-selo claro">' + esc({ manual: "Manual", conciliacao: "Conciliação", caixa: "Caixa" }[t.origem] || "Lançamento") + "</span><div><b>" + esc(t.cliente_nome || "Sem cliente") + "</b><small>Conta a receber lançada à mão, sem pedido</small></div></div>";
@@ -1209,7 +1213,7 @@
     bvs.filter((b) => b.ativo !== false).forEach((b) => { (porPedido[b.pedido_id] ||= []).push({ rot: "BV", desc: "BV de " + Number(b.percentual || 0).toLocaleString("pt-BR") + "% da locação", valor: b.valor }); });
     const ids = Object.keys(porPedido).filter((x) => !S.pedidos[x]);
     if (ids.length) {
-      const peds = await ler(S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial").in("id", ids));
+      const peds = await ler(S.sb.from("separacoes_pedidos").select("id,numero_pedido,cliente_nome,tipo_evento,data_evento,data_evento_fim,data_entrega,data_coleta,local_nome,valor_total,status_comercial,obs_fin:observacoes->>financeiro").in("id", ids));
       peds.forEach((p) => { S.pedidos[p.id] = p; });
     }
     const [cls, rot] = statusP(t), c = cat(t.categoria_id), cc = S.ccs.find((x) => x.id === t.centro_custo_id);

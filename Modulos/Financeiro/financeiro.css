@@ -1599,3 +1599,8 @@ html:root:is(#gev#gev#gev#gev#gev#gev#gev,html) .gr-ev tr.gr-ev-analise>td{paddi
 .fpd-pagadores li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #e3e7ec;border-radius:10px}
 .fpd-pagadores li div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .fpd-pagadores small{color:#6b6b6b;font-size:12px}
+
+/* Observação do Comercial para o Financeiro (21/12/2026) */
+html:root:is(#fob#fob#fob,html) .fin-obs-fin{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#fff6d8;border:1px solid #ead9a8;color:#7a5a12;font-size:12px;font-weight:600;cursor:help;white-space:nowrap}
+html:root:is(#fob#fob#fob,html) .fpd-obs-fin{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff8e1;border:1px solid #ead9a8}
+html:root:is(#fob#fob#fob,html) .fpd-obs-fin p{white-space:pre-wrap;color:#3d3420}
