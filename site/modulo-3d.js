@@ -24,7 +24,7 @@ else try {
     await prepararNotificacoesRender(`${EMPRESA}:${quem.cliente_id}`);
     const [editor,projetos] = await Promise.all([
       import("../Modulos/Comercial/Catalogo/catalogo-studio3d.mjs?v=20261219-selecao2"),
-      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261219-parceiro"),
+      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261221-tipos"),
     ]);
     if (sessao()?.token !== s.token) bloquear();
     else {

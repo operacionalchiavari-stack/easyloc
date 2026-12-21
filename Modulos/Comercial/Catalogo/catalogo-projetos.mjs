@@ -223,7 +223,7 @@ function normalizar(project){
   return project;
 }
 
-const TIPOS_EVENTO = ["Casamento", "Aniversário", "15 anos", "Corporativo", "Bodas", "Batizado", "Formatura", "Chá de bebê"];
+const TIPOS_EVENTO = ["Casamento", "Pré-wedding", "Noivado", "Bodas", "Aniversário", "15 Anos", "Batizado", "Chá de Bebê", "Formatura", "Corporativo", "Almoço", "Natal", "Réveillon", "Editorial", "Ensaio", "Filmagem"];
 function nomePadraoProjeto(noivos, ev, local){
   const n = String(noivos || "").trim();
   if(n) return n;

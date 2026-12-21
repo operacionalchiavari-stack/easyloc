@@ -767,9 +767,10 @@ async function setupPedidoWorkspace({ supabase }){
   const selecionarOpcaoPorTexto = (id, texto = "") => {
     const select = document.getElementById(id);
     if(!select) return;
-    const alvo = String(texto || "").trim().toLowerCase();
+    const chave = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const alvo = chave(texto);
     const option = Array.from(select.options).find((opt) => {
-      return opt.value === texto || opt.textContent.trim().toLowerCase() === alvo;
+      return opt.value === texto || (alvo && (chave(opt.textContent) === alvo || chave(opt.value) === alvo));
     });
     if(option) select.value = option.value;
   };

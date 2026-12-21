@@ -105,8 +105,15 @@ export function lerNomeArquivo(nome) {
 // Vínculo feito numa conferência vale para os próximos PDFs: o mesmo nome (e, no local, o mesmo endereço) já vem vinculado.
 export const chaveVinculo = (nome, endereco = "") => limpar(nome) && limpar(nome + " | " + (endereco || ""));
 export const numeroBase = (n) => String(n || "").split(/[\/_]/)[0].replace(/\D/g, "").replace(/^0+(?=\d)/, "");
-const TIPOS = [[/casament|wedding|noiv/, "Casamento"], [/15 anos|debut/, "15 Anos"], [/anivers/, "Aniversario"], [/corporat|empres|congres|confraterniz/, "Corporativo"], [/editorial|ensaio/, "Editorial"]];
+export const TIPOS_EVENTO = ["Casamento", "Pré-wedding", "Noivado", "Bodas", "Aniversário", "15 Anos", "Batizado", "Chá de Bebê", "Formatura", "Corporativo", "Almoço", "Natal", "Réveillon", "Editorial", "Ensaio", "Filmagem", "Outro"];
+// Ordem importa: o mais específico primeiro ("pré-wedding" antes de "casamento", "noivado" antes de "noivos").
+const TIPOS = [[/pre ?wedding/, "Pré-wedding"], [/noivado/, "Noivado"], [/bodas/, "Bodas"], [/casament|wedding|noiv/, "Casamento"], [/15 anos|debut/, "15 Anos"],
+  [/anivers/, "Aniversário"], [/batizad/, "Batizado"], [/cha de bebe|cha bebe|cha revelacao/, "Chá de Bebê"], [/formatura/, "Formatura"],
+  [/reveillon|ano novo/, "Réveillon"], [/natal/, "Natal"], [/almoco/, "Almoço"], [/filmage/, "Filmagem"], [/ensaio/, "Ensaio"], [/editorial/, "Editorial"],
+  [/corporat|empres|congres|confraterniz/, "Corporativo"]];
 export const tipoEvento = (t) => (TIPOS.find(([r]) => r.test(limpar(t))) || [0, t ? "Outro" : ""])[1];
+// Nome da lista que corresponde a um valor gravado antes (ex.: "Aniversario" → "Aniversário").
+export const tipoEventoNome = (t) => TIPOS_EVENTO.find((x) => limpar(x) === limpar(t)) || t || "";
 const somarDias = (iso, d) => { const x = new Date(iso + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
 
 // "30% + 70% / Transferência/ Pix" → 2 pagamentos com valor; as datas são só sugestão (quitar 10 dias antes do evento,

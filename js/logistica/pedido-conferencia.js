@@ -70,7 +70,7 @@
     model.ambientes.push(ambiente);
    }
    if(projeto.dados.plantas?.length){
-    const {plantasPedidoLeitura}=await import(new URL('Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261219-parceiro',raiz));
+    const {plantasPedidoLeitura}=await import(new URL('Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261221-tipos',raiz));
     model.plantas.push(...await plantasPedidoLeitura(projeto,findItem));
    }
   }

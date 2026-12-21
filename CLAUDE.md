@@ -14058,3 +14058,7 @@ Conferência da Importação de pedidos e pedidos abertos pela Central (`pedido.
   - **Total diferente do PDF**: deixou de travar e virou um aviso com "Conferi, o total é este" (`c.alertas.total`, apagado a cada alteração nos itens).
   - **Pagamentos**: "Ajustar os pagamentos ao total" reparte o total nas parcelas.
   - **Ambiente vazio**: vira pendência.
+- **Tipos de evento (21/12/2026)**:
+  - **Lista única**, em `TIPOS_EVENTO` de `importar-core.mjs` e de `catalogo-projetos.mjs` e nas opções de `#tipoEventoSelect` em `pedido.html`: Casamento, Pré-wedding, Noivado, Bodas, Aniversário, 15 Anos, Batizado, Chá de Bebê, Formatura, Corporativo, Almoço, Natal, Réveillon, Editorial, Ensaio, Filmagem e Outro (este último só no pedido e na importação). **Tipo novo: incluir nos três.**
+  - **O pedido grava o nome do tipo**, e `selecionarOpcaoPorTexto` acha a opção ignorando acento e maiúscula, então "Aniversario" antigo abre como "Aniversário".
+  - **Importação**: o PDF é casado com o tipo pelo texto, em `TIPOS` de `importar-core.mjs`.

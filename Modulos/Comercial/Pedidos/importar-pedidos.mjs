@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261221-incluir";
+import * as C from "./importar-core.mjs?v=20261221-tipos";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -152,6 +152,7 @@ async function abrir(id) {
     S.pdfUrl = pdf.data ? URL.createObjectURL(new Blob([pdf.data], { type: "application/pdf" })) : "";
     S.x = x; S.c = x.conferencia || C.montarConferencia(x.leitura, { itens: S.itens, codigos: S.codigos, clientes: S.clientes, locais: S.locais, hoje: hoje(), arquivo: x.arquivo_nome, vinculos: S.vinculos, servicos: S.servicos, sublocados: S.sublocados });
     C.completarPersonalizacoes(S.c);
+    if (S.c.tipo_evento) S.c.tipo_evento = C.tipoEventoNome(S.c.tipo_evento);
     tela.innerHTML = `<div class="ip-cab"><button type="button" class="ip-b" data-voltar>← Voltar</button><div><strong class="ip-titulo">Conferir pedido ${esc(S.c.numero)}</strong><span>${esc(x.arquivo_nome)} · enviado por ${esc(x.enviado_por_nome)}</span></div><button type="button" class="ip-b" data-descartar>Descartar</button></div>
       <div class="ip-duas"><div class="ip-pdf"><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a><div id="ipPaginas" tabindex="0" aria-label="PDF original"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
       <div class="ip-rodape"><div id="ipPend" role="status"></div><button type="button" class="ip-b p g" id="ipOk">Está certo, criar o pedido</button></div>`;
@@ -200,7 +201,7 @@ function pintarForm() {
       <div class="larga"><h4>Local</h4>${escolha("local", S.locais.find((x) => x.id === c.local_id), [l.entrega?.local_nome, l.entrega?.endereco].filter(Boolean).join(" · "))}</div>
       ${campo("numero", "Número do pedido")}<label><span>Situação${dica(l.situacao)}</span><select data-c="status">${opt("orcamento", c.status, "Orçamento")}${opt("pre_reserva", c.status, "Pré-reserva")}${opt("aprovado", c.status, "Reservado")}</select></label>
       ${c.status === "pre_reserva" ? campo("pre_reserva_ate", "Reserva até", "date") : ""}${campo("telefone", "Telefone")}
-      <label>Tipo de evento<select data-c="tipo_evento">${["", "Casamento", "Aniversario", "15 Anos", "Corporativo", "Editorial", "Outro"].map((t) => opt(t, c.tipo_evento, t === "Aniversario" ? "Aniversário" : t || "Escolha")).join("")}</select></label>
+      <label>Tipo de evento<select data-c="tipo_evento">${["", ...C.TIPOS_EVENTO].map((t) => opt(t, C.tipoEventoNome(c.tipo_evento), t || "Escolha")).join("")}</select></label>
       ${campo("data_evento", "Data do evento", "date")}${campo("data_evento_fim", "Último dia (se houver)", "date")}
       ${campo("data_entrega", "Entrega", "date")}${campo("hora_entrega", "Horário da entrega" + dica(l.entrega?.periodo), "time")}${campo("data_coleta", "Coleta", "date")}${campo("hora_coleta", "Horário da coleta" + dica(l.coleta?.periodo), "time")}
       <label class="larga">Observações de entrega<textarea rows="2" data-c="observacoes_entrega">${esc(c.observacoes_entrega)}</textarea></label>
