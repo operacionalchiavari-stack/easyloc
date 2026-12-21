@@ -47,8 +47,18 @@ function persDaLinha(linha){
     personalizacaoValor: personalizacaoId && Number.isFinite(valor) && linha.personalizacao_valor !== null && linha.personalizacao_valor !== undefined ? valor : null };
 }
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Diárias (21/12/2026): evento de vários dias cobra a locação por diária. Vem do pedido salvo (dados.diarias) ou, dentro da
+// tela do pedido comercial, do campo Diárias (window.__pedidoDiarias da página-mãe). Personalização não multiplica.
+function diariasDoProjeto(project){
+  const n = Number(project?.dados?.diarias);
+  if(Number.isFinite(n) && n >= 1) return Math.round(n);
+  try { const f = globalThis.__pedidoDiarias || (globalThis.parent !== globalThis && globalThis.parent.__pedidoDiarias); const v = Number(f?.()); if(v >= 1) return Math.round(v); } catch(_) {}
+  return 1;
+}
 export function dadosApresentacao(project, findItem){
+  const diarias = diariasDoProjeto(project);
   return {
+    diarias,
     nome: project.noivos || 'Projeto', local: project.local_evento || '', data: project.data_evento || '', dataFim: project.data_evento_fim || project.dados?.evento?.data_fim || '', evento: project.dados?.evento || {},
     ambientes: (project.dados?.ambientes || []).map(amb => {
       const grupos = new Map();
@@ -65,7 +75,7 @@ export function dadosApresentacao(project, findItem){
           categoria: item?.catLabel || '', tipo: item?.tipo || '', personalizable: Boolean(item?.personalizable), medidas: medidasComSiglas(item?.fullName, item?.dims),
           preco: Number.isFinite(item?.rentalPrice) ? item.rentalPrice : null,
           reposicao: Number.isFinite(item?.replacementPrice) ? item.replacementPrice : null,
-          ...persDaLinha(linha),
+          ...persDaLinha(linha), diarias,
           opcoesPersonalizacao: PERSONALIZACOES.porItem.get(id) || [] });
       }
       return { id: amb.id, nome: amb.nome || 'Ambiente', notas: amb.notas || '',
@@ -76,7 +86,7 @@ export function dadosApresentacao(project, findItem){
     terceirizados: (Array.isArray(project.dados?.terceirizados) ? project.dados.terceirizados : []).map(t => ({ ambienteId: t.ambiente_id || '', id: 't:' + (t.id || t.terceirizado_id || ''), tercId: t.id || '', itemTercId: t.terceirizado_id || '',
       quantidade: Math.max(1, Number(t.quantidade) || 1), nome: t.nome || 'Item', nomeCompleto: t.nome || 'Item', observacao: '', foto: t.foto || '', referencia: t.codigo || '',
       categoria: '', tipo: '', personalizable: false, medidas: t.medidas || '', preco: Number.isFinite(Number(t.valor)) ? Number(t.valor) : null, reposicao: t.valor_reposicao == null ? null : Number(t.valor_reposicao),
-      personalizacaoId: '', personalizacaoNome: '', personalizacaoEscolhas: {}, personalizacaoValor: null, opcoesPersonalizacao: [], terceirizado: true })),
+      personalizacaoId: '', personalizacaoNome: '', personalizacaoEscolhas: {}, personalizacaoValor: null, opcoesPersonalizacao: [], terceirizado: true, diarias })),
     // Serviços adicionais do pedido comercial (out/2026).
     servicos: (Array.isArray(project.dados?.servicos) ? project.dados.servicos : []).map(s => ({ nome: s.nome || 'Serviço', quantidade: Number(s.quantidade) || 1, valor: Number(s.valor) || 0, data: s.data || '', hora: s.hora || '' })),
   };
@@ -95,7 +105,8 @@ export function financeiroPedidoSalvo(pedido){
   const cfg=obs.pagamento_config||{},positivo=x=>Math.max(0,Number(x)||0);
   const bv=positivo(cfg.descontoBV)+positivo(cfg.abatidoBV),credito=positivo(cfg.creditoCliente),comercial=totalDescontoComercial(cfg),convertido=positivo(cfg.descontoBvPedido??cfg.descontoPedido);
   const total=Math.max(0,Math.round((bruto-bv-credito-comercial-convertido)*100)/100);
-  const linhas=v?.customizacoes!==undefined?[['Locação',v.locacao_bv],['Customizações',v.customizacoes],['Itens sublocados',v.terceirizados],['Serviços adicionais',v.servicos],['Frete',v.frete],['Montagem',v.montagem]]:v?[['Locação',v.locacao],['Frete',v.frete],['Montagem',v.montagem]]:[];
+  const rotLoc=Number(v?.diarias)>1?`Locação (${Number(v.diarias)} diárias)`:'Locação';
+  const linhas=v?.customizacoes!==undefined?[[rotLoc,v.locacao_bv],['Customizações',v.customizacoes],['Itens sublocados',v.terceirizados],['Serviços adicionais',v.servicos],['Frete',v.frete],['Montagem',v.montagem]]:v?[[rotLoc,v.locacao],['Frete',v.frete],['Montagem',v.montagem]]:[];
   const resumo=linhas.filter(([,x])=>Number(x)>0).map(([rotulo,valor])=>({rotulo,valor:Number(valor)}));
   const lista = [obs.parcelas_financeiras, obs.financeiro?.parcelas_financeiras, obs.pagamento?.parcelas_financeiras, pedido?.parcelas_financeiras].find(Array.isArray) || [];
   const parcelas = lista.filter(p => Number(p?.valor) > 0).map(p => ({ componente: p.componente || 'locacao', numero: p.numero, tipo: p.tipo, vencimento: p.vencimento, valor: Number(p.valor), metodo: p.metodo, status: p.status }));
@@ -135,8 +146,10 @@ const moeda = v => (v === null || v === undefined) ? '<span class="pa-sob-consul
 function valoresTd(item, classe = 'pa-valor'){
   const pers = item.personalizacaoValor;
   const unitario = item.preco === null || item.preco === undefined ? null : item.preco + (pers || 0);
-  const total = unitario === null ? null : unitario * item.quantidade;
-  return `<td class="${classe}">${moeda(item.reposicao)}</td><td class="${classe}">${moeda(unitario)}${pers ? `<small class="pa-valor-pers">inclui ${dinheiro.format(pers)} de personalização</small>` : ''}</td><td class="${classe} pa-valor-total">${total === null ? '<span class="pa-sob-consulta">Sob consulta</span>' : `<b>${dinheiro.format(total)}</b>`}</td>`;
+  const d = Math.max(1, Number(item.diarias) || 1);
+  // locação por diária × diárias; a personalização é cobrada uma vez por unidade
+  const total = unitario === null ? null : (item.preco * d + (pers || 0)) * item.quantidade;
+  return `<td class="${classe}">${moeda(item.reposicao)}</td><td class="${classe}">${moeda(unitario)}${pers ? `<small class="pa-valor-pers">inclui ${dinheiro.format(pers)} de personalização</small>` : ''}${d > 1 && unitario !== null ? `<small class="pa-valor-pers">por diária</small>` : ''}</td><td class="${classe} pa-valor-total">${total === null ? '<span class="pa-sob-consulta">Sob consulta</span>' : `<b>${dinheiro.format(total)}</b>${d > 1 ? `<small class="pa-valor-pers">${d} diárias</small>` : ''}`}</td>`;
 }
 const valoresTh = (classe = 'pa-valor') => `<th scope="col" class="${classe}">Reposição (un.)</th><th scope="col" class="${classe}">Valor un.</th><th scope="col" class="${classe}">Total</th>`;
 const foto = (url, classe = '') => {
@@ -186,7 +199,7 @@ function seloParceiro(item){
 }
 function linhaTerc(item, amb, editavel, transferir=false){
   const nome = (item.nomeCompleto || item.nome) + ' - Sublocação';
-  const total = (Number(item.preco) || 0) * item.quantidade;
+  const total = (Number(item.preco) || 0) * item.quantidade * Math.max(1, Number(item.diarias) || 1);
   return `<tr class="pa-linha-sublocacao" data-terc-id="${esc(item.tercId)}" data-pa-amb="${esc(amb.id)}">
     <td class="pa-ordem">${transferir ? `<button type="button" data-pa-drag aria-label="Arraste ${esc(nome)} até outro ambiente" title="Arraste até outro ambiente">⠿</button>` : ''}</td>
     <td class="pa-quantidade">${editavel ? `<input class="pa-qtd-input" type="number" min="1" max="9999" value="${item.quantidade}" data-terc-campo="quantidade" aria-label="Quantidade de ${esc(nome)}"><button type="button" class="cpj-icon-btn pa-remover" data-cpj="terc-remover" aria-label="Excluir ${esc(nome)}" title="Excluir item">×</button>` : `<b>${item.quantidade}</b>`}</td>

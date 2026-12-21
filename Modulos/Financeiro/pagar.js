@@ -110,12 +110,14 @@
 
   // O documento é o mesmo do PDF (pedidoPreviewHtml, layout em pé). A única troca: no lugar da "Programação de pagamento"
   // entra a lista de pagamentos com o QR, porque é ali que o cliente paga.
+  // Diárias (21/12/2026): locação por diária no documento do link (mesma regra do pedido).
+  const diariasPedido = (obs, ini, fim) => { const v = Number(obs?.valores?.diarias) || Number(obs?.diarias?.qtd); if (v >= 1) return Math.round(v); if (!ini || !fim || String(fim).slice(0, 10) <= String(ini).slice(0, 10)) return 1; return Math.max(1, Math.round((Date.parse(String(fim).slice(0, 10) + "T12:00:00") - Date.parse(String(ini).slice(0, 10) + "T12:00:00")) / 864e5)); };
   async function pintar() {
     marca();
     docMod ||= await import(MODULO);
     const d = dados.detalhe || {};
     const model = docMod.dadosApresentacao({ noivos: d.nome || "Pedido", data_evento: d.data_evento || "", data_evento_fim: d.data_evento_fim || "", local_evento: d.local || "",
-      dados: { ambientes: d.ambientes || [], servicos: d.servicos || [], terceirizados: d.terceirizados || [] } }, achadorDeItem(d.cadastro));
+      dados: { ambientes: d.ambientes || [], servicos: d.servicos || [], terceirizados: d.terceirizados || [], diarias: diariasPedido({ valores: d.valores, diarias: d.diarias }, d.data_evento, d.data_evento_fim) } }, achadorDeItem(d.cadastro));
     const fin = docMod.financeiroPedidoSalvo({ valor_total: d.valor_total, observacoes: { valores: d.valores,pagamento_config:d.pagamento_config,exibicao_financeiro:d.exibicao_financeiro } });
     model.financeiro = fin ? { ...fin, parcelas: [] } : null;
     model.pagamentosSlot = '<section class="cpj-order-financeiro-parcelas pg-slot" id="pagamento"></section>';

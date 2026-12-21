@@ -5,6 +5,8 @@ const MODULO = "../Catalogo/projeto-apresentacao.mjs?v=20261219-um-clique";
 let modulo = null;
 const avisosLidos = new Set();
 
+// Diárias (21/12/2026): o documento multiplica a locação por diária (pedido salvo; senão pelas datas do evento).
+const diariasPedido = (obs, ini, fim) => { const v = Number(obs?.valores?.diarias) || Number(obs?.diarias?.qtd); if (v >= 1) return Math.round(v); if (!ini || !fim || String(fim).slice(0, 10) <= String(ini).slice(0, 10)) return 1; return Math.max(1, Math.round((Date.parse(String(fim).slice(0, 10) + "T12:00:00") - Date.parse(String(ini).slice(0, 10) + "T12:00:00")) / 864e5)); };
 export async function moduloApresentacao(){
   modulo ||= await import(MODULO);
   return modulo;
@@ -95,7 +97,7 @@ export async function montarDocumentoPedido(sb, empresaId, pedidoId){
     data_evento: pedido.data_evento || projeto?.data_evento || "",
     data_evento_fim: pedido.data_evento_fim || "",
     local_evento: pedido.local_nome || projeto?.local_evento || "",
-    dados: { ambientes, servicos: projeto?.dados?.servicos || [] }
+    dados: { ambientes, servicos: projeto?.dados?.servicos || [], diarias: diariasPedido(pedido.observacoes, pedido.data_evento, pedido.data_evento_fim) }
   }, comPrecosGravados(findItem, precosGravados(pedido.observacoes?.itens_comerciais)));
   model.financeiro = mod.financeiroPedidoSalvo(pedido);
   model.semAviso = true; // no Comercial não aparece o card "Esta é uma prévia do pedido"

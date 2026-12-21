@@ -963,6 +963,7 @@ async function setupPedidoWorkspace({ supabase }){
     setInputValue("dataEvento", dataParaISO(pedido.data_evento || pedido.data_hora));
     setInputValue("dataEventoFim", pedido.data_evento_fim ? dataParaISO(pedido.data_evento_fim) : "");
     window.__definirModoEvento?.(pedido.data_evento_fim ? "periodo" : "dia");
+    window.__pedidoAplicarDiarias?.(observacoesPedido.diarias || null);
     setInputValue("dataColeta", dataParaISO(pedido.data_coleta));
     const horariosPedido = observacoesPedido.horarios_pedido || observacoesPedido.horarios || {};
     setInputValue(
@@ -1144,6 +1145,7 @@ async function setupPedidoWorkspace({ supabase }){
         observacoes_coleta: document.getElementById('observacoesColeta')?.value.trim() || '',
         observacoes_separacao: document.getElementById('observacoesSeparacao')?.value.trim() || '',
         financeiro: document.getElementById("pagamentoObservacaoFinanceira")?.value || "",
+        diarias: window.__pedidoDiariasInfo ? window.__pedidoDiariasInfo() : (observacoesAtuais.diarias || null),
         parcelas_financeiras: coletarParcelasFinanceiras(),
         pagamento_config: window.__pedidoColetarPagamentoConfig?.() || null,
         exibicao_financeiro: window.__pedidoColetarExibicaoFinanceira?.() || observacoesAtuais.exibicao_financeiro || null,

@@ -187,6 +187,43 @@ export function iniciarEntradaComercial(vitrine){
     modo.addEventListener('click',e=>{const b=e.target.closest('[data-modo]');if(!b)return;definirModo(b.dataset.modo);window.__pedidoHouveEdicao?.();if(b.dataset.modo==='periodo')document.getElementById('dataEventoFim')?.focus();});
     window.__definirModoEvento=definirModo;
     definirModo(document.getElementById('dataEventoFim').value?'periodo':'dia');
+
+    /* Diárias (21/12/2026, pedido do usuário): evento de vários dias cobra a locação dos móveis por diária. Conta = dias
+       entre o primeiro e o último dia (10/01 a 14/01 = 4); vem calculado e pode ser mudado à mão (negociação). Um dia = 1.
+       O resumo (pedido.itens.mjs) multiplica só a locação dos móveis e dos sublocados; frete, montagem, serviços e
+       personalização não. Gravado em observacoes.diarias e observacoes.valores.diarias. */
+    const diariasItem=document.createElement('div');diariasItem.className='meta-item evento-diarias';
+    diariasItem.innerHTML='<span>Diárias</span><input class="meta-input el-input" type="number" id="pedidoDiarias" min="1" max="365" step="1" value="1" inputmode="numeric" aria-label="Diárias" title="Calculado pelas datas do evento. Pode ser mudado.">';
+    cardEvento.appendChild(diariasItem);
+    const inpDiarias=diariasItem.querySelector('input');
+    const emPeriodo=()=>!fimItem.hidden;
+    const diariasAuto=()=>{
+      const ini=document.getElementById('dataEvento')?.value, fim=document.getElementById('dataEventoFim')?.value;
+      if(!emPeriodo()||!ini||!fim||fim<=ini)return 1;
+      return Math.max(1,Math.round((Date.parse(fim+'T12:00:00')-Date.parse(ini+'T12:00:00'))/864e5));
+    };
+    const refazerDiarias=()=>{
+      diariasItem.hidden=!emPeriodo();
+      if(inpDiarias.dataset.manual!=='1')inpDiarias.value=diariasAuto();
+      window.atualizarResumoGlobal?.();
+    };
+    window.__pedidoDiarias=()=>emPeriodo()?Math.max(1,Math.round(Number(inpDiarias.value)||1)):1;
+    window.__pedidoDiariasInfo=()=>({qtd:window.__pedidoDiarias(),manual:emPeriodo()&&inpDiarias.dataset.manual==='1'});
+    window.__pedidoAplicarDiarias=(info)=>{
+      const qtd=Math.max(1,Math.round(Number(info?.qtd)||0));
+      if(info&&info.manual&&qtd){inpDiarias.dataset.manual='1';inpDiarias.value=qtd;}else{delete inpDiarias.dataset.manual;}
+      refazerDiarias();
+    };
+    inpDiarias.addEventListener('input',()=>{
+      const v=Math.max(1,Math.round(Number(inpDiarias.value)||0));
+      if(v===diariasAuto())delete inpDiarias.dataset.manual;else inpDiarias.dataset.manual='1';
+      window.atualizarResumoGlobal?.();window.__pedidoHouveEdicao?.();
+    });
+    inpDiarias.addEventListener('change',()=>{if(!(Number(inpDiarias.value)>=1)){inpDiarias.value=diariasAuto();delete inpDiarias.dataset.manual;}window.atualizarResumoGlobal?.();});
+    for(const id of ['dataEvento','dataEventoFim'])document.getElementById(id)?.addEventListener('change',refazerDiarias);
+    modo.addEventListener('click',()=>setTimeout(refazerDiarias,0));
+    window.__pedidoRefazerDiarias=refazerDiarias;
+    refazerDiarias();
   }
 
   const tabelaPrecos=document.createElement('div');

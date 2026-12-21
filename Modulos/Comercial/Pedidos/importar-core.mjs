@@ -190,9 +190,17 @@ export function montarConferencia(leitura, { itens, codigos, clientes, locais, h
 }
 
 export const servicosNaMontagem = (l) => r2((l.servicos || []).reduce((s, x) => s + x.quantidade * x.valor_unitario, 0));
+// Diárias (21/12/2026): evento de vários dias cobra a locação por diária (10/01 a 14/01 = 4). c.diarias guarda o número
+// mudado à mão; sem ele, vem das datas.
+export function diariasAuto(c) {
+  const ini = c?.data_evento, fim = c?.data_evento_fim;
+  if (!ini || !fim || fim <= ini) return 1;
+  return Math.max(1, Math.round((Date.parse(fim + "T12:00:00") - Date.parse(ini + "T12:00:00")) / 864e5));
+}
+export const diariasDe = (c) => { const n = Math.round(Number(c?.diarias)); return n >= 1 ? n : diariasAuto(c); };
 export function totais(c) {
-  let locacao = 0, servicos = 0;
-  for (const a of c.ambientes) for (const i of a.itens) { const v = r2(i.quantidade * i.valor_unitario); if (i.servico) servicos += v; else locacao += v; }
+  let locacao = 0, servicos = 0; const d = diariasDe(c);
+  for (const a of c.ambientes) for (const i of a.itens) { if (i.servico) servicos += r2(i.quantidade * i.valor_unitario); else locacao += r2(i.quantidade * i.valor_unitario * d); }
   for (const s of c.servicos || []) servicos += r2(s.quantidade * s.valor);
   const bruto = r2(locacao + servicos + c.frete + c.montagem);
   return { locacao: r2(locacao), servicos: r2(servicos), bruto, total: r2(bruto - (Number(c.desconto) || 0)), parcelas: r2(c.parcelas.reduce((s, p) => s + (Number(p.valor) || 0), 0)) };
@@ -279,7 +287,8 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid,
       volume_cubico: Number(i.volume_cubico) || 0, quantidade_separada: 0, tipo_controle: "quantidade", status: "pendente" };
   });
   const customizacoes = r2(ambientes.flatMap((a) => a.itens).reduce((s, i) => s + i.quantidade * (i.personalizacao_valor || 0), 0));
-  const valorTerceiros = r2(terceirizados.reduce((s, i) => s + i.quantidade * i.valor, 0));
+  const dPed = diariasDe(c);
+  const valorTerceiros = r2(terceirizados.reduce((s, i) => s + i.quantidade * i.valor, 0) * dPed);
   const motivo = "Valor do orçamento do sistema anterior (nº " + (leitura.numero || c.numero) + ")", n = c.parcelas.length, locacao = r2(t.locacao + t.servicos), desconto = r2(c.desconto);
   return { itens, codigos, pedido: {
     // pedido extra: o banco numera (1845/2…) e copia cliente, local, evento e coleta do principal
@@ -296,7 +305,8 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid,
       itens_operacionais: operacionais, itens_comerciais: itens,
       logistica_snapshot: { km: Number(local.distancia_galpao_km) || 0, distancia: local.distancia_galpao_texto || "" },
       logistica_manual: { frete: { valor: r2(c.frete), observacao: motivo }, montagem: { valor: r2(c.montagem), observacao: motivo } },
-      valores: { locacao, locacao_bv: r2(t.locacao - valorTerceiros - customizacoes), customizacoes, servicos: t.servicos, terceirizados: valorTerceiros, frete: r2(c.frete), montagem: r2(c.montagem), frete_bruto: r2(c.frete), frete_desconto: 0, montagem_bruto: r2(c.montagem), montagem_desconto: 0, subtotal: t.locacao, total: t.bruto },
+      diarias: { qtd: dPed, manual: Math.round(Number(c.diarias)) >= 1 && Math.round(Number(c.diarias)) !== diariasAuto(c) },
+      valores: { diarias: dPed, locacao, locacao_bv: r2(t.locacao - valorTerceiros - customizacoes * dPed), customizacoes, servicos: t.servicos, terceirizados: valorTerceiros, frete: r2(c.frete), montagem: r2(c.montagem), frete_bruto: r2(c.frete), frete_desconto: 0, montagem_bruto: r2(c.montagem), montagem_desconto: 0, subtotal: t.locacao, total: t.bruto },
       horario_entrega: c.hora_entrega || "", horario_coleta: c.hora_coleta || "", horarios_pedido: { entrega: c.hora_entrega || "", coleta: c.hora_coleta || "" },
     },
   } };

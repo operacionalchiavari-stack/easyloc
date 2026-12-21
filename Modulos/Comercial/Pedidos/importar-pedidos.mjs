@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261221-extra";
+import * as C from "./importar-core.mjs?v=20261221-diarias";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -195,7 +195,7 @@ function itemHtml(i, ia, k) {
   return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><span class="ip-mover"><button type="button" class="ip-seta" data-subir title="Subir uma posição" aria-label="Subir uma posição">▲</button><span class="ip-alca" data-alca title="Arraste para mudar a ordem ou o ambiente" aria-label="Arrastar item">⠿</span><button type="button" class="ip-seta" data-descer title="Descer uma posição" aria-label="Descer uma posição">▼</button></span><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${foto && !i.servico ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
     <div>${i.incluido ? '<small class="ip-incluido">Incluído na conferência (não estava no PDF)</small>' : `<small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>`}${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc((it.descricao_total || it.produto) + (i.terceirizado_id ? ` | Sublocado | ${it.fornecedor_nome}` : "")) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}${compsHtml}${!i.servico && !i.terceirizado_id ? `<details class="ip-pers"${i.personalizacao?.nome ? " open" : ""}><summary>Personalização${i.personalizacao?.nome ? ": " + esc(i.personalizacao.nome) : " (adicionar)"}</summary><label>Nome<input type="text" maxlength="300" data-pers="nome" value="${esc(i.personalizacao?.nome || "")}"></label><label>Valor por unidade<input type="number" min="0" step="0.01" data-pers="valor" value="${i.personalizacao?.valor || 0}"></label><small>O valor já faz parte do preço acima. Sem valor no PDF: R$ 0,00.</small></details>` : ""}
     <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button><button type="button" class="ip-l" data-picar="sublocado">Escolher item sublocado</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}<button type="button" class="ip-l ip-tirar" data-tirar>✕ Tirar do pedido</button></span></div>
-    <div class="ip-vals"><input type="number" min="0" step="0.01" data-v value="${i.valor_unitario}" aria-label="Valor unitário"><b>${brl(i.quantidade * i.valor_unitario)}</b></div></div>`;
+    <div class="ip-vals"><input type="number" min="0" step="0.01" data-v value="${i.valor_unitario}" aria-label="Valor unitário"><b>${brl(totalLinha(i))}</b>${!i.servico && C.diariasDe(S.c) > 1 ? `<small class="ip-dica">${C.diariasDe(S.c)} diárias</small>` : ""}</div></div>`;
 }
 // Serviço do PDF: montagem/desmontagem extra entra no cronograma e pede data e horário.
 function servicoHtml(s, n) {
@@ -247,6 +247,8 @@ function conferirEstoque() {
     pintar(faltas.length ? `<div class="ip-estoque-al"><b>Faltam peças no estoque nessas datas.</b> O pedido entra mesmo assim (já estava fechado no sistema anterior); o estoque vê a falta em Gestão do acervo › Próximas saídas.<ul>${faltas.map((f) => `<li>${esc(f.descricao)}: precisa de ${Number(f.necessario)}, ${f.aguardando_contagem ? "aguardando contagem no estoque" : `${Number(f.disponivel)} livre(s) · faltam ${Number(f.faltante)}`}</li>`).join("")}</ul></div>` : "");
   }, 700);
 }
+// total da linha na conferência: locação × diárias (serviço do PDF não multiplica)
+const totalLinha = (i) => i.quantidade * i.valor_unitario * (i.servico ? 1 : C.diariasDe(S.c));
 function pintarForm() {
   const c = S.c, l = S.x.leitura, doNome = C.lerNomeArquivo(S.x.arquivo_nome);
   const alerta = (k, ruim, txt) => (ruim && !c.alertas?.[k] ? `<p class="ip-al">${txt} <button type="button" class="ip-b" data-alerta="${k}">Conferi, está certo</button></p>` : "");
@@ -260,6 +262,7 @@ function pintarForm() {
       ${c.extra ? "" : `<label>Versão do pedido${dica(C.versaoDoPedido(l, S.x.arquivo_nome) ? "nº " + l.numero : "")}<input type="text" inputmode="numeric" data-c="versao" value="${esc(c.versao ?? "")}" placeholder="Ex.: 3"></label>
       <label>Tipo de evento<select data-c="tipo_evento">${["", ...C.TIPOS_EVENTO].map((t) => opt(t, C.tipoEventoNome(c.tipo_evento), t || "Escolha")).join("")}</select></label>
       ${campo("data_evento", "Data do evento", "date")}${campo("data_evento_fim", "Último dia (se houver)", "date")}`}
+      <label>Diárias<small class="ip-dica">${C.diariasAuto(c) > 1 ? ` pelas datas: ${C.diariasAuto(c)}` : " evento de um dia"}</small><input type="number" min="1" max="365" step="1" inputmode="numeric" data-c="diarias" value="${C.diariasDe(c)}" title="A locação dos móveis é cobrada por diária. Vem das datas do evento; pode ser mudado."></label>
       ${campo("data_entrega", "Entrega", "date")}${campo("hora_entrega", "Horário da entrega" + dica(l.entrega?.periodo), "time")}${c.extra ? "" : campo("data_coleta", "Coleta", "date") + campo("hora_coleta", "Horário da coleta" + dica(l.coleta?.periodo), "time")}
       <label class="larga">Observações de entrega<textarea rows="2" data-c="observacoes_entrega">${esc(c.observacoes_entrega)}</textarea></label>
       <label class="larga">Observações do PDF<textarea rows="2" data-c="observacoes">${esc(c.observacoes)}</textarea></label></div>
@@ -436,7 +439,7 @@ $("ipConferir").addEventListener("change", async (e) => {
   }
   if (d.c === "obs_financeiro") { c.obs_financeiro = el.value.trim(); return mudou(false); }
   if (d.c === "numero" && c.extra) { c.numero = el.value.trim(); S.principal = await buscarPrincipal(c.numero); if (!S.c) return; if (S.principal) copiarDoPrincipal(c, S.principal); return mudou(true, "dados"); }
-  if (d.c) { const valor = ["frete", "montagem", "desconto"].includes(d.c); c[d.c] = valor ? C.r2(el.value) : el.value.trim(); return mudou(["status", "data_evento", "numero"].includes(d.c), valor ? "valores" : "dados"); }
+  if (d.c) { const valor = ["frete", "montagem", "desconto"].includes(d.c); c[d.c] = valor ? C.r2(el.value) : el.value.trim(); return mudou(["status", "data_evento", "data_evento_fim", "diarias", "numero"].includes(d.c), valor ? "valores" : "dados"); }
   if ("amb" in d) { c.ambientes[Number(d.amb)].nome = el.value.trim() || "Evento"; return mudou(true, "itens"); }
   if (d.pers) {
     const { i } = linhaDe(el); i.personalizacao ||= { nome: "", valor: 0 };
@@ -446,7 +449,7 @@ $("ipConferir").addEventListener("change", async (e) => {
   if ("q" in d || "v" in d) {
     const { i } = linhaDe(el);
     if ("q" in d) el.value = i.quantidade = Math.max(1, Math.round(Number(el.value) || 1)); else i.valor_unitario = C.r2(el.value);
-    el.closest(".ip-item").querySelector(".ip-vals b").textContent = brl(i.quantidade * i.valor_unitario);
+    el.closest(".ip-item").querySelector(".ip-vals b").textContent = brl(totalLinha(i));
     delete (c.alertas ||= {}).total;
     return mudou(false, "itens");
   }

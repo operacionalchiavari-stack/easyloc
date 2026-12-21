@@ -291,6 +291,13 @@ function atualizarResumo() {
     if(linha.personalizacao_id && Number(linha.personalizacao_valor) > 0) customizacoes += (Number(linha.quantidade) || 0) * Number(linha.personalizacao_valor);
   }
 
+  // Diárias (21/12/2026): evento de vários dias multiplica a locação dos móveis (e dos sublocados) pelo número de diárias.
+  const diarias = Math.max(1, Math.round(Number(window.__pedidoDiarias?.()) || 1));
+  locacaoBruta = locacaoBruta * diarias;
+  terceirizados = terceirizados * diarias;
+  const rotuloLocacao = document.getElementById("resumoLocacaoBruto")?.previousElementSibling;
+  if(rotuloLocacao) rotuloLocacao.textContent = diarias > 1 ? `Valor de locação (${diarias} diárias)` : "Valor de locação";
+
   const descontoLocacao = 0;
   const locacaoFinal = locacaoBruta - descontoLocacao;
 
@@ -369,6 +376,7 @@ window.__PEDIDO_VALORES = {
   montagem_bruto: Math.max(montagemBruta,montagemFinal,0),
   montagem_desconto: Math.max(montagemDesconto,0),
   subtotal: Math.max(locacaoFinal+customizacoes+terceirizados,0),
+  diarias,
   total: totalFinalPedido
 };
 
