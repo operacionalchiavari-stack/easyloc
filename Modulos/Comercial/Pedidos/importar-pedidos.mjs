@@ -189,7 +189,7 @@ function itemHtml(i, ia, k) {
   const comps = !i.servico && !i.terceirizado_id && it?.tipo === "Kit" ? S.componentes?.get(it.id) || [] : [];
   const foto = it?.foto_url || comps.find((x) => x.item.foto_url)?.item.foto_url || "";
   const compsHtml = comps.length ? `<ul class="ip-comps" aria-label="Componentes do kit">${comps.map((x) => `<li>${x.item.foto_url ? `<img src="${esc(x.item.foto_url)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}<b>${x.qtd * (Number(i.quantidade) || 1)}×</b><span>${esc(x.item.descricao_total || x.item.produto)}</span></li>`).join("")}</ul>` : "";
-  return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><span class="ip-alca" data-alca title="Arraste para mudar a ordem ou o ambiente" aria-label="Arrastar item">⠿</span><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${foto && !i.servico ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
+  return `<div class="ip-item ${cls}" data-ref="${ia}.${k}"><span class="ip-mover"><button type="button" class="ip-seta" data-subir title="Subir uma posição" aria-label="Subir uma posição">▲</button><span class="ip-alca" data-alca title="Arraste para mudar a ordem ou o ambiente" aria-label="Arrastar item">⠿</span><button type="button" class="ip-seta" data-descer title="Descer uma posição" aria-label="Descer uma posição">▼</button></span><input type="number" min="1" step="1" data-q value="${i.quantidade}" aria-label="Quantidade">${foto && !i.servico ? `<img src="${esc(foto)}" alt="" loading="lazy">` : '<i class="ip-semfoto"></i>'}
     <div>${i.incluido ? '<small class="ip-incluido">Incluído na conferência (não estava no PDF)</small>' : `<small>No PDF: ${esc(i.descricao)}${i.codigo ? ` (${esc(i.codigo)})` : ""}</small>`}${i.observacao ? `<small class="obs">${esc(i.observacao)}</small>` : ""}<strong>${i.servico ? "Só o valor, sem reservar móvel" : it ? esc((it.descricao_total || it.produto) + (i.terceirizado_id ? ` | Sublocado | ${it.fornecedor_nome}` : "")) : "Escolha o item"}</strong>${!i.certo && !i.servico && i.motivo ? `<em>${esc(i.motivo)}</em>` : ""}${compsHtml}${!i.servico && !i.terceirizado_id ? `<details class="ip-pers"${i.personalizacao?.nome ? " open" : ""}><summary>Personalização${i.personalizacao?.nome ? ": " + esc(i.personalizacao.nome) : " (adicionar)"}</summary><label>Nome<input type="text" maxlength="300" data-pers="nome" value="${esc(i.personalizacao?.nome || "")}"></label><label>Valor por unidade<input type="number" min="0" step="0.01" data-pers="valor" value="${i.personalizacao?.valor || 0}"></label><small>O valor já faz parte do preço acima. Sem valor no PDF: R$ 0,00.</small></details>` : ""}
     <span>${it && !i.certo && !i.servico ? '<button type="button" class="ip-b" data-item-certo>✓ É este</button>' : ""}<button type="button" class="ip-l" data-picar="item">${it || i.servico ? "Trocar" : "Procurar item"}</button><button type="button" class="ip-l" data-picar="sublocado">Escolher item sublocado</button>${!it && !i.servico ? '<button type="button" class="ip-l" data-servico>Não temos: lançar só o valor</button>' : ""}${c.ambientes.length > 1 ? `<select data-mover aria-label="Ambiente">${c.ambientes.map((b, n) => opt(String(n), String(ia), b.nome)).join("")}</select>` : ""}<button type="button" class="ip-l ip-tirar" data-tirar>✕ Tirar do pedido</button></span></div>
     <div class="ip-vals"><input type="number" min="0" step="0.01" data-v value="${i.valor_unitario}" aria-label="Valor unitário"><b>${brl(i.quantidade * i.valor_unitario)}</b></div></div>`;
@@ -281,6 +281,21 @@ $("ipConferir").addEventListener("click", (e) => {
     if (!cli && l.entrega?.endereco) navigator.clipboard?.writeText(l.entrega.endereco).then(() => avisar("O endereço do PDF foi copiado. Cole em \"Endereço completo\" e escolha na lista do Google.", "info"), () => {});
     return abrirCadastroDoPedido({ tipo: d.novo, supabase: sb, nome: cli ? l.cliente : l.entrega?.local_nome || C.lerNomeArquivo(S.x.arquivo_nome)?.local || "", aoSelecionar: (reg) => { if (!S.c) return; S[cli ? "clientes" : "locais"].push(reg); definir(d.novo, reg); } });
   }
+  if ("subir" in d || "descer" in d) {
+    const { a, k, i } = linhaDe(b), sobe = "subir" in d, lista = c.ambientes[a].itens;
+    let destino = a;
+    if (sobe && k > 0) [lista[k - 1], lista[k]] = [lista[k], lista[k - 1]];
+    else if (!sobe && k < lista.length - 1) [lista[k + 1], lista[k]] = [lista[k], lista[k + 1]];
+    else if (sobe && a > 0) { lista.splice(k, 1); c.ambientes[a - 1].itens.push(i); destino = a - 1; }
+    else if (!sobe && a < c.ambientes.length - 1) { lista.splice(k, 1); c.ambientes[a + 1].itens.unshift(i); destino = a + 1; }
+    else return;
+    const y = b.getBoundingClientRect().top;
+    mudou(true, "itens");
+    // Mantém o botão debaixo do mouse para poder clicar de novo.
+    const itens = c.ambientes[destino].itens, n = itens.indexOf(i), novo = document.querySelector(`[data-ref="${destino}.${n}"] [data-${sobe ? "subir" : "descer"}]`);
+    if (novo) { scrollBy(0, novo.getBoundingClientRect().top - y); novo.focus({ preventScroll: true }); }
+    return;
+  }
   if ("tirar" in d) {
     const { a, k, i } = linhaDe(b), nome = i.item_id ? (S.porId.get(i.item_id)?.descricao_total || i.descricao) : i.descricao;
     return confirmarAcao(`Tirar "${nome}" (${i.quantidade} un.) do pedido?`, () => { c.ambientes[a].itens.splice(k, 1); delete (c.alertas ||= {}).total; mudou(true, "itens"); });
@@ -321,8 +336,27 @@ $("ipConferir").addEventListener("click", (e) => {
   tela.addEventListener("dragstart", (e) => {
     const item = e.target.closest?.(".ip-item"); if (!item || !item.draggable) return;
     arrastando = item.dataset.ref; item.classList.add("ip-arrastando"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", arrastando);
+    // Etiqueta pequena no lugar da "foto" do item inteiro (kits com componentes cobriam a tela).
+    const fantasma = document.createElement("div"); fantasma.className = "ip-fantasma";
+    fantasma.textContent = "⠿ " + (item.querySelector("strong")?.textContent || "Item").slice(0, 60);
+    document.body.appendChild(fantasma); e.dataTransfer.setDragImage(fantasma, 14, 14); setTimeout(() => fantasma.remove(), 0);
+    rolarAoArrastar(true);
   });
-  tela.addEventListener("dragend", (e) => { tela.querySelectorAll(".ip-item[draggable]").forEach((el) => { el.draggable = false; el.classList.remove("ip-arrastando"); }); limparMarcas(); arrastando = null; });
+  // Rola a página sozinha quando o arraste chega perto do topo ou do fim da tela.
+  let yArraste = -1, rolando = 0;
+  addEventListener("dragover", (e) => { if (arrastando) yArraste = e.clientY; }, true);
+  function rolarAoArrastar(ligar) {
+    cancelAnimationFrame(rolando); if (!ligar) { yArraste = -1; return; }
+    const passo = () => {
+      if (!arrastando) return;
+      const borda = 110, h = innerHeight;
+      if (yArraste >= 0 && yArraste < borda) scrollBy(0, -Math.ceil((borda - yArraste) / 5));
+      else if (yArraste > h - borda) scrollBy(0, Math.ceil((yArraste - (h - borda)) / 5));
+      rolando = requestAnimationFrame(passo);
+    };
+    rolando = requestAnimationFrame(passo);
+  }
+  tela.addEventListener("dragend", (e) => { rolarAoArrastar(false); tela.querySelectorAll(".ip-item[draggable]").forEach((el) => { el.draggable = false; el.classList.remove("ip-arrastando"); }); limparMarcas(); arrastando = null; });
   tela.addEventListener("dragover", (e) => {
     if (!arrastando) return; const amb = e.target.closest(".ip-amb[data-amb-n]"); if (!amb) return;
     e.preventDefault(); limparMarcas();

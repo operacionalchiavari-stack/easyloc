@@ -14067,3 +14067,7 @@ Conferência da Importação de pedidos e pedidos abertos pela Central (`pedido.
   - **Versão do pedido**: campo ao lado de Tipo de evento, preenchido sozinho com o número depois da barra (`versaoDoPedido`: "1764/3" ou "1764_3" dão 3; sem barra no número, olha o nome do arquivo; não achando, fica vazio).
   - **Obrigatória para criar o pedido.** Fica gravada em `observacoes.versao_pedido` e na conferência.
 - Importação › aba Para conferir: coluna **"Com quem está"** (foto, nome — "Você" se for você — e "conferindo desde HH:MM"), lida de `edicao_travas_ativas`; pedido livre mostra "Livre" apagado.
+- **Conferência: mover itens mais fácil (21/12/2026)**:
+  - **Setas ▲ ▼** em volta da alça: sobem ou descem uma posição; no começo ou no fim do ambiente, passam para o ambiente vizinho. A seta continua debaixo do mouse para clicar de novo.
+  - **Etiqueta de arraste**: ao arrastar, o mouse leva uma etiqueta pequena com o nome (`.ip-fantasma`), não o item inteiro.
+  - **Rolagem automática**: perto do topo ou do fim da tela, a página rola sozinha (`rolarAoArrastar`).

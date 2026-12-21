@@ -128,7 +128,7 @@ html:root:is(#ip#ip#ip#ip,html) .ip-serv label{display:flex;flex-direction:colum
 .ip-item small.ip-incluido{color:#1f7a44;font-weight:600}
 
 /* Arrastar itens na conferência (21/12/2026) */
-.ip-item{position:relative;grid-template-columns:18px 62px 62px minmax(0,1fr) 112px!important}
+.ip-item{position:relative;grid-template-columns:24px 62px 62px minmax(0,1fr) 112px!important}
 .ip-alca{cursor:grab;color:#9aa3ad;font-size:18px;line-height:1;user-select:none;text-align:center;align-self:center}
 .ip-alca:hover{color:#123f86}
 .ip-item.ip-arrastando{opacity:.45}
@@ -144,3 +144,9 @@ html:root:is(#ip#ip#ip#ip,html) .ip-serv label{display:flex;flex-direction:colum
 html:root:is(#ip-l#ip-l#ip-l,html) .ip-livre{color:#a3a9b1;font-size:12.5px}
 html:root:is(#ip-l#ip-l#ip-l,html) .ip-com>span:last-child{color:#b42318}
 html:root:is(#ip-l#ip-l#ip-l,html) .ip-com.eu>span:last-child{color:#123f86}
+
+/* Setas e etiqueta de arraste (21/12/2026) */
+.ip-mover{display:flex;flex-direction:column;align-items:center;gap:2px;align-self:center}
+html:root:is(#ip-m#ip-m#ip-m,html) .ip-seta{border:0;background:none;color:#9aa3ad;font-size:10px;line-height:1;padding:3px 4px;min-height:0;cursor:pointer;border-radius:4px;box-shadow:none}
+html:root:is(#ip-m#ip-m#ip-m,html) .ip-seta:hover{color:#fff;background:#123f86}
+.ip-fantasma{position:fixed;top:-200px;left:-200px;max-width:340px;padding:8px 14px;border-radius:999px;background:#123f86;color:#fff;font:500 13px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(15,23,42,.25)}
