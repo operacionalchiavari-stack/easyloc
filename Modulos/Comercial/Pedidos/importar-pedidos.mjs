@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261221-catalogo";
+import * as C from "./importar-core.mjs?v=20261222-servico-duplo";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261221-lupa";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -293,7 +293,7 @@ function pintarForm() {
 }
 const pend = () => C.pendencias(S.c, S.x.leitura, { hoje: hoje(), numeros: S.numeros, arquivo: S.x.arquivo_nome, principal: S.principal });
 function pintarPend() {
-  const l = S.x.leitura, t = C.totais(S.c), p = pend(), doPdf = (S.c.servicos || []).reduce((s, x) => s + x.quantidade * x.valor, 0), porFora = (l.outros_valores || []).reduce((s, o) => s + o.valor, 0);
+  const l = S.x.leitura, t = C.totais(S.c), p = pend(), doPdf = (S.c.servicos || []).reduce((s, x) => s + x.quantidade * x.valor, 0), porFora = C.outrosSemRepetir(l).reduce((s, o) => s + o.valor, 0);
   const linha = (r, meu, pdf) => `<tr class="${Math.abs(meu - pdf) < 0.06 ? "ok" : "dif"}"><td>${r}</td><td>${brl(meu)}</td><td>${brl(pdf)}</td></tr>`;
   $("ipTotais").innerHTML = `<table class="ip-tot"><thead><tr><th></th><th>Aqui</th><th>No PDF</th></tr></thead><tbody>${linha("Locação", t.locacao + t.servicos - doPdf, l.valor_locacao)}${linha(doPdf ? "Montagem + serviços" : "Montagem", S.c.montagem + doPdf, l.valor_montagem + porFora)}${linha("Frete", S.c.frete, l.valor_frete)}${linha("Total", t.total, l.valor_total)}</tbody></table>`;
   const dif = l.valor_total && Math.abs(t.total - l.valor_total) > 0.05, pagDif = Math.abs(t.parcelas - t.total) > 0.009;

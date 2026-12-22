@@ -136,10 +136,16 @@ export function parcelasDoTexto(texto, total, dataEvento, hoje) {
 // Serviços do PDF (montagem extra, baldeação…) viram serviços do pedido. Os do bloco "Serviços" já estão somados na montagem
 // do PDF, então saem dela; os cobrados por fora (outros_valores) só entram. Montagem/desmontagem extra vai para o cronograma
 // (servicos_adicionais.etapa_operacao) e por isso exige data e horário.
+// A Helena às vezes lê o mesmo serviço no bloco "Serviços" e de novo em "outros valores" (pedido 1902, dez/2026): o que
+// repete um serviço (mesmo valor e mesma descrição) não conta duas vezes.
+export function outrosSemRepetir(leitura) {
+  const serv = (leitura?.servicos || []).map((s) => ({ d: limpar(s.descricao).replace(/\(?outros\)?/g, "").trim(), v: r2(Number(s.valor_total ?? s.quantidade * s.valor_unitario) || 0) }));
+  return (leitura?.outros_valores || []).filter((o) => { const d = limpar(o.descricao).replace(/\(?outros\)?/g, "").trim(), v = r2(o.valor); return !serv.some((s) => Math.abs(s.v - v) < 0.01 && (s.d.includes(d) || d.includes(s.d))); });
+}
 export function servicosDoPdf(leitura, catalogo = []) {
   const tipo = (t) => { const x = limpar(t), chave = /desmont/.test(x) ? "desmont" : /montag/.test(x) ? "montag" : /baldea|translad|traslad/.test(x) ? "baldea" : ""; return chave && catalogo.find((s) => { const n = limpar(s.nome); return n.includes(chave) && (chave !== "montag" || !n.includes("desmont")); }); };
   const um = (descricao, observacao, quantidade, valor) => { const s = tipo(descricao), nome = `${descricao} ${observacao || ""}`.replace(/\(OUTROS\)/gi, " ").replace(/\(\*\)/g, " · ").replace(/\s+/g, " ").replace(/^[\s·]+|[\s·]+$/g, ""); return { nome, servico_id: s?.id || "", etapa: s?.etapa_operacao || "", quantidade: quantidade || 1, valor: r2(valor), data: "", hora: "" }; };
-  return [...(leitura.servicos || []).map((s) => ({ ...um(s.descricao, s.observacao, s.quantidade, s.valor_unitario), na_montagem: true })), ...(leitura.outros_valores || []).map((o) => ({ ...um(o.descricao, "", 1, o.valor), na_montagem: false }))];
+  return [...(leitura.servicos || []).map((s) => ({ ...um(s.descricao, s.observacao, s.quantidade, s.valor_unitario), na_montagem: true })), ...outrosSemRepetir(leitura).map((o) => ({ ...um(o.descricao, "", 1, o.valor), na_montagem: false }))];
 }
 
 // Leituras antigas também trazem a escolha apenas no recado: "*** VERDE PADRÃO ***".

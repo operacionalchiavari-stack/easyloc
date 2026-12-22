@@ -16,3 +16,8 @@ test("rascunho antigo sem marca segue o bloco Serviços do PDF", () => {
   const c = { servicos: [{ nome: "x", quantidade: 1, valor: 100 }], montagem: 0 };
   C.tirarServico(c, 0, { servicos: [{}] }); assert.equal(c.montagem, 100);
 });
+test("serviço lido duas vezes (Serviços e outros valores) conta uma vez só", () => {
+  const leitura = { servicos: [{ descricao: "MONTAGEM EXTRA OU REMONTAGEM", quantidade: 1, valor_unitario: 820, valor_total: 820 }], outros_valores: [{ descricao: "MONTAGEM EXTRA OU REMONTAGEM", valor: 820 }, { descricao: "Taxa de estacionamento", valor: 50 }] };
+  assert.equal(C.outrosSemRepetir(leitura).length, 1);
+  assert.equal(C.servicosDoPdf(leitura, []).length, 2);
+});
