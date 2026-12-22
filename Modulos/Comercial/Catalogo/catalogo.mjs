@@ -34,7 +34,7 @@ let buscarPersonalizacoesGeradas = async () => [];
 async function carregarFerramentasCatalogo(visitante){
   if (!visitante) { const m = await import("./catalogo-assistente.mjs?v=20261215-print-historico-auto"); initCatalogAssistente = m.initCatalogAssistente; }
   { const m = await import("./catalogo-biblioteca.mjs?v=20261021-subpastas"); initCatalogBiblioteca = m.initCatalogBiblioteca; openCatalogBiblioteca = m.openCatalogBiblioteca; backCatalogBiblioteca = m.backCatalogBiblioteca; }
-  if (!visitante) { const m = await import("./catalogo-projetos.mjs?v=20261221-tipos"); definirProjetoComercialPedido = m.definirProjetoComercialPedido; sincronizarProjetoComercialPedido = m.sincronizarProjetoComercialPedido; initCatalogProjetos = m.initCatalogProjetos; escolherProjetoNaEntrada = m.escolherProjetoNaEntrada; openCatalogProjetos = m.openCatalogProjetos; closeCatalogProjetos = m.closeCatalogProjetos; setProjetoDockVisible = m.setProjetoDockVisible; projetoAddMarkupOriginal = m.projetoAddMarkup; atualizarBotoesProjeto = m.atualizarBotoes; backCatalogProjetos = m.backCatalogProjetos; beforeLeaveProjetos = m.beforeLeaveProjetos; personalizacoesDoItem = m.personalizacoesDoItem; abrirPersonalizarItem = m.abrirPersonalizarItem; registrarPersonalizacaoGerada = m.registrarPersonalizacaoGerada; adicionarPersonalizacaoAoProjeto = m.adicionarPersonalizacaoAoProjeto; buscarPersonalizacoesGeradas = m.buscarPersonalizacoesGeradas; }
+  if (!visitante) { const m = await import("./catalogo-projetos.mjs?v=20261221-importacao"); definirProjetoComercialPedido = m.definirProjetoComercialPedido; sincronizarProjetoComercialPedido = m.sincronizarProjetoComercialPedido; initCatalogProjetos = m.initCatalogProjetos; escolherProjetoNaEntrada = m.escolherProjetoNaEntrada; openCatalogProjetos = m.openCatalogProjetos; closeCatalogProjetos = m.closeCatalogProjetos; setProjetoDockVisible = m.setProjetoDockVisible; projetoAddMarkupOriginal = m.projetoAddMarkup; atualizarBotoesProjeto = m.atualizarBotoes; backCatalogProjetos = m.backCatalogProjetos; beforeLeaveProjetos = m.beforeLeaveProjetos; personalizacoesDoItem = m.personalizacoesDoItem; abrirPersonalizarItem = m.abrirPersonalizarItem; registrarPersonalizacaoGerada = m.registrarPersonalizacaoGerada; adicionarPersonalizacaoAoProjeto = m.adicionarPersonalizacaoAoProjeto; buscarPersonalizacoesGeradas = m.buscarPersonalizacoesGeradas; }
 }
 
 const supabase = window.supabaseClient;
@@ -4518,6 +4518,13 @@ async function init(){
         const project = await sincronizarProjetoComercialPedido(window.parent.pedidoMetadadosCatalogo());
         await window.parent.pedidoSincronizarProjetoCatalogo(project);
       };
+      // Importação de pedidos: o catálogo fica aberto entre uma inclusão e outra, e recebe o projeto atual da conferência.
+      window.redefinirProjetoComercialPedido = async (projeto) => {
+        await garantirItensExtras((projeto?.dados?.ambientes || []).flatMap((a) => (a.itens || []).map((i) => i.item_id))).catch(() => {});
+        await definirProjetoComercialPedido(projeto);
+        if(!state.overlay) renderCurrentView();
+      };
+      window.importacaoInfoItem = (id) => { const it = findItemById(id); return it ? { nome: it.name || it.descricao_total || "", preco: Number.isFinite(it.rentalPrice) ? it.rentalPrice : null, reposicao: Number(it.replacementPrice) || 0 } : null; };
       window.abrirProjetoComercialPedido = async () => {
         await window.sincronizarPedidoCatalogo();openProjetosOverlay({view:'work',workTab:'geral'});
       };

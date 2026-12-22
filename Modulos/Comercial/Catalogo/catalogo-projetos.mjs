@@ -733,9 +733,12 @@ async function faltaDisponivel(ambienteId, itemId, nova){
 }
 function avisarSemEstoque(texto){ ctx.notify({ title: "Sem disponibilidade", message: texto, status: "error", duration: 6000 }); }
 // mudarQuantidade com a conferência acima: devolve false (e avisa) quando não há peças
+// Importação de pedidos (21/12/2026): pedidos do sistema anterior entram mesmo sem estoque; aqui só avisa.
+const naImportacao = () => { try{ return Boolean(ctx?.pedidoComercial && window.parent.__pedidoImportacao); }catch{ return false; } };
 async function mudarSeDisponivel(ambienteId, itemId, nova){
   const falta = await faltaDisponivel(ambienteId, itemId, nova);
-  if(falta){ avisarSemEstoque(falta); return false; }
+  if(falta && !naImportacao()){ avisarSemEstoque(falta); return false; }
+  if(falta) ctx.notify({ title: "Vai faltar no estoque", message: falta, status: "error" });
   mudarQuantidade(ambienteId, itemId, 0, { definir: nova });
   return true;
 }
@@ -2489,6 +2492,17 @@ async function fluxoAdicionarComponente(amb){
   ctx.notify({ title: "Componente adicionado", message: `${escolhido.quantidade}× ${ctx.findItem(escolhido.id)?.name || "Componente"} em ${amb.nome}`, status: "done" });
 }
 
+// Importação de pedidos (21/12/2026): a conferência abre as mesmas janelas do pedido ("+ Incluir componente",
+// "+ Incluir item sublocado") e o catálogo já no ambiente escolhido.
+window.catalogImportacaoAcao = async (acao, ambId) => {
+  if(!ctx?.pedidoComercial || !S.current) return false;
+  const amb = ambientesDe().find((a) => a.id === ambId) || ambientesDe()[0];
+  if(amb && S.activeAmb !== amb.id){ S.activeAmb = amb.id; gravarAtivo(); pintarDock(); atualizarBotoes(); }
+  if(acao === "componente" && amb) await fluxoAdicionarComponente(amb);
+  else if(acao === "sublocado") await fluxoSublocacao();
+  await salvarAgora();
+  return true;
+};
 function solicitanteHtml(){
   if(!ctx.pedidoComercial) return "";
   const d = ctx.decoradoraPedido?.();

@@ -176,3 +176,18 @@ html:root:is(#ip-o#ip-o#ip-o,html) .ip-estoque-al ul{margin:6px 0 0;padding-left
 .ip-serv .tipo{grid-column:1/4}
 .ip-serv:has([data-sv=data]){grid-template-columns:62px minmax(0,1fr) 150px 112px auto}
 .ip-tirar-serv{align-self:end;margin-bottom:6px;white-space:nowrap}
+
+/* Catálogo do pedido dentro da conferência (21/12/2026) */
+.ip-cat{position:fixed;inset:0;z-index:900;background:#fff;display:flex;flex-direction:column}
+.ip-cat[hidden]{display:none}
+.ip-cat-barra{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid #e3e7ec;background:#f7f9fb}
+.ip-cat-barra b{font:600 16px Inter,sans-serif;color:#1f2020}
+.ip-cat-barra span{font:400 14px Inter,sans-serif;color:#4f4f4f}
+.ip-cat-barra small{flex:1;font:400 12.5px Inter,sans-serif;color:#6b6b6b}
+.ip-cat.so-janela .ip-cat-barra small{visibility:hidden}
+.ip-cat-frame{flex:1;width:100%;border:0}
+.ip-cat-carregando{position:absolute;inset:56px 0 0;display:flex;align-items:center;justify-content:center;background:#fff;font:500 15px Inter,sans-serif;color:#4f4f4f;z-index:1}
+.ip-cat-carregando[hidden]{display:none}
+html.ip-cat-aberto,html.ip-cat-aberto body{overflow:hidden}
+.ip-b-pri{background:var(--el-button-primary-bg,#123f86)!important;color:#fff!important;border-color:transparent!important}
+.ip-cat [data-cat-ok][hidden]{display:none!important}
