@@ -139,7 +139,7 @@ export function parcelasDoTexto(texto, total, dataEvento, hoje) {
 export function servicosDoPdf(leitura, catalogo = []) {
   const tipo = (t) => { const x = limpar(t), chave = /desmont/.test(x) ? "desmont" : /montag/.test(x) ? "montag" : /baldea|translad|traslad/.test(x) ? "baldea" : ""; return chave && catalogo.find((s) => { const n = limpar(s.nome); return n.includes(chave) && (chave !== "montag" || !n.includes("desmont")); }); };
   const um = (descricao, observacao, quantidade, valor) => { const s = tipo(descricao), nome = `${descricao} ${observacao || ""}`.replace(/\(OUTROS\)/gi, " ").replace(/\(\*\)/g, " · ").replace(/\s+/g, " ").replace(/^[\s·]+|[\s·]+$/g, ""); return { nome, servico_id: s?.id || "", etapa: s?.etapa_operacao || "", quantidade: quantidade || 1, valor: r2(valor), data: "", hora: "" }; };
-  return [...(leitura.servicos || []).map((s) => um(s.descricao, s.observacao, s.quantidade, s.valor_unitario)), ...(leitura.outros_valores || []).map((o) => um(o.descricao, "", 1, o.valor))];
+  return [...(leitura.servicos || []).map((s) => ({ ...um(s.descricao, s.observacao, s.quantidade, s.valor_unitario), na_montagem: true })), ...(leitura.outros_valores || []).map((o) => ({ ...um(o.descricao, "", 1, o.valor), na_montagem: false }))];
 }
 
 // Leituras antigas também trazem a escolha apenas no recado: "*** VERDE PADRÃO ***".
@@ -189,6 +189,15 @@ export function montarConferencia(leitura, { itens, codigos, clientes, locais, h
   };
 }
 
+// Tirar um serviço na conferência (21/12/2026): o que veio somado na montagem do PDF volta para a montagem (o total
+// continua igual ao PDF); o cobrado por fora só sai. Rascunho antigo sem a marca: vale o que o PDF tinha no bloco Serviços.
+export function tirarServico(c, n, leitura) {
+  const s = c.servicos?.[n]; if (!s) return c;
+  const naMontagem = s.na_montagem ?? Boolean(leitura?.servicos?.length);
+  if (naMontagem) c.montagem = r2(Number(c.montagem || 0) + s.quantidade * s.valor);
+  c.servicos.splice(n, 1);
+  return c;
+}
 export const servicosNaMontagem = (l) => r2((l.servicos || []).reduce((s, x) => s + x.quantidade * x.valor_unitario, 0));
 // Diárias (21/12/2026): evento de vários dias cobra a locação por diária (10/01 a 14/01 = 4). c.diarias guarda o número
 // mudado à mão; sem ele, vem das datas.

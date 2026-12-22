@@ -1,6 +1,6 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
-import * as C from "./importar-core.mjs?v=20261221-diarias";
+import * as C from "./importar-core.mjs?v=20261221-tirar-serv";
 import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
@@ -200,7 +200,7 @@ function itemHtml(i, ia, k) {
 // Serviço do PDF: montagem/desmontagem extra entra no cronograma e pede data e horário.
 function servicoHtml(s, n) {
   const falta = s.etapa && !(s.data && s.hora);
-  return `<div class="ip-serv ${falta ? "falta" : "certa"}" data-s="${n}"><input type="number" min="1" step="1" data-sv="quantidade" value="${s.quantidade}" aria-label="Quantidade"><label>Serviço no PDF<input type="text" data-sv="nome" value="${esc(s.nome)}"></label><label>Valor unitário<input type="number" min="0" step="0.01" data-sv="valor" value="${s.valor}"></label>
+  return `<div class="ip-serv ${falta ? "falta" : "certa"}" data-s="${n}"><input type="number" min="1" step="1" data-sv="quantidade" value="${s.quantidade}" aria-label="Quantidade"><label>Serviço no PDF<input type="text" data-sv="nome" value="${esc(s.nome)}"></label><label>Valor unitário<input type="number" min="0" step="0.01" data-sv="valor" value="${s.valor}"></label><button type="button" class="ip-l ip-tirar ip-tirar-serv" data-tirar-serv title="Tirar este serviço do pedido">✕ Tirar</button>
     <label class="tipo">Tipo de serviço<select data-sv="servico_id">${opt("", s.servico_id, "Outro (só o valor)")}${S.servicos.map((x) => opt(x.id, s.servico_id, x.nome + (x.etapa_operacao ? " · entra no cronograma" : ""))).join("")}</select></label>${s.etapa ? `<label>Data<input type="date" data-sv="data" value="${s.data}"></label><label>Horário<input type="time" data-sv="hora" value="${s.hora}"></label>` : ""}</div>`;
 }
 // Pedido extra (21/12/2026): o PDF é marcado como extra do pedido que já está no sistema com o mesmo número.
@@ -352,6 +352,10 @@ $("ipConferir").addEventListener("click", (e) => {
   if ("tirar" in d) {
     const { a, k, i } = linhaDe(b), nome = i.item_id ? (S.porId.get(i.item_id)?.descricao_total || i.descricao) : i.descricao;
     return confirmarAcao(`Tirar "${nome}" (${i.quantidade} un.) do pedido?`, () => { c.ambientes[a].itens.splice(k, 1); delete (c.alertas ||= {}).total; mudou(true, "itens"); });
+  }
+  if ("tirarServ" in d) {
+    const n = Number(b.closest("[data-s]").dataset.s), sv = c.servicos[n], naMont = sv.na_montagem ?? Boolean(S.x.leitura?.servicos?.length);
+    return confirmarAcao(`Tirar "${sv.nome}" do pedido?${naMont ? " O valor volta para a montagem e o total continua igual ao PDF." : " O total do pedido diminui."}`, () => { C.tirarServico(c, n, S.x.leitura); mudou(true, "itens"); });
   }
   if ("tirarAmb" in d) { c.ambientes.splice(Number(b.closest("[data-amb-n]").dataset.ambN), 1); return mudou(true, "itens"); }
   if ("novoAmb" in d) { c.ambientes.push({ nome: "Novo ambiente", itens: [] }); mudou(true, "itens"); const campos = document.querySelectorAll(".ip-amb-nome"); const ultimo = campos[campos.length - 1]; ultimo?.focus(); ultimo?.select(); return; }
