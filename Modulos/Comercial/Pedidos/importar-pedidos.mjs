@@ -1,7 +1,7 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
 import * as C from "./importar-core.mjs?v=20261221-catalogo";
-import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261221-zoom";
+import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261221-lupa";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
 import { abrirCatalogoImportacao } from "./importar-catalogo.mjs?v=20261221-catalogo";

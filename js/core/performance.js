@@ -23,6 +23,9 @@
   // têm nome de leitura mas gravam algo (conferido no banco em dez/2026): nunca guardar
   const rpcQueGrava = new Set(['app_notif_ler', 'comercial_prod_contexto', 'frete_veiculos_lista', 'pagamento_link_obter', 'triagem_app_ler']);
   const SHORT_MS = 2500;
+  // Saldo, disponibilidade e pagamentos mudam o tempo todo: só junta pedidos iguais feitos AO MESMO TEMPO, nunca guarda.
+  const volateis = new Set(['fin_receber', 'fin_pagar', 'fin_baixas', 'fin_movimentos', 'fin_saldos', 'itens', 'payment_gateway_payments']);
+  const rpcVolatil = /(estoque|saldo|disponib)/;
   function load(url, css) {
     url = new URL(url, base).href;
     const map = css ? styles : scripts;
@@ -64,6 +67,7 @@
     const shortRead = (method === 'GET' && !stable) || readOnlyRpc;
     const body = readOnlyRpc ? (typeof init.body === 'string' ? init.body : null) : '';
     if (!database || !(stable || shortRead) || body === null || !auth || !context?.empresa_id || !context?.usuario_id || init.signal?.aborted || headers.get('prefer')?.includes('count')) return fetch(input, init);
+    const volatil = volateis.has(table) || (readOnlyRpc && rpcVolatil.test(rpcName));
     const key = [context.empresa_id, context.usuario_id, auth, method, url.href, body, ...['accept', 'accept-profile', 'prefer', 'range'].map(k => headers.get(k) || '')].join('|');
     const hit = reads.get(key);
     if (hit && hit.until > Date.now()) return new Response(hit.body, { status: hit.status, headers: hit.headers });
@@ -76,7 +80,7 @@
       const response = await fetch(input, init);
       if (response.ok) {
         const body = await response.clone().text();
-        if (epoch === generation && body.length <= 256 * 1024) {
+        if (!volatil && epoch === generation && body.length <= 256 * 1024) {
           while (reads.size && (reads.size >= MAX_ENTRIES || bytes + body.length > MAX_BYTES)) { const first = reads.keys().next().value; bytes -= reads.get(first).body.length; reads.delete(first); }
           reads.set(key, { body, status: response.status, headers: [...response.headers], until: Date.now() + (stable ? 60000 : SHORT_MS) }); bytes += body.length;
         }
