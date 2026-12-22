@@ -122,6 +122,7 @@ const somarDias = (iso, d) => { const x = new Date(iso + "T12:00:00Z"); x.setUTC
 // "30% + 70% / Transferência/ Pix" → 2 pagamentos com valor; as datas são só sugestão (quitar 10 dias antes do evento,
 // regra 4 do próprio PDF) e precisam ser conferidas.
 export function parcelasDoTexto(texto, total, dataEvento, hoje) {
+  if (!(r2(total) > 0)) return [];
   const pcts = [...String(texto || "").matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)].map((m) => Number(m[1].replace(",", ".")));
   const usar = pcts.length && Math.abs(pcts.reduce((a, b) => a + b, 0) - 100) < 0.01 ? pcts : [100];
   const metodo = /pix/i.test(texto) ? "PIX" : /transf/i.test(texto) ? "Transferencia" : /boleto/i.test(texto) ? "Boleto" : /cart/i.test(texto) ? "Cartao" : "PIX";
@@ -263,7 +264,8 @@ export function pendencias(c, leitura, { hoje, numeros = new Set(), arquivo = ""
   if (leitura.valor_total && Math.abs(t.total - leitura.valor_total) > 0.05 && !c.alertas?.total) add("valores", `O total (${t.total.toFixed(2)}) está diferente do PDF (${leitura.valor_total.toFixed(2)}): confira ou confirme a mudança`);
   for (const a of c.ambientes) if (!a.itens.length) add("itens", `O ambiente "${a.nome}" está sem itens: inclua um item ou tire o ambiente`);
   if (Math.abs(t.parcelas - t.total) > 0.009) add("valores", "A soma dos pagamentos não bate com o total");
-  if (c.parcelas.some((x) => !x.vencimento || !(x.valor > 0))) add("valores", "Complete a data e o valor dos pagamentos");
+  // Pedido zerado (100% de desconto, cortesia): não tem pagamento; parcela em branco é ignorada (dez/2026).
+  if (c.parcelas.some((x) => (t.total > 0.009 || Number(x.valor) > 0) && (!x.vencimento || !(x.valor > 0)))) add("valores", "Complete a data e o valor dos pagamentos");
   if (c.desconto > t.locacao) add("valores", "O desconto é maior que a locação");
   for (const [s, n] of [["dados", "os dados"], ["itens", "os itens"], ["valores", "os valores e pagamentos"]]) if (!c.conferido?.[s]) add(s, `Marque "Conferi ${n}"`);
   return p;
@@ -304,7 +306,8 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid,
   const customizacoes = r2(ambientes.flatMap((a) => a.itens).reduce((s, i) => s + i.quantidade * (i.personalizacao_valor || 0), 0));
   const dPed = diariasDe(c);
   const valorTerceiros = r2(terceirizados.reduce((s, i) => s + i.quantidade * i.valor, 0) * dPed);
-  const motivo = "Valor do orçamento do sistema anterior (nº " + (leitura.numero || c.numero) + ")", n = c.parcelas.length, locacao = r2(t.locacao + t.servicos), desconto = r2(c.desconto);
+  const parcelas = t.total > 0.009 ? c.parcelas : c.parcelas.filter((p) => Number(p.valor) > 0);
+  const motivo = "Valor do orçamento do sistema anterior (nº " + (leitura.numero || c.numero) + ")", n = parcelas.length, locacao = r2(t.locacao + t.servicos), desconto = r2(c.desconto);
   return { itens, codigos, pedido: {
     // pedido extra: o banco numera (1845/2…) e copia cliente, local, evento e coleta do principal
     ...(c.extra && principal ? { pedido_origem_id: principal.id } : {}),
@@ -314,8 +317,8 @@ export function montarPedido(c, leitura, { empresa, porId, cliente, local, uuid,
     observacoes: {
       origem: "importado", projeto_comercial: { id: uuid(), noivos: cliente.nome_razao, status: "rascunho", data_evento: c.data_evento, data_evento_fim: c.data_evento_fim || null, local_evento: local.nome_razao, dados: { ambientes, plantas: [], servicos, terceirizados } },
       versao_pedido: c.extra ? "" : String(c.versao ?? "").trim(), clientes_finais: [], tem_contrato: c.status !== "aprovado", bv: null, observacoes_entrega: c.observacoes_entrega || "", observacoes_coleta: "", observacoes_separacao: c.observacoes || "", financeiro: String(c.obs_financeiro ?? leitura.condicoes_pagamento ?? "").trim(),
-      parcelas_financeiras: c.parcelas.map((p, i) => ({ numero: String(i + 1), tipo: n === 1 ? "Pagamento" : `Pagamento ${i + 1} de ${n}`, vencimento: p.vencimento, valor: r2(p.valor), recebido: 0, metodo: p.metodo, status: "Programado", componente: "pedido" })),
-      pagamento_config: { metodo: c.parcelas[0]?.metodo || "PIX", diaFixo: "", entrada: "0", parcelas: String(n), dataEntrada: "", abatidoBV: "0", descontoBV: "0", creditoCliente: "0", descontoBvPedido: 0, usoSaldoConta: false, descontoFixo: null,
+      parcelas_financeiras: parcelas.map((p, i) => ({ numero: String(i + 1), tipo: n === 1 ? "Pagamento" : `Pagamento ${i + 1} de ${n}`, vencimento: p.vencimento, valor: r2(p.valor), recebido: 0, metodo: p.metodo, status: "Programado", componente: "pedido" })),
+      pagamento_config: { metodo: parcelas[0]?.metodo || "PIX", diaFixo: "", entrada: "0", parcelas: String(n), dataEntrada: "", abatidoBV: "0", descontoBV: "0", creditoCliente: "0", descontoBvPedido: 0, usoSaldoConta: false, descontoFixo: null,
         descontosAreas: { locacao: desconto, frete: 0, montagem: 0, customizacao: 0 }, descontoComercial: desconto, descontoComercialArea: desconto ? "locacao" : "" },
       itens_operacionais: operacionais, itens_comerciais: itens,
       logistica_snapshot: { km: Number(local.distancia_galpao_km) || 0, distancia: local.distancia_galpao_texto || "" },

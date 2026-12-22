@@ -21,3 +21,7 @@ test("serviço lido duas vezes (Serviços e outros valores) conta uma vez só", 
   assert.equal(C.outrosSemRepetir(leitura).length, 1);
   assert.equal(C.servicosDoPdf(leitura, []).length, 2);
 });
+test("pedido zerado não pede pagamento", () => {
+  assert.deepEqual(C.parcelasDoTexto("A VISTA / Pix", 0, "2027-02-17", "2026-12-22"), []);
+  assert.equal(C.parcelasDoTexto("A VISTA / Pix", 100, "2027-02-17", "2026-12-22").length, 1);
+});
