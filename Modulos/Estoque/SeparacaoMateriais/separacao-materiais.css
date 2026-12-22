@@ -1459,3 +1459,6 @@ html:root:is(#acervo-separacao,html) .item-card-producao .producao-aviso{color:#
 html:root:is(#acervo-separacao#acervo-separacao, html) .item-card.item-card-producao{grid-template-columns:70px 72px minmax(0,1fr) max-content!important}
 html:root:is(#acervo-separacao#acervo-separacao, html) .item-card-producao .producao-lado{min-width:0;padding-right:4px}
 @media (max-width:760px){html:root:is(#acervo-separacao#acervo-separacao, html) .item-card.item-card-producao{grid-template-columns:60px 60px minmax(0,1fr)!important}html:root:is(#acervo-separacao#acervo-separacao, html) .item-card-producao .producao-lado{grid-column:1/-1;align-items:flex-start}}
+
+/* Fila em blocos (dez/2026) */
+.separacao-mais{padding:14px 10px;text-align:center;font:500 12.5px Inter,sans-serif;color:#6b6b6b}

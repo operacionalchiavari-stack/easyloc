@@ -13,6 +13,7 @@
   const STATUS_FINALIZADO = new Set(["separado", "separado_com_divergencia"]);
 
   const state = {
+    itensDe: new Set(), itensPedindo: new Set(), visiveis: new Set(), limite: { aguardando: 12, andamento: 12, separado: 12 },
     meusSetores: null,   // Separação por setor (Parâmetros): null = todos; senão Set com os setores da pessoa
     supabase: null,
     empresaId: null,
@@ -471,7 +472,8 @@
     const data = formatDateOnly(pedido.data_evento || pedido.data_hora);
     const setor = pedidoSetor(pedido);
     const local = pedidoLocal(pedido);
-    const qtdLabel = `${formatQty(resumo.total)} ${Number(resumo.total) === 1 ? "peça" : "peças"}`;
+    const carregado = !state.itensDe || state.itensDe.has(String(pedido.id));
+    const qtdLabel = !carregado ? "contando peças…" : `${formatQty(resumo.total)} ${Number(resumo.total) === 1 ? "peça" : "peças"}`;
     const progresso = `
       <div class="separacao-card-progress">
         <span>${resumo.percent}%</span>
@@ -503,7 +505,7 @@
           <strong>${escapeHtml(cliente)}</strong>
           <span>${escapeHtml(evento)} &middot; ${escapeHtml(local)}</span>
         </div>
-        <div class="separacao-card-meta-line">${escapeHtml(data)} &middot; ${escapeHtml(setor)} &middot; ${escapeHtml(qtdLabel)}</div>
+        <div class="separacao-card-meta-line">${escapeHtml(data)}${carregado ? ` &middot; ${escapeHtml(setor)}` : ""} &middot; ${escapeHtml(qtdLabel)}</div>
         ${coluna === "andamento" ? progresso : ""}
         ${regra.liberado ? "" : `<div class="separacao-lock-note">${escapeHtml(regra.motivo)}</div>`}
         ${coluna==='aguardando' && pedido.reducao_liberada_em ? `<button type="button" class="btn" data-separacao-action="liberar-retirada" data-pedido-id="${escapeHtml(pedido.id)}">Cancelar libera\u00e7\u00e3o ao Comercial</button>` : ''}
@@ -590,7 +592,48 @@
       return;
     }
 
-    container.innerHTML = retornos.map((pedido) => retornoCard(pedido, coluna)).join("") + pedidos.map((pedido) => pedidoCard(pedido, coluna)).join("");
+    // Em blocos (dez/2026): cada coluna desenha só os primeiros cartões; chegar perto do fim mostra mais.
+    const todos = [...retornos.map((p) => ["r", p]), ...pedidos.map((p) => ["p", p])];
+    const limite = state.limite?.[coluna] || POR_BLOCO, parte = todos.slice(0, limite);
+    container.innerHTML = parte.map(([t, p]) => t === "r" ? retornoCard(p, coluna) : pedidoCard(p, coluna)).join("")
+      + (todos.length > limite ? `<div class="separacao-mais" data-mais-coluna="${coluna}">Carregando mais pedidos… (${todos.length - limite} restantes)</div>` : "");
+    parte.forEach(([t, p]) => { if (t === "p") state.visiveis.add(String(p.id)); });
+  }
+  const POR_BLOCO = 12;
+  let vigiaMais = null;
+  function vigiarMais() {
+    vigiaMais?.disconnect();
+    const alvos = document.querySelectorAll("[data-mais-coluna]");
+    if (!alvos.length || !("IntersectionObserver" in window)) return;
+    vigiaMais = new IntersectionObserver((entradas) => {
+      const col = entradas.find((e) => e.isIntersecting)?.target.dataset.maisColuna;
+      if (!col) return;
+      state.limite[col] = (state.limite[col] || POR_BLOCO) + POR_BLOCO;
+      renderFila();
+    }, { rootMargin: "300px" });
+    alvos.forEach((a) => vigiaMais.observe(a));
+  }
+  // Itens (peças, setor, kits, produção) só dos pedidos que estão na tela ou abertos.
+  async function garantirItens(ids) {
+    const faltam = [...new Set((ids || []).map(String))].filter((id) => !state.itensDe.has(id) && !state.itensPedindo.has(id));
+    if (!faltam.length) return false;
+    faltam.forEach((id) => state.itensPedindo.add(id));
+    try {
+      let linhas = [];
+      for (let i = 0; i < faltam.length; i += 40) {
+        const { data, error } = await state.supabase.from(TABLES.itens)
+          .select("*, itens:item_id(id,codigo,produto,descricao_total,foto_url,setor_estoque,tipo)")
+          .eq("empresa_id", state.empresaId).in("separacao_pedido_id", faltam.slice(i, i + 40))
+          .order("created_at", { ascending: true });
+        if (error) throw error;
+        linhas = linhas.concat(data || []);
+      }
+      const novos = await abrirKitsEmComponentes(linhas), lista = new Set(faltam);
+      const outros = state.itens.filter((i) => !lista.has(String(i.separacao_pedido_id)));
+      state.itens = novos; await aplicarProducao(faltam); state.itens = outros.concat(novos);
+      faltam.forEach((id) => state.itensDe.add(id));
+      return true;
+    } finally { faltam.forEach((id) => state.itensPedindo.delete(id)); }
   }
 
   function renderFila() {
@@ -611,7 +654,7 @@
     });
 
     // Separado e ainda não carregado chega com fluxo_etapa 'expedicao': fica em Concluídos até a Expedição começar.
-    const naTriagem=state.pedidosFiltrados.filter(p=>(p.fluxo_etapa==='triagem'||p.fluxo_etapa==='expedicao'||p.somente_consulta)&&(!state.meusSetores||itensDoPedido(p.id,true).length));
+    const naTriagem=state.pedidosFiltrados.filter(p=>(p.fluxo_etapa==='triagem'||p.fluxo_etapa==='expedicao'||p.somente_consulta)&&(!state.meusSetores||!state.itensDe.has(String(p.id))||itensDoPedido(p.id,true).length));
     const grupos = {
       aguardando: naTriagem.filter((pedido) => pedido.status === "pendente"),
       emSeparacao: naTriagem.filter((pedido) => STATUS_EM_ANDAMENTO.has(pedido.status)),
@@ -620,6 +663,7 @@
 
     const volta=state.pedidosFiltrados.filter(p=>['triagem_retorno','retorno_simultaneo'].includes(p.fluxo_etapa));
     const retornos = { aguardando: volta.filter(p=>!p.operacao?.retorno?.iniciado_em), andamento: volta.filter(p=>p.operacao?.retorno?.iniciado_em), separado: [] };
+    state.visiveis = new Set();
     renderContadores({
       aguardando: [...grupos.aguardando, ...retornos.aguardando],
       emSeparacao: [...grupos.emSeparacao, ...retornos.andamento],
@@ -636,6 +680,9 @@
     window.pintarFotosDecoradores?.({ sb: state.supabase, empresa: state.empresaId, pedidos: [...state.pedidos, ...(state.divergencias?.pedidos || [])] });
 
     if (window.lucide) lucide.createIcons();
+    vigiarMais();
+    const pedir = [...state.visiveis].filter((id) => !state.itensDe.has(id));
+    if (pedir.length) garantirItens(pedir).then((mudou) => { if (mudou) renderFila(); }).catch((e) => console.warn("Itens da fila:", e));
   }
 
   function renderPedidoAtual() {
@@ -945,21 +992,9 @@
 
       state.pedidos = await window.PedidoFluxo.fila(state.supabase,state.empresaId,'triagem');
 
-      const pedidoIds = state.pedidos.map((pedido) => pedido.id);
-      if (!pedidoIds.length) {
-        state.itens = [];
-      } else {
-        const { data: itens, error: erroItens } = await state.supabase
-          .from(TABLES.itens)
-          .select("*, itens:item_id(id,codigo,produto,descricao_total,foto_url,setor_estoque,tipo)")
-          .eq("empresa_id", state.empresaId)
-          .in("separacao_pedido_id", pedidoIds)
-          .order("created_at", { ascending: true });
-
-        if (erroItens) throw erroItens;
-        state.itens = await abrirKitsEmComponentes(itens || []);
-        await aplicarProducao(pedidoIds);
-      }
+      // Dez/2026: os itens não vêm mais de todos os pedidos de uma vez; cada cartão busca os seus ao aparecer.
+      state.itens = []; state.itensDe = new Set(); state.itensPedindo = new Set();
+      if (state.pedidoAtualId) await garantirItens([state.pedidoAtualId]);
       await carregarRetornos();
       // Nov/2026: pedidos com problema reportado na separação e ainda não resolvido ganham a bolinha vermelha no cartão.
       state.problemas = {};
@@ -1040,7 +1075,9 @@
       if (error) { console.warn("Produção da triagem indisponível:", error); return; }
       (Array.isArray(data) ? data : []).forEach((r) => mapa.set(r.pedido_id + "|" + r.item_id, r));
     }
+    const dos = new Set(pedidoIds.map(String));
     state.itens.forEach((item) => {
+      if (!dos.has(String(item.separacao_pedido_id))) return;
       const r = mapa.get(item.separacao_pedido_id + "|" + (item.virtual ? item.kitRow.item_id : item.item_id));
       if (!r) { delete item.prod; return; }
       const f = item.virtual ? Number(item.por_kit || 1) : 1;
@@ -1123,6 +1160,7 @@
 
   async function selecionarPedido(pedidoId) {
     state.pedidoAtualId = pedidoId;
+    await garantirItens([pedidoId]);
     await carregarHistorico();
     renderPedidoAtual();
   }
