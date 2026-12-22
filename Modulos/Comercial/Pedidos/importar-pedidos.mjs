@@ -1,7 +1,7 @@
 // Importação dos pedidos do sistema anterior (dez/2026): PDF → Helena lê (pedido-importador) → uma pessoa confere com o
 // PDF ao lado → OK → pedido_importacao_confirmar cria o pedido e registra quem conferiu. Sem o OK nada vira pedido.
 import * as C from "./importar-core.mjs?v=20261221-catalogo";
-import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261212";
+import { paginasDoPdf, hashDoArquivo, mostrarPdf } from "./importar-pdf.mjs?v=20261221-zoom";
 import { buscarTodos } from "../../../js/core/buscarTodos.mjs";
 import { abrirCadastroDoPedido } from "../../../js/pedido/pedido.cadastro.mjs";
 import { abrirCatalogoImportacao } from "./importar-catalogo.mjs?v=20261221-catalogo";
@@ -51,13 +51,13 @@ function linhaLista(x) {
     : x.status === "descartado" ? `${esc(x.descartado_motivo)}<small>${esc(x.descartado_por_nome)}</small>`
     : x.status === "erro" ? `<span class="ip-s e">${esc(x.erro || "Não foi possível ler")}</span>`
     : x.status === "lendo" ? `<span class="ip-s l">${parado ? "Leitura interrompida" : S.fila.some((f) => f.id === x.id) ? "Na fila" : "A Helena está lendo…"}</span>`
-    : repetido ? `<span class="ip-s e">O pedido ${esc(num)} apareceu mais de uma vez: confira um e descarte o outro</span>`
-    : x.divergencias?.length ? '<span class="ip-s e">Os valores não fecharam: confira com atenção</span>' : '<span class="ip-s c">Aguardando conferência</span>';
+    : repetido ? `<span class="ip-s r">O pedido ${esc(num)} apareceu mais de uma vez: confira um e descarte o outro</span>`
+    : x.divergencias?.length ? '<span class="ip-s v">Os valores não fecharam: confira com atenção</span>' : '<span class="ip-s c">Aguardando conferência</span>';
   const com = x.status === "conferir" ? travadoPorOutro(x.id) : null;
-  const acao = x.status === "conferir" ? `<button type="button" class="ip-b p" data-conferir="${x.id}">Conferir</button>`
-    : x.status === "abastecido" && x.pedido_id ? `<a class="ip-b" href="pedido.html?pedido=${x.pedido_id}&modo=editar">Abrir pedido</a>`
+  const acao = x.status === "abastecido" && x.pedido_id ? `<a class="ip-b" href="pedido.html?pedido=${x.pedido_id}&modo=editar">Abrir pedido</a>`
     : parado ? `<button type="button" class="ip-b" data-reler="${x.id}">Ler de novo</button>` : "";
-  return `<tr><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td>${S.aba === "conferir" ? `<td>${comQuemHtml(x)}</td>` : ""}<td>${sit}</td><td class="d">${acao}</td></tr>`;
+  const clica = x.status === "conferir" ? ` class="ip-linha-abre" data-conferir="${x.id}" tabindex="0" title="Abrir para conferir"` : "";
+  return `<tr${clica}><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td>${S.aba === "conferir" ? `<td>${comQuemHtml(x)}</td>` : ""}<td>${sit}</td>${S.aba === "conferir" ? "" : `<td class="d">${acao}</td>`}</tr>`;
 }
 function pintarLista() {
   const n = (k) => S.lista.filter((x) => grupo(x) === k).length;
@@ -65,7 +65,7 @@ function pintarLista() {
   const linhas = S.lista.filter((x) => grupo(x) === S.aba);
   if (S.aba === "abastecido") linhas.reverse();
   $("ipTabela").innerHTML = !linhas.length ? `<p class="ip-vazio">${VAZIO[S.aba]}</p>`
-    : `<table class="ip-tab"><thead><tr><th>Nº</th><th>Cliente</th><th>Evento</th><th>Local</th><th class="d">Total</th><th>Enviado por</th>${S.aba === "conferir" ? "<th>Com quem está</th>" : ""}<th>${S.aba === "abastecido" ? "Conferido por" : "Situação"}</th><th></th></tr></thead><tbody>${linhas.map(linhaLista).join("")}</tbody></table>`;
+    : `<table class="ip-tab"><thead><tr><th>Nº</th><th>Cliente</th><th>Evento</th><th>Local</th><th class="d">Total</th><th>Enviado por</th>${S.aba === "conferir" ? "<th>Com quem está</th>" : ""}<th>${S.aba === "abastecido" ? "Conferido por" : "Situação"}</th>${S.aba === "conferir" ? "" : "<th></th>"}</tr></thead><tbody>${linhas.map(linhaLista).join("")}</tbody></table>`;
 }
 
 // ---------------------------------------------------------------- envio e leitura (2 por vez)
@@ -166,12 +166,25 @@ async function abrir(id) {
     S.principal = S.c.extra ? await buscarPrincipal(S.c.numero) : null;
     if (S.principal) copiarDoPrincipal(S.c, S.principal);
     tela.innerHTML = `<div class="ip-cab"><button type="button" class="ip-b" data-voltar>← Voltar</button><div><strong class="ip-titulo">Conferir pedido ${esc(S.c.numero)}</strong><span>${esc(x.arquivo_nome)} · enviado por ${esc(x.enviado_por_nome)}</span></div><button type="button" class="ip-b" data-descartar>Descartar</button></div>
-      <div class="ip-duas"><div class="ip-pdf"><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a><div id="ipPaginas" tabindex="0" aria-label="PDF original"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
+      <div class="ip-duas"><div class="ip-pdf"><div class="ip-pdf-barra"><div class="ip-zoom" role="group" aria-label="Zoom do PDF"><button type="button" data-zoom="-1" aria-label="Diminuir o PDF" title="Diminuir">−</button><span data-zoom-n>${Math.round(zoomPdf() * 100)}%</span><button type="button" data-zoom="1" aria-label="Aumentar o PDF" title="Aumentar">+</button><button type="button" data-zoom="0" class="ip-zoom-txt" title="Voltar ao tamanho da coluna">Ajustar</button></div><a class="ip-l" href="${S.pdfUrl}" target="_blank">Abrir o PDF em outra aba</a></div><div id="ipPaginas" tabindex="0" aria-label="PDF original" style="--ip-zoom:${zoomPdf()}"><p class="ip-vazio">${S.pdfUrl ? "Abrindo o PDF…" : "Não foi possível abrir o PDF."}</p></div></div><div class="ip-form" id="ipForm"></div></div>
       <div class="ip-rodape"><div id="ipPend" role="status"></div><button type="button" class="ip-b p g" id="ipOk">Está certo, criar o pedido</button></div>`;
     pintarForm();
     if (pdf.data) mostrarPdf(pdf.data, $("ipPaginas")).catch((e) => { console.warn("[Importar] PDF:", e); $("ipPaginas").textContent = "Não foi possível mostrar o PDF aqui. Use o link acima."; });
   } catch (e) { avisar("Não foi possível abrir: " + e.message); fechar(); }
 }
+// Zoom do PDF da conferência (21/12/2026): 50% a 300%, lembrado no navegador. Mantém o mesmo ponto do PDF no meio da tela.
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+const zoomPdf = () => { const z = Number(localStorage.getItem("importar_zoom_pdf")); return ZOOMS.includes(z) ? z : 1; };
+function mudarZoomPdf(passo) {
+  const caixa = $("ipPaginas"); if (!caixa) return;
+  const antes = zoomPdf(), i = ZOOMS.indexOf(antes), novo = passo === 0 ? 1 : ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + passo))];
+  const cx = (caixa.scrollLeft + caixa.clientWidth / 2) / (caixa.scrollWidth || 1), cy = (caixa.scrollTop + caixa.clientHeight / 2) / (caixa.scrollHeight || 1);
+  localStorage.setItem("importar_zoom_pdf", String(novo));
+  caixa.style.setProperty("--ip-zoom", novo);
+  document.querySelector("[data-zoom-n]").textContent = Math.round(novo * 100) + "%";
+  caixa.scrollLeft = cx * caixa.scrollWidth - caixa.clientWidth / 2; caixa.scrollTop = cy * caixa.scrollHeight - caixa.clientHeight / 2;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-zoom]"); if (b && b.closest(".ip-pdf")) mudarZoomPdf(Number(b.dataset.zoom)); });
 function fechar() { salvarRascunho(); window.EasyLocTrava?.soltar(); S.x = S.c = S.principal = null; S.estoqueHtml = ""; $("ipConferir").hidden = true; $("ipConferir").innerHTML = ""; $("ipLista").hidden = false; carregarLista(); }
 
 const opt = (v, atual, r = v) => `<option value="${esc(v)}"${v === atual ? " selected" : ""}>${esc(r)}</option>`;
@@ -494,7 +507,10 @@ function descartar() {
 }
 
 // ---------------------------------------------------------------- início
+$("ipLista").addEventListener("keydown", (e) => { const linha = e.target.closest?.("tr[data-conferir]"); if (linha && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrir(linha.dataset.conferir); } });
 $("ipLista").addEventListener("click", (e) => {
+  const linha = e.target.closest("tr[data-conferir]");
+  if (linha && !e.target.closest("button, a")) return abrir(linha.dataset.conferir);
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.aba) { S.aba = b.dataset.aba; pintarLista(); }
   if (b.dataset.conferir) abrir(b.dataset.conferir);

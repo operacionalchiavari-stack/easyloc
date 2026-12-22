@@ -191,3 +191,25 @@ html:root:is(#ip-o#ip-o#ip-o,html) .ip-estoque-al ul{margin:6px 0 0;padding-left
 html.ip-cat-aberto,html.ip-cat-aberto body{overflow:hidden}
 .ip-b-pri{background:var(--el-button-primary-bg,#123f86)!important;color:#fff!important;border-color:transparent!important}
 .ip-cat [data-cat-ok][hidden]{display:none!important}
+
+/* Fila: a linha abre a conferência e a situação vira um card colorido (21/12/2026) */
+.ip-tab tr.ip-linha-abre{cursor:pointer}
+.ip-tab tr.ip-linha-abre:hover td{background:#f3f7fc}
+.ip-tab tr.ip-linha-abre:focus-visible{outline:2px solid var(--el-button-primary-bg,#123f86);outline-offset:-2px}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-s{display:inline-block;padding:6px 11px;border-radius:9px;border:1px solid;font:500 12.5px/1.35 Inter,sans-serif;max-width:340px}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-s.c{background:#fff7e0;border-color:#f0d58a;color:#7a5200}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-s.v{background:#fdeee4;border-color:#f3b98f;color:#a2410d}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-s.r{background:#f1ebfc;border-color:#c9b5f0;color:#5b33a8}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-s.e{background:#fdecec;border-color:#f1aaaa;color:#a8211c}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-s.l{background:#eaf1fb;border-color:#b5cbec;color:#123f86}
+
+/* Zoom do PDF da conferência (21/12/2026) */
+.ip-pdf-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border-bottom:1px solid #e3e7ec}
+.ip-pdf>.ip-pdf-barra a{margin:0!important}
+.ip-zoom{display:flex;align-items:center;gap:4px}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-zoom button{min-width:32px;height:32px;padding:0 8px;border:1px solid #d5dbe3;border-radius:8px;background:#fff;color:#1f2020;font:600 17px/1 Inter,sans-serif;cursor:pointer}
+html:root:is(#ip#ip#ip#ip#ip#ip#ip,html) .ip-zoom .ip-zoom-txt{font:500 12.5px Inter,sans-serif;margin-left:4px}
+.ip-zoom button:hover{border-color:#123f86}
+.ip-zoom [data-zoom-n]{min-width:46px;text-align:center;font:500 13px Inter,sans-serif;color:#4f4f4f}
+.ip-pdf #ipPaginas canvas{width:calc(100% * var(--ip-zoom,1));max-width:none}
+.ip-pdf>.ip-pdf-barra{flex:none;overflow:visible;background:#fff;min-height:0}

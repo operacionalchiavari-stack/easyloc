@@ -54,7 +54,7 @@ export async function mostrarPdf(arquivo, alvo) {
   const lib = await carregar(), pdf = await lib.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()), cMapUrl: CDN + "cmaps/", cMapPacked: true, standardFontDataUrl: CDN + "standard_fonts/" }).promise;
   alvo.replaceChildren();
   for (let n = 1; n <= pdf.numPages; n++) {
-    const pagina = await pdf.getPage(n), v = pagina.getViewport({ scale: 1700 / pagina.getViewport({ scale: 1 }).width }), c = document.createElement("canvas");
+    const pagina = await pdf.getPage(n), v = pagina.getViewport({ scale: 2200 / pagina.getViewport({ scale: 1 }).width }), c = document.createElement("canvas");
     c.width = v.width; c.height = v.height; alvo.append(c);
     await pagina.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
   }
