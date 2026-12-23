@@ -22,7 +22,7 @@ const grupo = (x) => (x.status === "erro" ? "lendo" : x.status);
 // ---------------------------------------------------------------- fila
 async function carregarLista() {
   const { data, error } = await buscarTodos(() => sb.from("pedido_importacoes")
-    .select("id,arquivo_nome,arquivo_path,status,erro,numero_origem,pedido_id,enviado_por,enviado_por_nome,enviado_em,conferido_por_nome,conferido_em,descartado_por_nome,descartado_motivo,cliente:leitura->>cliente,data_evento:leitura->>data_evento,local:leitura->entrega->>local_nome,total:leitura->valor_total,divergencias:leitura->divergencias")
+    .select("id,arquivo_nome,arquivo_path,status,erro,numero_origem,pedido_id,enviado_por,enviado_por_nome,enviado_em,conferido_por_nome,conferido_em,descartado_por_nome,descartado_motivo,comentario,comentario_por,comentario_nome,comentario_em,cliente:leitura->>cliente,data_evento:leitura->>data_evento,local:leitura->entrega->>local_nome,total:leitura->valor_total,divergencias:leitura->divergencias")
     .eq("empresa_id", S.empresa).order("enviado_em").order("id"));
   if (error) { avisar("Não foi possível carregar a fila. " + error.message); return; }
   S.lista = data;
@@ -57,9 +57,12 @@ function linhaLista(x) {
   const acao = x.status === "abastecido" && x.pedido_id ? `<a class="ip-b" href="pedido.html?pedido=${x.pedido_id}&modo=editar">Abrir pedido</a>`
     : parado ? `<button type="button" class="ip-b" data-reler="${x.id}">Ler de novo</button>` : "";
   const clica = x.status === "conferir" ? ` class="ip-linha-abre" data-conferir="${x.id}" tabindex="0" title="Abrir para conferir"` : "";
-  return `<tr${clica}><td><span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td>${S.aba === "conferir" ? `<td>${comQuemHtml(x)}</td>` : ""}<td>${sit}</td>${S.aba === "conferir" ? "" : `<td class="d">${acao}</td>`}</tr>`;
+  const com_ = window.FinanceiroComentarios ? window.FinanceiroComentarios.botao(x, "importacao") : "";
+  return `<tr${clica}><td class="ip-td-num">${com_}<span class="ip-num">${esc(num || "—")}</span></td><td>${esc(x.cliente || doNome?.cliente || x.arquivo_nome)}</td><td>${dia(x.data_evento || doNome?.data)}</td><td>${esc(x.local || doNome?.local || "—")}</td><td class="d">${x.total ? brl(x.total) : "—"}</td><td>${enviadoPorHtml(x)}</td>${S.aba === "conferir" ? `<td>${comQuemHtml(x)}</td>` : ""}<td>${sit}</td>${S.aba === "conferir" ? "" : `<td class="d">${acao}</td>`}</tr>`;
 }
-function pintarLista() {
+function pintarLista(forcar) {
+  // Com uma observação sendo escrita na lista, a atualização automática espera (senão apagaria o texto).
+  if (!forcar && $("ipTabela").querySelector(".fin-com-ed")) return;
   const n = (k) => S.lista.filter((x) => grupo(x) === k).length;
   $("ipAbas").innerHTML = ABAS.map(([k, r]) => `<button type="button" role="tab" aria-selected="${S.aba === k}" data-aba="${k}">${r}${n(k) ? ` <i class="ip-n">${n(k)}</i>` : ""}</button>`).join("");
   const linhas = S.lista.filter((x) => grupo(x) === S.aba);
@@ -507,12 +510,12 @@ function descartar() {
 }
 
 // ---------------------------------------------------------------- início
-$("ipLista").addEventListener("keydown", (e) => { const linha = e.target.closest?.("tr[data-conferir]"); if (linha && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrir(linha.dataset.conferir); } });
+$("ipLista").addEventListener("keydown", (e) => { if (e.target.closest?.("button, a, textarea, .fin-com-ed")) return; const linha = e.target.closest?.("tr[data-conferir]"); if (linha && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrir(linha.dataset.conferir); } });
 $("ipLista").addEventListener("click", (e) => {
   const linha = e.target.closest("tr[data-conferir]");
   if (linha && !e.target.closest("button, a")) return abrir(linha.dataset.conferir);
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.aba) { S.aba = b.dataset.aba; pintarLista(); }
+  if (b.dataset.aba) { S.aba = b.dataset.aba; pintarLista(true); }
   if (b.dataset.conferir) abrir(b.dataset.conferir);
   if (b.dataset.reler) reler(b.dataset.reler);
   if (b.id === "ipVoltar") location.href = "CentralPedidos.html";
@@ -522,6 +525,16 @@ for (const ev of ["dragover", "dragleave", "drop"]) $("ipSolte").addEventListene
 addEventListener("beforeunload", (e) => { if (S.ativos || S.fila.length) e.preventDefault(); });
 (async () => {
   await window.aguardarContexto(); S.empresa = window.__CONTEXT.empresa_id; await carregarLista();
+  window.FinanceiroComentarios?.ligar($("ipTabela"), {
+    contexto: async () => ({ sb, empresa: S.empresa }),
+    obter: (tipo, id) => (tipo === "importacao" ? S.lista.find((x) => x.id === id) || null : null),
+    salvar: async (ctx, tipo, id, texto, versao) => {
+      const res = await ctx.sb.rpc("pedido_importacao_comentar", { p_id: id, p_texto: texto, p_versao: versao });
+      // Depois de o editor fechar, redesenha a fila para a observação aparecer (ou sumir) na linha.
+      if (!res.error) { const x = S.lista.find((y) => y.id === id); if (x) Object.assign(x, res.data); setTimeout(() => pintarLista(true), 0); }
+      return res;
+    },
+  });
   window.EasyLocTrava?.vigiar(S.empresa, "importacao", () => { if (!S.x) carregarLista(); });
   setInterval(() => { if (!S.x && document.visibilityState === "visible") carregarLista(); }, 20000);
 })();
