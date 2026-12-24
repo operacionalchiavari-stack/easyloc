@@ -14,6 +14,8 @@
   const iso = (d) => d.toISOString().slice(0, 10);
   async function carregar() {
     if (!S.sb || !S.emp) return;
+    // Quem só consulta a escala (ver o cronograma) não vê o Uber: nem pergunta ao banco.
+    const perm = window.EasyLocPermissions; if (perm?.hasPermission && !perm.hasPermission('logistica.planejamento.visualizar')) return;
     const hoje = new Date(), de = new Date(hoje.getTime() - 30 * 864e5), ate = new Date(hoje.getTime() + 400 * 864e5);
     S.inicio=S.inicio||iso(de);S.fim=S.fim||iso(ate);const sequencia=++S.sequencia;
     const { data, error } = await S.sb.rpc("uber_painel", { p_empresa: S.emp, p_inicio: S.inicio, p_fim: S.fim });

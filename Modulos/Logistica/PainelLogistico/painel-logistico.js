@@ -56,7 +56,8 @@
   async function buscarFaixa(de, n) {
     const partes = await Promise.all(Array.from({length: Math.ceil(n / BLOCO)}, async (_, k) => {
       const inicio= somar(de,k*BLOCO),quantos=Math.min(BLOCO,n-k*BLOCO),r=await chamar('ESC_painel',inicio,quantos,false);
-      if(window.supabaseClient?.rpc){
+      // Disponibilidade do RH só serve para quem escala (quem só consulta a escala não pergunta).
+      if(window.supabaseClient?.rpc&&window.EasyLocPermissions?.hasPermission?.('logistica.planejamento.visualizar')!==false){
         try{const q=await window.supabaseClient.rpc('rh_disponibilidade_logistica',{p_inicio:inicio,p_fim:somar(inicio,quantos-1)});if(q.error)throw Error(q.error.message);if(!Array.isArray(q.data))throw Error('Resposta de disponibilidade inválida');r.disponibilidade_rh=q.data;}
         catch(err){r.rh_erro='Não foi possível verificar a disponibilidade do RH. Atualize antes de escalar pessoas. '+err.message;r.disponibilidade_rh=[];}
       }

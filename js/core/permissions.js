@@ -222,6 +222,7 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     [/Logistica\/Cameras\//i, 'logistica.planejamento.visualizar'], // Câmeras ao vivo (CameraApp é o app do celular)
     [/PainelLogistico/i, 'logistica.planejamento.visualizar'],
     [/Logistica\/cadastro-prestadores/i, 'logistica.planejamento.visualizar'], // Cadastros › Free e Uber (aprovação dos free saiu do RH)
+    [/Cronograma\/montador\.html/i, 'logistica.cronograma.montagem'], // App do Montador: só quem trabalha na montagem
     [/Cronograma/i, 'logistica.cronograma.visualizar'],
     [/Expedicao|EntregasColetas/i, 'logistica.expedicao.visualizar'],
     [/Planejamento|Roteirizacao|EquipeRotas|cadastro-caminhoes/i, 'logistica.planejamento.visualizar'],
@@ -252,6 +253,8 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     // O.S e O.P (nov/2026): a tela junta Ordens de produção e de serviço; entra quem vê qualquer uma das duas.
     if (/\/Modulos\/Producao\/ordens-painel\.html$/i.test(path)) return cache.permissions.get('producao.ordens.visualizar') === true || cache.permissions.get('estoque.almoxarifado.visualizar') === true;
     const match = routes.find(([pattern]) => pattern.test(path));
+    // Conferência (carregamento/descarregamento/volta): abre pela Triagem e pela Expedição.
+    if (/\/Modulos\/Logistica\/Conferencia\//i.test(path)) return hasPermission('logistica.separacao.visualizar') || hasPermission('logistica.expedicao.visualizar');
     if (/\/Modulos\/Logistica\/(PainelLogistico|EntregasColetas)\//i.test(path)) return hasPermission('logistica.planejamento.visualizar') || hasPermission('logistica.expedicao.visualizar') || hasPermission('logistica.cronograma.visualizar');
     return match ? hasPermission(match[1]) : /\/(dashboard|usuario)\.html$/i.test(path);
   }

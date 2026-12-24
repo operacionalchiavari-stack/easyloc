@@ -91,7 +91,8 @@
     const chaves = {equipe: 'logistica.planejamento.visualizar', entrega: 'logistica.expedicao.visualizar', coleta: 'logistica.expedicao.visualizar', fretes: 'logistica.planejamento.visualizar', free: 'logistica.planejamento.visualizar', uber: 'logistica.planejamento.visualizar', divergencias: 'logistica.planejamento.visualizar', luisa: 'logistica.planejamento.visualizar', parametros: 'logistica.planejamento.visualizar'};
     abas.forEach(aba => {
       const nome = aba.dataset.modulo;
-      const pode = !permissoes || permissoes.hasPermission(chaves[nome]);
+      // A escala (Equipes) também abre só para consulta a quem vê o cronograma; alterar continua exigindo o planejamento.
+      const pode = !permissoes || permissoes.hasPermission(chaves[nome]) || (nome === 'equipe' && permissoes.hasPermission('logistica.cronograma.visualizar'));
       aba.hidden = !pode;
       document.getElementById(aba.getAttribute('aria-controls')).hidden = true;
       if (pode) permitidos.add(nome);
