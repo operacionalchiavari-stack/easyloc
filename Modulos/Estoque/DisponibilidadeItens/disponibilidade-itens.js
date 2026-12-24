@@ -596,7 +596,7 @@
         '<span class="dispon-ped-nome">' + escapeHtml(p.cliente_nome || "Pedido " + (p.numero_pedido || "")) + "</span></span></th>";
     };
     tr.innerHTML = '<th class="dispon-fixa dispon-fixa-1">Foto</th><th class="dispon-fixa dispon-fixa-2">Item</th><th>Categoria</th>' + '<th class="dispon-quantity-cell">Total</th>' +
-      '<th class="dispon-quantity-cell">Manutencao</th><th class="dispon-quantity-cell">Reservado</th><th class="dispon-quantity-cell dispon-fixa dispon-fixa-3">Disponivel</th>' + (pedidos.length ? pedidos.map(colPedido).join("") : '<th class="dispon-quantity-cell dispon-col-pedido dispon-divisao">Pedidos<span class="dispon-ped-cli">nenhum no período</span></th>');
+      '<th class="dispon-quantity-cell">Manutenção</th><th class="dispon-quantity-cell">Reservado</th><th class="dispon-quantity-cell dispon-fixa dispon-fixa-3">Disponível</th>' + (pedidos.length ? pedidos.map(colPedido).join("") : '<th class="dispon-quantity-cell dispon-col-pedido dispon-divisao">Pedidos<span class="dispon-ped-cli">nenhum no período</span></th>');
     if (visao === "pedidos" && !soFotos) carregarFotosClientes(pedidos);
     if (soFotos) agendarCabecalho();
   }

@@ -129,19 +129,22 @@
     const empresa = ctx?.empresa_id || window.__CONTEXT?.empresa_id;
     if (!empresa) return;
     const porId = new Map(etapas.map(e => [String(e.id), e]));
-    document.querySelectorAll('[data-etapa-id]').forEach(card => {
-      const e = porId.get(card.dataset.etapaId), avatar = card.querySelector('[data-decorador-foto]');
-      if (!e || !avatar) return;
-      const chave = JSON.stringify([empresa,e.cliente_id || null,e.cliente]);
-      if (!fotosDecoradores.has(chave)) fotosDecoradores.set(chave, (async () => {
-        let q = sb.from('clientes_empresas').select('catalogo_logo_url').eq('empresa_id',empresa);
-        q = e.cliente_id ? q.eq('id',e.cliente_id) : q.eq('nome_razao',e.cliente || '');
-        const {data,error} = await q.limit(1);
-        if (error) return '';
-        const url = data?.[0]?.catalogo_logo_url || '';
-        return /^https?:\/\//i.test(url) ? url : '';
-      })().catch(() => ''));
-      fotosDecoradores.get(chave).then(url => {
+    const cartoes = [...document.querySelectorAll('[data-etapa-id]')].map(card => [card, porId.get(card.dataset.etapaId), card.querySelector('[data-decorador-foto]')]).filter(([, e, av]) => e && av);
+    const chaveDe = e => JSON.stringify([empresa, e.cliente_id || null, e.cliente]);
+    // fotos que faltam: uma consulta para todos (antes, uma por cliente)
+    const faltam = cartoes.map(([, e]) => e).filter(e => !fotosDecoradores.has(chaveDe(e)));
+    if (faltam.length) {
+      const busca = (async () => {
+        const ids = [...new Set(faltam.map(e => e.cliente_id).filter(Boolean))], nomes = [...new Set(faltam.filter(e => !e.cliente_id && e.cliente).map(e => e.cliente))];
+        const [a, b] = await Promise.all([
+          ids.length ? sb.from('clientes_empresas').select('id,catalogo_logo_url').eq('empresa_id', empresa).in('id', ids) : { data: [] },
+          nomes.length ? sb.from('clientes_empresas').select('nome_razao,catalogo_logo_url').eq('empresa_id', empresa).in('nome_razao', nomes) : { data: [] }]);
+        return { id: new Map((a.data || []).map(r => [r.id, r.catalogo_logo_url])), nome: new Map((b.data || []).map(r => [r.nome_razao, r.catalogo_logo_url])) };
+      })().catch(() => ({ id: new Map(), nome: new Map() }));
+      faltam.forEach(e => { if (!fotosDecoradores.has(chaveDe(e))) fotosDecoradores.set(chaveDe(e), busca.then(m => { const url = (e.cliente_id ? m.id.get(e.cliente_id) : m.nome.get(e.cliente || '')) || ''; return /^https?:\/\//i.test(url) ? url : ''; })); });
+    }
+    cartoes.forEach(([, e, avatar]) => {
+      fotosDecoradores.get(chaveDe(e)).then(url => {
         if (!url || !avatar.isConnected) return;
         const img = document.createElement('img');
         img.alt = 'Foto de ' + (e.cliente || 'decorador'); img.loading = 'lazy';

@@ -637,10 +637,15 @@
     var vagas = await emLote(etapas.filter(function(e){return !planejamento[e.pedido_id]?.somente_consulta;}).map(function (e) { return e.id; }), function (b) { return c.from("free_vagas").select("id,etapa_id").in("etapa_id", b).neq("status", "CANCELADA"); });
     var insc = await emLote(vagas.map(function (v) { return v.id; }), function (b) { return c.from("free_inscricoes").select("vaga_id,nome,status").in("vaga_id", b).eq("status", "CONFIRMADO"); });
     var vols = {}; var pidsVol = Array.from(new Set(etapas.map(function (e) { return e.pedido_id; }).filter(Boolean)));
-    (await emParalelo(pidsVol, function (pid) { return memo("vol:" + pid, 4000, function () { return rpc("operacao_volume_pedido", { p_pedido: pid }); }); })).forEach(function (v, k) { vols[pidsVol[k]] = v; });
+    // volume de todos os pedidos numa consulta só (antes, uma por pedido)
+    async function volumes(ids, grupo) { var r = {}; if (!ids.length) return r;
+      try { r = (await memo((grupo ? "volsg:" : "vols:") + ids.slice().sort().join(","), 4000, function () { return rpc("operacao_volume_pedidos", { p_pedidos: ids, p_grupo: !!grupo }); })) || {}; }
+      catch (e) { (await emParalelo(ids, function (pid) { return rpc("operacao_volume_pedido", { p_pedido: pid, p_grupo: !!grupo }); })).forEach(function (v, k) { r[ids[k]] = v; }); }
+      return r; }
+    vols = await volumes(pidsVol, false);
     // pedido extra (out/2026): da coleta em diante o volume é o do principal + extras
     var volsGrupo = {}; var pidsGrupo = Array.from(new Set(etapas.filter(function (e) { return ["desmontagem", "descarregamento", "triagem_volta"].indexOf(e.tipo) >= 0; }).map(function (e) { return e.pedido_id; }).filter(Boolean)));
-    (await emParalelo(pidsGrupo, function (pidv) { return memo("volg:" + pidv, 4000, function () { return rpc("operacao_volume_pedido", { p_pedido: pidv, p_grupo: true }); }); })).forEach(function (v, k) { volsGrupo[pidsGrupo[k]] = v; });
+    volsGrupo = await volumes(pidsGrupo, true);
     var listas = await Promise.all([memo("cams:" + emp, 4000, caminhoesLista), memo("pess:" + emp, 4000, pessoas)]), cams = listas[0], pess = listas[1];
     var hoje = hojeISO(), mConf = {}; (conflitos || []).forEach(function (x) { (mConf[x.etapa_id] = mConf[x.etapa_id] || []).push(x.mensagem); });
     var vagaDe = {}; vagas.forEach(function (v) { vagaDe[v.etapa_id] = v.id; });

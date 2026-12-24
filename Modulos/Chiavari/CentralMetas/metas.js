@@ -500,10 +500,12 @@ async function carregarFotosPessoas(pessoas) {
     if (error) return;
     const fotos = new Map((data || []).map((p) => [p.id, p.foto_url]));
     const urls = new Map();
-    await Promise.allSettled([...new Set([...fotos.values()].filter((f) => f && !/^https?:\/\//i.test(f)))].map(async (path) => {
-      const { data } = await sb.storage.from('funcionarios-fotos').createSignedUrl(path, 3600);
-      if (data?.signedUrl) urls.set(path, data.signedUrl);
-    }));
+    // um pedido só para todas as fotos (antes era um por foto)
+    const paths = [...new Set([...fotos.values()].filter((f) => f && !/^https?:\/\//i.test(f)))];
+    if (paths.length) {
+      const { data } = await sb.storage.from('funcionarios-fotos').createSignedUrls(paths, 3600);
+      (data || []).forEach((r, i) => { if (r?.signedUrl) urls.set(r.path || paths[i], r.signedUrl); });
+    }
     pessoas.forEach((p) => { const foto = fotos.get(p.id); p.foto = /^https?:\/\//i.test(foto || '') ? foto : urls.get(foto) || ''; });
   } catch (_) { /* Sem foto de RH, usa o avatar da conta ou as iniciais. */ }
 }

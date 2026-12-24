@@ -98,7 +98,7 @@ const {count}=await s.sb.from('acervo_contagens_gerais').select('id',{count:'exa
   window.EasyLocAoVivo?.vigiar({nome:'acervo',empresa:s.empresa,
    tabelas:['acervo_contagens_gerais','operacao_ocorrencias','separacao_ocorrencias','acervo_retornos','acervo_os','separacoes_pedidos','operacao_etapas'],
    ocupado:()=>!!document.querySelector('.ac-dialogo[open]')||!!document.activeElement?.closest?.('#acConteudo')?.matches&&!!document.activeElement.matches('input,select,textarea'),
-   aoMudar:async()=>{contarDivergencias();window.AcervoSaidas?.contar({sb:s.sb,empresa:s.empresa});
+   aoMudar:async()=>{window.AcervoSaidas?.esquecer?.();contarDivergencias();window.AcervoSaidas?.contar({sb:s.sb,empresa:s.empresa});
     if(s.aba==='saidas'||s.aba==='divergencias'){const y=window.scrollY;render();setTimeout(()=>window.scrollTo({top:y,behavior:'instant'}),300);}}});
  }
  document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{if(b.dataset.aba==='inventario'&&s.aba!=='inventario')s.inv=null;s.aba=b.dataset.aba;render();});

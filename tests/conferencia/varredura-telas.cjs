@@ -39,7 +39,7 @@ const email = process.argv[2], filtro = (process.argv[3] || "").toLowerCase();
       else await dash.evaluate((l) => window.carregarNaMain(l.html, l.js, null, l.css), it.legado);
     } catch (e) { pe.push("abrir: " + e.message); }
     await dash.waitForTimeout(10000);
-    const info = await dash.evaluate(() => {
+    const info = await dash.evaluate((TEXTO) => {
       const fr = document.getElementById("appModuleFrame");
       const ok = fr && fr.offsetParent !== null && fr.contentDocument;
       const doc = ok ? fr.contentDocument : document;
@@ -48,8 +48,8 @@ const email = process.argv[2], filtro = (process.argv[3] || "").toLowerCase();
       const avisos = (txt.match(/(sem acesso[^\n]{0,60}|não foi possível[^\n]{0,80}|\berro\b[^\n]{0,80}|Carregando[^\n]{0,30}|\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b)/g) || []).slice(0, 8);
       const alertas = [...document.querySelectorAll(".alerta-global, .el-alert, [role=alert]")].map((a) => a.innerText.trim()).filter(Boolean).slice(0, 3);
       const sc = doc.scrollingElement; const rola = sc ? sc.scrollWidth - sc.clientWidth : 0;
-      return { avisos, alertas, tamanho: txt.length, rolaLado: rola };
-    }).catch((e) => ({ avisos: ["(leitura falhou: " + e.message + ")"], alertas: [], tamanho: 0, rolaLado: 0 }));
+      return { avisos, alertas, tamanho: txt.length, rolaLado: rola, texto: TEXTO ? txt.slice(0, 60000) : undefined };
+    }, !!process.env.TEXTO).catch((e) => ({ avisos: ["(leitura falhou: " + e.message + ")"], alertas: [], tamanho: 0, rolaLado: 0 }));
     const arq = String(n).padStart(2, "0") + "-" + it.nome.replace(/[^\wÀ-ú]+/g, "-").slice(0, 60) + ".png";
     await dash.screenshot({ path: path.join(pasta, arq) }).catch(() => {});
     dash.off("pageerror", ouvir);
@@ -58,6 +58,6 @@ const email = process.argv[2], filtro = (process.argv[3] || "").toLowerCase();
     const flag = r.erros.length || r.falhas.length || r.alertas.length || r.rolaLado > 2;
     console.log(`${flag ? "!!" : "ok"} ${n} ${it.nome}${r.erros.length ? " · ERRO " + r.erros[0].slice(0, 160) : ""}${r.falhas.length ? " · FALHA " + r.falhas.join(" ; ").slice(0, 300) : ""}${r.alertas.length ? " · ALERTA " + r.alertas[0].slice(0, 120) : ""}${r.rolaLado > 2 ? " · ROLA " + r.rolaLado : ""}${r.avisos.length ? " · txt " + r.avisos.join(" / ").slice(0, 160) : ""}`);
   }
-  fs.writeFileSync(path.join(K.C.raiz, "outputs", "conferencia", "varredura-" + conta + ".json"), JSON.stringify(rel, null, 1));
+  fs.writeFileSync(path.join(K.C.raiz, "outputs", "conferencia", "varredura-" + conta + (process.env.TEXTO ? "-texto" : "") + ".json"), JSON.stringify(rel, null, 1));
   await nav.browser.close(); process.exit(0);
 })().catch((e) => { console.error("ERRO:", e.message); process.exit(1); });

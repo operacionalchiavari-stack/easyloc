@@ -263,9 +263,18 @@
   vigiarFim(host,esc);
  }
 
+ // uma busca serve a tela e o selo da aba: pedido igual ao mesmo tempo vira um, e o resultado vale por 15 s
+ // (uma busca de mais dias também atende quem pede menos). Mudança no banco apaga (esquecerBuscas).
+ let buscas=[];
+ function esquecerBuscas(){buscas=[];}
  async function buscar(ctx,dias){
-  const {data,error}=await ctx.sb.rpc('acervo_proximas_saidas',{p_empresa:ctx.empresa,p_dias:dias});
-  if(error)throw Error(error.message);return Array.isArray(data)?data:[];
+  const agora=Date.now();buscas=buscas.filter(b=>agora-b.t<15000&&b.empresa===ctx.empresa);
+  const ja=buscas.find(b=>b.dias>=dias);
+  if(ja)return ja.p;
+  const p=(async()=>{const {data,error}=await ctx.sb.rpc('acervo_proximas_saidas',{p_empresa:ctx.empresa,p_dias:dias});
+   if(error)throw Error(error.message);return Array.isArray(data)?data:[];})();
+  buscas.push({t:agora,empresa:ctx.empresa,dias,p});p.catch(()=>{buscas=buscas.filter(b=>b.p!==p);});
+  return p;
  }
  let cargaId=0;
  async function carregar(ctx){
@@ -290,7 +299,7 @@
 
  let badgeCtx=null;
  addEventListener('focus',()=>{if(badgeCtx)window.AcervoSaidas.contar(badgeCtx);});
- addEventListener('storage',e=>{const ctx=badgeCtx||ctxAtual;if(e.key!=='acervo_sinais_atualizados'||!ctx)return;try{if(JSON.parse(e.newValue)?.empresa!==ctx.empresa)return;}catch{return;}window.AcervoSaidas.contar(ctx);if(ctxAtual&&document.querySelector('[data-aba=saidas][aria-selected=true]'))window.AcervoSaidas.render(ctxAtual);});
+ addEventListener('storage',e=>{const ctx=badgeCtx||ctxAtual;if(e.key!=='acervo_sinais_atualizados'||!ctx)return;try{if(JSON.parse(e.newValue)?.empresa!==ctx.empresa)return;}catch{return;}esquecerBuscas();window.AcervoSaidas.contar(ctx);if(ctxAtual&&document.querySelector('[data-aba=saidas][aria-selected=true]'))window.AcervoSaidas.render(ctxAtual);});
  window.AcervoSaidas={
   async render(ctx){
    const {host,esc}=ctx;ctxAtual=ctx;st.dias=PASSO;
@@ -309,7 +318,7 @@
     +'</div>'
     +'<div data-sa-erro hidden role="status"></div><div data-sa-mensal hidden aria-live="polite"></div>'
     +'<div class="sa-tabela-wrap" data-sa-diario><table class="sa-tabela"><thead><tr><th class="sa-col-item">Item</th><th class="sa-col-pedido">Pedido e cliente</th><th class="sa-col-local">Local</th><th class="sa-num sa-col-estoque">Estoque</th><th class="sa-num sa-col-manutencao">Manutenção</th><th class="sa-num sa-col-fora">Fora</th><th class="sa-num sa-col-reservado">Reservado</th><th class="sa-num sa-col-livre">Livre</th><th class="sa-col-protecao">Proteção (precisa de / tem)</th><th class="sa-col-sinais">Sinalizações</th></tr></thead><tbody data-sa-corpo><tr><td colspan="10" class="sa-vazio">Carregando…</td></tr></tbody></table></div></section>';
-   host.querySelector('[data-sa-busca]').oninput=e=>{st.busca=e.target.value;desenhar(host,esc);};
+   let tBusca=0;host.querySelector('[data-sa-busca]').oninput=e=>{st.busca=e.target.value;clearTimeout(tBusca);tBusca=setTimeout(()=>{if(host.isConnected)desenhar(host,esc);},250);};
    host.querySelector('[data-sa-so]').onchange=e=>{st.so=e.target.checked;desenhar(host,esc);};
    // (18/11/2026) dia/período: filtra os dias; se o fim passa do que já foi carregado, busca mais dias
    let periodoGeracao=0;
@@ -342,7 +351,8 @@
    try{await configurar(ctx);await carregar(ctx);if(st.atalho)await aplicarPeriodo(false);else desenhar(host,esc);window.AcervoSaidas.contar(ctx);}catch(err){st.erro=err.message;desenhar(host,esc);}
   },
   // bolinha da aba (itens com problema nos próximos N dias), sem abrir a aba
-  async contar(ctx){badgeCtx=ctx;try{await configurar(ctx);const dias=Math.max(1,...Object.values(regras||{}).filter(r=>r.mostrar&&r.dias!==null).map(r=>r.dias));const d=await buscar(ctx,dias);atualizarBadge(d);}catch{}}
+  async contar(ctx){badgeCtx=ctx;try{await configurar(ctx);const dias=Math.max(1,...Object.values(regras||{}).filter(r=>r.mostrar&&r.dias!==null).map(r=>r.dias));const d=await buscar(ctx,Math.max(dias,PASSO));atualizarBadge(d);}catch{}},
+  esquecer:esquecerBuscas
 
  };
 })();

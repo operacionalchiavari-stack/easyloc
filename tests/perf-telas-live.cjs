@@ -20,7 +20,7 @@ if (process.env.TELAS) telas = telas.filter((t) => process.env.TELAS.split(',').
   const url = process.env.SUPABASE_URL;
   const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
-  const empresa = ok(await admin.rpc('gs_empresa_dona'));
+  const empresa = process.env.EMPRESA || '1844507d-b5d7-4693-bfef-f27df2a3c0f4'; // demonstração; nunca a Chiavari sem pedir
   const senha = `Test-${crypto.randomUUID()}!`; let usuario, browser;
   await new Promise((r) => srv.listen(5634, r));
   const saida = [];

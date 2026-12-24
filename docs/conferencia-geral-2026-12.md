@@ -16,8 +16,8 @@ começa lendo ele e termina atualizando a situação e o diário.
 |---|---|---|
 | 1.1 | Varredura de todas as telas do menu com cada função (erros de tela, consultas que falham, sem acesso, telas vazias, rolagem lateral) | em andamento |
 | 1.2 | Um pedido do começo ao fim com a conta de cada função: orçamento → pré-reserva → reservado (catálogo, 3D, contrato, financeiro, link) → triagem → expedição/carregamento → montagem (app) → entrega → coleta → descarregamento → volta às cegas → Gestão do acervo → posição final → contas → pós-venda | a fazer |
-| 1.3 | Permissões: o que cada perfil vê e consegue fazer (e o que NÃO consegue) | a fazer |
-| 1.4 | Velocidade e tempo real (telas que se atualizam sozinhas) | a fazer |
+| 1.3 | Permissões: o que cada perfil vê e consegue fazer (e o que NÃO consegue) | feito |
+| 1.4 | Velocidade e tempo real (telas que se atualizam sozinhas) | feito |
 | 1.5 | Textos, mensagens de erro, telas vazias, próximo passo visível | a fazer |
 
 ## Etapa 2 — o que a primeira não olhou
@@ -60,6 +60,20 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
 - 24/12: fluxo 1.2 completo: descarregamento (por caminhão, finalizado com pendência), triagem da volta às cegas com 2ª
   contagem, divergência resolvida (perda de 1 Argus, estoque 61→60), Posição final (cobrou R$ 1.060 de reposição),
   Pós-venda registrado. Versão 2026.12.24-1.
+- 24/12: 1.3 permissões. Varredura das 19 contas + administrador e 13 tentativas diretas no banco de fazer algo fora da
+  função (todas barradas). Corrigido: Painel Logístico em branco para quem só consulta o cronograma (Equipes abre só para
+  leitura; Uber e disponibilidade do RH sem consulta de quem não tem planejamento); Conferência abre também para a
+  Expedição; App do Montador só no menu de quem monta; ocorrências da separação sem erro para quem não tem acesso
+  (001200); caminhões visíveis para quem consulta o cronograma/Expedição (001300); fotos da equipe para todos da empresa
+  (001400). Nenhuma regra do banco usa permissão fora do catálogo.
+- 24/12: 1.4 velocidade (`tests/perf-telas-live.cjs`, agora na demonstração). Ocorrências operacionais 5,0 → 2,3 s (o
+  painel refazia o cálculo de todas as ocorrências ao abrir; a gravação e a rotina de 1 min já fazem: 001500); Painel
+  Logístico 81 → 52 consultas (volume dos pedidos de uma vez, `operacao_volume_pedidos`, 001600; fotos dos decoradores
+  numa consulta); Central de Metas 47 → 29 (fotos assinadas de uma vez); Gestão do acervo busca as Próximas saídas uma
+  vez só (eram 3) e a pesquisa espera parar de digitar. As 45 tabelas que as telas acompanham estão no tempo real;
+  conferido: mudança feita por outro aparece na Central de Pedidos em ~4,5 s. Fica: a consulta das Próximas saídas leva ~2 s.
+- 24/12: 1.5 textos: lido o texto de todas as telas; só a Disponibilidade tinha "Manutencao/Disponivel" sem acento.
+  Versão 2026.12.24-2.
 
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
