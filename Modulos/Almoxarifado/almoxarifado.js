@@ -2159,7 +2159,7 @@ function unifiedWarehouseHistory() {
       quantity: Number(item.quantidade || 0), sign: isIn ? "+" : isOut ? "−" : "", unit: item.unidade || material.unidade || "",
       before: item.estoque_anterior, after: item.estoque_atual,
       address: item.localizacao || material.localizacao || "",
-      reference: item.op_numero ? `Pedido ${item.op_numero}${item.setor?.nome ? ` · ${item.setor.nome}` : ""}` : nf || item.documento || "",
+      reference: item.op_numero ? `Pedido ${item.op_numero}${item.setor?.nome ? ` · ${item.setor.nome}` : ""}` : nf || (item.documento === "setor" ? `Uso interno${item.solicitante_nome ? ` · ${item.solicitante_nome}` : ""}${item.setor_nome ? ` (${item.setor_nome})` : ""}` : item.documento === "os" ? "O.S." : item.documento) || "",
       responsible: historyEmployee(item.responsavel) || historyEmployee(item.solicitante),
       photo: kind === "retorno_sobra" ? material.foto_url || item.material?.foto_url : null,
       details: [
@@ -3269,8 +3269,8 @@ function renderReferenceMovementOptions() {
 
 function employeeAvatarMarkup(employee, className = "movement-picker-avatar") {
   const name = employee?.nome || "Usuário";
-  if (employee?.foto_url) return `<span class="${className}"><img src="${escapeAttr(employee.foto_url)}" alt=""></span>`;
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "--";
+  if (employee?.foto_url) return `<span class="${className}"><img src="${escapeAttr(employee.foto_url)}" alt="" onerror="this.replaceWith(document.createTextNode('${escapeAttr(initials)}'))"></span>`;
   return `<span class="${className}">${escapeHtml(initials)}</span>`;
 }
 
@@ -5698,7 +5698,9 @@ async function loadExitServiceOrders() {
 // Fluxo PDV dirigido por bipagem. Substitui a implementação unitária legada.
 saveExit = async function () {
   const destination = almoxEls.exitPurpose.value;
-  if (!['op','os'].includes(destination)) return window.TecnoAlert?.info?.('Selecione Pedido ou O.S.', 'Destino obrigatório');
+  // (24/12/2026) "Uso interno / EPI": material de uso geral (limpeza, embalagem, EPI) sem pedido nem O.S.;
+  // a saída de um EPI ligado ao material vira a entrega dele para quem informou a senha.
+  if (!['op','os','setor'].includes(destination)) return window.TecnoAlert?.info?.('Selecione o destino da saída.', 'Destino obrigatório');
   if (destination === 'op' && !almoxEls.exitOp.value) { almoxEls.exitOp.focus(); return window.TecnoAlert?.info?.('Selecione o pedido que vai usar o material.', 'Pedido obrigatório'); }
   const serviceOrder = destination === 'os' ? exitServiceOrders.find(order => `${order.fonte}:${order.id}` === almoxEls.exitServiceOrder.value) : null;
   if (destination === 'os' && (exitServiceOrdersLoading || !serviceOrder)) { almoxEls.exitServiceOrder.focus(); return window.TecnoAlert?.info?.('Selecione uma O.S. aberta para vincular o custo.', 'O.S. obrigatória'); }
@@ -5741,7 +5743,8 @@ validateExitRules = function () {
   });
   const isOrder = almoxEls.exitPurpose.value === 'op';
   almoxEls.exitOpField?.classList.toggle('hidden', !isOrder); almoxEls.exitOp.required = isOrder;
-  almoxEls.exitServiceOrderField?.classList.toggle('hidden', isOrder); almoxEls.exitServiceOrder.required = !isOrder;
+  const isOs = almoxEls.exitPurpose.value === 'os';
+  almoxEls.exitServiceOrderField?.classList.toggle('hidden', !isOs); almoxEls.exitServiceOrder.required = isOs;
   almoxEls.exitWarning.classList.add('hidden'); almoxEls.exitWarning.textContent = '';
   showStockAlert('exit',warnings);
   almoxEls.saveExitBtn.disabled = warnings.length > 0;

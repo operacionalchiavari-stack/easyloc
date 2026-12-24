@@ -163,6 +163,9 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
   function applyVisibility(root = document) {
     root.querySelectorAll("[data-permission]").forEach((el) => {
       const permission = el.getAttribute("data-permission");
+      // (24/12/2026) só chaves do Acervo (modulo.tela.acao). Nomes como "Registrar entrada" são das telas copiadas da
+      // Tecnoweld (Almoxarifado) e cada uma confere do seu jeito; aqui elas eram escondidas para todo não administrador.
+      if (!/^[a-z0-9_]+(\.[a-z0-9_]+)+$/i.test(String(permission || "").trim())) return;
       const allowed = hasPermission(permission);
       el.hidden = !allowed;
       el.classList.toggle("permission-hidden", !allowed);

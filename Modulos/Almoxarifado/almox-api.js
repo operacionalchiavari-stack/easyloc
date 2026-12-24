@@ -32,10 +32,20 @@
     return cached("setores", 60000, async () => (await rpc("almox_setores_lista")) || []);
   }
   async function listEmployees() {
-    return cached("pessoas", 60000, async () => ((await rpc("almox_pessoas")) || []).map((p) => ({
-      ...p, setor_id: p.setor_id, setor: p.setor_id || p.setor ? { id: p.setor_id, nome: p.setor || "", tipo: p.setor || "" } : null,
-      status: "ativo", ativo: true,
-    })));
+    return cached("pessoas", 60000, async () => {
+      const lista = (await rpc("almox_pessoas")) || [];
+      // (24/12/2026) a foto do cadastro é um caminho no bucket privado: assina de uma vez (antes aparecia quebrada)
+      const caminhos = [...new Set(lista.map((p) => p.foto_url).filter((f) => f && !/^(https?:|data:|blob:)/i.test(f)))];
+      const assinadas = new Map();
+      if (caminhos.length) {
+        try { const { data } = await db().storage.from("funcionarios-fotos").createSignedUrls(caminhos, 3600); (data || []).forEach((d) => d.signedUrl && assinadas.set(d.path, d.signedUrl)); } catch (_) {}
+      }
+      return lista.map((p) => ({
+        ...p, foto_url: p.foto_url && !/^(https?:|data:|blob:)/i.test(p.foto_url) ? (assinadas.get(p.foto_url) || null) : p.foto_url,
+        setor_id: p.setor_id, setor: p.setor_id || p.setor ? { id: p.setor_id, nome: p.setor || "", tipo: p.setor || "" } : null,
+        status: "ativo", ativo: true,
+      }));
+    });
   }
   const nomePessoa = (id, pessoas) => (pessoas || []).find((p) => p.id === id)?.nome || null;
 
@@ -207,7 +217,7 @@
     return e;
   }
   async function processWarehouseExitCart(payload) {
-    if (!['op','os'].includes(payload.destination)) throw new Error('Selecione Pedido ou O.S. como destino.');
+    if (!['op','os','setor'].includes(payload.destination)) throw new Error('Selecione o destino da saída.');
     const serviceOrder = payload.destination === 'os' ? {p_service_order_id:payload.service_order_id || null,p_service_order_source:payload.service_order_source || null} : {};
     const r = await rpc("process_warehouse_exit_cart", {
       p_pin: String(payload.pin || ""), p_items: payload.items || [], p_destination: payload.destination,

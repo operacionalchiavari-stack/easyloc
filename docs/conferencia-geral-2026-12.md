@@ -89,6 +89,17 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
   vínculo opcional; o comparativo e a sugestão ignoravam o frete (R$ 138 + 25 de frete ganhava de R$ 148 sem frete);
   o abatimento virava crédito solto em vez de descontar da conta do próprio pedido (001800).
 
+- 24/12: Almoxarifado (robô `tests/conferencia/almox-demo.cjs`, como o André): abas, entrada, saída com senha do
+  solicitante, retirada e devolução de ferramenta, contagem mensal (cega → justificar → aprovar → concluir, resultado
+  −R$ 27,20 conferido), separação para a produção (barra estoque insuficiente com mensagem clara), entrega de EPI.
+  Corrigido: **Entrada e Saída ficavam escondidas para todo não administrador** (o controle de acesso geral não
+  conhecia os nomes "Registrar entrada"/"Separar material" da tela copiada da Tecnoweld; `permissions.js` só trata chaves
+  do Acervo); ler/digitar o código na Saída punha um item sem nome e valor zero (`resolve_warehouse_scan`, 001900);
+  Saída só aceitava Pedido ou O.S. — EPI e material de uso geral exigiam um pedido inventado (novo destino "Uso
+  interno / EPI", a entrega do EPI sai sozinha); foto das pessoas quebrada (caminho do bucket privado, agora assinada);
+  compra automática do material da produção criava número novo cada vez que o estoque oscilava (reabre a mesma,
+  002000); "kit" da separação para a produção virou "pacote" (no Acervo kit é conjunto de móveis).
+
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
 - Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece
@@ -99,6 +110,9 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
 - Cartão de crédito (fatura): compras aparecem em verde e o estorno em vermelho (cores trocadas).
 - Nova cotação lista todos os fornecedores (transportadora, elétrica…), não só os de material; poderia filtrar pela categoria.
 - Fornecedor com fechamento: o Comercial/Compras vê "Soma das parcelas" mas não pode dividir (correto), poderia esconder o campo.
+- Almoxarifado: devolução de ferramenta é um clique, sem perguntar o estado da peça; entrada troca o custo pelo último valor (não faz média).
+- Contagem: a lista de justificativas não separa as de falta e de sobra (dá para justificar sobra com "saída sem registro"); empresa nova começa sem justificativas e não consegue concluir a contagem até cadastrar.
+- Carla/Compras não sugerem o material que já existe no Almoxarifado (a fita crepe pedida existia como EMB-002-01).
 - Leitura de itens (`itens`) passou a ser aberta a todo funcionário ativo (precisava para fotos/nomes nas telas da
   operação); isso inclui custo e preços pela API. Decidir se separa as colunas de valores.
 

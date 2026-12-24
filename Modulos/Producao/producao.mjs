@@ -1,7 +1,7 @@
 import { renderizarFila } from './producao-vistas.mjs?v=20261103-reabrir-producao';
 import { etapaAtual, roteiroHtml, situacao,pacotesRecebimentoManual } from './producao-op.mjs?v=20261103-recebimento-manual';
-import {saldoKit} from './producao-kits.mjs?v=20261102-kits';
-import {montarTriagemMateriais} from './materiais-triagem.mjs?v=20261103-recebimento-manual';
+import {saldoKit} from './producao-kits.mjs?v=20261224-pacotes';
+import {montarTriagemMateriais} from './materiais-triagem.mjs?v=20261224-pacotes';
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const setores={todos:'Todos os setores',pintura:'Pintura',forracao:'Forração',personalizacao:'Personalização',almoxarifado:'Almoxarifado'};
 const estados={pendente:'Aguardando execução',execucao:'Em execução',pausada:'Pausada',conferencia:'Aguardando conferência',concluida:'Concluída',cancelada:'Cancelada'};

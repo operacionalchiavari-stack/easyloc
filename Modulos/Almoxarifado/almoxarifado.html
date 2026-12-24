@@ -512,7 +512,7 @@
         <input id="exitQty" type="hidden"><input id="exitUnit" type="hidden">
         <div class="full exit-top-row">
           <label class="exit-scanner-label">Código do material<div class="exit-scanner-field"><i data-lucide="scan-barcode"></i><input id="exitScanCode" class="tw-field" list="exitMaterialOptions" autocomplete="off" placeholder="Bipe ou pesquise manualmente"><button id="exitScanBtn" class="btn btn-secondary" type="button">Adicionar</button></div><datalist id="exitMaterialOptions"></datalist></label>
-          <label>Destino<select id="exitPurpose" class="tw-field" required><option value="op">Pedido</option><option value="os">O.S.</option></select></label>
+          <label>Destino<select id="exitPurpose" class="tw-field" required><option value="op">Pedido</option><option value="os">O.S.</option><option value="setor">Uso interno / EPI</option></select></label>
           <label id="exitOpField">Pedido relacionado<select id="exitOp" class="tw-field"><option value="">Carregando pedidos em produção...</option></select></label>
           <label id="exitServiceOrderField" class="hidden">O.S. relacionada<select id="exitServiceOrder" class="tw-field"><option value="">Selecione a O.S.</option></select></label>
         </div>
@@ -662,17 +662,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
   <script src="../../js/core/supabase.js"></script>
   <script src="../../js/core/context.js?v=20261026-limpeza"></script>
-  <script src="../../js/core/permissions.js"></script>
+  <script src="../../js/core/permissions.js?v=20261224-permissao-tecnoweld"></script>
   <script src="tw-global-alert.js?v=20261116-almox"></script>
   <script src="tw-report-print.js?v=20261116-almox"></script>
-  <script src="almox-api.js?v=20261209-sem-exemplos"></script>
+  <script src="almox-api.js?v=20261224-uso-interno"></script>
   <script src="../Estoque/Compras/compras-fotos.js?v=20261209-sem-exemplos"></script>
   <script src="almox-detalhes.js?v=20261116-linhas-compactas"></script>
   <script src="almox-acervo.js?v=20261209-sem-exemplos"></script>
   <script src="almox-epi.js?v=20261217-ao-vivo"></script>
   <script src="almox-vinculos.js?v=20261116-fornecedores-coluna"></script>
   <script src="../../js/core/aoVivo.js?v=20261217"></script>
-  <script src="almoxarifado.js?v=20261219-junto"></script>
+  <script src="almoxarifado.js?v=20261224-uso-interno2"></script>
   <script src="../Estoque/Compras/nfe-xml-parser.js?v=20261116-almox"></script>
   <script src="almox-recebimento.js?v=20261116-linhas-compactas"></script>
   <script type="module" src="almox-producao.mjs?v=20261219-eventos"></script>

@@ -1,6 +1,6 @@
 // Aba "Pedidos a separar" do Almoxarifado novo (16/11/2026): materiais das ordens de produção, separados por pedido
 // (mesma tela que ficava em "Materiais da produção" no almoxarifado antigo).
-import {montarTriagemMateriais,contarPedidosPendentesMateriais} from '../Producao/materiais-triagem.mjs?v=20261219-eventos';
+import {montarTriagemMateriais,contarPedidosPendentesMateriais} from '../Producao/materiais-triagem.mjs?v=20261224-pacotes';
 let controlador,carregando,ultimos=[];
 function atualizarContador(dados){
   if(dados)ultimos=dados.itens||[];
