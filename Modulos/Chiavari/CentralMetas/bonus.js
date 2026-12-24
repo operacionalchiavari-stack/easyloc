@@ -694,12 +694,21 @@ function prizeForm(item) {
     item ? "Editar compra" : "Registrar compra",
     `<p>Crédito de ${esc(monthName(m.mes))}</p><form id="bonusCompra"><div class="bn-form-grid"><label class="bn-wide">Pessoa<select name="chave" required>${m.pessoas.map((p) => `<option value="${esc(p.chave)}" ${(item?.chave || S.premioPessoa) === p.chave ? "selected" : ""}>${esc(p.nome)} · saldo ${money(p.saldo)}</option>`).join("")}</select></label><label class="bn-wide">Descrição<input name="descricao" maxlength="300" value="${esc(item?.descricao || "")}" required></label><label>Valor (R$)<input name="valor" type="number" min="0" step="0.01" value="${item?.valor ?? ""}" required></label><label>Data da compra<input name="dataCompra" type="date" value="${esc(item?.dataCompra || new Date().toISOString().slice(0, 10))}" required></label><label class="bn-wide">Link da compra (opcional)<input name="link" type="url" value="${esc(item?.link || "")}"></label><label>Foto da compra (opcional)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Foto da entrega (opcional)<input name="fotoEntrega" type="file" accept="image/jpeg,image/png,image/webp"></label></div><div class="bn-form-foot">${action("Salvar compra", 'id="bonusSalvarCompra"')}</div></form>`,
   );
-  $("bonusSalvarCompra").onclick = (e) => {
+  $("bonusSalvarCompra").onclick = async (e) => {
     const form = $("bonusCompra");
     if (!form.reportValidity()) return;
     const f = new FormData(form),
       pe = m.pessoas.find((p) => p.chave === f.get("chave"));
-    mutate(e.currentTarget, async () => {
+    // A compra não pode passar do saldo do bônus sem a pessoa perceber (antes ficava saldo negativo sem aviso).
+    const ext = extratoPremiacao(paineisPremios(), pe.chave, "9999-12"), valorNovo = Number(f.get("valor")) || 0;
+    const disponivel = Math.round(((ext?.saldo || 0) + (item && item.chave === pe.chave ? Number(item.valor) || 0 : 0)) * 100) / 100;
+    const botao = e.currentTarget;
+    if (valorNovo > disponivel) {
+      const msg = `O saldo de ${pe.nome} é ${money(disponivel)} e esta compra é de ${money(valorNovo)}. O saldo vai ficar negativo em ${money(valorNovo - disponivel)}. Registrar mesmo assim?`;
+      const ok = window.confirmarGlobal ? await window.confirmarGlobal(msg, "Compra maior que o saldo") : confirm(msg);
+      if (!ok) return;
+    }
+    mutate(botao, async () => {
       const photo = async (key) => {
         const file = f.get(key);
         if (!file?.size) return null;
