@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
   <script src="../../../js/core/supabase.js"></script>
   <!-- nov/2026: Controle RH direto no Supabase (controle-rh-dados.js); nada vai mais para o servidor antigo -->
-  <script src="controle-rh-dados.js?v=20261224-conferencia"></script>
+  <script src="controle-rh-dados.js?v=20261224-responsavel2"></script>
   <script src="../gas-cliente.js?v=20261120-sem-servidor" data-projeto="controlerh" data-sem-motor></script>
   <base target="_top">
 
@@ -1400,6 +1400,8 @@ function abrirModal(){
 
   document.getElementById("dataOcorrencia").value =
     `${ano}-${mes}-${dia}`;
+  const campoResp = document.getElementById("responsavel");
+  if (campoResp && !campoResp.value && window.ControleRHDados?.nomeUsuario) campoResp.value = window.ControleRHDados.nomeUsuario();
 
   document.getElementById("horaOcorrencia").value =
     `${hora}:${minuto}`;

@@ -22,6 +22,19 @@
     }
     return empresa;
   }
+  // Quem registra: o nome de quem está no sistema (antes o campo ficava em branco e o responsável não era gravado).
+  let nomeCompleto = "";
+  (async () => { try {
+    const { data: s } = await sb().auth.getSession(); const uid = s?.session?.user?.id; if (!uid) return;
+    const { data } = await sb().from("funcionarios_publico").select("nome").eq("id", uid).maybeSingle();
+    nomeCompleto = String(data?.nome || "").trim();
+  } catch (_) {} })();
+  function nomeUsuario() {
+    if (nomeCompleto) return nomeCompleto;
+    let n = "";
+    try { n = window.top.__CONTEXT?.usuario_nome || ""; } catch (_) {}
+    return String(n || window.__CONTEXT?.usuario_nome || sessionStorage.getItem("usuario_nome") || "").trim();
+  }
   const br = d => { const [a, m, dd] = String(d || "").slice(0, 10).split("-"); return a ? dd + "/" + m + "/" + a : ""; };
   const iso = v => { const t = String(v || "").trim(); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
   const horaSP = ts => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(new Date(ts));
@@ -60,14 +73,14 @@
       return { empresa_id: emp, data_ocorrencia: data, hora_ocorrencia: /^\d{2}:\d{2}$/.test(hora) ? hora : null,
         funcionario_id: porNome.get(norm(nome)) || null, funcionario_nome: nome, setor: String(item.setor || "").trim() || null,
         tipo: String(item.tipo || "").trim() || "Ocorrência", observacao: String(item.observacao || "").trim() || null,
-        responsavel: String(item.responsavel || "").trim() || null };
+        responsavel: String(item.responsavel || "").trim() || nomeUsuario() || null };
     });
     const { error } = await sb().from("controle_rh_ocorrencias").insert(linhas);
     if (error) throw error;
     return true;
   }
 
-  window.ControleRHDados = { historico, funcionarios };
+  window.ControleRHDados = { historico, funcionarios, nomeUsuario };
   window.ACERVO_LOCAL = Object.assign(window.ACERVO_LOCAL || {}, {
     iniciarSistemaRH: async () => true,
     validarSenhaRH: async () => true,

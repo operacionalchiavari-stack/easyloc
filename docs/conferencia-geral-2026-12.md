@@ -100,6 +100,14 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
   compra automática do material da produção criava número novo cada vez que o estoque oscilava (reabre a mesma,
   002000); "kit" da separação para a produção virou "pacote" (no Acervo kit é conjunto de móveis).
 
+- 24/12: RH (robô `tests/conferencia/rh-demo.cjs`, como a Simone): todas as abas da Gestão de Pessoas, programar
+  férias (recusa passar do saldo), registrar exame (validade calculada), novo benefício (pede nome), ocorrência pelo
+  Controle RH, desligamento (pede motivo, tira o acesso, abre o checklist) e reativar, admissão pelo cadastro.
+  Corrigido: Pagamento de Freelancer mostrava "Pedido -" sem cliente e local para o RH (002100); Sofia dizia não saber
+  as férias vencidas (passa a receber a situação calculada com a regra da aba Férias: 19 períodos, igual à tela);
+  ocorrência gravava o responsável em branco (agora vem o nome de quem registra); reativar deixava o checklist de
+  desligamento aberto em "Em andamento" (002200).
+
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
 - Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece
@@ -115,6 +123,10 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
 - Carla/Compras não sugerem o material que já existe no Almoxarifado (a fita crepe pedida existia como EMB-002-01).
 - Leitura de itens (`itens`) passou a ser aberta a todo funcionário ativo (precisava para fotos/nomes nas telas da
   operação); isso inclui custo e preços pela API. Decidir se separa as colunas de valores.
+- RH: Pagamento de Freelancer mostra as iniciais no lugar da foto do cliente (o RH não lê o cadastro de clientes).
+- Controle RH: avisos "Lançamento adicionado ao lote"/"Lote enviado" ainda são janelas do navegador, não o aviso do sistema;
+  os tipos de ocorrência têm nomes diferentes entre o lançamento e os registros antigos.
+- Admissão não abre o checklist de admissão sozinha (fica "sem checklist" até alguém iniciar).
 
 ## Dados de teste criados na demonstração
 - Pedido 106 (entrega 25/12, coleta 27/12, Ateliê Flor de Lis, Villa Itaipava), 105 (fev/2027), 103 e 104 (orçamentos de
