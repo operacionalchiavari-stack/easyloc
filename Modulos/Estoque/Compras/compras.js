@@ -396,7 +396,7 @@
         ${textoCell(ia.pedido)}
         ${needDateCell(n)}
         ${fotosCell(n.evidencias || ia.fotos)}
-        ${needStatusCell(awaitingLink, n.status, pcpTag)}
+        ${needStatusCell(awaitingLink, n.status, pcpTag).replace(/<\/td>\s*$/, (n.origem === "solicitacao" && ["pendente", "aguardando_vinculo", "aguardando_aprovacao"].includes(n.status) && !Number(n.quantidade_comprada || 0) ? `<button type="button" class="cs-cancelar" data-cancel-need="${esc(n.id)}">Cancelar</button>` : "") + "</td>")}
         ${mostrarPlano ? planoDeContasCell(n) : ''}
       </tr>`;
   }
@@ -456,6 +456,10 @@
 
     [$("needsOpBody"), $("needsAvulsaBody"), $("needsServicosBody")].forEach((body) => {
       body.querySelectorAll('[data-link-material]').forEach(b=>b.onclick=e=>{e.stopPropagation();linkInternalMaterial(b.dataset.linkMaterial);});
+      // (24/12/2026) solicitação repetida ou errada: cancelar com motivo
+      body.querySelectorAll('[data-cancel-need]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const n=state.needs.find(x=>x.id===b.dataset.cancelNeed);
+        const r=await window.EasyLocCancelarSolicitacao.abrir({empresa:window.__CONTEXT?.empresa_id,id:b.dataset.cancelNeed,titulo:n?`#${n.numero||''} · ${n.material_nome||''}`:''});
+        if(r){state.selectedNeedIds.delete(b.dataset.cancelNeed);await reloadAll();notify('Solicitação cancelada.');}});
       body.querySelectorAll("tr.pv-row-clickable").forEach(tr=>{
         const toggle=()=>{
           const id=tr.dataset.needId;
@@ -614,8 +618,7 @@
 
   function openQuoteBuilder(needsInput) {
     if(!window.ComprasNavegacao?.eh('nova-cotacao')){window.ComprasNavegacao.ir('nova-cotacao',needsInput.map(n=>n.id).join(','));return;}
-    const unlinked=needsInput.find(n=>n.origem==='solicitacao'&&!n.order_number&&!n.material_id);
-    if(unlinked){linkInternalMaterial(unlinked.id);return;}
+    // (24/12/2026) vínculo com o Almoxarifado é opcional (16/11): o item sem vínculo é cotado e não entra no estoque
     if (!needsInput.length) return;
     const needs = sortByTableOrder(needsInput);
     state.quoteBuilderNeeds = needs;
@@ -1018,14 +1021,18 @@
   // ===================== Comparativo (mesmo modal) =====================
   function renderCompareMode() {
     const data = state.currentWorkspace;
+    // (24/12/2026) o frete entra na comparação: cada item leva a parte do frete do fornecedor proporcional ao valor dele
+    const somaFornecedor = new Map();
+    data.items.forEach((it) => (it.respostas || []).filter((r) => !r.nao_cotado).forEach((r) => somaFornecedor.set(r.supplier_id, (somaFornecedor.get(r.supplier_id) || 0) + Number(r.valor_total || 0))));
+    const custo = (r) => { const soma = somaFornecedor.get(r.supplier_id) || 0; return Number(r.valor_total || 0) + (soma > 0 ? Number(r.frete || 0) * Number(r.valor_total || 0) / soma : Number(r.frete || 0)); };
     $("proposalsCompareBody").innerHTML = data.items.map((item) => {
       const respostas = (item.respostas || []).filter((r) => !r.nao_cotado);
-      const cheapestId = respostas.length ? respostas.reduce((best, r) => (Number(r.valor_total) < Number(best.valor_total) ? r : best)).supplier_id : null;
+      const cheapestId = respostas.length ? respostas.reduce((best, r) => (custo(r) < custo(best) ? r : best)).supplier_id : null;
       const withEta = respostas.filter((r) => r.data_prevista_entrega);
       const fastestId = withEta.length ? withEta.reduce((best, r) => (r.data_prevista_entrega < best.data_prevista_entrega ? r : best)).supplier_id : null;
       const fitting = respostas.filter((r) => r.atende_pcp);
       const pool = fitting.length ? fitting : respostas;
-      const suggestedId = pool.length ? pool.reduce((best, r) => (Number(r.valor_total) < Number(best.valor_total) ? r : best)).supplier_id : null;
+      const suggestedId = pool.length ? pool.reduce((best, r) => (custo(r) < custo(best) ? r : best)).supplier_id : null;
       return `
       <article class="pv-compare-item">
         <header>
@@ -1046,7 +1053,7 @@
               </div>
               <div class="pv-proposal-cell"><small>Vl. unit.</small>${money(r.valor_unitario)}</div>
               <div class="pv-proposal-cell"><small>Frete</small>${money(r.frete)}</div>
-              <div class="pv-proposal-cell pv-proposal-total"><small>Total</small>${money(r.valor_total)}</div>
+              <div class="pv-proposal-cell pv-proposal-total"><small>Total com frete</small>${money(custo(r))}</div>
               <div class="pv-proposal-cell"><small>Chegada</small>${r.data_prevista_entrega ? fmtDate(r.data_prevista_entrega) : "—"}</div>
               <div class="pv-proposal-cell"><small>Pagamento</small>${esc(r.condicao_pagamento || "—")}</div>
             </label>`;

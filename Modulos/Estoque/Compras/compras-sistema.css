@@ -255,3 +255,5 @@ html:root:is(#cp#cp#cp#cp#cp,html) body.compras-page .cs-item-foto.cs-item-foto-
 /* Compras: linhas mantem o fundo ao passar o mouse, inclusive contra o tema global. */
 html:root:is(#cp#cp#cp#cp,html) body.compras-page table tbody tr:hover{background:var(--el-color-surface,#fff)!important}
 html:root:is(#cp#cp#cp#cp,html) body.compras-page table tbody tr:hover:not(.is-selected,.selected,.linha-selecionada)>td{background:transparent!important}
+/* (24/12/2026) cancelar solicitação de compra */
+html:root:is(#cp#cp#cp#cp,html) .cs-cancelar{display:block;margin-top:6px;background:none;border:0;padding:0;color:#b42318;font:500 12px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:0;box-shadow:none}

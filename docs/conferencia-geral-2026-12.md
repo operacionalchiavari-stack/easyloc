@@ -24,11 +24,11 @@ começa lendo ele e termina atualizando a situação e o diário.
 | Bloco | O que | Situação |
 |---|---|---|
 | 2.1 | Pedido extra, cancelamento, pedido de vários dias (diárias), pré-reserva vencendo, importação de PDF | a fazer |
-| 2.2 | Personalização → Produção (ordens) → Compras → Almoxarifado | a fazer |
+| 2.2 | Personalização → Produção (ordens) → Compras → Almoxarifado | Compras feito |
 | 2.3 | Sublocação e central do parceiro | a fazer |
 | 2.4 | Logística completa: escala automática, fretes (app do freteiro, relatório, divergências), Uber, free, câmeras, rastreamento | a fazer |
 | 2.5 | Quando dá errado: divergências de contagem, avarias, O.S., controle de qualidade, ocorrências | a fazer |
-| 2.6 | Financeiro completo: conciliação (Clara), cartões, CNPJs, fechamentos, DRE, ponto de equilíbrio, BV, posição final, relatórios | a fazer |
+| 2.6 | Financeiro completo: conciliação (Clara), cartões, CNPJs, fechamentos, DRE, ponto de equilíbrio, BV, posição final, relatórios | feito |
 | 2.7 | RH (Gestão de Pessoas, freelancer), Central de Metas e bônus, Reuniões, Agenda, Ideia, Solicitações | a fazer |
 | 2.8 | Apps do celular (Triagem, Expedição, Montador, Gerencial, Agentes, Câmera), app Android, site, Brindes, agentes de IA, WhatsApp/e-mail | a fazer |
 
@@ -75,6 +75,20 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
 - 24/12: 1.5 textos: lido o texto de todas as telas; só a Disponibilidade tinha "Manutencao/Disponivel" sem acento.
   Versão 2026.12.24-2.
 
+- 24/12: 2.6 Financeiro (robô `tests/conferencia/financeiro-demo.cjs`, como a Patrícia): 19 abas abrem sem erro;
+  trocar data, A pagar em parcelas com aprovação e programação, compra no cartão cai na fatura certa, conciliação OFX
+  (Clara acertou as 3 linhas, desfazer reabre), caixa físico, limites e regras dos CNPJs, DRE e detalhamentos, cartão
+  (fatura OFX), Painel do CFO e prévias dos 4 relatórios. Corrigido: a conciliação mostrava como "Pronta" sugestão
+  que apontava para conta já paga (agora a Clara refaz antes); Fechamentos escondia o período com divergência de frete
+  em aberto (só a bolinha); dados da demo com `pedido_numero` velho nas contas a receber (61 linhas).
+- 24/12: 2.2 Compras (robô `tests/conferencia/compras-demo.cjs`): Camila conversa com a Carla → Vanessa cota (2
+  fornecedores, propostas, comparativo, pedido de compra PC-3, pagamento) → André recebe sem XML com 2 rolos avariados →
+  Vanessa decide a divergência com abatimento → a conta aparece em Fechamentos com o valor final. Corrigido: a Carla
+  fechava o resumo sem perguntar o prazo; solicitação repetida não tinha como ser cancelada (`compras_galpao` ação
+  `cancelar`, 001700; botão em Compras e em Minhas solicitações); cotar exigia vincular o material, contra a regra de
+  vínculo opcional; o comparativo e a sugestão ignoravam o frete (R$ 138 + 25 de frete ganhava de R$ 148 sem frete);
+  o abatimento virava crédito solto em vez de descontar da conta do próprio pedido (001800).
+
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
 - Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece
@@ -82,6 +96,9 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
 - Descarregamento por caminhão finaliza com pendência sem pedir 2ª contagem (a triagem da volta pede).
 - Triagem da volta: dois avisos iguais empilhados ao concluir com divergência; o material de proteção continua editável
   depois de concluir.
+- Cartão de crédito (fatura): compras aparecem em verde e o estorno em vermelho (cores trocadas).
+- Nova cotação lista todos os fornecedores (transportadora, elétrica…), não só os de material; poderia filtrar pela categoria.
+- Fornecedor com fechamento: o Comercial/Compras vê "Soma das parcelas" mas não pode dividir (correto), poderia esconder o campo.
 - Leitura de itens (`itens`) passou a ser aberta a todo funcionário ativo (precisava para fotos/nomes nas telas da
   operação); isso inclui custo e preços pela API. Decidir se separa as colunas de valores.
 

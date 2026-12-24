@@ -15,3 +15,5 @@ html:root:is(#solicitacoes-compra#solicitacoes-compra,html) .solicitacoes-page .
 html:root:is(#solicitacoes-compra#solicitacoes-compra,html) body main.solicitacoes-page.el-page>header:first-child>.sl-abas{display:flex!important;flex-direction:row!important;align-items:center;gap:24px;width:auto!important}
 html:root:is(#sl-h#sl-h#sl-h#sl-h,html) .solicitacoes-page .sl-intro h2{font:500 clamp(28px,2.6vw,38px)/1.15 var(--ch-serif,"Cormorant Garamond",Georgia,serif)!important;letter-spacing:0!important;text-transform:none!important;margin:0 0 14px!important}
 html:root:is(#sl-h#sl-h#sl-h#sl-h,html) .solicitacoes-page .sl-intro .eyebrow{letter-spacing:.12em!important;font-size:11px!important}
+/* (24/12/2026) cancelar a própria solicitação enquanto Compras não cotou */
+.sl-cancelar{display:block;margin-top:6px;background:none;border:0;padding:0;color:#b42318;font:500 12px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}

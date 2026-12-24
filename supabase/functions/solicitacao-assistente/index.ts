@@ -295,6 +295,12 @@ async function conversar(nome: string, body: any) {
     resumo = null;
     resposta = "Antes de registrar, preciso saber o lugar certinho: em qual setor ou sala fica isso? Se não souber o nome, me diz como chegar lá.";
   }
+  // Compra sem data e sem a pergunta do prazo (passo 5 do roteiro): a IA às vezes fechava o resumo antes de perguntar.
+  // Pergunta uma vez; se a pessoa já respondeu (ou disse que não tem data), segue sem data.
+  if (resumo && tipo === "compra" && !resumo.data_necessidade) {
+    const jaPerguntou = mensagens.some((m: any) => m.role === "assistant" && /para quando|até quando|prazo|que dia|alguma data|data (específica|certa|limite)|precisa (dele|dela|disso) até|quando (você|vocês) precisa/i.test(String(m.content || "")));
+    if (!jaPerguntou) { resumo = null; resposta = "Antes do resumo: para quando você precisa? Se for para um pedido ou evento, me diz qual. Se não tiver data, é só dizer que não tem pressa."; }
+  }
   return json({ resposta, pronto: Boolean(resumo), resumo });
 }
 
