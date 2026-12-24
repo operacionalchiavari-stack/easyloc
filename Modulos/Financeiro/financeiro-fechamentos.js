@@ -51,6 +51,7 @@
     return mesInteiro ? MESES[ini.getMonth()] + "/" + ini.getFullYear() : dd(p.ini) + (ai !== af ? "/" + ai : "") + " a " + dd(p.fim) + "/" + af;
   };
   const situacaoPeriodo = (p) => {
+    if (p.so_divergencia) return ["vencido", "Divergência com a Logística"];
     if (p.fechamento_status === "unificado") return Number(p.aberto) <= 0.005 && Number(p.total) > 0 ? ["pago", "Paga"] : ["parcial", "Pagamento programado"];
     if (p.estado === "fechado") return ["vencido", "Fechada"];
     return ["aberto", p.estado === "atual" ? "Aberta · atual" : "Aberta"];
@@ -236,10 +237,26 @@
     }
     if (pedidoTela !== T.pedidoTela || T.forn !== forn.id) return;
     const dForn = divDe((x) => x.fornecedor_id === forn.id);
+    // divergência em aberto ainda não virou conta a pagar (espera a decisão da Logística): o período dela não vinha na
+    // faixa e a divergência ficava invisível (só a bolinha). Acrescenta esses períodos.
+    const foraDaFaixa = dForn.abertas.filter((d) => d.data && !periodos.some((p) => d.data >= p.ini && d.data <= p.fim));
+    if (foraDaFaixa.length) {
+      const hojeIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      for (const d of foraDaFaixa) {
+        if (periodos.some((p) => d.data >= p.ini && d.data <= p.fim)) continue;
+        try {
+          const r = await C.rpc("fin_parceiro_periodo", { p_fornecedor: forn.id, p_data: d.data }); const pp = Array.isArray(r) ? r[0] : r;
+          if (pp?.ini) periodos.push({ ini: pp.ini, fim: pp.fim, estado: pp.fim < hojeIso ? "fechado" : pp.ini <= hojeIso ? "atual" : "futuro", total: 0, qtd: 0, aguardando: 0, aberto: 0, pago: 0, so_divergencia: true });
+        } catch (_) { /* sem o período: a divergência continua na bolinha e na aba Divergências da Logística */ }
+      }
+      periodos.sort((a, b) => String(a.ini).localeCompare(String(b.ini)));
+      if (pedidoTela !== T.pedidoTela || T.forn !== forn.id) return;
+    }
     // período escolhido: começa pelo período fechado mais antigo ainda a programar; senão o atual
     if (!T.perSel || !periodos.some((p) => p.ini === T.perSel)) {
       const pend = periodos.filter((p) => p.estado === "fechado" && p.fechamento_status !== "unificado" && Number(p.aguardando) > 0.005)[0];
-      T.perSel = (pend || periodos.find((p) => p.estado === "atual") || periodos[periodos.length - 1] || {}).ini || null;
+      const comDiv = periodos.find((p) => dForn.abertas.some((d) => d.data >= p.ini && d.data <= p.fim));
+      T.perSel = (pend || comDiv || periodos.find((p) => p.estado === "atual") || periodos[periodos.length - 1] || {}).ini || null;
     }
     const per = periodos.find((p) => p.ini === T.perSel) || null;
     T.perAtual = per;

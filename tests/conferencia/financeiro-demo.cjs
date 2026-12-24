@@ -187,5 +187,41 @@ const aba = async (n, a) => { await n.page.click(`#finAbas [data-aba="${a}"]`); 
     await p.click('#finSubAbas [data-subaba="plano"]'); await espera(p, 2500); await n.anota("dre 6 plano");
     await n.browser.close();
   }
+  if (passo === "cartao") {
+    // fatura de dez/2026 do Bradesco Visa: a assinatura (já lançada), um posto (não lançado) e um estorno
+    const ofx = ["OFXHEADER:100","DATA:OFXSGML","VERSION:102","","<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><CURDEF>BRL<CCACCTFROM><ACCTID>4521</CCACCTFROM><BANKTRANLIST><DTSTART>20261106<DTEND>20261205",
+      "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261203<TRNAMT>-690.00<FITID>CONFCC01<MEMO>ASSINATURA SISTEMA E SOFTWARES</STMTTRN>",
+      "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261128<TRNAMT>-210.40<FITID>CONFCC02<MEMO>POSTO SHELL ITAIPAVA</STMTTRN>",
+      "<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261202<TRNAMT>15.00<FITID>CONFCC03<MEMO>ESTORNO ANUIDADE</STMTTRN>",
+      "</BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>"].join("\n");
+    const arq = path.join(SAIDA, "fatura-conf-bradesco.ofx"); fs.writeFileSync(arq, ofx);
+    const n = await tela("patricia@acervodemo.com.br"); const p = n.page;
+    await aba(n, "bancos"); await p.click('[data-bk-modo="cartoes"]'); await espera(p, 3000);
+    await p.click('[data-cc-cartao]'); await espera(p, 2500).catch(() => {});
+    const fat = p.locator('[data-cc-fat="932eb27c"], [data-cc-fat^="932eb27c"]').first(); if (await fat.count()) { await fat.click(); await espera(p, 2500); }
+    await n.anota("cartao 1 fatura");
+    await p.setInputFiles("#ccArquivo", arq);
+    for (let i = 0; i < 40; i++) { await espera(p, 1500); const ok = p.getByRole("button", { name: /Está certo/ }); if (await ok.count()) await ok.click(); const t = await p.locator("#bkMain").innerText().catch(() => ""); if (/POSTO SHELL/.test(t) && !/organizando|lendo/i.test(t)) break; }
+    await espera(p, 2000);
+    const t = await p.locator("#bkMain").innerText(); console.log(t.split("\n").filter((l) => /ASSINATURA|POSTO|ESTORNO|Ligar|Lançar|Estorno|Pronta|Confira/i.test(l)).slice(0, 18).join("\n"));
+    await n.anota("cartao 2 conferencia");
+    await n.browser.close();
+  }
+  if (passo === "fechamentos") {
+    const n = await tela("patricia@acervodemo.com.br"); const p = n.page;
+    await aba(n, "fechamentos"); await espera(p, 2500);
+    const forn = await p.$$eval("[data-fe-forn]", (b) => b.map((x) => [x.dataset.feForn, x.innerText.replace(/\s+/g, " ").slice(0, 60)]));
+    console.log("parceiros:", forn.length, forn.map((f) => f[1]).join(" | ").slice(0, 400));
+    for (const [id, nome] of forn.slice(0, 6)) {
+      await p.click(`[data-fe-forn="${id}"]`); await espera(p, 3000);
+      const per = await p.locator("[data-fe-per]").count(), linhas = await p.locator("table.fe-flat tbody tr").count(), conf = await p.locator("[data-fe-conf]").count();
+      console.log(" ·", nome.slice(0, 30), "| períodos", per, "| linhas", linhas, "| caixas de conferir", conf);
+      await n.anota("fech " + nome.slice(0, 20));
+    }
+    // marca e desmarca uma linha conferida
+    const c = p.locator("[data-fe-conf]:not([disabled])").first();
+    if (await c.count()) { await c.click(); await espera(p, 2000); const tr = c.locator("xpath=ancestor::tr"); console.log("linha verde depois de conferir:", /conferid|fe-ok|verde/i.test(await tr.getAttribute("class") || "")); await c.click(); await espera(p, 2000); }
+    await n.browser.close();
+  }
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
