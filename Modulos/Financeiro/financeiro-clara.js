@@ -346,6 +346,27 @@
       S.sb.from("fin_extrato_lotes").select("*").eq("empresa_id", S.emp).eq("conta_id", S.concConta).order("created_at", { ascending: false }).limit(20).then((r) => r.data || []),
     ]);
     if (!valeAinda(g) || !$("bkMain")) return;
+    // sugestão vencida: aponta para uma conta que já foi paga/recebida ou cancelada (ex.: outra linha baixou a mesma
+    // conta). Sem isso a linha aparecia como "Pronta" e só dava erro ao confirmar. A Clara refaz essas linhas antes.
+    if (!T.refazendoVencidas) {
+      const sug = linhas.filter((l) => !conciliada(l) && l.sugestao?.acao?.tipo === "baixar");
+      const tits = [...new Set(sug.flatMap((l) => (l.sugestao.acao.titulos || []).map((t) => t.tipo + ":" + t.id)))];
+      if (tits.length) {
+        const ler = (tipo) => { const ids = tits.filter((x) => x.startsWith(tipo + ":")).map((x) => x.slice(tipo.length + 1)); return ids.length ? S.sb.from("fin_" + tipo).select("id,aberto,status").in("id", ids).then((r) => r.data || []) : Promise.resolve([]); };
+        const [rec, pag] = await Promise.all([ler("receber"), ler("pagar")]);
+        const aberto = new Map([...rec.map((t) => ["receber:" + t.id, t]), ...pag.map((t) => ["pagar:" + t.id, t])]);
+        const vencidas = sug.filter((l) => (l.sugestao.acao.titulos || []).some((t) => { const x = aberto.get(t.tipo + ":" + t.id); return !x || x.status === "cancelado" || Number(x.aberto) + 0.005 < Number(t.valor || 0); })).map((l) => l.id)
+          .filter((id) => !(T.refeitas ||= new Set()).has(id)); // cada linha é refeita uma vez só (sem laço)
+        if (vencidas.length) {
+          vencidas.forEach((id) => T.refeitas.add(id));
+          T.refazendoVencidas = true;
+          try { await clara("organizar", { conta_id: S.concConta, refazer: true, ids: vencidas }); } catch (e) { console.warn("Clara: não refez as sugestões vencidas", e); }
+          finally { T.refazendoVencidas = false; }
+          if (valeAinda(g)) return renderConciliar(g);
+          return;
+        }
+      }
+    }
     T.linhas = linhas;
     const pend = linhas.filter((l) => !conciliada(l));
     const ids = new Set(pend.map((l) => l.id));

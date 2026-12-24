@@ -32,7 +32,7 @@
     "relatorio-a4.js?v=20261111-clara-cfo",
     "financeiro-cartoes.js?v=20261114-cartoes2",
     "financeiro-gateways.js?v=20261128-gateways",
-    "financeiro-clara.js?v=20261129-classificacao"
+    "financeiro-clara.js?v=20261224-sugestao-vencida"
   ],
   "fechamentos": [
     "financeiro-clara.css?v=20261114-cartoes",
@@ -47,14 +47,14 @@
   "clara": [
     "financeiro-clara.css?v=20261114-cartoes",
     "relatorio-a4.js?v=20261111-clara-cfo",
-    "financeiro-clara.js?v=20261129-classificacao"
+    "financeiro-clara.js?v=20261224-sugestao-vencida"
   ],
   "dre": [
     "financeiro-cfo.css?v=20261128-sem-faixa",
     "financeiro-evento-analises.js?v=20261129-evento-analises",
     "financeiro-gerencial.js?v=20261129-classificacao",
     "financeiro-cfo.js?v=20261218-hachura",
-    "financeiro-clara.js?v=20261129-classificacao"
+    "financeiro-clara.js?v=20261224-sugestao-vencida"
   ],
   "lucro": [
     "financeiro-cfo.css?v=20261128-sem-faixa",
@@ -69,28 +69,28 @@
   ],
   "plano": [
     "financeiro-gerencial.js?v=20261129-classificacao",
-    "financeiro-clara.js?v=20261129-classificacao"
+    "financeiro-clara.js?v=20261224-sugestao-vencida"
   ],
   "gateways": [
     "financeiro-clara.css?v=20261114-cartoes",
     "relatorio-a4.js?v=20261111-clara-cfo",
     "financeiro-cartoes.js?v=20261114-cartoes2",
     "financeiro-gateways.js?v=20261128-gateways",
-    "financeiro-clara.js?v=20261129-classificacao"
+    "financeiro-clara.js?v=20261224-sugestao-vencida"
   ],
   "conciliacao": [
     "financeiro-clara.css?v=20261114-cartoes",
     "relatorio-a4.js?v=20261111-clara-cfo",
     "financeiro-cartoes.js?v=20261114-cartoes2",
     "financeiro-gateways.js?v=20261128-gateways",
-    "financeiro-clara.js?v=20261129-classificacao"
+    "financeiro-clara.js?v=20261224-sugestao-vencida"
   ],
   "contas": [
     "financeiro-clara.css?v=20261114-cartoes",
     "relatorio-a4.js?v=20261111-clara-cfo",
     "financeiro-cartoes.js?v=20261114-cartoes2",
     "financeiro-gateways.js?v=20261128-gateways",
-    "financeiro-clara.js?v=20261129-classificacao"
+    "financeiro-clara.js?v=20261224-sugestao-vencida"
   ]
 };
  window.FinanceiroPendencias = async (sb, empresa) => {
