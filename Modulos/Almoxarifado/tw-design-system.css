@@ -475,7 +475,7 @@ dialog::backdrop {
 /* ========================================================================== 
  * Navegação global superior — mesma linguagem do Portal do Cliente
  * ======================================================================= */
-@view-transition { navigation: auto; }
+/* @view-transition desligado (conferência geral 24/12/2026): nas telas dentro de quadros a transição era abortada e gerava erro. */
 
 .sidebar.sidebar--top { view-transition-name: tw-system-navigation; }
 body:has(> .sidebar.sidebar--top) > :where(main, .main) { view-transition-name: tw-system-content; }

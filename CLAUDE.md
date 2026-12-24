@@ -14098,3 +14098,16 @@ Pedido do usuário: evento "de… até…" cobra a locação dos móveis por di�
 - **Importação: pedido zerado (22/12/2026)**: total 0 (100% de desconto, cortesia) não pede pagamento; parcela em branco é ignorada na conferência e não vai para o pedido (`parcelasDoTexto` devolve vazio com total 0).
 - **Triagem em blocos (22/12/2026)**: a fila não busca mais os itens de todos os pedidos. Cada coluna desenha 12 cartões e mostra mais 12 ao chegar no fim (`[data-mais-coluna]`, IntersectionObserver); os itens (peças, setor, kits, produção) são buscados só para os cartões que aparecem (`garantirItens` em separacao-materiais.js, `state.itensDe`) e para o pedido aberto (`selecionarPedido`). Cartão ainda sem itens mostra "contando peças…". Com "separar por setor" ligado, o pedido some da fila só depois de os itens dele chegarem.
 - **Observação na fila da Importação (23/12/2026)**: cada linha da fila (todas as abas) tem o balão de observação do Financeiro (`FinanceiroComentarios`, tipo `importacao`); ícone laranja quando tem observação, o texto aparece ao passar o mouse (sem texto na linha). Colunas `pedido_importacoes.comentario/_por/_nome/_em` e RPC `pedido_importacao_comentar(p_id,p_texto,p_versao)` (permissão `comercial.pedidos.criar`; migration `20261223000100`, aplicada e registrada). Com uma observação sendo escrita, a atualização automática da fila (20 s) espera.
+
+## Conferência geral de dez/2026 (24/12/2026, Etapa 1 · fluxo)
+Plano, diário e achados em `docs/conferencia-geral-2026-12.md`; robôs em `tests/conferencia/` (`kit.cjs` entra como
+qualquer pessoa da demonstração por link mágico; `varredura-telas.cjs`; `fluxo-demo.cjs <passo>` leva um pedido do
+Comercial ao Pós-venda na empresa Acervo Demonstração, estado em `.tmp/conf-fluxo.json`). Nunca roda na Chiavari.
+Correções de permissão: as telas abrem com as chaves novas de 11/12 e as funções do banco ainda pediam as antigas
+(Compras, O.S., Complexidade, Expedição, itens, funcionários). Regras novas: `operacao_pode_expedir(empresa)` (quem
+confere a Expedição pode concluir carregamento/descarregamento, entrega, coleta, bipar, capas e encerrar); view
+`funcionarios_publico` (nome/foto/setor/cargo para a equipe; `funcionarios_acesso` continua fechada — tela nova usa a
+view); leitura de `itens` aberta a todo funcionário ativo; permissão `estoque.acervo.divergencias` para a contagem geral e
+as divergências da Gestão do acervo. Desmontagem não exige mais sacolas e lista assinada da montagem. A Coleta vem
+preenchida com a contagem do app (desmontagem). `Scripts/versionar.cjs <versao> <arquivos>` sobe o `?v=` de todas as
+referências dos arquivos alterados.

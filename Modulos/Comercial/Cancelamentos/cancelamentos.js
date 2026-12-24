@@ -130,7 +130,7 @@
     s.locais = new Map(locais.map((l) => [l.id, l]));
     s.sb = sb; s.empresa = empresa;
     const [funcs, clis] = await Promise.all([
-      R.todos(sb, "funcionarios_acesso", "id,nome", (q) => q.eq("empresa_id", empresa)).catch(() => []),
+      R.todos(sb, "funcionarios_publico", "id,nome", (q) => q.eq("empresa_id", empresa)).catch(() => []),
       R.todos(sb, "clientes_empresas", "id,nome_razao,catalogo_logo_url", (q) => q.eq("empresa_id", empresa)).catch(() => [])
     ]);
     s.funcs = funcs; s.clis = clis;

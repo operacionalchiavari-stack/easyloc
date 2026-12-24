@@ -833,89 +833,11 @@ function infoCadastro(rotulo, valor, icone){
     }
   }
 
-  function dataPedidoParaCadastro(row){
-    const raw = row.data_evento || row.data_coleta || row.data_entrega || row.data_hora || row.created_at;
-    if(!raw) return "";
-    const iso = String(raw).slice(0, 10);
-    return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : "";
-  }
-
-  function pedidoContaComoUltimaLocacao(row){
-    const status = String(row.status_comercial || row.status || "").toLowerCase();
-    return !["cancelado", "cancelada", "pausado"].includes(status);
-  }
-
-  function escolherMaisRecente(map, key, payload){
-    if(!key || !payload.ultima_locacao) return;
-    const atual = map.get(key);
-    if(!atual || payload.ultima_locacao > atual.ultima_locacao){
-      map.set(key, payload);
-    }
-  }
-
-  async function atualizarCadastroPorIdOuNome(tabela, id, nome, payload){
-    if(!state.supabase || !state.empresaId || !payload.ultima_locacao) return;
-
-    let result = null;
-
-    if(id){
-      result = await state.supabase
-        .from(tabela)
-        .update(payload)
-        .eq("empresa_id", state.empresaId)
-        .eq("id", id);
-    }
-
-    if((!id || result?.error) && nome){
-      result = await state.supabase
-        .from(tabela)
-        .update(payload)
-        .eq("empresa_id", state.empresaId)
-        .eq("nome_razao", nome);
-    }
-
-    if(result?.error && !isTabelaAusente(result.error)){
-      console.warn(`[CentralPedidos] nao foi possivel atualizar ${tabela}:`, result.error);
-    }
-  }
-
-  async function sincronizarInatividadeCadastros(rows){
-    const clientes = new Map();
-    const locais = new Map();
-
-    (rows || []).filter(pedidoContaComoUltimaLocacao).forEach((row) => {
-      const ultima_locacao = dataPedidoParaCadastro(row);
-      if(!ultima_locacao) return;
-
-      escolherMaisRecente(clientes, row.cliente_id || row.cliente_nome, {
-        id: row.cliente_id || null,
-        nome: row.cliente_nome || row.cliente || row.nome_cliente || "",
-        ultima_locacao
-      });
-
-      escolherMaisRecente(locais, row.local_id || row.local_nome, {
-        id: row.local_id || null,
-        nome: row.local_nome || row.local || "",
-        ultima_locacao
-      });
-    });
-
-    const tarefas = [];
-    clientes.forEach((cliente) => {
-      tarefas.push(atualizarCadastroPorIdOuNome("clientes_empresas", cliente.id, cliente.nome, {
-        ultima_locacao: cliente.ultima_locacao
-      }));
-    });
-
-    locais.forEach((local) => {
-      tarefas.push(atualizarCadastroPorIdOuNome("locais", local.id, local.nome, {
-        ultima_locacao: local.ultima_locacao
-      }));
-    });
-
-    if(tarefas.length){
-      await Promise.allSettled(tarefas);
-    }
+  // Última locação de clientes e locais: uma conta só no banco, que grava apenas o que mudou (conferência geral, 24/12/2026).
+  async function sincronizarInatividadeCadastros(){
+    if(!state.supabase || !state.empresaId) return;
+    const { error } = await state.supabase.rpc("cadastros_ultima_locacao_sincronizar", { p_empresa: state.empresaId });
+    if(error) console.warn("[CentralPedidos] última locação:", error.message);
   }
 
   function dataBR(value){
@@ -1701,7 +1623,7 @@ function infoCadastro(rotulo, valor, icone){
       state.pedidos = novos;
       if(!state.inatividadeSincronizada){ // uma vez por abertura, depois que a tela já apareceu
         state.inatividadeSincronizada = true;
-        setTimeout(() => sincronizarInatividadeCadastros((data || []).slice(0, 200)).catch((error) => {
+        setTimeout(() => sincronizarInatividadeCadastros().catch((error) => {
           console.warn("[CentralPedidos] sincronizacao de inatividade falhou:", error);
         }), 3000);
       }

@@ -449,7 +449,7 @@
     S.atual = c; S.modo = "tratativa"; $("pvFormulario").querySelector("button[type=submit]").hidden = false;
     $("pvFormTitulo").textContent = "Retorno ao cliente · " + (c.cliente_nome || "");
     $("pvFormErro").textContent = "";
-    if (!S.pessoas) { const { data } = await S.sb.from("funcionarios_acesso").select("nome").eq("empresa_id", S.emp).eq("ativo", true).order("nome"); S.pessoas = (data || []).map((x) => x.nome).filter(Boolean); }
+    if (!S.pessoas) { const { data } = await S.sb.from("funcionarios_publico").select("nome").eq("empresa_id", S.emp).eq("ativo", true).order("nome"); S.pessoas = (data || []).map((x) => x.nome).filter(Boolean); }
     const ruins = (c.respostas || []).filter((r) => r.ruim && r.respostas?.length);
     $("pvFormCorpo").innerHTML = (ruins.length ? '<dl class="pv-resp">' + ruins.map((r) => "<dt>" + esc(r.pergunta) + '</dt><dd class="ruim">' + r.respostas.map(esc).join(", ") + "</dd>").join("") + "</dl>" : "") +
       (c.observacao ? '<p class="pv-obs">' + esc(c.observacao) + "</p>" : "") +

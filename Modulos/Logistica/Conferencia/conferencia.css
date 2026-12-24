@@ -528,3 +528,9 @@ html:root:is(#cfseg#cfseg#cfseg#cfseg,html) .cf-seg-passos li{background:#f4f7fb
 html:root:is(#cfseg#cfseg#cfseg#cfseg,html) .cf-seg-passos li::before{background:var(--el-button-primary-bg,#123f86)}
 html:root:is(#cfseg#cfseg#cfseg#cfseg,html) dialog.cf-segunda footer{display:flex;justify-content:flex-end;padding:16px 28px 22px;margin:0;border-top:1px solid #eef1f4;background:#fff}
 html:root:is(#cfseg#cfseg#cfseg#cfseg,html) dialog.cf-segunda footer .btn{min-height:48px;padding:0 26px!important;border:0!important;border-radius:999px!important;background:var(--el-button-primary-bg,#123f86)!important;color:#fff!important;font:600 15px Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+
+/* Conferência geral (24/12/2026): o quadro do material de proteção (com − / +) passava por cima da coluna do caminhão. */
+html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:72px minmax(150px,1fr) 70px 110px 190px max-content minmax(130px,.7fr)!important}
+html:root .cf-qtd-tabela.com-caminhoes .cp-cell{max-width:190px;min-width:0;box-sizing:border-box}
+@media(max-width:900px){html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha,html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:50px minmax(0,1fr) 60px 74px!important}}
+@media(max-width:680px){html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:repeat(2,minmax(0,1fr))!important}}

@@ -614,9 +614,20 @@
     alvos.forEach((a) => vigiaMais.observe(a));
   }
   // Itens (peças, setor, kits, produção) só dos pedidos que estão na tela ou abertos.
+  // Quem pede um pedido que já está sendo carregado espera esse carregamento (senão a tela abria sem itens).
   async function garantirItens(ids) {
-    const faltam = [...new Set((ids || []).map(String))].filter((id) => !state.itensDe.has(id) && !state.itensPedindo.has(id));
-    if (!faltam.length) return false;
+    const todos = [...new Set((ids || []).map(String))];
+    state.itensEspera ||= new Map();
+    const emAndamento = todos.filter((id) => state.itensPedindo.has(id)).map((id) => state.itensEspera.get(id)).filter(Boolean);
+    const faltam = todos.filter((id) => !state.itensDe.has(id) && !state.itensPedindo.has(id));
+    if (!faltam.length) { if (emAndamento.length) await Promise.allSettled(emAndamento); return false; }
+    const promessa = garantirItensAgora(faltam);
+    faltam.forEach((id) => state.itensEspera.set(id, promessa));
+    const r = await promessa;
+    if (emAndamento.length) await Promise.allSettled(emAndamento);
+    return r;
+  }
+  async function garantirItensAgora(faltam) {
     faltam.forEach((id) => state.itensPedindo.add(id));
     try {
       let linhas = [];
@@ -633,7 +644,7 @@
       state.itens = novos; await aplicarProducao(faltam); state.itens = outros.concat(novos);
       faltam.forEach((id) => state.itensDe.add(id));
       return true;
-    } finally { faltam.forEach((id) => state.itensPedindo.delete(id)); }
+    } finally { faltam.forEach((id) => { state.itensPedindo.delete(id); state.itensEspera?.delete(id); }); }
   }
 
   function renderFila() {
@@ -2368,6 +2379,7 @@
       return;
     }
     if (params.get("etapa") === "volta") { abrirConferenciaRetorno(pedido.id); return; }
+    await garantirItens([pedido.id]); // os itens só vêm para os cartões da tela (22/12): o pedido aberto pelo link precisa dos dele
     if (pedido.status === "pendente" && separacaoLiberada(pedido)) await iniciarPedidoSeparacao(pedido.id);
     if (pedidoOperavel(pedido)) await abrirModoSeparacao(pedido.id);
     else await abrirResumoSeparacao(pedido.id);

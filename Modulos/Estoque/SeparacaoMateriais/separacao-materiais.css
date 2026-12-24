@@ -1462,3 +1462,10 @@ html:root:is(#acervo-separacao#acervo-separacao, html) .item-card-producao .prod
 
 /* Fila em blocos (dez/2026) */
 .separacao-mais{padding:14px 10px;text-align:center;font:500 12.5px Inter,sans-serif;color:#6b6b6b}
+
+/* Conferência geral (24/12/2026): a lista escondida do filtro ficava com 100% da largura (regra geral dos campos) e
+   empurrava a tela 20 px para o lado. */
+html:root:is(#acervo-separacao,html) select.sr-only, html:root:is(#acervo-separacao,html) .sr-only {
+  position: absolute !important; left: 0 !important; width: 1px !important; min-width: 0 !important; max-width: 1px !important;
+  height: 1px !important; padding: 0 !important; margin: -1px !important; border: 0 !important; overflow: hidden !important;
+}

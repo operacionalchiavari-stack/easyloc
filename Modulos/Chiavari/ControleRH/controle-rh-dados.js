@@ -29,7 +29,7 @@
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
   async function funcionarios() {
-    const { data, error } = await sb().from("funcionarios_acesso").select("id,nome,setor,cargo,ativo").eq("empresa_id", await empresaAtual()).order("nome");
+    const { data, error } = await sb().from("funcionarios_publico").select("id,nome,setor,cargo,ativo").eq("empresa_id", await empresaAtual()).order("nome");
     if (error) throw error;
     return (data || []).filter(f => f.ativo !== false && f.nome);
   }

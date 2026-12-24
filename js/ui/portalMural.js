@@ -148,6 +148,7 @@
       const ctx=window.aguardarContexto?await window.aguardarContexto():window.__CONTEXT;
       const sb=window.supabaseClient;
       if(!ctx?.empresa_id||!sb)return sumir();
+      try{const P=window.EasyLocPermissions;if(P?.load){await P.load();if(P.canNavigate&&!P.canNavigate('Modulos/Chiavari/CentralMetas/central.html'))return sumir();}}catch(_){}
       await Promise.all([carregarArquivo('css',METAS_BASE+'metas-painel.css?v=20261217-inicio'),carregarArquivo('js',METAS_BASE+'metas-painel.js?v=20261217-inicio')]);
       const {data:d,error}=await sb.rpc('metas_contexto',{p_empresa:ctx.empresa_id});
       if(error||!d||!window.MetasPainel)return sumir(); // sem acesso à Central de Metas: a seção não aparece

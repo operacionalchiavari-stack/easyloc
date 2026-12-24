@@ -469,7 +469,7 @@ async function sugerirPessoasBv() {
   pessoasBvCarregadas = true;
   try {
     const empresaId = await getEmpresaAtualId();
-    const { data } = await supabase.from("funcionarios_acesso").select("nome,ativo").eq("empresa_id", empresaId);
+    const { data } = await supabase.from("funcionarios_publico").select("nome,ativo").eq("empresa_id", empresaId);
     const lista = document.getElementById("clienteBvPessoas");
     if (lista) lista.innerHTML = [...new Set((data || []).filter((p) => p.ativo !== false && p.nome).map((p) => p.nome.trim()))].sort((a, b) => a.localeCompare(b, "pt-BR")).map((n) => '<option value="' + n.replace(/"/g, "&quot;") + '">').join("");
   } catch (_) { pessoasBvCarregadas = false; }

@@ -124,7 +124,7 @@
       travaCam ? 'Nenhum caminhão está programado para este pedido. Programe o caminhão no Painel Logístico antes de iniciar o carregamento.' : ''
     ].filter(Boolean).join('\n\n');
     return '<article class="separacao-order-card exp-card-' + tipo + (bloqueado ? " is-bloqueado-fin" : "") + '" data-coluna="' + col + '" data-tipo="' + tipo + '" data-pedido="' + esc(p.id) + '"' + (bloqueado ? ' data-bloqueado="1" data-motivo="' + esc(motivoTrava) + '" tabindex="0" role="button" aria-label="' + esc("Pedido bloqueado: " + motivoTrava) + '"' : ' tabindex="0" role="button"') + '>' +
-      '<div class="separacao-card-top"><span class="separacao-order-number">Pedido ' + esc(numero.startsWith("#") ? numero : "#" + numero) + "</span>" +
+      '<div class="separacao-card-top"><span class="separacao-order-number">Pedido ' + esc(numero.replace(/^#/, "")) + "</span>" +
       '<span class="exp-tipo">' + (volta ? "Retorno" : descarga ? "Descarregamento" : "Ida") + "</span>" +
       // Nov/2026: bolinhas vermelhas; o motivo aparece num cartão branco ao passar o mouse (data-dica, ver ligarDicas).
       (travaFin ? '<span class="exp-pendencia-dot exp-dot-financeiro" role="img" aria-label="Aguardando Financeiro" data-dica-titulo="Aguardando o Financeiro" data-dica="O pedido ainda não tem o pagamento mínimo registrado. Peça ao Financeiro para conferir o pagamento (Financeiro › Bancos) e liberar o carregamento."></span>' : "") +

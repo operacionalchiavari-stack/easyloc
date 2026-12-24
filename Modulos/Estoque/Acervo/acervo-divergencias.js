@@ -57,6 +57,7 @@
    if(!motivos){const {data}=await sb.from('logistica_motivos').select('id,nome,etapa,situacao,ativo').eq('empresa_id',empresa).in('etapa',['divergencia_falta','divergencia_sobra']).eq('ativo',true).order('nome');motivos=data||[];}
    let dados;
    try{dados=await rpc('acervo_divergencias',{});}catch(e){host.innerHTML='<div class="ac-card">'+esc(e.message)+'</div>';return;}
+   const podeResolver=dados?.pode!==false;
    const pend=dados.contagens.filter(g=>g.status==='pendente');
    const badge=document.querySelector('[data-aba="divergencias"] .tab-badge');if(badge)badge.textContent=pend.length||'';
    const abertas=dados.divergencias.filter(d=>!d.resolvida_em),resolvidas=dados.divergencias.filter(d=>d.resolvida_em).sort((a,b)=>String(b.resolvida_em).localeCompare(String(a.resolvida_em)));
@@ -69,13 +70,13 @@
     const foto=/^https?:/.test(it.foto||'')?'<img src="'+esc(window.AcervoImagens?.exibicao(it.foto,192) || it.foto)+'" alt="">':'';
     const span=Math.max(1,divs.length),contado=g.contado!=null;
     const itemTd='<td class="dv-c-item" rowspan="'+span+'"><div class="dv-item-id"><span class="dv-foto">'+foto+'</span><div><b class="dv-item-nome" title="'+esc(it.nome||'Item')+'">'+esc(it.nome||'Item')+'</b><small>'+esc(it.codigo||'')+'</small><span class="dv-status '+(contado?'contada':'pend')+'">'+(contado?'Contado · falta confirmar':(dados.bloqueia?'Bloqueado · aguardando contagem':'Aguardando contagem'))+'</span></div></div></td>';
-    const contagemTd='<td class="dv-c-contagem" rowspan="'+span+'">'+(!contado
+    const contagemTd='<td class="dv-c-contagem" rowspan="'+span+'">'+(!contado&&!podeResolver?'<small class="dv-espera">Aguardando a contagem geral (precisa da permissão “Resolver divergências de contagem”).</small>':!contado
      ?'<form class="dv-contar" data-contar="'+esc(g.id)+'"><label><span>Quantas há no galpão?</span><input type="number" min="0" step="1" inputmode="numeric" required title="Conte tudo que está no galpão, inclusive o que acabou de voltar" aria-label="Quantas unidades deste item há no galpão agora"></label><button class="btn primary">Registrar</button></form>'
      :'<div class="dv-conta"><div class="dv-conta-num"><span><small>Deveria ter</small><b class="dv-deveria">'+fmt(g.esperado)+'</b></span><span><small>Contado</small><b class="dv-contado'+(D<0?' is-perda':D>0?' is-sobra':' is-ok')+'">'+fmt(g.contado)+'</b></span></div><small class="dv-conta-conta">Estoque '+fmt(g.estoque)+' − manutenção '+fmt(g.manutencao)+' − fora '+fmt(g.fora)+(g.contado_por?' · contado por '+esc(g.contado_por):'')+'</small></div>'+
       '<p class="dv-sugestao '+(D<0?'is-perda':'is-ok')+'">'+(D===0?'Bateu: as peças estão no galpão.':D<0?'Faltam <b>'+fmt(-D)+'</b> no galpão.':'<b>'+fmt(D)+'</b> a mais no galpão.')+
       (D<0&&divs.some(d=>d.tipo==='falta')?' Pode ter ficado em: '+[...new Map(divs.filter(d=>d.tipo==='falta').map(d=>[String(d.pedido.numero),d])).values()].map(d=>'<b>'+esc(d.pedido.local||'local não informado')+'</b> (Pedido '+esc(d.pedido.numero)+')').join(', ')+'.':'')+
       (perdaSobrando>0?' '+fmt(perdaSobrando)+' sem divergência que explique: confira o estoque.':'')+'</p>')+'</td>';
-    const confirmarTd='<td class="dv-c-confirmar" rowspan="'+span+'">'+(!contado?'<small class="dv-espera">Faça a contagem geral primeiro</small>':!divs.length?'':
+    const confirmarTd='<td class="dv-c-confirmar" rowspan="'+span+'">'+(contado&&!podeResolver&&divs.length?'<small class="dv-espera">Quem tem a permissão “Resolver divergências de contagem” confirma.</small>':!contado?'<small class="dv-espera">Faça a contagem geral primeiro</small>':!divs.length?'':
      '<form class="dv-confirmar" data-confirmar-item="'+esc(g.item_id)+'">'+gruposMotivo(divs,res).map(gr=>'<label><span>'+esc(gr.rotulo)+(gr.divs.length>1?' · '+gr.divs.length+' pedidos':'')+'</span><select data-motivo-grupo="'+esc(gr.chave)+'">'+opcoesMotivo(gr.d,gr.fin,esc)+'</select></label>').join('')+'<button class="btn primary">Confirmar'+(divs.length>1?' as '+divs.length:'')+'</button></form>')+'</td>';
     if(!divs.length)return '<tr class="dv-item dv-primeira">'+itemTd+'<td colspan="2" class="dv-sem">Sem divergência aberta.</td>'+contagemTd+confirmarTd+'</tr>';
     return divs.map((d,i)=>{const sug=res.get(d.id),fin=sug?sug.final:'',h=d.historico||{};

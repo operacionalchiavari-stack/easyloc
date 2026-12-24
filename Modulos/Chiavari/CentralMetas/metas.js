@@ -496,7 +496,7 @@ function metasResultado() {
 async function carregarFotosPessoas(pessoas) {
   if (!pessoas.length) return;
   try {
-    const { data, error } = await sb.from('funcionarios_acesso').select('id,foto_url').eq('empresa_id', empresa).in('id', pessoas.map((p) => p.id));
+    const { data, error } = await sb.from("funcionarios_publico").select('id,foto_url').eq('empresa_id', empresa).in('id', pessoas.map((p) => p.id));
     if (error) return;
     const fotos = new Map((data || []).map((p) => [p.id, p.foto_url]));
     const urls = new Map();

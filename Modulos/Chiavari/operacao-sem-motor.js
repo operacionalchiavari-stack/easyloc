@@ -115,7 +115,7 @@
     if (cache.nome) { return cache.nome; }
     var c = await sb(); var u = (await c.auth.getUser()).data.user;
     if (!u) { throw new Error("Entre no sistema para usar esta tela."); }
-    var f = await q(c.from("funcionarios_acesso").select("nome").eq("id", u.id).maybeSingle()).catch(function () { return null; });
+    var f = await q(c.from("funcionarios_publico").select("nome").eq("id", u.id).maybeSingle()).catch(function () { return null; });
     var nome = (f && f.nome) || sessionStorage.getItem("usuario_nome") || (u.user_metadata && u.user_metadata.nome) || u.email;
     return (cache.nome = nome);
   }

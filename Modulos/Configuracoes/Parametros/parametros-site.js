@@ -94,14 +94,14 @@
     let estilos = [], fotos = {};
     const ler = async () => {
       const [it, ft] = await Promise.all([
-        sb().from('itens').select('estilo,personalizable,customizavel').eq('empresa_id', empresa).eq('ativo', true).eq('exibir_no_site', true).range(0, 4999),
+        sb().from('itens').select('estilo,customizavel').eq('empresa_id', empresa).eq('ativo', true).eq('exibir_no_site', true).range(0, 4999),
         sb().from('site_estilo_fotos').select('estilo,url,path').eq('empresa_id', empresa),
       ]);
       if (it.error || ft.error) { status.textContent = 'Não foi possível carregar: ' + (it.error || ft.error).message; return; }
       const mapa = new Map();
       (it.data || []).forEach((r) => String(r.estilo || '').split(/[;,|]/).forEach((v) => { const n = v.trim(); if (n && !mapa.has(chave(n))) mapa.set(chave(n), n); }));
       estilos = [...mapa.entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
-      if ((it.data || []).some((r) => r.personalizable || r.customizavel)) estilos.push(['personalizaveis', 'Personalizáveis']);
+      if ((it.data || []).some((r) => r.customizavel)) estilos.push(['personalizaveis', 'Personalizáveis']);
       fotos = Object.fromEntries((ft.data || []).map((f) => [f.estilo, f]));
       pintar();
     };

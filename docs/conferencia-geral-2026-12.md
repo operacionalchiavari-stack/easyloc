@@ -1,0 +1,76 @@
+# Conferência geral do Acervo + Central de Ajuda (dez/2026)
+
+Pedido do Jonatan (24/12/2026): fazer no Acervo o mesmo que foi feito na Tecnoweld — conferência geral do sistema em duas
+etapas e depois a Central de Ajuda com as apostilas para imprimir. Este arquivo é a única fonte da verdade: cada sessão
+começa lendo ele e termina atualizando a situação e o diário.
+
+## Combinado
+- Tudo testado na empresa **Acervo Demonstração** (`1844507d…`). Na **Chiavari** (em uso real) nada é criado, mudado ou apagado.
+- Entrar como cada pessoa da demonstração por link mágico (`tests/conferencia/kit.cjs`, chave de serviço): nenhuma senha é trocada.
+- Testes com o código do computador (`localhost:5599`, igual ao Live Server); publicação no fim de cada bloco de correções.
+- Corrigir tudo o que for defeito, sem parar para avisar. Ideia de melhoria (algo novo) vai para "Melhorias para depois".
+- Apostila: logo e identidade visual **da empresa de quem imprime** (muda de empresa para empresa).
+
+## Etapa 1 — conferência geral (caminho principal)
+| Bloco | O que | Situação |
+|---|---|---|
+| 1.1 | Varredura de todas as telas do menu com cada função (erros de tela, consultas que falham, sem acesso, telas vazias, rolagem lateral) | em andamento |
+| 1.2 | Um pedido do começo ao fim com a conta de cada função: orçamento → pré-reserva → reservado (catálogo, 3D, contrato, financeiro, link) → triagem → expedição/carregamento → montagem (app) → entrega → coleta → descarregamento → volta às cegas → Gestão do acervo → posição final → contas → pós-venda | a fazer |
+| 1.3 | Permissões: o que cada perfil vê e consegue fazer (e o que NÃO consegue) | a fazer |
+| 1.4 | Velocidade e tempo real (telas que se atualizam sozinhas) | a fazer |
+| 1.5 | Textos, mensagens de erro, telas vazias, próximo passo visível | a fazer |
+
+## Etapa 2 — o que a primeira não olhou
+| Bloco | O que | Situação |
+|---|---|---|
+| 2.1 | Pedido extra, cancelamento, pedido de vários dias (diárias), pré-reserva vencendo, importação de PDF | a fazer |
+| 2.2 | Personalização → Produção (ordens) → Compras → Almoxarifado | a fazer |
+| 2.3 | Sublocação e central do parceiro | a fazer |
+| 2.4 | Logística completa: escala automática, fretes (app do freteiro, relatório, divergências), Uber, free, câmeras, rastreamento | a fazer |
+| 2.5 | Quando dá errado: divergências de contagem, avarias, O.S., controle de qualidade, ocorrências | a fazer |
+| 2.6 | Financeiro completo: conciliação (Clara), cartões, CNPJs, fechamentos, DRE, ponto de equilíbrio, BV, posição final, relatórios | a fazer |
+| 2.7 | RH (Gestão de Pessoas, freelancer), Central de Metas e bônus, Reuniões, Agenda, Ideia, Solicitações | a fazer |
+| 2.8 | Apps do celular (Triagem, Expedição, Montador, Gerencial, Agentes, Câmera), app Android, site, Brindes, agentes de IA, WhatsApp/e-mail | a fazer |
+
+## Etapa 3 — Central de Ajuda e apostilas
+Padrão (igual Tecnoweld): capa de página inteira com logo e cor da empresa que imprime → Como usar + Sumário → Sobre este
+módulo → lições (ficha Para que serve / Quem faz / Antes de começar; tabela Nº | O que fazer | Onde com print e retângulo
+vermelho; Resultado esperado; Atenção) → Parâmetros que mudam o módulo → Para quem já domina → Erros comuns → Confira se
+aprendeu → Glossário. Para nada ficar de fora: inventário de botões/abas/mensagens pelo código, tela real aberta, dados
+de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PDF página por página.
+
+## Diário
+- 24/12: plano montado; kit de entrada por link mágico; varredura 1.1 feita (admin + 19 contas).
+- 24/12: fluxo 1.2 (`tests/conferencia/fluxo-demo.cjs`, pedido 106): Comercial → Triagem → pagamento pelo caixa →
+  carregamento → App do Montador (montagem) → entrega → desmontagem (1 Argus faltando) → coleta. Defeitos corrigidos:
+  - pedido novo salvo como Reservado dava "travarPedido is not defined" e ficava em orçamento (grave, no ar desde 21/12);
+  - Salvar logo depois de escolher a situação gravava a anterior;
+  - Triagem aberta por `?pedido=` mostrava "Nenhum item" (itens em blocos de 22/12);
+  - quem confere a Expedição sem permissão para concluir carregamento/entrega/coleta, bipar, encerrar e contar capas
+    (`operacao_pode_expedir`, migrations 000600, 000800, 000900);
+  - desmontagem travada: o servidor ainda exigia sacolas e lista assinada da montagem, que o app não pede desde nov
+    (migration 001000);
+  - fotos/nomes de itens, O.S., Compras, Complexidade e lista de funcionários sem acesso para quem tem as permissões novas
+    (migrations 000200, 000300, 000400, 000500, 000700; view `funcionarios_publico`);
+  - última locação consultando a tabela inexistente "locais"; cartão "Site: foto de cada estilo"; barra lateral da
+    Triagem; transição do Almoxarifado; "#" no número da Expedição.
+  - Coleta não vinha preenchida com a contagem do líder no app (a Entrega vinha): `coletaApp` em entregas-coletas.js.
+  - Gestão do acervo: contagem geral e divergências exigiam "Editar itens"; permissão nova
+    `estoque.acervo.divergencias` (copiada de quem tinha Editar itens) e a tela esconde os botões sem ela (migration 001100).
+- 24/12: fluxo 1.2 completo: descarregamento (por caminhão, finalizado com pendência), triagem da volta às cegas com 2ª
+  contagem, divergência resolvida (perda de 1 Argus, estoque 61→60), Posição final (cobrou R$ 1.060 de reposição),
+  Pós-venda registrado. Versão 2026.12.24-1.
+
+## Melhorias para depois (avisar o Jonatan)
+- App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
+- Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece
+  "Responsável em aberto"; poderia avisar no Painel.
+- Descarregamento por caminhão finaliza com pendência sem pedir 2ª contagem (a triagem da volta pede).
+- Triagem da volta: dois avisos iguais empilhados ao concluir com divergência; o material de proteção continua editável
+  depois de concluir.
+- Leitura de itens (`itens`) passou a ser aberta a todo funcionário ativo (precisava para fotos/nomes nas telas da
+  operação); isso inclui custo e preços pela API. Decidir se separa as colunas de valores.
+
+## Dados de teste criados na demonstração
+- Pedido 106 (entrega 25/12, coleta 27/12, Ateliê Flor de Lis, Villa Itaipava), 105 (fev/2027), 103 e 104 (orçamentos de
+  teste, apagar no fim). Rodrigo forçado como responsável da desmontagem do 106 (conflito com o pedido 49).

@@ -1252,6 +1252,7 @@ async function setupPedidoWorkspace({ supabase }){
     return salvamentoComercialEmCurso;
   }
   async function salvarPedidoOperacionalInterno(opts = {}){
+    await window.__pedidoStatusPendente?.catch?.(() => null); // troca de situação ainda em andamento (confere o contrato)
     const erroObservacaoManual = validarObservacoesLogisticaManual();
     if (erroObservacaoManual) {
       avisar(erroObservacaoManual, 'Ajuste manual', 'aviso');
@@ -1436,7 +1437,7 @@ async function setupPedidoWorkspace({ supabase }){
       history.replaceState(null, "", `pedido.html?pedido=${encodeURIComponent(pedidoId)}&modo=editar`);
     }
     setupPedidoRealtime(pedidoId);
-    if(eraNovo) travarPedido("pedido", pedidoId);
+    if(eraNovo) window.__pedidoTravar?.("pedido", pedidoId); // travarPedido fica em outro escopo deste arquivo
     window.__PEDIDO_DADOS_ATUAL = {
       ...(window.__PEDIDO_DADOS_ATUAL || {}),
       id: pedidoId,
@@ -1810,7 +1811,10 @@ function setupTimelinePedido({ avisar }){
   }
 
   document.querySelectorAll(".timeline-step").forEach((button) => {
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", () => { window.__pedidoStatusPendente = trocarStatus(button); });
+  });
+  async function trocarStatus(button){
+    {
       const status = button.dataset.status || "";
 
       if(status === "cancelado"){
@@ -1834,8 +1838,8 @@ function setupTimelinePedido({ avisar }){
       }
 
       aplicarStatus(status);
-    });
-  });
+    }
+  }
 
   document.getElementById("btnFecharCancelarOrcamento")?.addEventListener("click", fecharCancelamento);
   document.getElementById("btnCancelarCancelamento")?.addEventListener("click", fecharCancelamento);

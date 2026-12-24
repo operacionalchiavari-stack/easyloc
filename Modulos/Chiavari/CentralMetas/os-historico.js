@@ -11,7 +11,7 @@
   const codigos=[...new Set(dados.map(o=>porNumero.get(String(o.os))?.codigo).filter(Boolean))];
   let itens=[];
   if(codigos.length){const {data,error}=await sb.from('itens').select('codigo,produto,descricao_total,descricao_complementar,foto_url').eq('empresa_id',contexto.empresa_id).in('codigo',codigos);if(error)throw error;itens=data||[];}
-  const pessoas=await sb.from('funcionarios_acesso').select('nome,foto_url').eq('empresa_id',contexto.empresa_id).in('nome',[...new Set(dados.map(o=>o.nome).filter(Boolean))]);
+  const pessoas=await sb.from("funcionarios_publico").select('nome,foto_url').eq('empresa_id',contexto.empresa_id).in('nome',[...new Set(dados.map(o=>o.nome).filter(Boolean))]);
   return dados.map(o=>{
    if(o.fonte==='sistema')return {...o,solicitante_foto:(pessoas.data||[]).find(p=>p.nome===o.nome)?.foto_url||o.solicitante_foto||''};
    const ordem=porNumero.get(String(o.os)),item=itens.find(i=>String(i.codigo)===String(ordem?.codigo));
