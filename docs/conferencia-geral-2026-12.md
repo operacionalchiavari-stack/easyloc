@@ -18,7 +18,7 @@ começa lendo ele e termina atualizando a situação e o diário.
 | 1.2 | Um pedido do começo ao fim com a conta de cada função: orçamento → pré-reserva → reservado (catálogo, 3D, contrato, financeiro, link) → triagem → expedição/carregamento → montagem (app) → entrega → coleta → descarregamento → volta às cegas → Gestão do acervo → posição final → contas → pós-venda | a fazer |
 | 1.3 | Permissões: o que cada perfil vê e consegue fazer (e o que NÃO consegue) | feito |
 | 1.4 | Velocidade e tempo real (telas que se atualizam sozinhas) | feito |
-| 1.5 | Textos, mensagens de erro, telas vazias, próximo passo visível | a fazer |
+| 1.5 | Textos, mensagens de erro, telas vazias, próximo passo visível | feito |
 
 ## Etapa 2 — o que a primeira não olhou
 | Bloco | O que | Situação |
