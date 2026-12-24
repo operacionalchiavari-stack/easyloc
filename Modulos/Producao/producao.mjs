@@ -71,7 +71,7 @@ function linhaProducao(t){
  const feitas=t.etapas.filter(e=>(['todos','almoxarifado'].includes(setor)||e.setor===setor)&&e.estado==='concluida').length;
  return `<article class="op-lista-item${itemSel===t.id?' is-selecionado':''}${concluido?' is-concluido':''}${classeQuantidade(t)}" data-op-item="${esc(t.id)}" tabindex="0" role="group" aria-label="${esc(nome)}" aria-current="${itemSel===t.id}">
  <div class="op-lista-foto">${img?`<img src="${esc(otimizar(img.src,160))}" alt="" loading="lazy">`:'<span>Sem foto</span>'}</div>
- <div class="op-lista-nome"><strong>${esc(nome)}</strong><small>${esc(atual?setores[atual.setor]+' · '+atual.nome:'Produção concluída')}</small><span>${feitas} / ${total} etapas${estado?.titulo?` · ${esc(estado.titulo)}`:''}</span></div>
+ <div class="op-lista-nome"><strong>${esc(nome)}</strong><small>${esc(atual?setores[atual.setor]+' · '+atual.nome:'Produção concluída')}</small><span>${feitas} / ${total} etapas${estado?.titulo?` · ${esc(estado.titulo)}`:''}</span>${estado?.tom==='bloqueio'&&estado.texto?`<em class="op-lista-motivo">${esc(estado.texto)}</em>`:''}</div>
  ${quantidadesHtml(t)}</article>`;
 }
 function itemHtml(t){

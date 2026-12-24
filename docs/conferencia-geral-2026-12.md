@@ -108,6 +108,14 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
   ocorrência gravava o responsável em branco (agora vem o nome de quem registra); reativar deixava o checklist de
   desligamento aberto em "Em andamento" (002200).
 
+- 24/12: Produção (robô `tests/conferencia/producao-demo.cjs`, Gustavo/Luciana): fila, ordem, quantidade feita →
+  conferência → próxima etapa → produção concluída; pedido sem material separado fica parado com o motivo.
+  Corrigido: **toda ordem já iniciada passou a dizer "O Comercial alterou esta ordem" sem ter mudado nada** (uma coluna
+  nova da importação, `importada_bestloc`, entrou no retrato da personalização; tirados também created_at/updated_at e
+  normalizados os retratos guardados, 002300) — era o "Alteração aguardando revisão" dos pedidos 1 e 54; o motivo do
+  bloqueio da etapa agora aparece escrito na linha (antes só ao passar o mouse). Demonstração: Gustavo e Luciana
+  ficaram responsáveis por conferir pintura e forração (sem responsável, só o administrador conferia).
+
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
 - Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece
@@ -126,6 +134,7 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
 - RH: Pagamento de Freelancer mostra as iniciais no lugar da foto do cliente (o RH não lê o cadastro de clientes).
 - Controle RH: avisos "Lançamento adicionado ao lote"/"Lote enviado" ainda são janelas do navegador, não o aviso do sistema;
   os tipos de ocorrência têm nomes diferentes entre o lançamento e os registros antigos.
+- Produção: etapa "Aguardando conferência" sem ninguém com a permissão de conferir fica parada sem aviso; Parâmetros › Produção poderia avisar.
 - Admissão não abre o checklist de admissão sozinha (fica "sem checklist" até alguém iniciar).
 
 ## Dados de teste criados na demonstração
