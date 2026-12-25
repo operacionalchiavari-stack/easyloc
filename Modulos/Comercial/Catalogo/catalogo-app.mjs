@@ -324,10 +324,11 @@ function estoqueDaData(data){
 }
 function estoqueHtml(d, data){
   if(!d) return "";
-  const [total, livre] = d; // null = escondido pelos Parâmetros do catálogo
+  const [total, livre, bloqueado] = d; // null = escondido pelos Parâmetros do catálogo; bloqueado = aguardando a contagem geral
   const quando = data === hojeSP() ? "hoje" : "em " + data.slice(8, 10) + "/" + data.slice(5, 7);
   return (total != null ? `<span class="is-estoque">Estoque <b>${total}</b></span>` : "") +
-    (livre != null ? `<span class="${livre ? "is-livre" : "is-esgotado"}">${livre ? `Disponível ${quando} <b>${livre}</b>` : `Esgotado ${quando}`}</span>` : "");
+    (bloqueado ? `<span class="is-esgotado is-bloqueado-contagem" title="Peça em contagem no estoque: enquanto o estoque não conta o item no galpão, ele não entra em novos pedidos.">Bloqueado · aguardando contagem</span>` :
+    livre != null ? `<span class="${livre ? "is-livre" : "is-esgotado"}">${livre ? `Disponível ${quando} <b>${livre}</b>` : `Esgotado ${quando}`}</span>` : "");
 }
 let estoquePintando = null;
 async function pintarEstoque(raiz = document){

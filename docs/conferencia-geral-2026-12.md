@@ -116,6 +116,17 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
   bloqueio da etapa agora aparece escrito na linha (antes só ao passar o mouse). Demonstração: Gustavo e Luciana
   ficaram responsáveis por conferir pintura e forração (sem responsável, só o administrador conferia).
 
+- 24/12: Central de Metas (`metas-demo.cjs`): metas, apuração, distribuição e premiações abrem sem erro. Corrigido: a
+  compra da premiação passava do saldo do bônus sem aviso (agora pergunta).
+- 24/12: Apps do celular (`app-demo.cjs`, 390px): Triagem, Expedição, Montagem, Meu bônus, Gerencial, Agentes, Avisos e
+  Ajustes, sem rolagem lateral nem erro. Corrigido: **quem é de outra empresa via a logo, o nome e a foto da Chiavari**
+  no app (cabeçalho, Ajustes, Meu bônus, Montador): agora é sempre a empresa de quem entrou; o cartão Catálogo e o item
+  Site do menu só aparecem para a empresa dona do site.
+- 24/12: Agentes de IA (`agentes-demo.cjs`, perguntas reais): Miguel e Luísa citavam datas fora do período perguntado
+  (e a Luísa chamava equipes de "incompletas" sem ter o tamanho certo); Helena dizia "sem unidades livres" para peça
+  bloqueada em contagem, e o catálogo do celular mostrava "Esgotado" no lugar de "Bloqueado · aguardando contagem".
+  Clara e Sofia responderam certo.
+
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
 - Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece
@@ -135,6 +146,8 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
 - Controle RH: avisos "Lançamento adicionado ao lote"/"Lote enviado" ainda são janelas do navegador, não o aviso do sistema;
   os tipos de ocorrência têm nomes diferentes entre o lançamento e os registros antigos.
 - Produção: etapa "Aguardando conferência" sem ninguém com a permissão de conferir fica parada sem aviso; Parâmetros › Produção poderia avisar.
+- Central de Pedidos: o botão Catálogo (F2) abre o site da Chiavari também para outras empresas.
+- Agentes no app: a saudação usa o nome guardado na sessão; sem ele aparece só "Oi!".
 - Admissão não abre o checklist de admissão sozinha (fica "sem checklist" até alguém iniciar).
 
 ## Dados de teste criados na demonstração

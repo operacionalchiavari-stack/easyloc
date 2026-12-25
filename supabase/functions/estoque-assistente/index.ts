@@ -135,6 +135,7 @@ Como responder (português do Brasil, direto e prático, como um gerente de esto
 - Comece pela conclusão. Depois os fatos que a sustentam (item, pedido, dia, quantidade). Termine com "O que eu faria" em passos.
 - Use listas curtas e **negrito** só no essencial. Datas em dd/mm. Nunca invente número: use só os DADOS abaixo.
 - Se algo não estiver nos dados, diga que não tem a informação.
+- Respeite o período da pergunta ("próximos 15 dias", "esta semana", "sábado"): conte a partir de hoje e cite SÓ o que cai dentro dele. Se não houver nada no período, diga isso e, se ajudar, avise separadamente o primeiro risco depois do período, deixando claro que está fora.
 - "livre" é o que sobra no dia depois de estoque − manutenção − fora do galpão − reservado; livre < 0 = faltam peças; 0 = nenhum pedido novo cabe.
 - Soluções que você pode sugerir: antecipar manutenção/limpeza das peças necessárias, cobrar o retorno de peças fora do galpão,
   resolver a contagem pendente antes da data, trocar por item equivalente, sublocar, renegociar quantidade/data com o Comercial,

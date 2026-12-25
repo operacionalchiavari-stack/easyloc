@@ -42,12 +42,15 @@ async function contexto(db: any, empresa: string) {
   const ids = (etapas || []).map((e: any) => e.id);
   const pedIds = [...new Set((etapas || []).map((e: any) => e.pedido_id).filter(Boolean))];
   const vazio = { data: [] as any[] };
-  const [rel, pes, cam, ped] = await Promise.all([
+  const [rel, pes, cam, ped, vag] = await Promise.all([
     ids.length ? db.from("montagem_relatos_ia").select("etapa_id,resumo,autor,atualizado_em,fotos").in("etapa_id", ids) : vazio,
     ids.length ? db.from("operacao_etapa_pessoas").select("etapa_id,nome,papel").in("etapa_id", ids) : vazio,
     ids.length ? db.from("operacao_etapa_caminhoes").select("etapa_id,caminhoes(codigo,modelo)").in("etapa_id", ids) : vazio,
     pedIds.length ? db.from("separacoes_pedidos").select("id,numero_pedido,cliente_nome,local_nome").in("id", pedIds) : vazio,
+    ids.length ? db.from("free_vagas").select("etapa_id,quantidade,status").in("etapa_id", ids).neq("status", "cancelada") : vazio,
   ]);
+  const vagas = new Map<string, number>();
+  for (const v of vag.data || []) vagas.set(v.etapa_id, (vagas.get(v.etapa_id) || 0) + Number(v.quantidade || 0));
   const pedidos = new Map((ped.data || []).map((p: any) => [p.id, p]));
   const relatos = new Map((rel.data || []).map((r: any) => [r.etapa_id, r]));
   const pessoas = new Map<string, any[]>();
@@ -62,6 +65,7 @@ async function contexto(db: any, empresa: string) {
       etapa: e.tipo, data: e.data, hora: e.hora ? String(e.hora).slice(0, 5) : null, ja_passou: e.data < h,
       responsavel: ps.find((x) => x.papel === "responsavel")?.nome || null,
       equipe: ps.filter((x) => x.papel === "equipe").map((x) => x.nome),
+      vagas_free_pedidas: vagas.get(e.id) || 0,
       caminhoes: camis.get(e.id) || [],
       observacao: corta(e.observacao, 300) || undefined,
       relato_da_equipe: resumo
@@ -80,6 +84,8 @@ Regras:
 - Diferencie o que a equipe relatou do que você está deduzindo. Nunca invente fatos, pessoas ou números; se não houver relato, diga que a equipe ainda não registrou.
 - Em perguntas gerais (quais eventos tiveram problema, o que melhorar, como foi a semana), cruze todos os relatos e aponte padrões (locais difíceis, reclamações de decoradores, peças faltando ou danificadas, atrasos), com os pedidos de exemplo.
 - Para uma desmontagem futura, traga as orientações que a equipe da montagem deixou para aquele pedido.
+- Respeite o período da pergunta ("esta semana", "amanhã", "próximos 15 dias") contando a partir de hoje; fora dele, não cite (ou avise à parte que está fora).
+- Não diga que uma equipe está "completa" ou "incompleta": os dados não têm o tamanho ideal de cada equipe. Diga quantas pessoas estão escaladas, quem é o responsável (ou que falta responsável) e as vagas de freelancer pedidas.
 - Seja breve: até umas 10 linhas, com listas quando ajudar. Use **negrito** só para destacar pedidos e alertas.
 - Você não altera escala, horários, quantidades nem abre ocorrências: só informa e sugere.
 DADOS (JSON): ${JSON.stringify(ctx)}`;

@@ -148,6 +148,23 @@
     const lista = (data || []).map((v) => v.empresa_id);
     return lista.includes(salva) ? salva : lista[0] || null;
   }
+  // Depois de entrar, logo e nome são os da empresa de quem entrou (a tela de login mostra a empresa do link público,
+  // que pode ser outra). Também é a logo do carregamento dos módulos e do Meu bônus (app_logo_url / app_empresa_nome).
+  async function marcaDaEmpresa(empresa){
+    try{
+      const { data } = await sb.from("empresas").select("nome,logo_url").eq("id", empresa).maybeSingle();
+      if(!data) return;
+      try{
+        if(data.logo_url) localStorage.setItem("app_logo_url", data.logo_url); else localStorage.removeItem("app_logo_url");
+        if(data.nome) localStorage.setItem("app_empresa_nome", data.nome);
+      }catch(e){}
+      if(data.logo_url){
+        const img = new Image(); img.alt = data.nome || "Logo"; img.className = "ap-logo";
+        img.onload = () => { if(img.naturalWidth / img.naturalHeight < 1.6){ img.classList.add("is-quadrada"); } $("apMarca").replaceChildren(img); };
+        img.src = data.logo_url;
+      }else if(data.nome){ $("apMarca").innerHTML = "<span>" + esc(data.nome) + "</span>"; }
+    }catch(e){}
+  }
   async function mostrarInicio(user){
     const empresa = await empresaDoUsuario(user.id);
     if(!empresa){ throw new Error("Usuário não está vinculado a nenhuma empresa."); }
@@ -156,6 +173,7 @@
     const { data: mods, error } = await sb.rpc("app_celular_modulos", { p_empresa: empresa });
     if(error){ throw new Error(error.message); }
     sessionStorage.setItem("login_ok", "1"); sessionStorage.setItem("empresa_id", empresa); try{ localStorage.setItem("acervo_ultima_empresa", empresa); }catch(e){}
+    await marcaDaEmpresa(empresa);
     // veio de um link do sistema sem estar logado (ex.: QR da rota de brindes): volta para ele depois de entrar
     try{ const depois = sessionStorage.getItem("app_depois_login"); if(depois && depois.startsWith("/") && !depois.startsWith("//")){ sessionStorage.removeItem("app_depois_login"); location.replace(depois); return; } }catch(e){}
     const nome = String(mods.nome || acesso.data.nome || "").trim(); // sem nome cadastrado: "Olá!", nunca o e-mail
@@ -164,7 +182,9 @@
     const inicial = esc((nome || "?").charAt(0).toUpperCase());
     const foto = sb.storage.from("avatares").getPublicUrl(empresa + "/" + user.id + ".jpg").data.publicUrl;
     $("apAvatar").innerHTML = inicial + '<img alt="" src="' + esc(foto) + '?t=' + Date.now() + '" onerror="this.remove()">';
-    const disponiveis = MODULOS.filter((m) => mods[m.chave]);
+    // O site (site/) é só da empresa dele (EMPRESA fixa em site/site.js): outra empresa não ganha o cartão do catálogo.
+    const SITE_EMPRESA = "bb1260f0-99cd-4d17-ab9b-23c299b4c50b";
+    const disponiveis = MODULOS.filter((m) => mods[m.chave] && (m.chave !== "catalogo" || empresa === SITE_EMPRESA));
     EMPRESA = empresa; USUARIO = user;
     pintarPerfil(nome, user, foto, inicial);
     $("apAbas").querySelector('[data-aba="agentes"]').hidden = !AGENTES.some((a) => mods[a.flag]);

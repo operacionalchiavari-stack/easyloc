@@ -328,6 +328,9 @@ async function verificarDisponibilidade(ctx: Ctx, acervo: Item[], a: any, dataPa
   const data = DATA_RE.test(String(a?.data || "")) ? String(a.data) : dataPadrao;
   const mapa = await mapaDisponibilidade(ctx, data || new Date().toISOString().slice(0, 10));
   const quantidade = Number(a?.quantidade) || 1;
+  // Peça em contagem no estoque (faltou/sobrou numa volta de evento) fica com livre 0 até o estoque contar: dizer o motivo.
+  const { data: bloq } = await ctx.service.rpc("acervo_itens_bloqueados", { p_empresa: ctx.empresaId });
+  const bloqueados = new Set((Array.isArray(bloq) ? bloq : []).map((x: any) => String(x?.item_id ?? x)));
   return {
     data: data || "sem data definida",
     itens: ids.map((id: string) => {
@@ -335,6 +338,7 @@ async function verificarDisponibilidade(ctx: Ctx, acervo: Item[], a: any, dataPa
       const nome = acervo.find((i) => i.id === id)?.nome;
       const ref = acervo.find((i) => i.id === id)?.ref;
       if (!d.total) return { id: ref, nome, situacao: "estoque não cadastrado no sistema — a equipe comercial confirma a disponibilidade" };
+      if (bloqueados.has(id)) return { id: ref, nome, disponivel: 0, atende_quantidade_pedida: false, situacao: "bloqueado: aguardando a contagem do estoque (houve diferença numa volta de evento); não entra em pedidos novos até o estoque contar — fale com o estoque" };
       const livre = data ? d.livre : d.total;
       return { id: ref, nome, disponivel: livre, atende_quantidade_pedida: livre >= quantidade, situacao: livre >= quantidade ? "disponível" : livre ? "disponível em quantidade menor" : "sem unidades livres nessa data" };
     }),

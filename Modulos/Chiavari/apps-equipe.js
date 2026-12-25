@@ -24,7 +24,8 @@
  function logo(){
   const img=document.createElement("img");img.className="equipe-logo";
   img.addEventListener("load",()=>img.classList.toggle("quadrada",!!img.naturalHeight&&img.naturalWidth/img.naturalHeight<1.6));
-  img.src=new URL("logo nova branca - sem fundo.png",raiz).href;img.alt="Chiavari · Móveis para eventos";return img;
+  let salva="";try{salva=localStorage.getItem("app_logo_url")||"";}catch(_){}
+  img.src=salva||new URL("logo nova branca - sem fundo.png",raiz).href;img.alt="Logo";return img;
  }
  document.querySelectorAll(".marca,.entrada-marca,.topo,.perfil").forEach(el=>el.prepend(logo()));
  if(tipo==='bonus'&&corpo.classList.contains('bonus-integrado')){identidade();return;}
@@ -186,6 +187,21 @@
     await carregarScript(new URL("js/core/supabase.js",raiz).href,()=>!!window.supabaseClient);
    }
    const cliente=window.supabaseClient;if(!cliente)return;
+   // Quem está logado: logo e capa da própria empresa (dez/2026: antes vinha sempre a empresa do catálogo público,
+   // e quem é de outra empresa via a logo e a foto dela).
+   let logada="";try{logada=sessionStorage.getItem("empresa_id")||localStorage.getItem("acervo_ultima_empresa")||"";}catch(_){}
+   const {data:sess}=await cliente.auth.getSession().catch(()=>({data:null}));
+   if(logada&&sess?.session){
+    const {data:emp}=await cliente.from("empresas").select("nome,logo_url").eq("id",logada).maybeSingle();
+    if(emp){
+     const url=urlImagem(emp.logo_url);
+     document.querySelectorAll(".equipe-logo").forEach(img=>{if(url){img.src=url;img.alt=emp.nome||"Logo";}else img.remove();});
+     const {data:capas}=await cliente.from("catalogo_capas").select("chave,url").eq("empresa_id",logada).in("chave",["portal","catalogo"]);
+     const capa=urlImagem((capas||[]).find(c=>c.chave==="portal")?.url||(capas||[]).find(c=>c.chave==="catalogo")?.url);
+     if(capa)corpo.style.setProperty("--equipe-capa","url("+JSON.stringify(capa)+")");
+     return;
+    }
+   }
    const empresa=new URLSearchParams(location.search).get("empresa");
    await Promise.allSettled([
     cliente.rpc("catalogo_capas_publico",{}).then(({data})=>{
