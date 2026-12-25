@@ -49,6 +49,8 @@
         rotulo: "Geral",
         itens: [
           // Reuniões (nov/2026): agenda, gravação e ata pela IA. Aberto a toda a equipe; quem vê cada reunião é decidido no banco.
+          // Central de Ajuda (dez/2026): apostilas com passo a passo e imagens; aberta a toda a equipe.
+          { rotulo: "Central de Ajuda", href: "Modulos/Geral/Ajuda/ajuda.html" },
           { rotulo: "Reuniões", href: "Modulos/Gestao/Reunioes/reunioes.html" },
           { rotulo: "Solicitação de compra", href: "Modulos/Geral/SolicitacoesCompra/solicitacoes.html" },
           { rotulo: "Solicitação de manutenção", href: "Modulos/Geral/SolicitacoesManutencao/solicitacoes.html" },

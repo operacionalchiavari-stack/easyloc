@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central de Ajuda</title>
+<script src="../../../js/core/limpezaDados.js?v=20261026"></script><script src="../../../js/core/systemZoom.js?v=20261108"></script><script src="../../../js/core/themePrepaint.js"></script>
+<link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30"><link rel="stylesheet" href="ajuda.css?v=20261224-ajuda">
+</head><body>
+<main class="el-page help-main" id="ajudaPagina">
+  <div class="help-topo">
+    <div class="help-topo-txt">
+      <h1 class="titulo-serifa">Central de Ajuda</h1>
+      <p>Como funciona cada tela e cada processo. Pesquise por um assunto, pelo nome de um botão ou cole a mensagem que apareceu.</p>
+    </div>
+    <div class="help-topo-acoes">
+      <button id="helpPrintAllBtn" class="btn" type="button" hidden>Imprimir todas as apostilas</button>
+      <button id="helpPrintBtn" class="btn primary" type="button" hidden>Imprimir esta apostila</button>
+    </div>
+  </div>
+  <div class="help-layout">
+    <aside class="help-aside" aria-label="Apostilas">
+      <input id="helpSearch" class="help-busca" type="search" placeholder="Pesquisar na ajuda…" autocomplete="off" aria-label="Pesquisar na ajuda">
+      <nav id="helpNav" class="help-nav"></nav>
+    </aside>
+    <section id="helpContent" class="help-content" aria-live="polite"></section>
+  </div>
+</main>
+<div id="ajudaImpressao" aria-hidden="true"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="../../../js/core/supabase.js"></script><script src="../../../js/core/context.js?v=20261224-contexto"></script><script src="../../../js/core/permissions.js?v=20261224-ajuda"></script><script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="ajuda-manual.js?v=20261224-ajuda"></script>
+<script src="ajuda.js?v=20261224-ajuda"></script>
+<script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script></body></html>

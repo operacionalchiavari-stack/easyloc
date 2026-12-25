@@ -250,6 +250,8 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
     if (/\/Modulos\/Gestao\/Reunioes\/reunioes\.html$/i.test(path)) return true;
     // A agenda reúne somente dados permitidos pelas regras de cada fonte.
     if (/\/Modulos\/Gestao\/Agenda\/agenda\.html$/i.test(path)) return true;
+    // Central de Ajuda (dez/2026): toda a equipe.
+    if (/\/Modulos\/Geral\/Ajuda\/ajuda\.html$/i.test(path)) return true;
     // Site (dez/2026, em construção): é público, toda a equipe pode abrir pelo menu.
     // O site é de uma empresa só (EMPRESA fixa em site/site.js): para as outras o item some do menu.
     if (/\/site\/[^/]*$/i.test(path)) { let emp = ""; try { emp = sessionStorage.getItem("empresa_id") || window.__CONTEXT?.empresa_id || ""; } catch (_) {} return !emp || emp === "bb1260f0-99cd-4d17-ab9b-23c299b4c50b"; }

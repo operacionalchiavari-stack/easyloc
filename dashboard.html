@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="styles/tema-chiavari.css?v=20261209-rapido">
   <link rel="stylesheet" href="styles/portal-shell.css?v=20261219-premiacoes-fim3">
   <link rel="stylesheet" href="styles/agenda.css?v=20261219-aba-convites">
-  <link rel="stylesheet" href="styles/menu-topo.css?v=20261219-3d-cheio">
+  <link rel="stylesheet" href="styles/menu-topo.css?v=20261224-ajuda">
   <link rel="stylesheet" href="styles/apps-links.css?v=20261031-links">
   <link rel="stylesheet" href="styles/festive-themes.css?v=20261115-periodo">
 <script src="js/core/loading.js?v=20261020" data-global-loading defer></script>
@@ -87,7 +87,7 @@
   </script>
 
   <nav class="menu-lista" id="appMenu"></nav>
-  <script src="js/ui/sidebarMenu.js?v=20261219-ordens-nome"></script>
+  <script src="js/ui/sidebarMenu.js?v=20261224-ajuda"></script>
 
   <div class="menu-rodape">
     <div class="usuario" role="button" tabindex="0" aria-label="Opções da conta" onclick="toggleUserMenu(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleUserMenu(event);}">
@@ -106,6 +106,7 @@
       </div>
     </div>
 
+    <button class="menu-item menu-ajuda" type="button" aria-label="Ajuda desta tela" title="Ajuda desta tela" onclick="abrirAjudaDaTela()"><span class="menu-ajuda-q" aria-hidden="true">?</span><span class="rotulo">Ajuda</span></button>
     <button class="menu-item menu-sair" type="button" aria-label="Sair" title="Sair" onclick="logout()"><i data-lucide="log-out"></i><span class="rotulo">Sair</span></button>
   </div>
 </aside>
@@ -201,7 +202,7 @@
 <script src="js/core/companyTheme.js?v=20261120-sem-acervo"></script>
 <script src="js/core/listPager.js?v=20261026-rolagem"></script>
 <script src="js/core/context.js?v=20261224-contexto"></script>
-<script src="js/core/permissions.js?v=20261224-site-empresa"></script>
+<script src="js/core/permissions.js?v=20261224-ajuda"></script>
 <script src="js/core/google.config.js"></script>
 <script src="js/core/google.js"></script>
 
@@ -235,6 +236,7 @@
 
 <!-- USUÁRIO -->
 <script src="js/usuario/usuario.js?v=20261026-acentos"></script>
+<script src="js/ui/ajudaBotao.js?v=20261224-ajuda"></script>
 
 <!-- EMPRESA -->
 <!-- EMPRESA (NOVO MODULAR) -->

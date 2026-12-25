@@ -107,3 +107,8 @@
 html.pedido-3d-cheio body.portal-shell .main{z-index:6000}
 html.pedido-3d-cheio body.portal-shell .main #appModuleFrame{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;z-index:6000}
 html.pedido-3d-cheio #sidebar{visibility:hidden}
+/* Botão "?" da Central de Ajuda (dez/2026), ao lado do Sair */
+#sidebar.portal-menu .menu-rodape > .menu-ajuda{ color:#fff; background:rgba(255,255,255,.12); border-radius:12px; min-height:44px; justify-content:center; }
+#sidebar.portal-menu .menu-rodape > .menu-ajuda:hover{ background:rgba(255,255,255,.22); }
+#sidebar.portal-menu .menu-ajuda-q{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; border:2px solid currentColor; font:700 13px Inter,Arial,sans-serif; }
+@media (min-width:861px){ #sidebar.portal-menu .menu-rodape > .menu-ajuda{ width:44px; height:44px; padding:0; } #sidebar.portal-menu .menu-rodape > .menu-ajuda .rotulo{ display:none; } }
