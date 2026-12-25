@@ -636,6 +636,7 @@
     const data = (etapaVolta ? pedido.data_coleta : pedido.data_entrega) || pedido.data_evento; // Nov/2026: na volta, a data da coleta
     pintarCliente(pedido, data ? new Date(data + "T12:00:00").toLocaleDateString("pt-BR") : "");
     mostrarCaminhoes().catch((e) => console.error(e));
+    if (etapa === "carregamento") mostrarMateriaisMontagem().catch((e) => console.error(e));
     // Sem etiquetas de envio, ou separado no modo manual / 1 clique (out/2026): não há bipe, a conferência é por quantidade.
     // Pedido com extras: a volta soma tudo e é sempre por quantidade (cada linha diz de qual pedido veio).
     if (etapa === "retorno" || s.grupo || !s.etiquetas.length || ["manual", "um-clique"].includes(s.pedido.modo_separacao || pedido.modo_separacao)) {
@@ -709,6 +710,36 @@
 
   /* Lista impressa da conferência por quantidade (A4): item, quantidade esperada (nunca na volta às cegas, antes de
      concluir) e caixas em branco para anotar o que foi carregado/descarregado/voltou; assinaturas no fim. */
+  /* 26/12/2026: materiais do Almoxarifado ligados aos itens do pedido (produto de limpeza, tinta, ferramenta…), separados
+     pelo Almoxarifado em "A separar": vão junto no carregamento como materiais para a montagem. Só leitura. */
+  async function mostrarMateriaisMontagem() {
+    const { data, error } = await s.sb.rpc("pedido_materiais_montagem", { p_pedido: s.pedido.id });
+    if (error) throw error;
+    s.materiais = Array.isArray(data) ? data : [];
+    $("cfMateriais")?.remove();
+    if (!s.materiais.length) return;
+    const n = (v) => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+    const caixa = document.createElement("section");
+    caixa.id = "cfMateriais"; caixa.className = "cf-materiais";
+    caixa.innerHTML = "<h3>Materiais para a montagem <small>do Almoxarifado</small></h3><p>Leve junto com os móveis. Os que têm <b>Volta</b> precisam retornar ao galpão.</p>" +
+      "<ul>" + s.materiais.map((m) => {
+        const falta = Number(m.necessario) - Number(m.separado);
+        return "<li><span class='cf-mat-foto'>" + (m.foto_url ? "<img src='" + esc(m.foto_url) + "' alt=''>" : esc((m.nome || "?").slice(0, 1))) + "</span>" +
+          "<span class='cf-mat-nome'><strong>" + esc(m.nome) + "</strong><small>" + esc(m.codigo || "") + (m.volta ? " · <b>Volta</b>" : " · É gasto") + "</small></span>" +
+          "<span class='cf-mat-qtd'>" + n(m.necessario) + " " + esc(m.unidade || "") + "</span>" +
+          "<span class='cf-mat-sit " + (falta > 0 ? "falta" : "ok") + "'>" + (falta > 0 ? (Number(m.separado) > 0 ? "Separado " + n(m.separado) + " · faltam " + n(falta) : "Aguardando o Almoxarifado") : "Separado") + "</span></li>";
+      }).join("") + "</ul>";
+    const alvo = $("cfQtd") && !$("cfQtd").hidden ? $("cfQtd") : $("cfCorpo");
+    alvo.insertAdjacentElement("afterend", caixa);
+  }
+
+  function materiaisImpressao() {
+    if (!s.materiais?.length) return "";
+    const n = (v) => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+    return "<h2 style='font:600 15px Georgia,serif;margin:20px 0 6px'>Materiais para a montagem (Almoxarifado)</h2><table><thead><tr><th>Material</th><th class='q'>Quantidade</th><th>Volta?</th><th class='ok'>OK</th></tr></thead><tbody>" +
+      s.materiais.map((m) => "<tr><td>" + esc(m.nome) + " <small>" + esc(m.codigo || "") + "</small></td><td class='q'>" + n(m.necessario) + " " + esc(m.unidade || "") + "</td><td>" + (m.volta ? "Sim, volta" : "É gasto") + "</td><td class='ok'><span class='caixa' style='width:22px'></span></td></tr>").join("") + "</tbody></table>";
+  }
+
   function imprimirLista(lista, foto, feitos) {
     const verbo = { carregamento: "Carregado", descarregamento: "Descarregado", retorno: "Voltou" }[etapa];
     const mostrarEsperado = !cega || !!feitos;
@@ -728,7 +759,7 @@
       "</style></head><body><h1>Lista de " + esc(cfg.rotulo.toLowerCase()) + " · Pedido " + esc(s.pedido.numero_pedido || "-") + "</h1><p class='meta'>" +
       esc([s.pedido.cliente_nome, s.pedido.local_nome, data ? new Date(data + "T12:00:00").toLocaleDateString("pt-BR") : ""].filter(Boolean).join(" · ")) + "</p>" +
       "<table><thead><tr><th></th><th></th><th>Item</th>" + (mostrarEsperado ? "<th class='q'>" + (etapa === "carregamento" ? "Pedido" : "Esperado") + "</th>" : "") +
-      "<th class='q'>" + verbo + "</th><th class='q'>Capas</th><th class='ok'>OK</th><th>Observação</th></tr></thead><tbody>" + linhas + "</tbody></table>" +
+      "<th class='q'>" + verbo + "</th><th class='q'>Capas</th><th class='ok'>OK</th><th>Observação</th></tr></thead><tbody>" + linhas + "</tbody></table>" + (etapa === "carregamento" ? materiaisImpressao() : "") +
       "<div class='obs'>Observações</div><div class='ass'><div>Conferido por</div><div>Motorista / responsável</div><div>Data e hora</div></div></body></html>";
     const quadro = document.createElement("iframe");
     quadro.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
