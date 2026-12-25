@@ -565,3 +565,7 @@ html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cf-danos-celula input{background:#f
 html body .kg-e-kit small.cf-qtd-kit{display:none!important}
 .kg-itens>.cf-qtd-linha{border-bottom:0}
 @media(max-width:600px){.cf-qtd-tabela.kg-com-kits>.cf-qtd-cabeca{margin-left:76px}}
+
+/* Foto do item nunca cortada (26/12/2026): inteira dentro do quadro, fundo branco */
+html:root:is(#cff#cff#cff,html) .cf-qtd-linha img,html:root:is(#cff#cff#cff,html) .cf-item-foto img,html:root:is(#cff#cff#cff,html) .cf-mat-foto img{object-fit:contain!important;background:#fff;border:1px solid #eef1f4}
+html:root:is(#cff#cff#cff,html) .kg-kit img{object-fit:contain!important;background:#fff}

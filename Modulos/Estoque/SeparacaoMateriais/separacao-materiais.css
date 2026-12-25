@@ -1507,3 +1507,16 @@ html:root:is(#stm#stm#stm,html) .separacao-trocar-modo{margin-right:auto}
 .stm-campo input[name=pin]{width:140px;letter-spacing:.4em;font-size:18px;text-align:center}
 .stm-erro{margin:4px 0 0;color:#b42318;font-size:13px}
 .stm-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+
+/* Foto do item nunca cortada (26/12/2026) */
+html:root:is(#sft#sft#sft,html) .item-photo img{object-fit:contain!important;background:#fff}
+
+/* Cartão de Retorno no mesmo desenho do de Ida (26/12/2026): leitura e "às cegas" discretos na linha de cima */
+html:root:is(#srt#srt#srt,html) .card-retorno .separacao-card-top{align-items:center;gap:6px}
+html:root:is(#srt#srt#srt,html) .card-retorno .card-tipo-retorno{margin-right:auto}
+html:root:is(#srt#srt#srt,html) .card-retorno-cegas{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:#6d5a92;background:rgba(255,255,255,.65);border:1px solid #ddd2f0;border-radius:999px;padding:2px 8px;white-space:nowrap}
+html:root:is(#srt#srt#srt,html) .card-retorno-cegas svg{width:12px;height:12px}
+html:root:is(#srt#srt#srt,html) .card-retorno-lidos{margin:0;font-size:12px;font-weight:600;color:#1f2020;white-space:nowrap}
+html:root:is(#srt#srt#srt,html) .card-retorno .separacao-card-meta-line{font-size:11px;color:#6b6b6b}
+html:root:is(#srt#srt#srt,html) .card-retorno .card-tipo-retorno{font-size:11px;font-weight:600;letter-spacing:.08em;padding:3px 9px;border-radius:999px;background:#fff;color:#6d4fc2;border:1px solid #d9cbf3}
+html:root:is(#srt#srt#srt,html) .card-retorno .separacao-card-meta-line{color:#1f2020;font-weight:600}

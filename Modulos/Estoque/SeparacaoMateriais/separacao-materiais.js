@@ -536,14 +536,16 @@
       const falta = Array.isArray(feito.faltando) ? feito.faltando.length : 0;
       nota = "Retorno conferido" + (feito.por ? " por " + feito.por : "") + (falta ? " · " + falta + " não voltou" : " · tudo voltou");
     }
-    const lidosHtml = coluna === "andamento" ? '<div class="card-retorno-lidos">' + lidos + " peça" + (lidos === 1 ? "" : "s") + " lida" + (lidos === 1 ? "" : "s") + "</div>" : "";
+    const simult = pedido.fluxo_etapa === "retorno_simultaneo";
+    const direita = coluna === "separado" ? '<span class="separacao-done-mark"><i data-lucide="check"></i></span>'
+      : '<span class="card-retorno-cegas" title="' + escapeHtml(nota) + '"><i data-lucide="eye-off"></i>' + (simult ? "Às cegas · c/ Expedição" : "Às cegas") + '</span>' +
+        "";
+    const meta = "Coleta " + formatDateOnly(pedido.data_coleta || pedido.data_evento) + (coluna === "separado" ? " · " + nota.replace(/^Retorno conferido/, "Conferido") : " · " + (lidos === 1 ? "1 peça lida" : lidos + " peças lidas"));
     return '<article class="separacao-order-card card-retorno" data-pedido-id="' + escapeHtml(pedido.id) + '" data-card-action="retorno" data-clickable="true" data-coluna="' + escapeHtml(coluna) + '" tabindex="0">' +
-      '<div class="separacao-card-top"><span class="separacao-order-number">Pedido ' + escapeHtml(numeroLabel) + '</span><span class="card-tipo-retorno">Retorno</span>' +
-      (coluna === "separado" ? '<span class="separacao-done-mark"><i data-lucide="check"></i></span>' : "") + "</div>" +
+      '<div class="separacao-card-top"><span class="separacao-order-number">Pedido ' + escapeHtml(numeroLabel) + '</span><span class="card-tipo-retorno">Retorno</span>' + direita + "</div>" +
       '<div class="separacao-card-mainline"><strong>' + escapeHtml(pedido.cliente_nome || "Cliente não informado") + "</strong><span>" +
       escapeHtml(pedido.tipo_evento || "Evento") + " &middot; " + escapeHtml(pedidoLocal(pedido)) + "</span></div>" +
-      '<div class="separacao-card-meta-line">Coleta ' + escapeHtml(formatDateOnly(pedido.data_coleta || pedido.data_evento)) + "</div>" +
-      lidosHtml + '<div class="separacao-lock-note">' + escapeHtml(nota) + "</div></article>";
+      '<div class="separacao-card-meta-line">' + escapeHtml(meta) + "</div></article>";
   }
 
   // Divergências abertas da volta (out/2026): o pedido não some do quadro enquanto houver falta ou peça a mais sem resolver.
