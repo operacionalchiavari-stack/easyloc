@@ -34,7 +34,7 @@ window.__acessoAcervo = window.__acessoAcervo || function (client, empresa, usua
  * de forma intermitente (bug real encontrado nos módulos de Clientes,
  * Fornecedores e Caminhões).
  */
-window.aguardarContexto = function (timeoutMs = 10000) {
+window.aguardarContexto = function (timeoutMs = 30000) { // dez/2026: 10 s não bastava com a internet lenta (Parâmetros abria "Empresa não identificada")
   if (window.__CONTEXT?.empresa_id) return Promise.resolve(window.__CONTEXT);
 
   return new Promise((resolve) => {

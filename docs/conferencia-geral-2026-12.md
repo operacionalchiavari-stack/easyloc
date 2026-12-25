@@ -127,6 +127,10 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
   bloqueada em contagem, e o catálogo do celular mostrava "Esgotado" no lugar de "Bloqueado · aguardando contagem".
   Clara e Sofia responderam certo.
 
+- 24/12: Parâmetros (`parametros-demo.cjs`): as 16 abas abrem. Corrigido: Catálogo ("Empresa não identificada") e
+  Produção (erro ao carregar) quando o sistema demorava mais de 10 s para identificar a empresa (espera agora 30 s).
+- Publicado: versão 2026.12.24-4 (RH, Produção, Metas, apps e agentes).
+
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
 - Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece
