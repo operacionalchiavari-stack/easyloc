@@ -1486,3 +1486,24 @@ html:root:is(#tri#tri#tri,html) body.triagem-compacta .cp-cell [data-capas-resum
   html:root:is(#tri#tri#tri,html) body.triagem-compacta .qr-list .item-card,
   html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-card:has(.cp-cell){grid-template-columns:60px 84px minmax(140px,1fr)!important}
 }
+/* 26/12/2026: trocar a forma de separar com o PIN de um responsável */
+html:root:is(#stm#stm#stm,html) .separacao-trocar-modo{margin-right:auto}
+.separacao-confirm-actions .separacao-trocar-modo{margin-right:auto}
+.stm-dlg{border:0;border-radius:16px;padding:0;width:min(520px,94vw);box-shadow:0 20px 50px #0003}
+.stm-dlg::backdrop{background:#0006}
+.stm{display:flex;flex-direction:column;gap:8px;padding:22px 24px;font:14px Inter,system-ui,sans-serif;color:#1f2020}
+.stm h3{margin:0;font:600 18px Inter,sans-serif}
+.stm-sub{margin:0 0 6px;color:#4f4f4f;font-size:13px}
+.stm-rot{display:block;margin-top:6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6b6b6b}
+.stm-modos{display:flex;gap:8px;flex-wrap:wrap}
+.stm-modos label,.stm-pessoas label{display:flex;align-items:center;gap:8px;border:1px solid #dfe4ea;border-radius:10px;padding:8px 12px;cursor:pointer}
+.stm-modos label:has(input:checked),.stm-pessoas label:has(input:checked){border-color:#123f86;background:#eaf0fa}
+.stm-modos input,.stm-pessoas input{margin:0}
+.stm-pessoas{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto}
+.stm-pessoas b{display:block;font-weight:600;font-size:13.5px}.stm-pessoas small{color:#6b6b6b;font-size:12px}
+.stm-ini{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#eef1f5;display:grid;place-items:center;font-size:11px;font-weight:600;overflow:hidden}
+.stm-ini img{width:100%;height:100%;object-fit:cover}
+.stm-campo input{width:100%;height:40px;border:1px solid #dfe4ea;border-radius:10px;padding:0 12px;font:inherit;box-sizing:border-box}
+.stm-campo input[name=pin]{width:140px;letter-spacing:.4em;font-size:18px;text-align:center}
+.stm-erro{margin:4px 0 0;color:#b42318;font-size:13px}
+.stm-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}

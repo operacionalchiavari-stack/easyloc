@@ -14122,3 +14122,6 @@ Migrations `20261226000200_seguranca_revisao_dezembro.sql` e `…000300_seguranc
 - Login: senha mínima de 8 caracteres com letras e números; senhas vazadas bloqueadas; endereço dos e-mails = https://sistema-chiavari.vercel.app.
 - Cópias das planilhas do Google (tabelas `gs_*`, vazias) apagadas de vez em 26/12 (migration `20261226000400`).
 - **Pendente do usuário**: restringir no Google Cloud a chave do Maps usada pelos apps (`AIzaSyBR…`, em montador/freteiro/motorista/equipe-free), que hoje funciona de qualquer lugar.
+
+## Triagem: trocar a forma de separar com PIN (26/12/2026)
+A forma de separar continua travada, mas o botão **"Trocar forma de separar"** aparece nas telas de separação Manual e QR Code e na confirmação do 1 clique. Ele abre uma janela com a nova forma, quem autoriza (funcionários ativos com PIN e a permissão nova `logistica.separacao.trocar_modo`, "Autorizar a troca da forma de separar", copiada de quem tinha `logistica.separacao.finalizar`), o PIN de 4 dígitos dessa pessoa e o motivo. RPCs `separacao_autorizadores_troca` e `separacao_trocar_modo` (devolve `{erro}` no PIN errado para não desfazer a contagem: 5 erros = 15 min bloqueado, por `rh_pin_conferir`); cada troca fica em `separacao_modo_trocas`. O que já foi separado continua contado. Migration `20261226000500`. Ainda não está no App da Triagem do celular.

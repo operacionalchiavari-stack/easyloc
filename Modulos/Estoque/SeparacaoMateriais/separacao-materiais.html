@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <link rel="stylesheet" href="../../../styles/global.css?v=20261107-titulos-30">
-  <link rel="stylesheet" href="separacao-materiais.css?v=20261225-pedidos">
+  <link rel="stylesheet" href="separacao-materiais.css?v=20261226-10">
   <link rel="stylesheet" href="qualidade-triagem.css?v=20261122-avulsa">
 <script src="../../../js/core/pedidoFluxo.js?v=20261024-fluxo"></script>
 <link rel="stylesheet" href="../../../styles/separacao-ocorrencias.css?v=20261219-linha-bonita">
@@ -159,6 +159,7 @@
       </div>
 
       <footer class="separacao-modal-footer">
+        <button type="button" class="btn secondary separacao-trocar-modo" data-trocar-modo><i data-lucide="repeat"></i>Trocar forma de separar</button>
         <button type="button" class="btn secondary" id="btnCancelarManualSeparacao">Cancelar</button>
         <button type="button" class="btn primary" id="btnSalvarManualSeparacao">
           <i data-lucide="save"></i>
@@ -259,6 +260,7 @@
       </div>
 
       <footer class="separacao-modal-footer">
+        <button type="button" class="btn secondary separacao-trocar-modo" data-trocar-modo><i data-lucide="repeat"></i>Trocar forma de separar</button>
         <button type="button" class="btn secondary" id="btnCancelarQrSeparacao">Cancelar</button>
         <button type="button" class="btn secondary separacao-etiquetas-btn" data-etiquetas-envio>
           <i data-lucide="tag"></i>
@@ -282,6 +284,7 @@
       <h2 id="separacaoUmCliqueTitulo">Concluir separação?</h2>
       <p id="separacaoUmCliqueMeta">Tem certeza que deseja marcar todos os itens como separados?</p>
       <div class="separacao-confirm-actions">
+        <button type="button" class="btn secondary separacao-trocar-modo" data-trocar-modo><i data-lucide="repeat"></i>Trocar forma</button>
         <button type="button" class="btn secondary" id="btnCancelarUmCliqueSeparacao">Não</button>
         <button type="button" class="btn primary" id="btnConfirmarUmCliqueSeparacao">
           <i data-lucide="check-check"></i>
@@ -303,7 +306,7 @@
 <link rel="stylesheet" href="../../../styles/capas-operacao.css?v=20261101-ocorrencias-auto">
 <script src="../../../js/ui/capas-operacao.js?v=20261225-3"></script>
 <script src="../../../js/ui/decorador-cards.js?v=20261117-aviso-triagem-esquerda"></script>
-<script src="separacao-materiais.js?v=20261226-4"></script>
+<script src="separacao-materiais.js?v=20261226-10"></script>
 <script src="../../../js/core/aoVivo.js?v=20261217"></script>
 <script src="qualidade-triagem.js?v=20261217-ao-vivo"></script>
 <script>lucide.createIcons();</script>

@@ -1290,6 +1290,56 @@
     abrirNoModo(pedido.modo_separacao);
   }
 
+  // Trocar a forma de separar (26/12/2026): continua travada, mas um responsável com a permissão
+  // "Autorizar a troca da forma de separar" libera com o PIN de 4 dígitos do Cadastro de Funcionários.
+  async function trocarModoSeparacao(){
+    const pedido=getPedidoAtual();
+    if(!pedido)return;
+    const atual=pedido.modo_separacao;
+    const opcoes=['manual','qr','um-clique'].filter(m=>m!==atual && state.modosDisponiveis[m]);
+    if(!opcoes.length){avisar('Não há outra forma de separar liberada para você. Confira os Parâmetros.','Separação','aviso');return;}
+    const {data:pessoas,error:e1}=await state.supabase.rpc('separacao_autorizadores_troca',{p_empresa:state.empresaId});
+    if(e1){avisar(e1.message,'Separação','erro');return;}
+    if(!(pessoas||[]).length){avisar('Ninguém pode autorizar ainda: dê a permissão “Autorizar a troca da forma de separar” e um PIN a um responsável no Cadastro de Funcionários.','Separação','aviso');return;}
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+    const dlg=document.createElement('dialog');dlg.className='stm-dlg';
+    dlg.innerHTML=`<form method="dialog" class="stm">
+      <h3>Trocar forma de separar</h3>
+      <p class="stm-sub">Pedido ${esc(pedido.numero_pedido||'')} · hoje em <b>${esc(nomeModo(atual))}</b>. O que já foi separado continua contado.</p>
+      <span class="stm-rot">Nova forma</span>
+      <div class="stm-modos">${opcoes.map((m,i)=>`<label><input type="radio" name="modo" value="${m}" ${i?'':'checked'}><span>${esc(nomeModo(m))}</span></label>`).join('')}</div>
+      <span class="stm-rot">Quem autoriza</span>
+      <div class="stm-pessoas">${pessoas.map((p,i)=>`<label><input type="radio" name="resp" value="${esc(p.id)}" ${i?'':'checked'}><span class="stm-ini">${/^https?:/.test(p.foto||'')?`<img src="${esc(p.foto)}" alt="">`:esc(ini(p.nome))}</span><span><b>${esc(p.nome)}</b><small>${esc(p.cargo||'')}</small></span></label>`).join('')}</div>
+      <label class="stm-campo"><span class="stm-rot">PIN de 4 dígitos de quem autoriza</span><input name="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" required></label>
+      <label class="stm-campo"><span class="stm-rot">Motivo</span><input name="motivo" type="text" maxlength="200" required placeholder="Ex.: leitor de QR com defeito"></label>
+      <p class="stm-erro" hidden></p>
+      <div class="stm-acoes"><button type="button" class="btn secondary" data-stm-cancelar>Cancelar</button><button type="submit" class="btn primary" data-stm-ok>Trocar</button></div>
+    </form>`;
+    document.body.appendChild(dlg);dlg.showModal();
+    const form=dlg.querySelector('form'),erro=dlg.querySelector('.stm-erro'),ok=dlg.querySelector('[data-stm-ok]');
+    dlg.querySelector('[data-stm-cancelar]').onclick=()=>dlg.close();
+    dlg.addEventListener('close',()=>dlg.remove());
+    setTimeout(()=>form.pin.focus(),50);
+    form.addEventListener('submit',async ev=>{
+      ev.preventDefault();erro.hidden=true;
+      const modo=form.modo.value,resp=form.resp.value,pin=form.pin.value.trim(),motivo=form.motivo.value.trim();
+      if(!/^[0-9]{4}$/.test(pin)){erro.textContent='Digite os 4 números do PIN.';erro.hidden=false;return;}
+      if(motivo.length<3){erro.textContent='Escreva o motivo da troca.';erro.hidden=false;return;}
+      ok.disabled=true;
+      const {data,error}=await state.supabase.rpc('separacao_trocar_modo',{p_pedido:pedido.id,p_modo:modo,p_responsavel:resp,p_pin:pin,p_motivo:motivo});
+      ok.disabled=false;
+      const msg=error?.message||data?.erro;
+      if(msg){erro.textContent=msg;erro.hidden=false;form.pin.value='';form.pin.focus();return;}
+      dlg.close();
+      pedido.modo_separacao=data.modo;
+      [els.separacaoManualModal,els.separacaoQrModal,els.separacaoUmCliqueModal].forEach(m=>m&&fecharModal(m));
+      avisar(`Forma de separar trocada para ${nomeModo(data.modo)}, autorizada por ${data.autorizado_por}.`,'Separação','sucesso');
+      abrirNoModo(data.modo);
+    });
+  }
+  document.addEventListener('click',e=>{if(e.target.closest('[data-trocar-modo]')){e.preventDefault();trocarModoSeparacao();}});
+
   function abrirManualSeparacao() {
     if(!state.modosDisponiveis["manual"])return;
     fecharModal(els.separacaoModoModal);
