@@ -744,9 +744,21 @@
     const verbo = { carregamento: "Carregado", descarregamento: "Descarregado", retorno: "Voltou" }[etapa];
     const mostrarEsperado = !cega || !!feitos;
     const data = (etapaVolta ? s.pedido.data_coleta : s.pedido.data_entrega) || s.pedido.data_evento;
+    // 26/12/2026: no papel também agrupado por kit (foto do kit na 1ª linha do grupo, sem o nome)
+    const linhaKit = (p) => p.kit_nome ? String(p.pedido_id || "") + "|" + String(p.linha || String(p.chave || "").split("|")[0]) : "";
+    { const ordem = new Map(); lista.forEach((p) => { const k = linhaKit(p) || "~" + p.chave; if (!ordem.has(k)) ordem.set(k, []); ordem.get(k).push(p); }); lista = [...ordem.values()].flat(); }
+    const comKits = lista.some((p) => p.kit_nome);
+    const celKit = (p, i) => {
+      if (!comKits) return "";
+      const k = linhaKit(p), novo = k && (i === 0 || linhaKit(lista[i - 1]) !== k), cont = k && !novo;
+      if (!k) return "<td class='kit'></td>";
+      if (cont) return "<td class='kit cont'></td>";
+      const info = s.kitsInfo?.get(String(p.linha || String(p.chave || "").split("|")[0])) || {};
+      return "<td class='kit ini'>" + (info.foto ? "<img src='" + esc(info.foto) + "' alt=''>" : "") + (info.qtd ? "<b>" + esc(Number(info.qtd)) + (Number(info.qtd) === 1 ? " kit" : " kits") + "</b>" : "") + "</td>";
+    };
     const linhas = lista.map((p, i) => {
       const r = feitos?.get(p.chave);
-      return "<tr><td class='n'>" + (i + 1) + "</td><td class='f'>" + foto(p) + "</td><td>" + esc(p.nome) + (p.kit_nome ? "<br><small>Parte do kit: " + esc(String(p.kit_nome).replace(/s+/g, " ").trim()) + (Number(p.por_kit) ? " (" + esc(p.por_kit) + " por kit)" : "") + "</small>" : "") + "</td>" +
+      return "<tr" + (linhaKit(p) && i > 0 && linhaKit(lista[i - 1]) === linhaKit(p) ? " class='mesmo-kit'" : "") + ">" + celKit(p, i) + "<td class='n'>" + (i + 1) + "</td><td class='f'>" + foto(p) + "</td><td>" + esc(p.nome) + (p.kit_nome && !comKits ? "<br><small>Parte do kit: " + esc(String(p.kit_nome).replace(/s+/g, " ").trim()) + (Number(p.por_kit) ? " (" + esc(p.por_kit) + " por kit)" : "") + "</small>" : "") + "</td>" +
         (mostrarEsperado ? "<td class='q'>" + esc(r ? r.esperado : p.esperado) + "</td>" : "") +
         "<td class='q'>" + (r ? esc(r.conferido) : "<span class='caixa'></span>") + "</td><td class='q cp-print'>"+(s.capas?.linha(p)?.usa_capa?(feitos?esc(s.capas.linha(p).quantidade??'Sem registro'):"<span class='caixa'></span>"):'—')+"</td><td class='ok'><span class='caixa pq'></span></td><td class='obs-c'>" + esc(r?.obs || "") + "</td></tr>";
     }).join("");
@@ -755,10 +767,11 @@
       ".meta{color:#4f4f4f;margin:0 0 14px}table{width:100%;border-collapse:collapse}th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;text-align:left;color:#6b6b6b;border-bottom:1.5px solid #1f2020;padding:6px 6px}" +
       "td{border-bottom:1px solid #d9dde3;padding:6px;vertical-align:middle}tr{break-inside:avoid}td.n{width:22px;color:#6b6b6b}td.f{width:46px}td.f img,td.f span{width:40px;height:40px;object-fit:cover;border-radius:6px;display:block;background:#f1f3f5}" +
       "td.q,th.q{width:80px;text-align:center;font-size:14px;font-weight:600}td.ok,th.ok{width:40px;text-align:center}td.obs-c{width:30%;border-bottom:1px solid #9aa3ad}.caixa{display:inline-block;width:56px;height:26px;border:1.5px solid #1f2020;border-radius:4px}.caixa.pq{width:20px;height:20px}" +
+      "td.kit,th.kit{width:70px;text-align:center}td.kit img{width:58px;height:58px;object-fit:cover;border-radius:6px;display:block;margin:0 auto 2px}td.kit b{font-size:10px;color:#4f4f4f}td.kit{border-bottom:0}tr.mesmo-kit td{border-top:0}" +
       ".obs{margin-top:18px;border:1px solid #d9dde3;border-radius:6px;height:60px;padding:6px;color:#6b6b6b}.ass{display:flex;gap:24px;margin-top:34px}.ass div{flex:1;border-top:1px solid #1f2020;padding-top:4px;color:#4f4f4f;font-size:11px}" +
       "</style></head><body><h1>Lista de " + esc(cfg.rotulo.toLowerCase()) + " · Pedido " + esc(s.pedido.numero_pedido || "-") + "</h1><p class='meta'>" +
       esc([s.pedido.cliente_nome, s.pedido.local_nome, data ? new Date(data + "T12:00:00").toLocaleDateString("pt-BR") : ""].filter(Boolean).join(" · ")) + "</p>" +
-      "<table><thead><tr><th></th><th></th><th>Item</th>" + (mostrarEsperado ? "<th class='q'>" + (etapa === "carregamento" ? "Pedido" : "Esperado") + "</th>" : "") +
+      "<table><thead><tr>" + (comKits ? "<th class='kit'>Kit</th>" : "") + "<th></th><th></th><th>Item</th>" + (mostrarEsperado ? "<th class='q'>" + (etapa === "carregamento" ? "Pedido" : "Esperado") + "</th>" : "") +
       "<th class='q'>" + verbo + "</th><th class='q'>Capas</th><th class='ok'>OK</th><th>Observação</th></tr></thead><tbody>" + linhas + "</tbody></table>" + (etapa === "carregamento" ? materiaisImpressao() : "") +
       "<div class='obs'>Observações</div><div class='ass'><div>Conferido por</div><div>Motorista / responsável</div><div>Data e hora</div></div></body></html>";
     const quadro = document.createElement("iframe");
@@ -772,6 +785,30 @@
   /* Pedido separado sem etiquetas de envio ("1 clique"): sem bipe, conferência por QUANTIDADE. A lista de peças
      (Kit aberto nos componentes) vem de operacao_conferencia_pecas; a pessoa digita quanto foi carregado/descarregado/voltou.
      Esperado: carregamento = pedido; descarregamento e volta = o que o carregamento conferiu. A volta é às cegas. */
+  // 26/12/2026: componentes agrupados pelo kit (foto do kit à esquerda, como a lista da montagem). Roda por último:
+  // as colunas extras (capas, caminhão, retorno) acham as linhas pela posição.
+  async function agruparPorKit(lista, caixa) {
+    if (!window.EasyLocKitGrupos || !lista.some((p) => p.kit_nome)) return;
+    const linhaDe = (p) => String(p.linha || String(p.chave || "").split("|")[0]);
+    if (!s.kitsInfo) {
+      s.kitsInfo = new Map();
+      const ids = [...new Set(lista.filter((p) => p.kit_nome).map(linhaDe))];
+      try {
+        const { data: ls } = await s.sb.from("separacoes_itens").select("id,item_id,quantidade_solicitada").in("id", ids);
+        const itens = [...new Set((ls || []).map((l) => l.item_id))];
+        const { data: cad } = itens.length ? await s.sb.from("itens").select("id,foto_url,descricao_total").in("id", itens) : { data: [] };
+        const fotos = new Map((cad || []).map((c) => [String(c.id), c]));
+        (ls || []).forEach((l) => { const c = fotos.get(String(l.item_id)) || {}; s.kitsInfo.set(String(l.id), { foto: c.foto_url || "", qtd: l.quantidade_solicitada, nome: c.descricao_total || "" }); });
+      } catch (e) { console.warn("kits:", e); }
+    }
+    const linhas = [...caixa.querySelectorAll(".cf-qtd-tabela > .cf-qtd-linha:not(.cf-qtd-cabeca)")];
+    window.EasyLocKitGrupos.agrupar(linhas, (i) => {
+      const p = lista[i]; if (!p?.kit_nome) return null;
+      const k = s.kitsInfo.get(linhaDe(p)) || {};
+      return { chave: (p.pedido_id || "") + "|" + linhaDe(p), foto: k.foto, qtd: k.qtd, nome: k.nome || p.kit_nome };
+    });
+  }
+
   async function mostrarSemEtiquetas() {
     const verbo = { carregamento: "Carregado", descarregamento: "Descarregado", retorno: "Voltou" }[etapa];
     const { data: pecas, error } = await s.sb.rpc("operacao_conferencia_pecas", { p_pedido: s.pedido.id, p_grupo: etapa==='carregamento'?false:!!s.grupo });
@@ -841,6 +878,7 @@
         }).join("") + "</div>" + (comResolver ? RODAPE_SEGUNDA : "");
       anexarCapasQuantidade(lista,caixa,false);colunaCaminhaoQuantidade(lista,caixa);
       if(etapa==='retorno')await window.RetornoColunas.montar({caixa,lista,sb:s.sb,empresa:s.empresa,pedido:s.pedido,feito});
+      await agruparPorKit(lista,caixa);
       atualizarRodapeSegunda();
       mostrarBotaoImprimir(() => imprimirLista(lista, foto, porChave));
       return;
@@ -862,6 +900,7 @@
 
     anexarCapasQuantidade(lista,caixa,true);colunaCaminhaoQuantidade(lista,caixa);
     if(etapa==='retorno')await window.RetornoColunas.montar({caixa,lista,sb:s.sb,empresa:s.empresa,pedido:s.pedido});
+    await agruparPorKit(lista,caixa);
     const inputs = [...caixa.querySelectorAll(".cf-qtd-input")];
     const somar = () => {
       let conferido = porCaminhao?lista.reduce((t,p)=>t+carregadoNaChave(p.chave),0):0, preenchidos = 0;

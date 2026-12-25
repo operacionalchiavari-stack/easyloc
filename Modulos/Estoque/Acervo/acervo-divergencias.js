@@ -65,26 +65,47 @@
    // melhor distribuída... histórico de contagem como um ícone"): uma linha por divergência. Item, contagem geral e
    // confirmação ocupam as linhas do mesmo item (rowspan): uma contagem e um Confirmar valem para todas elas.
    const ICONE_HIST='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>';
-   const linhasItem=g=>{
-    const it=g.item||{},divs=abertas.filter(d=>d.item_id===g.item_id),{D,res,perdaSobrando}=sugestoes(g,divs);
-    const foto=/^https?:/.test(it.foto||'')?'<img src="'+esc(window.AcervoImagens?.exibicao(it.foto,192) || it.foto)+'" alt="">':'';
-    const span=Math.max(1,divs.length),contado=g.contado!=null;
-    const itemTd='<td class="dv-c-item" rowspan="'+span+'"><div class="dv-item-id"><span class="dv-foto">'+foto+'</span><div><b class="dv-item-nome" title="'+esc(it.nome||'Item')+'">'+esc(it.nome||'Item')+'</b><small>'+esc(it.codigo||'')+'</small><span class="dv-status '+(contado?'contada':'pend')+'">'+(contado?'Contado · falta confirmar':(dados.bloqueia?'Bloqueado · aguardando contagem':'Aguardando contagem'))+'</span></div></div></td>';
-    const contagemTd='<td class="dv-c-contagem" rowspan="'+span+'">'+(!contado&&!podeResolver?'<small class="dv-espera">Aguardando a contagem geral (precisa da permissão “Resolver divergências de contagem”).</small>':!contado
+   // 26/12/2026 (pedido do usuário): agrupado por PEDIDO, com Pedido e Decorador em colunas separadas. A contagem geral e a
+   // confirmação continuam sendo do ITEM: aparecem na primeira linha do item; nas outras, um aviso aponta para ela.
+   const fotosCli=host.__dvFotos||(host.__dvFotos=new Map());
+   const nomesCli=[...new Set(abertas.map(d=>d.pedido?.cliente).filter(n=>n&&!fotosCli.has(n)))];
+   if(nomesCli.length){try{const {data}=await sb.from('clientes_empresas').select('nome_razao,catalogo_logo_url').eq('empresa_id',empresa).in('nome_razao',nomesCli);nomesCli.forEach(n=>fotosCli.set(n,''));(data||[]).forEach(c=>fotosCli.set(c.nome_razao,c.catalogo_logo_url||''));}catch{}}
+   const iniciais=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+   const decoradorHtml=n=>{const f=fotosCli.get(n);return '<div class="dv-deco">'+(/^https?:/.test(f||'')?'<img src="'+esc(f)+'" alt="">':'<span class="dv-deco-ini">'+esc(iniciais(n))+'</span>')+'<b>'+esc(n||'Sem cliente')+'</b></div>';};
+   const itemCel=(g,it)=>{const foto=/^https?:/.test(it.foto||'')?'<img src="'+esc(window.AcervoImagens?.exibicao(it.foto,192) || it.foto)+'" alt="">':'';
+    const contado=g&&g.contado!=null;
+    return '<div class="dv-item-id"><span class="dv-foto">'+foto+'</span><div><b class="dv-item-nome" title="'+esc(it.nome||'Item')+'">'+esc(it.nome||'Item')+'</b><small>'+esc(it.codigo||'')+'</small>'+(g?'<span class="dv-status '+(contado?'contada':'pend')+'">'+(contado?'Contado · falta confirmar':(dados.bloqueia?'Bloqueado · aguardando contagem':'Aguardando contagem'))+'</span>':'')+'</div></div>';};
+   const contagemHtml=(g,divs,D,perdaSobrando)=>{const contado=g.contado!=null;
+    return (!contado&&!podeResolver?'<small class="dv-espera">Aguardando a contagem geral</small>':!contado
      ?'<form class="dv-contar" data-contar="'+esc(g.id)+'"><label><span>Quantas há no galpão?</span><input type="number" min="0" step="1" inputmode="numeric" required title="Conte tudo que está no galpão, inclusive o que acabou de voltar" aria-label="Quantas unidades deste item há no galpão agora"></label><button class="btn primary">Registrar</button></form>'
      :'<div class="dv-conta"><div class="dv-conta-num"><span><small>Deveria ter</small><b class="dv-deveria">'+fmt(g.esperado)+'</b></span><span><small>Contado</small><b class="dv-contado'+(D<0?' is-perda':D>0?' is-sobra':' is-ok')+'">'+fmt(g.contado)+'</b></span></div><small class="dv-conta-conta">Estoque '+fmt(g.estoque)+' − manutenção '+fmt(g.manutencao)+' − fora '+fmt(g.fora)+(g.contado_por?' · contado por '+esc(g.contado_por):'')+'</small></div>'+
       '<p class="dv-sugestao '+(D<0?'is-perda':'is-ok')+'">'+(D===0?'Bateu: as peças estão no galpão.':D<0?'Faltam <b>'+fmt(-D)+'</b> no galpão.':'<b>'+fmt(D)+'</b> a mais no galpão.')+
-      (D<0&&divs.some(d=>d.tipo==='falta')?' Pode ter ficado em: '+[...new Map(divs.filter(d=>d.tipo==='falta').map(d=>[String(d.pedido.numero),d])).values()].map(d=>'<b>'+esc(d.pedido.local||'local não informado')+'</b> (Pedido '+esc(d.pedido.numero)+')').join(', ')+'.':'')+
-      (perdaSobrando>0?' '+fmt(perdaSobrando)+' sem divergência que explique: confira o estoque.':'')+'</p>')+'</td>';
-    const confirmarTd='<td class="dv-c-confirmar" rowspan="'+span+'">'+(contado&&!podeResolver&&divs.length?'<small class="dv-espera">Quem tem a permissão “Resolver divergências de contagem” confirma.</small>':!contado?'<small class="dv-espera">Faça a contagem geral primeiro</small>':!divs.length?'':
-     '<form class="dv-confirmar" data-confirmar-item="'+esc(g.item_id)+'">'+gruposMotivo(divs,res).map(gr=>'<label><span>'+esc(gr.rotulo)+(gr.divs.length>1?' · '+gr.divs.length+' pedidos':'')+'</span><select data-motivo-grupo="'+esc(gr.chave)+'">'+opcoesMotivo(gr.d,gr.fin,esc)+'</select></label>').join('')+'<button class="btn primary">Confirmar'+(divs.length>1?' as '+divs.length:'')+'</button></form>')+'</td>';
-    if(!divs.length)return '<tr class="dv-item dv-primeira">'+itemTd+'<td colspan="2" class="dv-sem">Sem divergência aberta.</td>'+contagemTd+confirmarTd+'</tr>';
-    return divs.map((d,i)=>{const sug=res.get(d.id),fin=sug?sug.final:'',h=d.historico||{};
-     const volta=h.triagem??h.descarregamento;
-     const hist='<details class="dv-hist-pop"><summary title="Histórico das contagens" aria-label="Ver o histórico das contagens do Pedido '+esc(d.pedido.numero)+'">'+ICONE_HIST+'<span>'+fmt(h.saiu)+' → '+fmt(volta)+'</span></summary><div class="dv-hist-box"><strong>Histórico das contagens · Pedido '+esc(d.pedido.numero)+'</strong>'+historico(d,esc)+'</div></details>';
-     return '<tr data-div="'+esc(d.id)+'"'+(i===0?' class="dv-item dv-primeira"':'')+'>'+(i===0?itemTd:'')+
-      '<td class="dv-c-pedido"><div class="dv-ped-topo"><b>Pedido '+esc(d.pedido.numero)+'</b><span class="dv-tipo '+(d.tipo==='falta'?'falta':'sobra')+'">'+(d.tipo==='falta'?'Faltou '+fmt(d.quantidade):fmt(Number(d.conferido)-Number(d.esperado))+' a mais')+' · '+(d.etapa==='descarregamento'?'descarregamento':'triagem')+'</span></div><small>'+esc(d.pedido.cliente||'')+' · '+esc(d.pedido.local||'')+' · '+dataBr(d.pedido.data)+'</small>'+(sug?'<span class="dv-resultado'+(d.tipo==='falta'&&Number(d.esperado)-Number(fin)>0?' is-perda':'')+'">'+esc(resultadoTexto(d,sug))+'</span>':'')+'</td>'+
-      '<td class="dv-c-hist">'+hist+'</td>'+(i===0?contagemTd+confirmarTd:'')+'</tr>';}).join('');
+      (perdaSobrando>0?' '+fmt(perdaSobrando)+' sem divergência que explique: confira o estoque.':'')+'</p>');};
+   const confirmarHtml=(g,divs,res)=>{const contado=g.contado!=null;
+    return contado&&!podeResolver&&divs.length?'<small class="dv-espera">Quem tem a permissão “Resolver divergências de contagem” confirma.</small>':!contado?'<small class="dv-espera">Faça a contagem geral primeiro</small>':!divs.length?'':
+     '<form class="dv-confirmar" data-confirmar-item="'+esc(g.item_id)+'">'+gruposMotivo(divs,res).map(gr=>'<label><span>'+esc(gr.rotulo)+(gr.divs.length>1?' · '+gr.divs.length+' pedidos':'')+'</span><select data-motivo-grupo="'+esc(gr.chave)+'">'+opcoesMotivo(gr.d,gr.fin,esc)+'</select></label>').join('')+'<button class="btn primary">Confirmar'+(divs.length>1?' as '+divs.length:'')+'</button></form>';};
+   const histHtml=d=>{const h=d.historico||{},volta=h.triagem??h.descarregamento;return '<details class="dv-hist-pop"><summary title="Histórico das contagens" aria-label="Ver o histórico das contagens do Pedido '+esc(d.pedido.numero)+'">'+ICONE_HIST+'<span>'+fmt(h.saiu)+' → '+fmt(volta)+'</span></summary><div class="dv-hist-box"><strong>Histórico das contagens · Pedido '+esc(d.pedido.numero)+'</strong>'+historico(d,esc)+'</div></details>';};
+   const houveHtml=(d,sug)=>'<div class="dv-houve"><span class="dv-tipo '+(d.tipo==='falta'?'falta':'sobra')+'">'+(d.tipo==='falta'?'Faltou '+fmt(d.quantidade):fmt(Number(d.conferido)-Number(d.esperado))+' a mais')+'</span><small class="dv-etapa">'+(d.etapa==='descarregamento'?'no descarregamento':'na triagem da volta')+'</small>'+(sug&&!sug.mesma?'<span class="dv-resultado'+(d.tipo==='falta'&&Number(d.esperado)-Number(sug.final)>0?' is-perda':'')+'">'+esc(resultadoTexto(d,sug))+'</span>':'')+'</div>';
+   const tabelaPendentes=()=>{
+    const porItem=new Map(pend.map(g=>[g.item_id,g]));
+    const calc=new Map();pend.forEach(g=>{const divs=abertas.filter(d=>d.item_id===g.item_id);calc.set(g.item_id,{divs,...sugestoes(g,divs)});});
+    const ordem=[...abertas].filter(d=>porItem.has(d.item_id)).sort((a,b)=>String(a.pedido?.numero).localeCompare(String(b.pedido?.numero),'pt-BR',{numeric:true})||String(a.item_id).localeCompare(String(b.item_id)));
+    const grupos=new Map();ordem.forEach(d=>{const k=String(d.pedido?.id||d.pedido?.numero||'-');if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(d);});
+    const visto=new Set();let html='';
+    grupos.forEach(todas=>{const p=todas[0].pedido||{};
+     // a mesma peça que faltou no descarregamento e na triagem da volta do mesmo pedido fica numa linha só
+     const porIt=new Map();todas.forEach(d=>{if(!porIt.has(d.item_id))porIt.set(d.item_id,[]);porIt.get(d.item_id).push(d);});
+     const lista=[...porIt.values()],span=lista.length;
+     lista.forEach((ds,i)=>{const d=ds[0],g=porItem.get(d.item_id),c=calc.get(d.item_id),primeiro=!visto.has(d.item_id);visto.add(d.item_id);
+      html+='<tr data-div="'+esc(d.id)+'" class="'+(i===0?'dv-ped-ini':'dv-ped-cont')+'">'+
+       (i===0?'<td class="dv-c-pedido" rowspan="'+span+'"><b class="dv-num">'+esc(p.numero||'-')+'</b><small>'+dataBr(p.data)+'</small><small>'+esc(p.local||'')+'</small></td><td class="dv-c-deco" rowspan="'+span+'">'+decoradorHtml(p.cliente)+'</td>':'')+
+       '<td class="dv-c-item">'+itemCel(g,g.item||{})+'</td><td class="dv-c-houve">'+ds.map(x=>houveHtml(x,c.res.get(x.id))).join('')+'</td><td class="dv-c-hist">'+histHtml(d)+'</td>'+
+       (primeiro?'<td class="dv-c-contagem">'+contagemHtml(g,c.divs,c.D,c.perdaSobrando)+'</td><td class="dv-c-confirmar">'+confirmarHtml(g,c.divs,c.res)+'</td>'
+        :'<td class="dv-c-contagem" colspan="2"><small class="dv-espera">Este item também está num pedido acima: conte e confirme lá (vale para os '+c.divs.length+' pedidos).</small></td>')+'</tr>';});
+    });
+    pend.filter(g=>!calc.get(g.item_id).divs.length).forEach(g=>{const c=calc.get(g.item_id);
+     html+='<tr class="dv-ped-ini"><td class="dv-c-pedido">—</td><td class="dv-c-deco"><small class="dv-espera">Sem pedido</small></td><td class="dv-c-item">'+itemCel(g,g.item||{})+'</td><td class="dv-c-houve" colspan="2"><small class="dv-espera">Sem divergência aberta</small></td><td class="dv-c-contagem">'+contagemHtml(g,[],c.D,c.perdaSobrando)+'</td><td class="dv-c-confirmar"></td></tr>';});
+    return '<div class="ac-card dv-card-tabela"><div class="dv-rolar"><table class="dv-tabela dv-por-pedido"><thead><tr><th>Pedido</th><th>Decorador</th><th>Item</th><th>O que houve</th><th class="dv-th-hist" title="Histórico das contagens">Histórico</th><th>Contagem geral</th><th>Confirmar</th></tr></thead><tbody>'+html+'</tbody></table></div></div>';
    };
    // (16/11/2026) abas Em aberto | Resolvidas (no lugar do bloco antigo de resolvidas, que era só texto)
    const verResolvidas=!!host.__dvResolvidas;
@@ -104,7 +125,7 @@
    host.innerHTML=abas+(verResolvidas
     ?(resolvidas.length?'<div class="ac-card dv-card-tabela"><div class="dv-rolar"><table class="dv-tabela dv-tabela-resolvidas"><thead><tr><th>Item</th><th>Pedido</th><th class="dv-th-hist" title="Histórico das contagens">Histórico</th><th>Contagem geral</th><th>Resolução</th></tr></thead><tbody>'+resolvidas.map(linhaResolvida).join('')+'</tbody></table></div></div>'
       :'<div class="ac-card dv-sem">Nenhuma divergência resolvida nos últimos 60 dias.</div>')
-    :(pend.length?'<div class="ac-card dv-card-tabela"><div class="dv-rolar"><table class="dv-tabela"><thead><tr><th>Item</th><th>Pedido</th><th class="dv-th-hist" title="Histórico das contagens">Histórico</th><th>Contagem geral</th><th>Confirmar</th></tr></thead><tbody>'+pend.map(linhasItem).join('')+'</tbody></table></div></div>':'<div class="ac-card dv-sem">Nenhuma divergência de contagem pendente.</div>'));
+    :(pend.length?tabelaPendentes():'<div class="ac-card dv-sem">Nenhuma divergência de contagem pendente.</div>'));
    host.querySelectorAll('[data-dv-hist]').forEach(b=>b.onclick=()=>{host.__dvResolvidas=b.dataset.dvHist==='1';window.AcervoDivergencias.render({host,sb,empresa,esc,msg});});
    host.querySelectorAll('.dv-hist-pop').forEach(p=>p.addEventListener('toggle',()=>{if(p.open)host.querySelectorAll('.dv-hist-pop[open]').forEach(o=>{if(o!==p)o.open=false;});}));
    if(!host.__dvFora){host.__dvFora=true;document.addEventListener('click',e=>{if(!e.target.closest('.dv-hist-pop'))host.querySelectorAll('.dv-hist-pop[open]').forEach(o=>o.open=false);});}

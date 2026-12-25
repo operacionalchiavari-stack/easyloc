@@ -601,3 +601,31 @@ html:root:is(#cora#cora#cora,html) .cora-item figcaption b{display:block!importa
  html:root body main.el-page #acCabecalho>.ac-abas-dir{grid-area:3 / 1 / 4 / 2!important}
  html:root body main.el-page #acCabecalho>:is(.ac-abas-esq,.ac-abas-dir){width:100%!important;max-width:100%!important;flex-wrap:wrap!important;gap:8px 14px!important;justify-content:center!important;justify-self:stretch!important}
 }
+
+/* 26/12/2026: medidas do item na linha de baixo do nome (Inventário e qualidade) */
+.ac-inv-item-identidade small.ac-inv-medidas{display:block;font-size:12px;color:#6b6b6b;font-weight:400;text-transform:none;letter-spacing:0}
+/* 26/12/2026: Divergências agrupadas por pedido (Pedido e Decorador em colunas separadas) */
+html:root:is(#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido td{vertical-align:top}
+html:root:is(#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido tr.dv-ped-ini>td{border-top:2px solid #d4dae2}
+html:root:is(#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido tr.dv-ped-cont>td{border-top:1px dashed #e3e7ec}
+.dv-por-pedido .dv-c-pedido{width:96px}
+.dv-por-pedido .dv-num{display:inline-block;padding:3px 9px;border-radius:6px;background:#fdecec;color:#c4302b;font-weight:700;font-size:13px}
+.dv-por-pedido .dv-c-pedido small{display:block;margin-top:4px;color:#6b6b6b;font-size:11.5px;line-height:1.3}
+.dv-por-pedido .dv-c-deco{width:170px}
+.dv-deco{display:flex;align-items:center;gap:8px}
+.dv-deco img,.dv-deco-ini{flex:0 0 36px;width:36px;height:36px;border-radius:50%;object-fit:cover;background:#eef1f5;display:grid;place-items:center;font-size:12px;font-weight:600;color:#4f4f4f}
+.dv-deco b{font-weight:500;font-size:13px;line-height:1.3}
+.dv-por-pedido .dv-c-houve{width:150px}
+.dv-por-pedido .dv-c-houve .dv-tipo{display:inline-block}
+.dv-por-pedido .dv-etapa{display:block;color:#6b6b6b;font-size:11.5px;margin-top:3px}
+.dv-por-pedido .dv-c-houve .dv-resultado{display:block;margin-top:4px}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(1){width:8%}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(2){width:13%}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(3){width:23%}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(4){width:13%}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(5){width:96px}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(6){width:20%}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(7){width:auto}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido td.dv-c-item,html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido td.dv-c-pedido,html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido td.dv-c-deco{background:#fff}
+.dv-houve+.dv-houve{margin-top:8px;padding-top:6px;border-top:1px dashed #e3e7ec}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido .dv-tipo{margin-top:0}

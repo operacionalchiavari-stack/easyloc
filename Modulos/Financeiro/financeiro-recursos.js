@@ -23,9 +23,9 @@
     "financeiro-gestao.js?v=20261029-uber"
   ],
   "posicao": [
-    "financeiro-posicao-final.css?v=20261225-pedidos",
+    "financeiro-posicao-final.css?v=20261226-7",
     "../../js/core/evidenciasOperacao.js?v=20261024",
-    "financeiro-posicao-final.js?v=20261225-pedidos"
+    "financeiro-posicao-final.js?v=20261226-4"
   ],
   "bancos": [
     "financeiro-clara.css?v=20261114-cartoes",

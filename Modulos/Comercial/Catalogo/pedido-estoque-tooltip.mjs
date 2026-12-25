@@ -94,49 +94,34 @@ export function iniciarDetalhesEstoque({ supabase, empresa, data, pedido = () =>
       for (const c of componentes) {
         const cabecalho = document.createElement('div');
         cabecalho.className = 'pedido-estoque-componente-linha';
+        // 26/12/2026: quadro mais limpo — sem a foto, só o nome, os números que importam e a conta do livre numa frase
         const nome = document.createElement('p');
         nome.className = 'pedido-estoque-componente';
-        nome.textContent = `${c.codigo || ''} · ${c.nome}`;
-        const identidade = document.createElement('div');
-        identidade.className = 'pedido-estoque-identidade';
-        const foto = document.createElement('span');
-        foto.className = 'pedido-estoque-foto'; foto.textContent = 'Sem foto';
-        if(c.foto_url) {
-          try {
-            const url = new URL(c.foto_url, location.href);
-            if(['http:', 'https:'].includes(url.protocol)) {
-              const img = document.createElement('img'); img.alt = ''; img.src = url.href;
-              img.addEventListener('error', () => { foto.textContent = 'Sem foto'; }, {once:true});
-              foto.replaceChildren(img);
-            }
-          } catch {}
+        nome.textContent = c.nome || '';
+        if (componentes.length > 1 && Number(c.necessario) > 0) {
+          const por = document.createElement('small'); por.textContent = ` · ${n(c.necessario)} por unidade`; nome.append(por);
         }
-        identidade.append(foto, nome); cabecalho.append(identidade);
+        cabecalho.append(nome);
         const resumo = document.createElement('dl');
         resumo.className = 'pedido-estoque-numeros';
-        // soma de todos os pedidos que reservam o item nesta data (a lista está logo abaixo)
         const somaSit = (pre) => (c.pedidos || []).filter(p => (p.situacao === 'pre_reserva') === pre).reduce((s, p) => s + Number(p.quantidade || 0), 0);
-        const reservas = `${n(somaSit(false))} / ${n(somaSit(true))}`;
-        // 26/12/2026: peças que ainda não voltaram de outro evento (ou estão no conserto/triagem) têm coluna própria;
-        // antes só apareciam numa linha pequena no fim e o "Livre 0" parecia não fazer sentido.
+        const reservado = somaSit(false), preRes = somaSit(true);
         const fora = (c.bloqueios || []).reduce((t, b) => t + Number(b.quantidade || 0), 0) || Number(c.bloqueado || 0);
-        for (const [titulo, valor] of [['Necessário', c.necessario], ['Estoque', c.estoque], ['Manutenção', c.manutencao], ['Fora do galpão', fora], ['Reservado / Pré-reserva', reservas], ['Livre', c.livre]]) {
-          if (titulo === 'Fora do galpão' && !fora) continue;
+        const manut = Number(c.manutencao || 0);
+        for (const [titulo, valor, sempre] of [['Estoque', c.estoque, 1], ['Manutenção', manut], ['Fora do galpão', fora], ['Reservado', reservado, 1], ['Pré-reserva', preRes], ['Livre', c.livre, 1]]) {
+          if (!sempre && !Number(valor)) continue;
           const coluna = document.createElement('div');
           const rotulo = document.createElement('dt'); rotulo.textContent = titulo;
-          const numero = document.createElement('dd'); numero.textContent = typeof valor === 'string' ? valor : n(valor);
-          if (titulo.startsWith('Reservado')) { coluna.classList.add('pedido-estoque-reservas'); coluna.title = 'Reservado (pedidos reservados, enviados e finalizados) / Pré-reserva, somando todos os pedidos da lista abaixo'; }
-          if ((titulo === 'Estoque' || titulo === 'Livre') && Number(valor) < Number(c.necessario)) {
-            coluna.classList.add('pedido-estoque-insuficiente');
-            rotulo.style.setProperty('color', '#b91c1c', 'important');
-            numero.style.setProperty('color', '#b91c1c', 'important');
-          }
+          const numero = document.createElement('dd'); numero.textContent = n(valor || 0);
+          if (titulo === 'Livre') coluna.classList.add(Number(valor) > 0 ? 'pedido-estoque-ok' : 'pedido-estoque-insuficiente');
           coluna.append(rotulo, numero); resumo.append(coluna);
         }
         cabecalho.append(resumo); caixa.append(cabecalho);
-        if (Number(c.estoque) < Number(c.necessario)) linha('Estoque cadastrado insuficiente para montar uma unidade.');
-        if (c.bloqueio_contagem) linha('Bloqueado: teve divergência de contagem num evento e aguarda a contagem geral em Estoque > Gestão do acervo. Até lá não entra em novas reservas (Parâmetros > Divergências de contagem).', 'pedido-estoque-aviso-bloqueio');
-        if (!c.pedidos?.length && !Number(c.bloqueado)) linha(fim !== ini ? 'Sem reservas no período.' : 'Sem reservas para esta data.');
+        { const partes = [`${n(c.estoque || 0)} no estoque`]; if (manut) partes.push(`${n(manut)} em manutenção`); if (fora) partes.push(`${n(fora)} fora do galpão`); if (reservado + preRes) partes.push(`${n(reservado + preRes)} em outros pedidos`);
+          linha(partes.length > 1 ? `${partes.join(' − ')} = ${n(c.livre || 0)} livre${Number(c.livre) === 1 ? '' : 's'}` : `${n(c.livre || 0)} livre${Number(c.livre) === 1 ? '' : 's'}`, 'pedido-estoque-conta'); }
+        if (Number(c.estoque) < Number(c.necessario)) linha('O estoque não dá para montar uma unidade.', 'pedido-estoque-aviso-bloqueio');
+        if (c.bloqueio_contagem) linha('Em contagem no estoque: teve diferença na contagem de um evento e não entra em novas reservas até a contagem geral (Gestão do acervo).', 'pedido-estoque-aviso-bloqueio');
+        if (!c.pedidos?.length && !Number(c.bloqueado)) linha(fim !== ini ? 'Nenhum outro pedido no período.' : 'Nenhum outro pedido nesta data.', 'pedido-estoque-vazio');
         if (c.pedidos?.length) {
           const rolagem = document.createElement('div');
           rolagem.className = 'pedido-estoque-tabela-wrap';
@@ -144,7 +129,7 @@ export function iniciarDetalhesEstoque({ supabase, empresa, data, pedido = () =>
           tabela.className = 'pedido-estoque-tabela';
           tabela.setAttribute('aria-label', `Reservas de ${c.nome}`);
           const cabecalho = tabela.createTHead().insertRow();
-          for (const titulo of ['Cliente', 'Data do evento', 'Pedido', 'Etapa atual', 'Local', 'Qtd.', 'Período reservado']) {
+          for (const titulo of ['Pedido', 'Cliente', 'Reservado de', 'Qtd.', 'Onde está']) {
             const th = document.createElement('th'); th.scope = 'col'; th.textContent = titulo; cabecalho.append(th);
           }
           const corpo = tabela.createTBody();
@@ -152,12 +137,14 @@ export function iniciarDetalhesEstoque({ supabase, empresa, data, pedido = () =>
           for (const p of c.pedidos) {
             const tr = corpo.insertRow(); tr.className = 'pedido-estoque-reserva';
             const proprio = p.pedido_id === window.parent.__PEDIDO_ATUAL_ID ? ' (este pedido)' : '';
-            const valores = [p.cliente || '—', dia(p.evento), `${p.numero}${proprio}`, etapaAtual(resultado.fluxos.get(p.pedido_id)), p.local || 'Não informado', n(p.quantidade), `${dia(p.inicio)} até ${dia(p.fim)}`];
+            const valores = [`${p.numero}${proprio}`, p.cliente || '—', `${dia(p.inicio)} a ${dia(p.fim)}`, n(p.quantidade), etapaAtual(resultado.fluxos.get(p.pedido_id))];
             for (const valor of valores) tr.insertCell().textContent = valor;
             if(p.situacao) {
               const status = document.createElement('small'); status.textContent = situacoes[p.situacao] || p.situacao;
-              tr.cells[2].append(status);
+              if (p.situacao === 'pre_reserva') tr.classList.add('is-pre');
+              tr.cells[0].append(status);
             }
+            if (p.local) { const l = document.createElement('small'); l.textContent = p.local; tr.cells[1].append(l); }
           }
           rolagem.append(tabela); caixa.append(rolagem);
         }
@@ -167,12 +154,10 @@ export function iniciarDetalhesEstoque({ supabase, empresa, data, pedido = () =>
         const motivo = (m) => { const k = String(m || '').replace(/^acervo:\s*/i, '').trim(); return motivos[k] || motivos[k.toLowerCase()] || k.replace(/_/g, ' '); };
         if ((c.bloqueios || []).length) {
           const t = document.createElement('p'); t.className = 'pedido-estoque-fora-titulo';
-          t.textContent = `Fora do galpão: ${n(fora)} unidade(s) que ainda não podem ser alugadas`; caixa.append(t);
+          t.textContent = `Fora do galpão (${n(fora)})`; caixa.append(t);
           for (const b of c.bloqueios) {
-            const identificacao = [b.cliente || (b.pedido_id ? 'Cliente não informado' : ''), b.numero ? `Pedido ${b.numero}` : '', b.evento ? `Evento ${dia(b.evento)}` : '', b.local].filter(Boolean);
-            if (b.pedido_id) identificacao.push(etapaAtual(resultado.fluxos.get(b.pedido_id)));
-            identificacao.push(`${motivo(b.motivo)}: ${n(b.quantidade)} unidade(s)`);
-            linha(identificacao.join(' · '));
+            const identificacao = [`${n(b.quantidade)} · ${motivo(b.motivo)}`, b.numero ? `Pedido ${b.numero}` : '', b.cliente || ''].filter(Boolean);
+            linha(identificacao.join(' · '), 'pedido-estoque-fora-linha');
           }
         }
       }

@@ -1,7 +1,7 @@
 import '../../../js/core/imagens.js';
 import { getEmpresaAtualId } from "../../Estoque/CadastroItens/itens.api.mjs";
 import { aplicarPrecosEvento } from '../../../js/pedido/precos-evento.mjs?v=20261130-implantacao-comercial';
-import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261226-3";
+import { iniciarDetalhesEstoque } from "./pedido-estoque-tooltip.mjs?v=20261226-4";
 import { iniciarVitrineLogin } from "./catalogo-login-vitrine.mjs?v=20260926-login-nomes";
 import { initCatalogStudio3D, cenaEditor, carregarStudio } from "./catalogo-studio-lazy.mjs?v=20261219-selecao";
 import {prepararImagemPersonalizacao} from './catalogo-personalizacao-imagem.mjs?v=20261118-personalizacao';

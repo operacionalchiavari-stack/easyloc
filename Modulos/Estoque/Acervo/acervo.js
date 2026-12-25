@@ -3,7 +3,7 @@
  const nomes={aguardando_retorno:'Aguardando retorno físico',triagem:'Triagem',limpeza:'Limpeza',reparo:'Reparo',inspecao:'Inspeção final',investigacao:'Item não encontrado',liberado:'Liberado para locação',baixado:'Baixa patrimonial'};
  const destinos={triagem:['limpeza','reparo','inspecao'],limpeza:['inspecao'],reparo:['inspecao'],inspecao:['liberado','reparo','baixado'],investigacao:['triagem','baixado']};
  const s={sb:null,empresa:null,aba:(['saidas','ocorrencias','divergencias','inventario','cora'].includes(new URLSearchParams(location.search).get('aba'))?new URLSearchParams(location.search).get('aba'):'saidas'),dados:null,itens:[],busca:'',estado:'abertos',inv:null};
- const msg=(v,erro=false)=>{$('acStatus').textContent=v;$('acStatus').classList.toggle('erro',erro);for(const dlg of document.querySelectorAll('.ac-dialogo[open]')){let aviso=dlg.querySelector('[data-ac-aviso]');if(!aviso){aviso=document.createElement('p');aviso.dataset.acAviso='';aviso.setAttribute('role','status');dlg.querySelector('.ac-dialogo-topo').after(aviso);}aviso.textContent=v;aviso.style.color=erro?'#b34238':'#467f68';}};
+ const msg=(v,erro=false)=>{/* 26/12/2026: aviso no alerta global (antes ficava parado em cima das abas) */const abertos=document.querySelectorAll('.ac-dialogo[open]');if(!abertos.length&&v){if(typeof window.alerta==='function')window.alerta(v,'Gestão do acervo',erro?'erro':'sucesso');else{$('acStatus').textContent=v;$('acStatus').classList.toggle('erro',erro);}}for(const dlg of abertos){let aviso=dlg.querySelector('[data-ac-aviso]');if(!aviso){aviso=document.createElement('p');aviso.dataset.acAviso='';aviso.setAttribute('role','status');dlg.querySelector('.ac-dialogo-topo').after(aviso);}aviso.textContent=v;aviso.style.color=erro?'#b34238':'#467f68';}};
  const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  async function rpc(nome,args){const {data,error}=await s.sb.rpc(nome,{p_empresa:s.empresa,...args});if(error)throw Error(error.message);return data;}
  let cargaPainel=0;
@@ -67,7 +67,7 @@
   $('acConteudo').innerHTML='<div class="ac-card" role="status">Carregando inventário e categorias…</div>';
   try{
    if(!window.AcervoContagens)await import('./acervo-contagens.js?v=20261105-categorias');
-   if(!window.AcervoInventarioQualidade)await import('./acervo-inventario-qualidade.js?v=20261105-contagem-cega');
+   if(!window.AcervoInventarioQualidade)await import('./acervo-inventario-qualidade.js?v=20261226-4');
    await carregarItensInventario();if(s.aba!=='inventario')return;
    let atual=s.dados.inventarios.find(i=>i.id===s.inv);
    if(!atual||atual.status==='contagem'){

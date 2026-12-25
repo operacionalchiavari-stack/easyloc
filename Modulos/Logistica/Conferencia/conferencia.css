@@ -559,3 +559,9 @@ html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cf-danos-celula input{background:#f
 .cf-mat-nome{flex:1;min-width:0;display:flex;flex-direction:column}.cf-mat-nome strong{font-size:13.5px;font-weight:500}.cf-mat-nome small{font-size:12px;color:#6b6b6b}
 .cf-mat-qtd{font-weight:600;font-size:15px;white-space:nowrap}
 .cf-mat-sit{font-size:11.5px;border-radius:999px;padding:3px 9px;white-space:nowrap}.cf-mat-sit.ok{background:#e6f4ea;color:#1f7a44}.cf-mat-sit.falta{background:#fdf6dd;color:#8a6200}
+
+/* 26/12/2026: lista agrupada por kit (js/ui/kit-grupos.js) */
+.cf-qtd-tabela.kg-com-kits>.cf-qtd-cabeca{margin-left:118px}
+html body .kg-e-kit small.cf-qtd-kit{display:none!important}
+.kg-itens>.cf-qtd-linha{border-bottom:0}
+@media(max-width:600px){.cf-qtd-tabela.kg-com-kits>.cf-qtd-cabeca{margin-left:76px}}

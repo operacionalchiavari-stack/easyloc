@@ -233,3 +233,15 @@ html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-divergencias table{background:#fff;bor
 html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-tipo{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
 html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-falta{background:#fde2e0;color:#a51d2d}
 html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-sobra{background:#fdf3d7;color:#7a5a10}
+
+/* 26/12/2026: cor pelo tipo do cartão (antes pela posição: com "Descontos" as cores trocavam) e valor sempre dentro do cartão */
+html:root:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) body .pf-resumo>div:nth-child(n) strong{color:#1f2020!important}
+html:root:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) body .pf-resumo>div.pf-resumo-recebido strong{color:#1f7a44!important}
+html:root:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) body .pf-resumo>div.pf-resumo-aberto strong{color:#b42318!important}
+html:root:root:is(#pf#pf#pf#pf#pf#pf#pf#pf#pf#pf,html) body .pf-resumo>div.pf-resumo-desconto strong{color:#1f7a44!important}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo.com-desconto{flex-basis:600px}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-resumo>div{min-width:0;overflow:hidden}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-resumo strong{font-size:clamp(15px,1.25vw,19px);overflow:visible;text-overflow:clip;white-space:nowrap}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo,html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo.com-desconto{flex:0 1 auto;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(130px,max-content)}
+html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-resumo>div{overflow:visible;min-width:130px}
+@container(max-width:780px){html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo,html:root:is(#pf#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo.com-desconto{flex-basis:100%;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}

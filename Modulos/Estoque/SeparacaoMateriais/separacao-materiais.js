@@ -206,7 +206,7 @@
     if (!card) return;
     const total = itemTotal(item);
     card.classList.toggle("is-completo", total > 0 && quantidade >= total);
-    card.classList.toggle("is-incompleto", quantidade < total);
+    card.classList.toggle("is-incompleto", quantidade > 0 && quantidade < total); // 26/12/2026: branco até digitar
     const campo = card.querySelector("[data-manual-qty]");
     if (campo && campo !== document.activeElement && Number(campo.value) !== quantidade) campo.value = quantidade;
   }
@@ -778,11 +778,23 @@
       : `<i data-lucide="package"></i>`;
   }
 
+  // 26/12/2026: componentes agrupados pelo kit (foto do kit à esquerda, sem o nome), como a lista da montagem.
+  function agruparCardsPorKit(host, itens) {
+    if (!host || !window.EasyLocKitGrupos || !itens.some((i) => i.kitRow)) return;
+    const cards = [...host.querySelectorAll(":scope > .item-card[data-separacao-item-id]")];
+    const porId = new Map(itens.map((i) => [String(i.id), i]));
+    window.EasyLocKitGrupos.agrupar(cards, (n) => {
+      const it = porId.get(String(cards[n].dataset.separacaoItemId));
+      if (!it?.kitRow) return null;
+      return { chave: String(it.kitRow.id), foto: it.kitRow.itens?.foto_url || "", qtd: it.kitRow.quantidade_solicitada, nome: it.kit_nome };
+    });
+  }
+
   function itemBaseInfo(item) {
     const cadastro = item.itens || {};
     const nome = nomeItemSeparacao(item);
     const codigo = item.codigo_item || cadastro.codigo || "";
-    const localizacao = [item.localizacao || cadastro.setor_estoque || "", item.kit_nome ? "Parte do kit: " + item.kit_nome + " (" + formatQty(item.por_kit) + " por kit)" : ""].filter(Boolean).join(" · ");
+    const localizacao = [item.localizacao || cadastro.setor_estoque || ""].filter(Boolean).join  /* 26/12/2026: o kit aparece no agrupamento (foto à esquerda) */(" · ");
     return { cadastro, nome, codigo, localizacao };
   }
 
@@ -830,7 +842,7 @@
     const separado = itemSeparadoTela(item);
 
     return `
-      <article class="item-card${total > 0 && separado >= total ? " is-completo" : separado < total ? " is-incompleto" : ""}" data-separacao-item-id="${escapeHtml(item.id)}">
+      <article class="item-card${total > 0 && separado >= total ? " is-completo" : separado > 0 && separado < total ? " is-incompleto" : ""}" data-separacao-item-id="${escapeHtml(item.id)}">
         <div class="item-requested" title="Quantidade solicitada">
           <span>Qtd</span>
           <strong>${escapeHtml(formatQty(total))}</strong>
@@ -874,7 +886,7 @@
     const percent = itemPercent(item);
 
     return `
-      <article class="item-card${itemTotal(item) > 0 && itemSeparado(item) >= itemTotal(item) ? " is-completo" : itemSeparado(item) < itemTotal(item) ? " is-incompleto" : ""}" data-separacao-item-id="${escapeHtml(item.id)}">
+      <article class="item-card${itemTotal(item) > 0 && itemSeparado(item) >= itemTotal(item) ? " is-completo" : itemSeparado(item) > 0 && itemSeparado(item) < itemTotal(item) ? " is-incompleto" : ""}" data-separacao-item-id="${escapeHtml(item.id)}">
         <div class="item-requested" title="Quantidade solicitada">
           <span>Qtd</span>
           <strong>${escapeHtml(formatQty(itemTotal(item)))}</strong>
@@ -966,6 +978,7 @@
       els.separacaoQrItens.innerHTML = avisoBloqueio + itens.map(renderQrItem).join("");
     }
 
+    agruparCardsPorKit(els.separacaoManualItens, itens); agruparCardsPorKit(els.separacaoQrItens, itens);
     if (window.lucide) lucide.createIcons();
     containers.forEach(host=>window.SeparacaoOcorrencias?.sinalizar({sb:state.supabase,empresa:state.empresaId,pedido:pedido.id,host}));
 

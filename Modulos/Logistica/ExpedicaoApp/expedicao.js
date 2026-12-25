@@ -197,10 +197,20 @@
   $('taMateriais').innerHTML=s.pecas.length?s.pecas.map(p=>{
    const travada=s.primeira&&Number(s.primeira[p.chave])===Number(p.esperado),editavel=!s.concluido&&!travada;
    const valor=s.concluido?feito.get(p.chave)?.conferido??'':s.q[p.chave]??'';
-   return '<article class="material'+(!s.cega&&valor!==''&&Number(valor)===Number(p.esperado)?' is-completo':'')+'"><div class="material-topo">'+fotoHtml(p.item_id)+'<div class="material-info"><h3>'+esc(s.nomes.get(String(p.item_id))||p.nome||'Item')+'</h3>'+(p.kit_nome?'<small>Parte do kit: '+esc(p.kit_nome)+'</small>':'')+(s.cega?'':'<small>Saiu: '+numero(p.esperado)+'</small>')+'</div></div>'+
+   return '<article class="material'+(!s.cega&&valor!==''&&Number(valor)===Number(p.esperado)?' is-completo':'')+'"><div class="material-topo">'+fotoHtml(p.item_id)+'<div class="material-info"><h3>'+esc(s.nomes.get(String(p.item_id))||p.nome||'Item')+'</h3>'+(s.cega?'':'<small>Saiu: '+numero(p.esperado)+'</small>')+'</div></div>'+
     '<div class="contagens"><span class="contagem-label">'+(s.concluido?'Conferido':s.primeira&&!travada?'2ª contagem':'Contado')+'</span>'+(s.concluido?'<strong class="material-qtd">'+numero(valor)+'</strong>':'<div class="stepper"><button type="button" data-delta="-1" data-chave="'+esc(p.chave)+'" '+(!editavel?'disabled':'')+' aria-label="Diminuir">−</button><input type="number" inputmode="numeric" min="0" step="1" value="'+esc(valor)+'" data-contagem="'+esc(p.chave)+'" '+(!editavel?'disabled':'')+' aria-label="Quantidade de '+esc(p.nome||'item')+'"><button type="button" data-delta="1" data-chave="'+esc(p.chave)+'" '+(!editavel?'disabled':'')+' aria-label="Somar">+</button></div>')+'</div>'+
     (s.primeira?'<p class="primeira-info">1ª contagem: '+esc(s.primeira[p.chave]??'—')+'</p>':'')+'</article>';
   }).join(''):'<div class="vazio">Este pedido não tem itens para conferir.</div>';
+  agruparKitsApp();
+ }
+ // 26/12/2026: componentes agrupados pelo kit (foto do kit à esquerda), como a lista da montagem
+ function agruparKitsApp(){
+  const G=window.EasyLocKitGrupos;if(!G||!s.pecas?.some(p=>p.kit_nome))return;
+  const linha=p=>String(p.linha||String(p.chave||'').split('|')[0]);
+  const aplicar=info=>{const els=[...$('taMateriais').querySelectorAll(':scope > article.material')];if(els.length!==s.pecas.length)return;
+   G.agrupar(els,i=>{const p=s.pecas[i];if(!p?.kit_nome)return null;const k=info.get(linha(p))||{};return{chave:linha(p),foto:k.foto,qtd:k.qtd,nome:p.kit_nome};});};
+  const ids=s.pecas.filter(p=>p.kit_nome).map(linha);
+  G.carregarKits(sb,ids).then(info=>{if(!$('taMateriais').querySelector('.kg-grupo'))aplicar(info);});
  }
  function progresso(){
   const host=$('taProgresso');if(!host)return;

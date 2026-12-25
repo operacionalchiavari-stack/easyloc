@@ -1100,3 +1100,20 @@ body.catalog-no-portal .catalog-global-back.is-sistema{display:none}
 /* 26/12/2026: coluna "Fora do galpão" (peças que ainda não voltaram de outro evento / em conserto) */
 .pedido-estoque-numeros{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;grid-auto-flow:column}
 .pedido-estoque-fora-titulo{margin:10px 0 2px;font-size:12.5px;font-weight:600;color:#8a4b00}
+/* 26/12/2026: quadro "Estoque e reservas" mais limpo (sem foto, conta do livre numa frase) */
+.pedido-estoque-tooltip{width:min(640px,calc(100vw - 24px))}
+.pedido-estoque-tooltip .pedido-estoque-titulo{color:#1f2020!important;font-size:13px;margin:0 0 4px}
+.pedido-estoque-componente-linha{grid-template-columns:1fr!important;gap:6px;padding:8px 0 2px}
+.pedido-estoque-tooltip .pedido-estoque-componente{font-size:13px}
+.pedido-estoque-tooltip .pedido-estoque-componente small{font-weight:400;color:#757b83}
+.pedido-estoque-numeros{background:#fff;border:1px solid #e5e7eb}
+.pedido-estoque-numeros>.pedido-estoque-ok dd{color:#1f7a44}
+.pedido-estoque-numeros>.pedido-estoque-insuficiente dd{color:#b42318}
+.pedido-estoque-tooltip .pedido-estoque-conta{margin:4px 0 6px;color:#626975;font-size:11.5px}
+.pedido-estoque-tooltip .pedido-estoque-vazio{color:#8a9098;font-size:11.5px}
+.pedido-estoque-tabela{min-width:520px}
+.pedido-estoque-tabela td:nth-child(2),.pedido-estoque-tabela td:nth-child(5){white-space:normal}
+.pedido-estoque-tabela td:nth-child(3),.pedido-estoque-tabela td:nth-child(4){white-space:nowrap}
+.pedido-estoque-tabela td:nth-child(4){text-align:center;font-weight:600}
+.pedido-estoque-tabela tr.is-pre td:first-child small{color:#9a6700}
+.pedido-estoque-tooltip .pedido-estoque-fora-linha{margin:2px 0;padding-left:10px;border-left:2px solid #f0c27a;color:#4f4f4f}
