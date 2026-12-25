@@ -1469,3 +1469,20 @@ html:root:is(#acervo-separacao,html) select.sr-only, html:root:is(#acervo-separa
   position: absolute !important; left: 0 !important; width: 1px !important; min-width: 0 !important; max-width: 1px !important;
   height: 1px !important; padding: 0 !important; margin: -1px !important; border: 0 !important; overflow: hidden !important;
 }
+
+/* 25/12/2026: foto maior e inteira (sem cortar); so a coluna do nome encolhe.
+   Material de protecao so com - / quantidade / + na Triagem. */
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-photo{width:116px!important;height:116px!important;background:#fff!important}
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-photo img{object-fit:contain!important;width:100%!important;height:100%!important}
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-card{grid-template-columns:70px 116px minmax(0,1fr) auto!important}
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .qr-list .item-card{grid-template-columns:70px 116px minmax(0,1fr) 150px!important}
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-card:has(.cp-cell){grid-template-columns:70px 116px minmax(0,1fr) auto 232px!important}
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .cp-cell details,
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .cp-cell .cp-capacidade,
+html:root:is(#tri#tri#tri,html) body.triagem-compacta .cp-cell [data-capas-resumo]{display:none!important}
+@media(max-width:760px){
+  html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-photo{width:84px!important;height:84px!important}
+  html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-card,
+  html:root:is(#tri#tri#tri,html) body.triagem-compacta .qr-list .item-card,
+  html:root:is(#tri#tri#tri,html) body.triagem-compacta .item-card:has(.cp-cell){grid-template-columns:60px 84px minmax(140px,1fr)!important}
+}

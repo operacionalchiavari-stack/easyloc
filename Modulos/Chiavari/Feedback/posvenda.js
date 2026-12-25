@@ -34,7 +34,7 @@
     const fone = String(c.telefone || "").replace(/\D/g, "");
     return fone ? '<a href="tel:+55' + fone + '">' + esc(c.telefone) + '</a><small><a href="https://wa.me/55' + fone + '" target="_blank" rel="noopener">WhatsApp</a></small>' : '<small>Sem telefone</small>';
   }
-  const eventosHtml = (c) => (c.pedidos || []).map((p) => '<div class="pv-ev"><b>Pedido ' + esc(p.numero) + "</b> · " + dataBr(p.data_evento) + "<small>" + esc([p.tipo, p.local].filter(Boolean).join(" · ")) + "</small></div>").join("") || "—";
+  const eventosHtml = (c) => (c.pedidos || []).map((p) => '<div class="pv-ev"><b>' + dataBr(p.data_evento) + "</b>" + "<small>" + esc([p.tipo, p.local].filter(Boolean).join(" · ")) + "</small></div>").join("") || "—";
 
   // 15/11/2026: montador responsável (etapa Montagem) e posição final de cada pedido da ligação.
   const iniciaisPv = (n) => String(n || "").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "?";
@@ -77,7 +77,7 @@
     return '<span class="pv-mini-foto pv-mini-foto-p"><i>' + esc(iniciaisPv(nome)) + "</i>" + (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + "</span>";
   }
   const vendedorHtml = (p) => p.vendedor?.nome ? '<span class="pv-vendedor">' + fotoUsuario(p.vendedor.nome, p.vendedor.usuario_id) + "<span>Vendido por " + esc(p.vendedor.nome) + "</span></span>" : "";
-  const eventosLinhaHtml = (c) => (c.pedidos || []).map((p) => '<div class="pv-ev"><b>Pedido ' + esc(p.numero) + "</b> · " + dataBr(p.data_evento) + "<small>" + esc([p.tipo, p.local].filter(Boolean).join(" · ")) + "</small></div>").join("") || "—";
+  const eventosLinhaHtml = (c) => (c.pedidos || []).map((p) => '<div class="pv-ev"><b>' + dataBr(p.data_evento) + "</b><small>" + esc([p.tipo, p.local].filter(Boolean).join(" · ")) + "</small></div>").join("") || "—";
   const valorColHtml = (c) => (c.pedidos || []).map((p) => '<div class="pv-valor-lin">' + (Number(p.valor) ? '<span class="pv-valor">' + brlPv(p.valor) + "</span>" : "<small>—</small>") + ((c.pedidos || []).length > 1 ? "<small>Pedido " + esc(p.numero) + "</small>" : "") + "</div>").join("") || "—";
   // Coluna própria "Vendido por" (15/11/2026): uma linha por pedido, com o número quando a ligação cobre mais de um.
   const vendidoPorHtml = (c) => (c.pedidos || []).map((p) => p.vendedor?.nome ? '<div class="pv-montador">' + fotoUsuario(p.vendedor.nome, p.vendedor.usuario_id).replace("pv-mini-foto pv-mini-foto-p", "pv-mini-foto") + "<span>" + esc(p.vendedor.nome) + ((c.pedidos || []).length > 1 ? "<small>Pedido " + esc(p.numero) + "</small>" : "") + "</span></div>" : '<div class="pv-montador"><small>Sem vendedor registrado</small></div>').join("") || "—";
@@ -97,12 +97,14 @@
     if (!completo) return '<div class="pv-ultima"><small>Última ligação ' + dataBr(u.em) + "</small>" + sel + "</div>";
     return '<div class="pv-ultima-det">' + sel + " <small>" + dataHora(u.em) + (u.por ? " · " + esc(u.por) : "") + "</small>" + (ruins.length ? '<ul class="pv-ruins">' + ruins.map((r) => "<li>" + esc(r) + "</li>").join("") + "</ul>" : "") + (u.observacao ? '<p class="pv-ult-obs">“' + esc(u.observacao) + "”</p>" : "") + "</div>";
   }
+  // 25/12/2026: número do pedido em coluna própria, no card vermelho (como nas outras telas); vários pedidos empilham.
+  const pedidoCelula = (c) => '<td class="pv-col-pedido">' + ((c.pedidos || []).map((p) => '<span class="pv-ped-num">' + esc(p.numero) + "</span>").join("") || "—") + "</td>";
   function linhaLigacao(c) {
     const hoje = S.dados.hoje, liberada = c.disponivel_em <= hoje, atrasada = liberada && c.prazo && c.prazo < hoje;
     const quando = !liberada ? '<span class="pv-selo">A partir de ' + dataBr(c.disponivel_em) + "</span>" + (c.ultimo_contato ? "<small>Último contato " + dataBr(c.ultimo_contato) + "</small>" : "<small>Intervalo entre contatos</small>")
       : atrasada ? '<span class="pv-selo atrasada">Atrasada</span><small>Era até ' + dataBr(c.prazo) + "</small>" : '<span class="pv-selo hoje">Ligar agora</span><small>Até ' + dataBr(c.prazo) + "</small>";
     // 15/11/2026: os botões saíram da linha; clicar na linha abre a gaveta com os dados e as ações (abrirLigacao).
-    return '<tr class="pv-linha-lig ' + (liberada ? "" : "is-futura") + (atrasada ? " is-atrasada" : "") + '" data-abrir-lig="' + c.id + '" tabindex="0" title="Abrir a ligação"><td>' + clienteHtml(c) + ultimaHtml(c) + "</td><td>" + foneHtml(c) + "</td><td>" + eventosLinhaHtml(c) + '</td><td class="num">' + valorColHtml(c) + "</td><td>" + vendidoPorHtml(c) + "</td><td>" + montadorHtml(c) + "</td><td>" + problemasHtml(c) + "</td><td>" + posicaoHtml(c) + "</td><td>" + quando + (c.tentativas ? "<small>" + c.tentativas + " tentativa" + (c.tentativas > 1 ? "s" : "") + "</small>" : "") + "</td></tr>";
+    return '<tr class="pv-linha-lig ' + (liberada ? "" : "is-futura") + (atrasada ? " is-atrasada" : "") + '" data-abrir-lig="' + c.id + '" tabindex="0" title="Abrir a ligação">' + pedidoCelula(c) + '<td>' + clienteHtml(c) + ultimaHtml(c) + "</td><td>" + foneHtml(c) + "</td><td>" + eventosLinhaHtml(c) + '</td><td class="num">' + valorColHtml(c) + "</td><td>" + vendidoPorHtml(c) + "</td><td>" + montadorHtml(c) + "</td><td>" + problemasHtml(c) + "</td><td>" + posicaoHtml(c) + "</td><td>" + quando + (c.tentativas ? "<small>" + c.tentativas + " tentativa" + (c.tentativas > 1 ? "s" : "") + "</small>" : "") + "</td></tr>";
   }
 
   // 15/11/2026: últimos elogios e últimos feedbacks negativos do cliente, a partir das ligações anteriores (respostas,
@@ -266,7 +268,7 @@
   function eventosLinhaCurta(c) {
     const ped = c.pedidos || []; if (!ped.length) return "—";
     const p = ped[0];
-    return '<div class="pv-ev-c"><b>Pedido ' + esc(p.numero) + "</b> · " + dataBr(p.data_evento) + (ped.length > 1 ? ' <span class="pv-mais">+' + (ped.length - 1) + "</span>" : "") + "<small>" + esc([p.tipo, p.local].filter(Boolean).join(" · ")) + "</small></div>";
+    return '<div class="pv-ev-c"><b>' + dataBr(p.data_evento) + "</b>" + (ped.length > 1 ? ' <span class="pv-mais">+' + (ped.length - 1) + "</span>" : "") + "<small>" + esc([p.tipo, p.local].filter(Boolean).join(" · ")) + "</small></div>";
   }
   function disseCurto(c) {
     const resp = Array.isArray(c.respostas) ? c.respostas.filter((r) => r.respostas?.length) : [];
@@ -304,7 +306,7 @@
     const meio = S.aba === "atencao"
       ? "<td>" + disseCurto(c) + "</td><td>" + aguardandoHtml(c) + "</td><td>" + retornoHtml(c) + "</td>"
       : "<td>" + resultadoSelo(c) + "</td><td>" + disseCurto(c) + "</td><td>" + montadorCurto(c) + "</td>";
-    return '<tr class="pv-linha-feita' + (pendente ? " is-pendente" : "") + '"' + at + ">" + base + meio + "<td>" + ligouHtml(c) + "</td></tr>";
+    return '<tr class="pv-linha-feita' + (pendente ? " is-pendente" : "") + '"' + at + ">" + pedidoCelula(c) + base + meio + "<td>" + ligouHtml(c) + "</td></tr>";
   }
 
 
@@ -440,7 +442,7 @@
       $("pvLista").innerHTML = '<div class="pv-vazio">' + ({ ligacoes: "Nenhuma ligação. As ligações aparecem quando o Financeiro confirma a Posição final do pedido.", atencao: "Nenhum feedback com resposta ruim.", feitas: "Nenhuma ligação registrada ainda." })[S.aba] + "</div>";
       return;
     }
-    const cab = S.aba === "ligacoes" ? '<th>Cliente</th><th>Telefone</th><th>Eventos</th><th class="num">Valor do pedido</th><th>Vendido por</th><th>Montagem</th><th>Problemas no evento</th><th>Posição final</th><th>Quando</th>' : (S.aba === "atencao" ? '<th>Cliente</th><th>Eventos</th><th class="num">Valor</th><th>Vendido por</th><th>Reclamação</th><th>Aguarda há</th><th>Retorno ao cliente</th><th>Quem ligou</th>' : '<th>Cliente</th><th>Eventos</th><th class="num">Valor</th><th>Vendido por</th><th>Resultado</th><th>O que o cliente disse</th><th>Montagem</th><th>Quem ligou</th>');
+    const cab = '<th class="pv-col-pedido">Pedido</th>' + (S.aba === "ligacoes" ? '<th>Cliente</th><th>Telefone</th><th>Eventos</th><th class="num">Valor do pedido</th><th>Vendido por</th><th>Montagem</th><th>Problemas no evento</th><th>Posição final</th><th>Quando</th>' : (S.aba === "atencao" ? '<th>Cliente</th><th>Eventos</th><th class="num">Valor</th><th>Vendido por</th><th>Reclamação</th><th>Aguarda há</th><th>Retorno ao cliente</th><th>Quem ligou</th>' : '<th>Cliente</th><th>Eventos</th><th class="num">Valor</th><th>Vendido por</th><th>Resultado</th><th>O que o cliente disse</th><th>Montagem</th><th>Quem ligou</th>'));
     $("pvLista").innerHTML = '<div class="pv-rolar"><table class="pv-tabela' + (S.aba === "ligacoes" ? "" : " pv-tabela-feitas pv-aba-" + S.aba) + '"><thead><tr>' + cab + "</tr></thead><tbody>" + lista.map(S.aba === "ligacoes" ? linhaLigacao : linhaFeita).join("") + "</tbody></table></div>";
   }
 

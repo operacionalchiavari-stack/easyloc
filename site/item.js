@@ -142,7 +142,7 @@ async function prepararPedidoItem(){
     if(!quem || !sessao()) throw new Error("Entre novamente para adicionar ao pedido.");
     const [contexto,projetos] = await Promise.all([
       import("./projetos-contexto.js?v=20261215-marketing"),
-      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261221-tipos")
+      import("../Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261225-pedidos")
     ]);
     await Promise.all(["../Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261219-um-clique","pedidos.css?v=20261215-titulo-linha"].map(href=>new Promise((resolve,reject)=>{
       const link=document.createElement("link"); link.rel="stylesheet"; link.href=href;

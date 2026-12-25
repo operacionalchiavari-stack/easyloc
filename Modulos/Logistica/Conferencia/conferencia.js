@@ -255,6 +255,16 @@
     } finally { s.ocupado = false; }
   }
 
+  // 25/12/2026: antes de concluir, avisa os materiais de proteção cuja contagem não bate com o esperado.
+  async function confirmarCapas(){
+    if(!s.capas||cega)return true;
+    const dif=(s.capas.rows||[]).filter(r=>r.usa_capa&&!r.concluida&&r.esperado!=null&&((r.quantidade??0)!==r.esperado||r.danificadas>0));
+    if(!dif.length)return true;
+    const linhas=dif.map(r=>r.nome+': esperado '+r.esperado+', contado '+(r.quantidade??0)+(r.danificadas>0?' ('+r.danificadas+' danificado(s))':'')).join(' · ');
+    const msg='A contagem do material de proteção não bate. '+linhas+'. Confira antes de concluir. Concluir assim mesmo?';
+    if(typeof window.confirmarGlobal!=='function')return confirm(msg);
+    return await window.confirmarGlobal(msg,'Material de proteção',{confirmarTexto:'Concluir assim mesmo',cancelarTexto:'Voltar e conferir',tipo:'warning'});
+  }
   async function concluir() {
     s.concluidoAqui = Date.now();
     if(pendenciasRede().length){ avisar("Envie as leituras pendentes antes de concluir."); return; }
@@ -281,6 +291,7 @@
       $("cfEntrada")?.focus();
       return;
     }
+    if (!(await confirmarCapas())) return;
     if (!(await escolherCaminhoes())) return;
     let pendencia = null;
     if (escondido()) {
@@ -872,6 +883,7 @@
       const observacoes = {};
       caixa.querySelectorAll(".cf-qtd-obs").forEach((inp) => { if (inp.value.trim()) observacoes[inp.dataset.chave] = inp.value.trim(); });
       const faltas = cega ? [] : inputs.filter((inp) => Number(inp.value) < lista[Number(inp.dataset.i)].esperado);
+      if (!(await confirmarCapas())) return;
       if (!(await escolherCaminhoes())) return;
       const itensFalta = faltas.map(inp=>{const p=lista[Number(inp.dataset.i)];return {item_id:p.item_id,nome:p.nome,faltam:p.esperado-Number(inp.value)};});
       let pendencia = null;

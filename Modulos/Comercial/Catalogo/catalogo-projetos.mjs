@@ -3809,6 +3809,26 @@ function pintarAbaPedido(host){
     <div class="cpj-aba-pedido-papel" data-cpj-pedido-papel>${pedidoPreviewHtml(visivel(), { decorador, empresa })}</div>
   </section>`;
   const redesenhar = () => { const papel = host.querySelector("[data-cpj-pedido-papel]"); if(papel) papel.innerHTML = pedidoPreviewHtml(visivel(), { decorador, empresa }); };
+  // O documento acompanha a tela do pedido ao vivo (25/12/2026): mudou a situação, as datas, o local ou o financeiro,
+  // o documento muda junto, sem precisar salvar.
+  try{
+    const docPai = window.parent.document;
+    let espera = 0;
+    const aoMudar = () => {
+      if(!host.isConnected || S.workTab !== "pedido" || S.current !== project){ docPai.removeEventListener("change", aoMudar, true); docPai.removeEventListener("input", aoMudar, true); return; }
+      clearTimeout(espera);
+      espera = setTimeout(() => {
+        if(!host.isConnected || S.workTab !== "pedido") return;
+        model = { ...modeloPedidoComercial(project), plantas: model.plantas, pagamentoLink: model.pagamentoLink };
+        redesenhar();
+      }, 250);
+    };
+    if(docPai && docPai !== document){
+      if(S.pedidoVivo){ docPai.removeEventListener("change", S.pedidoVivo, true); docPai.removeEventListener("input", S.pedidoVivo, true); }
+      S.pedidoVivo = aoMudar;
+      docPai.addEventListener("change", aoMudar, true); docPai.addEventListener("input", aoMudar, true);
+    }
+  }catch(_){}
   ligarSeletorLayout(host, redesenhar);
   host.querySelectorAll("[data-pedido-mostrar]").forEach((caixa) => caixa.addEventListener("change", () => { opc[caixa.dataset.pedidoMostrar] = caixa.checked; opcoesPedidoImpresso(opc); redesenhar(); }));
   const acoes=host.querySelector('.cpj-aba-pedido-acoes');

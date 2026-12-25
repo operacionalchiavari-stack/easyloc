@@ -217,3 +217,19 @@ html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-cabecalho .pf-resumo{flex:0 0 450px;gr
 /* Cores apenas nos valores recebidos e em aberto do resumo. */
 html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo>div:nth-child(2) strong{color:#1f7a44!important}
 html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo>div:nth-child(3) strong{color:#b42318!important}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo.com-desconto{grid-template-columns:repeat(4,minmax(0,1fr))}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo .pf-resumo-desconto{cursor:help}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo .pf-resumo-desconto strong{color:#b42318}
+@container(max-width:780px){html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-resumo.com-desconto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-divergencias{margin:0 0 14px;padding:12px 14px;border:1px solid #f1b9b4;border-radius:12px;background:#fdf1f0}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-divergencias p{margin:0 0 10px;color:#8a1f17;font-size:13px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-divergencias table{background:#fff;border-radius:8px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-tipo{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-falta{background:#fde2e0;color:#a51d2d}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-sobra{background:#fdf3d7;color:#7a5a10}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-divergencias{margin:0 0 14px;padding:12px 14px;border:1px solid #f1b9b4;border-radius:12px;background:#fdf1f0}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-divergencias p{margin:0 0 10px;color:#8a1f17;font-size:13px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-divergencias table{background:#fff;border-radius:8px}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-tipo{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-falta{background:#fde2e0;color:#a51d2d}
+html:root:is(#pf#pf#pf#pf#pf#pf,html) .pf-div-sobra{background:#fdf3d7;color:#7a5a10}

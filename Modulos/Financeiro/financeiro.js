@@ -751,7 +751,7 @@
   function acoesR(t) {
     // receber: só pela conciliação em Bancos (ou lançando no caixa, se foi em dinheiro)
     return '<td><div class="acoes">' +
-      (S.baixaManual?.baixa_manual_receber && Number(t.aberto) > 0.005 && t.status !== "cancelado" ? '<button class="fin-btn peq verde" data-r-baixar="' + t.id + '">Recebido</button>' : "") +
+      (S.baixaManual?.baixa_manual_receber && Number(t.aberto) > 0.005 && t.status !== "cancelado" ? '<button class="fin-btn peq verde" data-r-baixar="' + t.id + '">Receber</button>' : "") +
       "</div></td>";
   }
   // Situação do pedido inteiro (todas as parcelas, sem olhar os filtros): quanto já entrou e quanto falta para quitar.

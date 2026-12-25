@@ -534,3 +534,16 @@ html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template
 html:root .cf-qtd-tabela.com-caminhoes .cp-cell{max-width:190px;min-width:0;box-sizing:border-box}
 @media(max-width:900px){html:root .cf-qtd-tabela.com-caminhoes .cf-qtd-linha,html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:50px minmax(0,1fr) 60px 74px!important}}
 @media(max-width:680px){html:root .cf-qtd-tabela.com-caminhoes:has(.cp-cell) .cf-qtd-linha{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* 25/12/2026: cabecalho da tabela fixo ao rolar e campo do material de protecao igual ao da quantidade do item. */
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cf-qtd-cabeca{position:sticky!important;top:0;z-index:6;background:#fff!important;box-shadow:0 1px 0 #e3e7ec}
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cp-cell{background:transparent!important;border:0!important;padding:0!important;min-width:0!important;max-width:none!important}
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cp-cell .cp-quantidade-label{display:none!important}
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cp-cell .cp-stepper{display:block!important}
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cp-cell .cp-stepper button{display:none!important}
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cp-cell .cp-stepper input[data-capas-campo=quantidade]{width:100%!important;height:52px!important;min-height:52px!important;border:1px solid #dfe4ea!important;border-radius:14px!important;background:#fff!important;color:#1f2020!important;text-align:center!important;font-size:22px!important;font-weight:600!important;box-sizing:border-box}
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cp-cell.cp-diferenca .cp-stepper input[data-capas-campo=quantidade]{border-color:#d9b44a!important}
+
+/* 25/12/2026: coluna Danificados da triagem da volta em vermelho clarinho. */
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cf-danos-celula{background:#fdeeee!important;border:1px solid #f5cfcf!important;border-radius:12px;padding:8px!important;box-sizing:border-box}
+html:root:is(#cf#cf#cf,html) .cf-qtd-tabela .cf-danos-celula input{background:#fff!important;border-color:#eebcbc!important}

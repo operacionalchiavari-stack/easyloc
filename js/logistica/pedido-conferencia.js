@@ -70,7 +70,7 @@
     model.ambientes.push(ambiente);
    }
    if(projeto.dados.plantas?.length){
-    const {plantasPedidoLeitura}=await import(new URL('Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261221-tipos',raiz));
+    const {plantasPedidoLeitura}=await import(new URL('Modulos/Comercial/Catalogo/catalogo-projetos.mjs?v=20261225-pedidos',raiz));
     model.plantas.push(...await plantasPedidoLeitura(projeto,findItem));
    }
   }
@@ -283,7 +283,7 @@
   agruparKits(copia);soltarKits(copia);
   copia.querySelectorAll('img').forEach(img=>img.loading='eager');
   const horizontal=deitado||copia.classList.contains('is-horizontal');
-  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><link rel="stylesheet" href="'+new URL('Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261219-imprimir',raiz)+'"><link rel="stylesheet" href="'+new URL('Modulos/Logistica/EntregasColetas/entregas-coletas.css?v=20261219-imprimir6',raiz)+'"><style>'+apresentacao.estilosImpressaoPedido(horizontal)+'@media print{.ec-documento-tabela{display:table!important;width:100%!important}.ec-documento-tabela tbody{display:table-row-group!important}.ec-documento-tabela tr{display:table-row!important}.ec-documento-tabela td,.ec-documento-tabela th{display:table-cell!important}.ec-documento-tabela td::before{display:none!important}.ec-documento-tabela .cpj-order-colhead{display:table-row!important}.ec-documento-pedido.is-horizontal .cpj-order-amb.has-foto .cpj-order-amb-corpo{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(150px,1fr)!important}}</style></head><body>'+copia.outerHTML+'</body></html>';
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><link rel="stylesheet" href="'+new URL('Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261219-imprimir',raiz)+'"><link rel="stylesheet" href="'+new URL('Modulos/Logistica/EntregasColetas/entregas-coletas.css?v=20261225-pedidos',raiz)+'"><style>'+apresentacao.estilosImpressaoPedido(horizontal)+'@media print{.ec-documento-tabela{display:table!important;width:100%!important}.ec-documento-tabela tbody{display:table-row-group!important}.ec-documento-tabela tr{display:table-row!important}.ec-documento-tabela td,.ec-documento-tabela th{display:table-cell!important}.ec-documento-tabela td::before{display:none!important}.ec-documento-tabela .cpj-order-colhead{display:table-row!important}.ec-documento-pedido.is-horizontal .cpj-order-amb.has-foto .cpj-order-amb-corpo{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(150px,1fr)!important}}</style></head><body>'+copia.outerHTML+'</body></html>';
 
  }
  function escolherImpressao(host,imprimir){

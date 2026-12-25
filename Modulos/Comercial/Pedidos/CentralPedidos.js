@@ -235,7 +235,7 @@
 
   function calcularFinanceiroPedido(pedido){
     const fin = pedido.fin;
-    const total = fin ? Math.max(moneyNumber(pedido.valor), fin.devido) : moneyNumber(pedido.valor);
+    const total = fin ? Math.max(moneyNumber(pedido.valor) - (fin.abatido || 0), fin.devido) : moneyNumber(pedido.valor);
     const observacoes = pedido.observacoes || {};
     const parcelas = Array.isArray(observacoes.parcelas_financeiras)
       ? observacoes.parcelas_financeiras
@@ -1330,7 +1330,7 @@ function infoCadastro(rotulo, valor, icone){
         const { data, error } = await state.supabase.rpc("pedidos_recebimentos", { p_empresa: state.empresaId, p_pedidos: ids.slice(i, i + 150) });
         if(error) throw error;
         if(!Array.isArray(data)) throw Error("Resposta financeira incompleta");
-        data.forEach((t) => porPedido.set(t.pedido_id, { devido: Number(t.devido) || 0, recebido: Number(t.recebido) || 0, proximo: t.proximo ? String(t.proximo).slice(0, 10) : "", titulos: Number(t.titulos) || 0 }));
+        data.forEach((t) => porPedido.set(t.pedido_id, { devido: Number(t.devido) || 0, recebido: Number(t.recebido) || 0, proximo: t.proximo ? String(t.proximo).slice(0, 10) : "", titulos: Number(t.titulos) || 0, abatido: Number(t.abatido) || 0 }));
         // A consulta agrupa títulos: um pedido sem títulos não produz linha.
         lote.filter(id=>!porPedido.has(id)).forEach(id=>porPedido.set(id,{devido:0,recebido:0,proximo:"",titulos:0}));
       }catch(e){

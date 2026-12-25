@@ -957,6 +957,7 @@
           alvo.focus({ preventScroll: true });
           if (ativo && ativo.id === idFoco && ativo.valor !== alvo.value) { alvo.value = ativo.valor; const emEdicao = itemPorId(idFoco); if (emEdicao) pintarLinhaManual(emEdicao, Number(ativo.valor) || 0); try { alvo.setSelectionRange(ativo.inicio, ativo.fim); } catch (_) {} }
           else alvo.select();
+          if (!ativo && state.focoManual) alvo.closest(".item-card")?.scrollIntoView({ block: "center", behavior: "smooth" });
         }
       }
     }
@@ -2232,7 +2233,7 @@
       const campos = [...els.separacaoManualItens.querySelectorAll("[data-manual-qty]:not(:disabled)")];
       const proximo = campos[campos.indexOf(input) + (event.shiftKey ? -1 : 1)];
       state.focoManual = proximo ? { id: proximo.dataset.separacaoItemId, ate: Date.now() + 4000 } : null;
-      if (proximo) { proximo.focus({ preventScroll: true }); proximo.select(); proximo.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      if (proximo) { proximo.focus({ preventScroll: true }); proximo.select(); proximo.closest(".item-card")?.scrollIntoView({ block: "center", behavior: "smooth" }); }
       else input.blur();
     });
 

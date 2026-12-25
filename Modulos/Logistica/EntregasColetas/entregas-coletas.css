@@ -445,3 +445,6 @@ html:root:is(#ecobs#ecobs#ecobs,html) body .ec-barra-imprimir button:is(:hover,:
  html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido tr.ec-kit-linha:has(>.ec-kit-parte.is-primeira){break-after:avoid!important}
 }
 @media print{html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-kit-peca-texto>:is(small,.pa-medidas,span){margin-right:5px!important;font-size:9px!important}}
+
+/* 25/12/2026: numero do pedido no card vermelho, sem "#", como na aba Equipes. */
+html:root:is(#ecn#ecn#ecn,html) #ecPedidos .ec-pedido .ec-pedido-numero{font:700 16px/1.3 Inter,system-ui,sans-serif!important;color:#b91c1c!important;background:#fdecec!important;border:1px solid #f4c7c3!important;border-radius:8px;padding:4px 12px!important}
