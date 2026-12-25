@@ -17,7 +17,8 @@
   const S = { cfg: null, ctx: null, msgs: [], resumo: null, enviando: false, gravador: null, pedacos: [], inicio: 0, relogio: 0, cancelada: false, dlg: null };
   const $ = (sel) => S.dlg.querySelector(sel);
   const chave = () => "solic_chat:" + S.cfg.tipo + ":" + (S.ctx?.empresa_id || "") + ":" + (S.ctx?.usuario_id || "") + (S.cfg.chave ? ":" + S.cfg.chave : "");
-  const primeiroNome = () => String(S.ctx?.usuario_nome || "").trim().split(/\s+/)[0] || "";
+  // Sem nome cadastrado o contexto traz o e-mail: aí a saudação fica sem nome.
+  const primeiroNome = () => { const n = String(S.ctx?.usuario_nome || "").trim().split(/\s+/)[0] || ""; return n.includes("@") ? "" : n; };
 
   function guardar() { if(S.cfg.persistir===false)return;try { sessionStorage.setItem(chave(), JSON.stringify({ msgs: S.msgs.filter(m=>!m.provisorio), resumo: S.resumo })); } catch (_) {} }
   function recuperar() {

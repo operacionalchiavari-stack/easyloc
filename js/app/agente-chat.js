@@ -219,7 +219,7 @@
     return '<div class="ag-msg ia">' + avatar() + '<div class="ag-balao' + (m.erro ? " erro" : "") + '">' + (m.relatorio ? relatorioHtml(m.relatorio, i) : formatar(m.texto || "")) +
       itensHtml(m.itens) + provasHtml(m.evidencias, i) + '<time>' + hora(m.em) + '</time></div></div>';
   }
-  function primeiroNome(){ return String(S.ctx.nome || "").trim().split(/\s+/)[0] || ""; }
+  function primeiroNome(){ const n = String(S.ctx.nome || "").trim().split(/\s+/)[0] || ""; return n.includes("@") ? "" : n; }
   function boasVindas(){
     return '<div class="ag-boas">' + avatar(true) + '<h2>' + (primeiroNome() ? "Oi, " + esc(primeiroNome()) + "!" : "Oi!") + ' Eu sou ' + (S.ag.inicial === "M" ? "o " : "a ") + esc(S.ag.nome) + '.</h2>' +
       '<p>' + esc(S.ag.intro) + '</p><div class="ag-sugestoes">' + (S.ag.sugestoes || []).map((t) => '<button type="button" data-ag-sugestao>' + esc(t) + '</button>').join("") + '</div></div>';

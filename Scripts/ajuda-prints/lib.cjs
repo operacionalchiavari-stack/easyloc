@@ -11,6 +11,8 @@ async function abrir(pasta, email, { celular = false, viewport = { width: 1440, 
   const dir = path.join(RAIZ, "Modulos", "Geral", "Ajuda", "img", pasta);
   fs.mkdirSync(dir, { recursive: true });
   const n = await K.navegadorDe(email, null, celular ? { celular: true } : { viewport });
+  // Dentro do sistema a tela roda no quadro do painel, sem o zoom próprio: aqui também (senão janelas e fundos escuros ficam menores que a tela).
+  if (!celular) await n.ctx.addInitScript(() => { const pôr = () => { const st = document.createElement("style"); st.textContent = "html{zoom:1!important}"; (document.head || document.documentElement).appendChild(st); }; if (document.documentElement) pôr(); else document.addEventListener("DOMContentLoaded", pôr); });
   let p = null;
   const ir = async (rota, espera = 6000) => { if (p) await p.close().catch(() => {}); p = await n.abrir(rota); p.setDefaultTimeout(7000); await sleep(espera); return p; };
   async function marcar(boxes) {
