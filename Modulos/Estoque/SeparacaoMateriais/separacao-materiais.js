@@ -308,7 +308,7 @@
 
   function regraSeparacaoPedido(pedido) {
     if (!pedido) {
-      return { liberado: false, motivo: "Selecione um pedido para iniciar a separacao." };
+      return { liberado: false, motivo: "Selecione um pedido para iniciar a separação." };
     }
 
     const statusComercial = normalizarStatusComercial(pedido.status_comercial);
@@ -326,7 +326,7 @@
     if (diferencaDias !== null && diferencaDias > diasLiberacao) {
       return {
         liberado: false,
-        motivo: `Separacao liberada somente ${diasLiberacao} dia(s) antes do evento. Faltam ${diferencaDias} dia(s).`
+        motivo: `Separação liberada somente ${diasLiberacao} dia(s) antes do evento. Faltam ${diferencaDias} dia(s).`
       };
     }
 
@@ -467,7 +467,7 @@
     const regra = regraSeparacaoPedido(pedido);
     const numero = pedido.numero_pedido || "-";
     const numeroLabel = String(numero).replace(/^#+\s*/, "");
-    const cliente = pedido.cliente_nome || "Cliente nao informado";
+    const cliente = pedido.cliente_nome || "Cliente não informado";
     const evento = pedido.tipo_evento || "Evento";
     const data = formatDateOnly(pedido.data_evento || pedido.data_hora);
     const setor = pedidoSetor(pedido);
@@ -540,7 +540,7 @@
     return '<article class="separacao-order-card card-retorno" data-pedido-id="' + escapeHtml(pedido.id) + '" data-card-action="retorno" data-clickable="true" data-coluna="' + escapeHtml(coluna) + '" tabindex="0">' +
       '<div class="separacao-card-top"><span class="separacao-order-number">Pedido ' + escapeHtml(numeroLabel) + '</span><span class="card-tipo-retorno">Retorno</span>' +
       (coluna === "separado" ? '<span class="separacao-done-mark"><i data-lucide="check"></i></span>' : "") + "</div>" +
-      '<div class="separacao-card-mainline"><strong>' + escapeHtml(pedido.cliente_nome || "Cliente nao informado") + "</strong><span>" +
+      '<div class="separacao-card-mainline"><strong>' + escapeHtml(pedido.cliente_nome || "Cliente não informado") + "</strong><span>" +
       escapeHtml(pedido.tipo_evento || "Evento") + " &middot; " + escapeHtml(pedidoLocal(pedido)) + "</span></div>" +
       '<div class="separacao-card-meta-line">Coleta ' + escapeHtml(formatDateOnly(pedido.data_coleta || pedido.data_evento)) + "</div>" +
       lidosHtml + '<div class="separacao-lock-note">' + escapeHtml(nota) + "</div></article>";
@@ -567,7 +567,7 @@
     const numero = String(pedido.numero_pedido || "-");
     return '<article class="separacao-order-card card-retorno card-divergencia' + (r.falta ? " tem-falta" : " so-sobra") + '" data-pedido-id="' + escapeHtml(pedido.id) + '" data-card-action="retorno" data-clickable="true" data-coluna="divergencias" tabindex="0">' +
       '<div class="separacao-card-top"><span class="separacao-order-number">Pedido ' + escapeHtml(numero.replace(/^#+\s*/, "")) + '</span><span class="card-tipo-retorno">Retorno</span></div>' +
-      '<div class="separacao-card-mainline"><strong>' + escapeHtml(pedido.cliente_nome || "Cliente nao informado") + "</strong><span>" +
+      '<div class="separacao-card-mainline"><strong>' + escapeHtml(pedido.cliente_nome || "Cliente não informado") + "</strong><span>" +
       escapeHtml(pedido.tipo_evento || "Evento") + " &middot; " + escapeHtml(pedidoLocal(pedido)) + "</span></div>" +
       '<div class="separacao-card-meta-line divergencia-meta"><span>Coleta ' + escapeHtml(formatDateOnly(pedido.data_coleta || pedido.data_evento)) + '</span><span class="card-divergencia-resumo" title="' + escapeHtml(resumoDivergencia(r)) + '">' + escapeHtml([r.falta ? r.falta + ' faltante(s)' : '', r.sobra ? r.sobra + ' a mais' : ''].filter(Boolean).join(' · ')) + '</span></div></article>';
   }
@@ -704,7 +704,7 @@
       atualizaTexto(els.separacaoManualTitulo, "Pedido selecionado");
       atualizaTexto(els.separacaoManualMeta, "Ajuste as quantidades separadas de cada item.");
       atualizaTexto(els.separacaoQrTitulo, "Pedido selecionado");
-      atualizaTexto(els.separacaoQrMeta, "Leia os codigos dos itens para confirmar a separacao.");
+      atualizaTexto(els.separacaoQrMeta, "Leia os códigos dos itens para confirmar a separação.");
       atualizaTexto(els.separacaoUmCliqueMeta, "Tem certeza que deseja marcar todos os itens como separados?");
       renderProgress({ total: 0, separado: 0, faltante: 0, percent: 0 });
       renderItens();
@@ -714,7 +714,7 @@
 
     const titulo = `Pedido ${pedido.numero_pedido || "-"}`;
     const metaLimpo = [
-      pedido.cliente_nome || "Cliente nao informado",
+      pedido.cliente_nome || "Cliente não informado",
       pedido.tipo_evento || "Evento",
       pedidoLocal(pedido)
     ].join(" · ");
@@ -1035,7 +1035,7 @@
     } catch (err) {
       console.error("Erro ao carregar separação:", err);
       if (isTabelaAusente(err)) {
-        setupState("As tabelas de separacao ainda nao existem neste Supabase.");
+        setupState("As tabelas de separação ainda não existem neste Supabase.");
         return;
       }
       avisar("Não foi possível carregar a fila de separação.", "Erro", "erro");
@@ -1161,7 +1161,7 @@
       .limit(20);
 
     if (error) {
-      console.warn("Historico indisponivel:", error);
+      console.warn("Histórico indisponível:", error);
       state.leituras = [];
     } else {
       state.leituras = data || [];
@@ -1615,9 +1615,9 @@
         await registrarLeitura({
           codigo,
           status: "erro",
-          observacao: "Codigo nao encontrado no cadastro de itens ou patrimonios"
+          observacao: "Código não encontrado no cadastro de itens ou patrimônios"
         });
-        setScannerStatus("Codigo nao encontrado", "error");
+        setScannerStatus("Código não encontrado", "error");
         setUltimaLeitura({ tipo: "erro", codigo, observacao: "Código não encontrado" });
         return;
       }
@@ -1631,7 +1631,7 @@
           codigo,
           itemId,
           status: "erro",
-          observacao: "Item nao pertence ao pedido atual"
+          observacao: "Item não pertence ao pedido atual"
         });
         const ehKit = String(itemCadastro?.tipo || "").toLowerCase() === "kit";
         const aviso = ehKit ? "Kit: leia cada componente" : "Item fora do pedido";
@@ -1646,7 +1646,7 @@
           itemId,
           separacaoItemId: itemSeparacao.id,
           status: "bloqueado",
-          observacao: "Quantidade ja completa"
+          observacao: "Quantidade já completa"
         });
         setScannerStatus("Quantidade completa", "error");
         setUltimaLeitura({ tipo: "erro", codigo, itemNome: nomeItemSeparacao(itemSeparacao), quantidade: `${formatQty(itemSeparado(itemSeparacao))} / ${formatQty(itemTotal(itemSeparacao))}` });
@@ -1706,7 +1706,7 @@
         itemId: itemSeparacao.item_id,
         separacaoItemId: itemSeparacao.id,
         status: "erro",
-        observacao: "Item exige patrimonio individual, mas o codigo lido nao e patrimonio"
+        observacao: "Item exige patrimônio individual, mas o código lido não é patrimônio"
       });
       setScannerStatus("Patrimonio invalido", "error");
       setUltimaLeitura({ tipo: "erro", codigo, itemNome: nomeItemSeparacao(itemSeparacao), observacao: "Patrimonio invalido" });
@@ -1724,7 +1724,7 @@
         separacaoItemId: itemSeparacao.id,
         tipoControle: "patrimonio",
         status: "bloqueado",
-        observacao: "Patrimonio ja lido neste pedido"
+        observacao: "Patrimônio já lido neste pedido"
       });
       setScannerStatus("Patrimonio duplicado", "error");
       setUltimaLeitura({ tipo: "erro", codigo, itemNome: nomeItemSeparacao(itemSeparacao), observacao: "Patrimonio duplicado" });
@@ -1993,9 +1993,13 @@
     document.body.append(dialog);dialog.showModal();dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());
   }
   async function finalizarSeparacao() {
+    // 25/12/2026: o campo em edição grava ao sair dele, e a quantidade pode estar a caminho do banco: espera as gravações
+    // antes de conferir (senão aparecia "Ainda faltam itens" com a tela completa).
+    if (document.activeElement?.matches?.("[data-manual-qty]")) { document.activeElement.blur(); await new Promise((r) => setTimeout(r, 80)); }
+    for (let i = 0; i < 100 && ((state.gravando || 0) > 0); i++) await new Promise((r) => setTimeout(r, 150));
     const pedido = getPedidoAtual();
     if (!pedido) {
-      avisar("Selecione um pedido para finalizar.", "Separacao", "aviso");
+      avisar("Selecione um pedido para finalizar.", "Separação", "aviso");
       return false;
     }
 
@@ -2042,7 +2046,7 @@
 
     avisar(
       status === "separado" ? "Separação finalizada com sucesso." : "Separação finalizada com divergência.",
-      "Separacao",
+      "Separação",
       status === "separado" ? "sucesso" : "aviso"
     );
     return true;
@@ -2061,7 +2065,7 @@
   async function confirmarUmCliqueSeparacao() {
     const pedido = getPedidoAtual();
     if (!pedido) {
-      avisar("Selecione um pedido.", "Separacao", "aviso");
+      avisar("Selecione um pedido.", "Separação", "aviso");
       return;
     }
 
@@ -2203,7 +2207,7 @@
       const item = itemPorId(button.dataset.separacaoItemId);
       if (!item) return;
       ajustarQuantidadeManual(item, Number(button.dataset.manualDelta)).catch((error) => {
-        console.error("Erro na separacao manual:", error);
+        console.error("Erro na separação manual:", error);
         avisar(motivoSeparacao(error), "Separação manual", "erro");
       });
     });
@@ -2220,7 +2224,7 @@
       const item = itemPorId(input.dataset.separacaoItemId);
       if (!item) return;
       definirQuantidadeManual(item, input.value).catch((error) => {
-        console.error("Erro na separacao manual:", error);
+        console.error("Erro na separação manual:", error);
         avisar(motivoSeparacao(error), "Separação manual", "erro");
       });
     });
