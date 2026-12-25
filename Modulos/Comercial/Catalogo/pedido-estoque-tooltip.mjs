@@ -117,7 +117,11 @@ export function iniciarDetalhesEstoque({ supabase, empresa, data, pedido = () =>
         // soma de todos os pedidos que reservam o item nesta data (a lista está logo abaixo)
         const somaSit = (pre) => (c.pedidos || []).filter(p => (p.situacao === 'pre_reserva') === pre).reduce((s, p) => s + Number(p.quantidade || 0), 0);
         const reservas = `${n(somaSit(false))} / ${n(somaSit(true))}`;
-        for (const [titulo, valor] of [['Necessário', c.necessario], ['Estoque', c.estoque], ['Manutenção', c.manutencao], ['Reservado / Pré-reserva', reservas], ['Livre', c.livre]]) {
+        // 26/12/2026: peças que ainda não voltaram de outro evento (ou estão no conserto/triagem) têm coluna própria;
+        // antes só apareciam numa linha pequena no fim e o "Livre 0" parecia não fazer sentido.
+        const fora = (c.bloqueios || []).reduce((t, b) => t + Number(b.quantidade || 0), 0) || Number(c.bloqueado || 0);
+        for (const [titulo, valor] of [['Necessário', c.necessario], ['Estoque', c.estoque], ['Manutenção', c.manutencao], ['Fora do galpão', fora], ['Reservado / Pré-reserva', reservas], ['Livre', c.livre]]) {
+          if (titulo === 'Fora do galpão' && !fora) continue;
           const coluna = document.createElement('div');
           const rotulo = document.createElement('dt'); rotulo.textContent = titulo;
           const numero = document.createElement('dd'); numero.textContent = typeof valor === 'string' ? valor : n(valor);
@@ -157,12 +161,19 @@ export function iniciarDetalhesEstoque({ supabase, empresa, data, pedido = () =>
           }
           rolagem.append(tabela); caixa.append(rolagem);
         }
-        const motivos = { avaria:'Avaria', limpeza:'Limpeza', manutencao:'Manutenção' };
-        for (const b of c.bloqueios || []) {
-          const identificacao = [b.cliente || (b.pedido_id ? 'Cliente não informado' : ''), b.numero ? `Pedido ${b.numero}` : '', b.evento ? `Evento ${dia(b.evento)}` : '', b.local].filter(Boolean);
-          if (b.pedido_id) identificacao.push(etapaAtual(resultado.fluxos.get(b.pedido_id)));
-          identificacao.push(`${motivos[b.motivo] || b.motivo}: ${n(b.quantidade)} unidade(s)`);
-          linha(identificacao.join(' · '));
+        const motivos = { avaria:'Avaria', limpeza:'Limpeza', manutencao:'Manutenção', aguardando_retorno:'Ainda não voltou do evento',
+          triagem:'Na triagem da volta', reparo:'Em conserto', inspecao:'Em inspeção', investigacao:'Em investigação (não voltou)',
+          transito:'Ainda no evento', pendente:'Retorno pendente', revisao:'Em revisão' };
+        const motivo = (m) => { const k = String(m || '').replace(/^acervo:\s*/i, '').trim(); return motivos[k] || motivos[k.toLowerCase()] || k.replace(/_/g, ' '); };
+        if ((c.bloqueios || []).length) {
+          const t = document.createElement('p'); t.className = 'pedido-estoque-fora-titulo';
+          t.textContent = `Fora do galpão: ${n(fora)} unidade(s) que ainda não podem ser alugadas`; caixa.append(t);
+          for (const b of c.bloqueios) {
+            const identificacao = [b.cliente || (b.pedido_id ? 'Cliente não informado' : ''), b.numero ? `Pedido ${b.numero}` : '', b.evento ? `Evento ${dia(b.evento)}` : '', b.local].filter(Boolean);
+            if (b.pedido_id) identificacao.push(etapaAtual(resultado.fluxos.get(b.pedido_id)));
+            identificacao.push(`${motivo(b.motivo)}: ${n(b.quantidade)} unidade(s)`);
+            linha(identificacao.join(' · '));
+          }
         }
       }
       posicionar();
