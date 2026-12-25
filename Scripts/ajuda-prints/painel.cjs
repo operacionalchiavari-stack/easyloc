@@ -9,10 +9,10 @@ const TELA = "Modulos/Logistica/PainelLogistico/painel-logistico.html";
   await parte("equipes", async () => {
     const p = await s.ir(TELA, 12000);
     await foto("eq-tela", [], { tela: true });
-    await foto("eq-abas", p.locator("#plTabEquipe"), { largura: 1100, altura: 120 });
+    await foto("eq-abas", p.locator("#plTabEquipe").locator("xpath=.."), { largura: 1100, altura: 120 });
     await foto("eq-pedido", p.locator(".crono-tabela-pedido-tag").first(), { largura: 520, altura: 300 });
-    await foto("eq-responsavel", p.locator("tbody tr").first().locator("td").nth(2), { largura: 520, altura: 300 });
-    await foto("eq-equipe", p.locator("tbody tr").first().locator("td").nth(3), { largura: 700, altura: 300 });
+    await foto("eq-responsavel", p.locator("td").filter({ hasText: "Rodrigo Teixeira" }).filter({ hasNotText: "Vaga" }).first(), { largura: 520, altura: 300 });
+    await foto("eq-equipe", p.locator("td").filter({ hasText: "Vaga aberta" }).first(), { largura: 700, altura: 300 });
     await foto("eq-pessoa", p.getByText(/^\s*\+\s*Pessoa/).first());
     await foto("eq-caminhao", p.getByText(/^\s*\+\s*Caminhão/).first());
     await foto("eq-uber", p.getByText(/Gerenciar/).first());

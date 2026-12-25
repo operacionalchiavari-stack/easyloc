@@ -38,7 +38,7 @@
   const salvar = () => { try { sessionStorage.setItem(chave, JSON.stringify(mensagens.slice(-40))); } catch (_) {} };
   function pintar() {
     const lista = host.querySelector('#pllMsgs');
-    const nome = String(ctx?.usuario_nome || '').trim().split(/\s+/)[0];
+    const nome = (s => s.includes('@') ? '' : s)(String(ctx?.usuario_nome || '').trim().split(/\s+/)[0]);
     lista.innerHTML = '<div class="ch-coluna">' + (mensagens.length
       ? mensagens.map(m => '<div class="ch-msg ' + (m.papel === 'ia' ? 'is-bot' : 'is-eu') + '"><div class="ch-bubble' + (m.erro ? ' pll-erro' : '') + '">' +
           (m.papel === 'ia' ? formatar(m.texto) : esc(m.texto).replace(/\n/g, '<br>')) + '</div></div>').join('')

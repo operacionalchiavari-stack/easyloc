@@ -21,7 +21,10 @@ async function abrir(pasta, email, { celular = false, viewport = { width: 1440, 
       for (const b of bs) {
         const d = document.createElement("div");
         d.className = "ap-mark";
-        Object.assign(d.style, { position: "fixed", left: b.x - 6 + "px", top: b.y - 6 + "px", width: b.width + 12 + "px", height: b.height + 12 + "px",
+        // nunca sai da tela (senão o retângulo some na borda, ex.: barra fixa embaixo)
+        const vw = innerWidth, vh = innerHeight;
+        const x0 = Math.max(2, b.x - 6), y0 = Math.max(2, b.y - 6), x1 = Math.min(vw - 2, b.x + b.width + 6), y1 = Math.min(vh - 2, b.y + b.height + 6);
+        Object.assign(d.style, { position: "fixed", left: x0 + "px", top: y0 + "px", width: x1 - x0 + "px", height: y1 - y0 + "px", boxSizing: "border-box",
           border: "4px solid #e5191d", borderRadius: "10px", boxShadow: "0 0 0 4px rgba(229,25,29,.18)", zIndex: 2147483647, pointerEvents: "none" });
         document.body.appendChild(d);
       }
@@ -33,9 +36,10 @@ async function abrir(pasta, email, { celular = false, viewport = { width: 1440, 
     const boxes = [];
     for (const [i, a] of lista.entries()) {
       try {
-        if (i === 0) await a.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" }));
-        await sleep(200);
-        const bx = await a.boundingBox();
+        if (i === 0) await a.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+        // espera a página parar de rolar (rolagem suave / tabelas que rolam de lado) antes de medir
+        let bx = await a.boundingBox(), ant = null;
+        for (let t = 0; t < 25 && bx && (!ant || Math.abs(ant.x - bx.x) > 0.5 || Math.abs(ant.y - bx.y) > 0.5); t++) { await sleep(120); ant = bx; bx = await a.boundingBox(); }
         if (bx) boxes.push(bx);
       } catch (_) {}
     }
@@ -43,6 +47,14 @@ async function abrir(pasta, email, { celular = false, viewport = { width: 1440, 
     if (mouse) await p.mouse.move(2, 2).catch(() => {});
     await marcar(boxes);
     await sleep(espera);
+    // a tela pode mudar depois da medida (dados que chegam, fotos que carregam): mede de novo até ficar igual
+    for (let t = 0; t < 8 && lista.length; t++) {
+      const novos = [];
+      for (const a of lista) { try { const bx = await a.boundingBox(); if (bx) novos.push(bx); } catch (_) {} }
+      const mudou = novos.length !== boxes.length || novos.some((n, i) => Math.abs(n.x - boxes[i].x) > 1 || Math.abs(n.y - boxes[i].y) > 1 || Math.abs(n.width - boxes[i].width) > 1);
+      if (!mudou) break;
+      boxes.splice(0, boxes.length, ...novos); await marcar(boxes); await sleep(400);
+    }
     const vp = p.viewportSize();
     let clip;
     if (!tela && boxes.length) {

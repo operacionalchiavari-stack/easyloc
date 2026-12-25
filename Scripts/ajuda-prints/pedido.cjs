@@ -42,7 +42,7 @@ const PED = "8e098871-4372-422c-8a4f-3a7a7c2daa77"; // pedido 103 (orçamento de
     await foto("dados-local", p.locator("#localInput"));
     await foto("dados-situacao", p.locator("#pedidoStatusComercial"));
     await foto("dados-salvar", p.locator(".ct-avancar"));
-    await foto("dados-etapas", p.locator(".ct-passo").first(), { largura: 1100, altura: 120 });
+    await foto("dados-etapas", p.locator(".ct-passo").first().locator("xpath=.."), { largura: 1100, altura: 120 });
     await foto("dados-numero", p.getByText(/^PEDIDO$/i).first());
   });
 

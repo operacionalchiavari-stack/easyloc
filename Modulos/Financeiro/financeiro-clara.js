@@ -747,7 +747,7 @@
   }
   function nomePessoa() {
     const n = (window.__CONTEXT?.usuario_nome || sessionStorage.getItem("usuario_nome") || "").trim();
-    return n && !/^usu[aá]rio$/i.test(n) ? n.split(/\s+/)[0] : "";
+    return n && !n.includes("@") && !/^usu[aá]rio$/i.test(n) ? n.split(/\s+/)[0] : "";
   }
   async function renderChat(ctx) {
     C = ctx || C;

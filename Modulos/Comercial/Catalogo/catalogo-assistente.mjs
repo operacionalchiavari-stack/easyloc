@@ -457,7 +457,7 @@ function pintarLado(){
 }
 
 function boasVindas(){
-  const primeiro = String(S.cliente || "").trim().split(/\s+/)[0];
+  const primeiro = (p => p.includes("@") ? "" : p)(String(S.cliente || "").trim().split(/\s+/)[0]);
   const ola = primeiro ? `Oi, ${esc(primeiro)}! ` : "Oi! ";
   const pedido = window.catalogAssistenteProjeto?.retrato();
   if(pedido) return `<div class="cas-boasvindas"><span class="cas-avatar is-xl" aria-hidden="true">${avatarHelena()}</span><h2>${ola}Conversa do pedido ${esc(pedido.noivos)}</h2><p>Tudo o que combinarmos sobre este pedido — por escrito ou por ligação — fica guardado aqui.</p></div>`;

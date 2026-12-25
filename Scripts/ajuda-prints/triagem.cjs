@@ -11,7 +11,7 @@ const TELA = "Modulos/Estoque/SeparacaoMateriais/separacao-materiais.html";
     const p = await s.ir(TELA, 9000);
     await foto("fila-tela", [], { tela: true });
     await foto("fila-busca", p.locator("#separacaoBuscaPedido"));
-    await foto("fila-colunas", p.getByRole("heading", { name: /Aguardando/ }).first(), { largura: 1400, altura: 120 });
+    await foto("fila-colunas", ["Aguardando", "Em triagem", "Concluído", "Divergências"].map((t) => p.getByRole("heading", { name: new RegExp(t) }).first()), { largura: 1400, altura: 120 });
     await foto("fila-ida", cartao(47), { largura: 520, altura: 260 });
     await foto("fila-retorno", cartao(39), { largura: 520, altura: 260 });
     await foto("fila-concluido", p.getByRole("button", { name: /Reabrir triagem/ }).first(), { largura: 520, altura: 300 });
@@ -22,7 +22,7 @@ const TELA = "Modulos/Estoque/SeparacaoMateriais/separacao-materiais.html";
 
   await parte("modo", async () => {
     const p = await s.ir(TELA, 9000);
-    await cartao(48).click(); await sleep(3000);
+    await cartao(49).click(); await sleep(3000);
     await foto("modo-janela", p.locator(".modal, [role=dialog]").filter({ hasText: /Escolha o modo/i }).first(), { largura: 640, altura: 400 });
     await foto("modo-manual", p.getByRole("button", { name: /Manualmente/ }).first());
     await foto("modo-qr", p.getByRole("button", { name: /QR Code/ }).first());
