@@ -27,7 +27,10 @@ function gravarEstado(e) {
 }
 // data relativa a hoje, ou data fixa somando dias
 const dia = (n, de) => { const d = de ? new Date(de + "T12:00:00") : new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); };
-const sql = (texto) => {   // roda SQL como dono do banco (npx supabase db query) e devolve as linhas
+const sql = (texto, tentativa = 1) => {   // nova tentativa quando a ferramenta do banco falha sem ser erro de SQL
+  try { return sql1(texto); } catch (e) { if (tentativa < 4 && !/^SQL: (?!.*(login role|timeout|connection|ECONN|unexpected EOF|failed to connect))/i.test(e.message)) { require("child_process").execSync(process.platform === "win32" ? "ping -n 6 127.0.0.1 >nul" : "sleep 5"); return sql(texto, tentativa + 1); } throw e; }
+};
+const sql1 = (texto) => {   // roda SQL como dono do banco (npx supabase db query) e devolve as linhas
   const { execFileSync } = require("child_process");
   const os = require("os");
   const f = path.join(os.tmpdir(), "demo-acervo-" + process.pid + "-" + Date.now() + ".sql");

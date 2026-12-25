@@ -39,6 +39,8 @@ function gerar(n) {
   return {
     n, cliente: clientes[n % clientes.length], local: locais[(n * 3) % locais.length], tipo: um(TIPOS),
     diaEvento, dias, antes, depois, horaEntrega: um(HORAS), horaColeta: um(HORAS),
+    servicos: r() < 0.45 ? [{ i: Math.floor(r() * 4), qtd: 1 + Math.floor(r() * 2) }] : [],
+    desconto: r() < 0.35 ? Math.round(50 + r() * 400) : 0,
     itens, faltas, modo: r() < 0.4 ? "um-clique" : "manual", contrato: r() < 0.35, parcelas: 1 + Math.floor(r() * 3),
     clienteFinal: { nome: um(["Ana Paula Ribeiro", "Marcos Vinícius Souza", "Helena Duarte", "Rafael Antunes"]), cpf: um(["52998224725", "11144477735", "39053344705"]) },
   };

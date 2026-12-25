@@ -27,6 +27,8 @@
    const campo=el.dataset.capasCampo;r[campo]=campo==='protecao_aplicada'?(el.value===''?null:el.value==='true'):campo==='observacao'?el.value:el.value===''?null:Number(el.value);this.dirty.set(r.chave,{...(this.dirty.get(r.chave)||{}),revisao:(this.dirty.get(r.chave)?.revisao||0)+1});
    document.querySelectorAll('[data-capas-instancia="'+this.id+'"]').forEach(b=>{if(b.dataset.capasChave!==r.chave)return;const outro=b.querySelector('[data-capas-campo="'+campo+'"]');if(outro&&outro!==el)outro.value=el.value;b.querySelector('[data-capas-resumo]').textContent=this.resumo(r);b.querySelector('[data-capas-status]').textContent='A salvar';});
   }
+  // 1 clique (25/12/2026): marca tudo como esperado, inclusive o material de proteção que ainda não foi contado.
+  preencherEsperado(){for(const r of this.rows){if(!r.usa_capa||r.concluida||r.quantidade!=null)continue;const cap=Number(r.capacidade)||0;r.quantidade=r.esperado!=null?Number(r.esperado):cap>0?Math.ceil((Number(r.pecas)||0)/cap):0;if(!Number.isInteger(r.danificadas))r.danificadas=0;this.dirty.set(r.chave,{revisao:(this.dirty.get(r.chave)?.revisao||0)+1});}}
   diferencas(){return this.rows.filter(r=>r.usa_capa&&r.quantidade!=null&&(r.danificadas>0||r.esperado!=null&&r.quantidade!==r.esperado)).length;}
   async salvar(exigirTodos=false){
    await this.pronto;

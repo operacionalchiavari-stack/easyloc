@@ -2074,14 +2074,24 @@
       return;
     }
 
-    const itens = itensDoPedido(pedido.id, true);
-    for (const item of itens) {
-      if (itemSeparado(item) >= itemTotal(item)) continue;
-      await atualizarItemSeparacao(item, {
-        quantidade_separada: itemTotal(item),
-        status: "concluido"
-      });
-    }
+    // 25/12/2026: as linhas gravam uma por vez; o botão fica travado mostrando o andamento (sem isso a janela parecia parada
+    // e a pessoa clicava de novo).
+    const btn = document.getElementById("btnConfirmarUmCliqueSeparacao");
+    if (btn?.disabled) return;
+    const textoBtn = btn?.innerHTML;
+    const itens = itensDoPedido(pedido.id, true).filter((item) => itemSeparado(item) < itemTotal(item));
+    if (btn) btn.disabled = true;
+    try {
+      let feitas = 0;
+      for (const item of itens) {
+        if (btn) btn.textContent = `Separando ${feitas + 1} de ${itens.length}…`;
+        await atualizarItemSeparacao(item, {
+          quantidade_separada: itemTotal(item),
+          status: "concluido"
+        });
+        feitas++;
+      }
+      if (btn) btn.textContent = "Finalizando…";
 
     await registrarLeitura({
       codigo: "1-clique",
@@ -2089,9 +2099,14 @@
       observacao: "Todos os itens foram marcados como separados em 1 clique"
     });
 
+    try { await state.capas?.pronto; state.capas?.preencherEsperado?.(); await state.capas?.salvar(); }
+    catch (e) { avisar(e.message, "Material de proteção", "aviso"); }
     renderPedidoAtual();
     const ok = await finalizarSeparacao();
     if (ok) fecharTodosModais();
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = textoBtn; window.lucide?.createIcons?.(); }
+    }
   }
 
   function itemPorId(id) {

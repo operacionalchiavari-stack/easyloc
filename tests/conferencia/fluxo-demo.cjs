@@ -41,6 +41,8 @@ function responsavel(etapaId) {
 }
 const foto = (p, nome) => p.screenshot({ path: path.join(fotos, nome + ".png") }).catch(() => {});
 const q = (t) => C.sql(t);
+// leituras repetidas (esperar algo mudar) direto pela API: o terminal do Supabase leva até 1 min por consulta com o computador cheio
+const ped = async (id, cols) => (await C.admin.from("separacoes_pedidos").select(cols).eq("id", id).single()).data || {};
 
 const PASSOS = {
   // 1. Comercial (Larissa): pedido novo na tela do pedido, itens pelo catálogo do pedido, pagamentos, Reservado, salvar
@@ -80,11 +82,26 @@ const PASSOS = {
     await foto(p, "01c-catalogo");
     // lista completa
     await p.click(".comercial-trilha [data-etapa=lista]").catch(() => {});
-    await p.waitForTimeout(2500); await foto(p, "01d-lista");
+    await p.waitForTimeout(2500);
+    // serviços adicionais (o que entra no cronograma pede data e horário)
+    for (const sv of D.servicos || []) {
+      const fr = p.frameLocator("iframe.pedido-catalogo-real");
+      await fr.locator('[data-cpj="add-servico"]').first().click({ timeout: 15000 }).catch(() => nota("lista: sem o botão + Serviço"));
+      const dlg = fr.locator("dialog[open]").last();
+      await dlg.waitFor({ timeout: 15000 }).catch(() => {});
+      const radios = dlg.locator("input[name=servico]"); const nr = await radios.count();
+      if (!nr) { nota("serviço: a janela não listou serviços"); continue; }
+      await radios.nth(sv.i % nr).check(); await dlg.locator("input[name=quantidade]").fill(String(sv.qtd || 1));
+      if (await dlg.locator("[data-servico-quando]:not([hidden])").count()) { await dlg.locator("input[name=data]").fill(entrega); await dlg.locator("input[name=hora]").fill("14:00"); }
+      await dlg.locator("button[type=submit], button:has-text('Adicionar')").last().click(); await p.waitForTimeout(1500);
+      if (await dlg.isVisible().catch(() => false)) { nota("serviço: a janela não fechou: " + (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 160)); await dlg.locator("button:has-text('Cancelar')").click().catch(() => {}); }
+    }
+    await foto(p, "01d-lista");
     // financeiro: uma parcela com o total
     await p.click(".comercial-trilha [data-etapa=financeiro]");
     await p.waitForSelector(".pedido-etapa-financeiro:not([hidden])", { timeout: 20000 });
     await p.waitForTimeout(3000);
+    if (D.desconto) { const d = p.locator("#descontoAreaLocacao"); if (await d.count()) { await d.fill(String(D.desconto).replace(".", ",")); await d.dispatchEvent("input"); await d.dispatchEvent("change"); await p.waitForTimeout(1500); } else nota("financeiro: sem o campo de desconto da locação"); }
     for (let i = 0; i < 3; i++) {
       const falta = await p.textContent("#pgResumoFaltaDistribuir").catch(() => "");
       if (/R\$\s*0,00/.test(falta)) break;
@@ -96,15 +113,17 @@ const PASSOS = {
     await p.waitForTimeout(1200);
     if (D.contrato) {
       // cliente final do contrato (obrigatório para Reservado com contrato)
-      const nome = p.locator(".pedido-etapa-contrato input[placeholder*='ome'], .pedido-etapa-contrato [data-cf-campo='nome']").first();
-      if (await nome.count()) { await nome.fill(D.clienteFinal?.nome || "Ana Paula Ribeiro"); const doc = p.locator(".pedido-etapa-contrato [data-cf-campo='documento'], .pedido-etapa-contrato input[placeholder*='CPF']").first(); if (await doc.count()) await doc.fill(D.clienteFinal?.cpf || "52998224725"); }
+      const sim = p.locator("[data-tem-contrato='sim'], button:has-text('Sim')").first(); if (await sim.count()) await sim.click().catch(() => {});
+      const nome = p.locator('[data-cf-pessoa] [data-cf="nome"]').first();
+      if (await nome.count()) { await nome.fill(D.clienteFinal?.nome || "Ana Paula Ribeiro"); await p.locator('[data-cf-pessoa] [data-cf="documento"]').first().fill(D.clienteFinal?.cpf || "52998224725"); await p.waitForTimeout(800); }
       else nota("contrato: não achei o campo do cliente final");
     } else {
       const temContrato = p.locator("[data-tem-contrato='nao'], input[name=temContrato][value=nao], button:has-text('Não')").first();
       if (await temContrato.count()) await temContrato.click().catch(() => {});
     }
     await foto(p, "01f-contrato");
-    await p.selectOption("#pedidoStatusComercial", "aprovado");
+    await p.selectOption("#pedidoStatusComercial", D.status || "aprovado");
+    if ((D.status || "aprovado") === "pre_reserva") { await p.waitForTimeout(600); await p.fill("#preReservaAte", dia(D.validade || 5)).catch(() => nota("pré-reserva: sem o campo Até")); await p.locator("#preReservaAte").dispatchEvent("change").catch(() => {}); }
     await p.evaluate(() => { window.__alertas = []; const o = window.alerta; window.alerta = (...a) => { window.__alertas.push(a.slice(0, 2).join(" · ")); return o?.(...a); }; });
     await p.click(".ct-avancar");
     for (let i = 0; i < 40; i++) {
@@ -127,6 +146,8 @@ const PASSOS = {
   async 2() {
     const E = est();
     const { p, fim } = await abrirComo("camila@acervodemo.com.br", "Modulos/Estoque/SeparacaoMateriais/separacao-materiais.html");
+    await p.waitForSelector(".separacao-order-card", { timeout: 60000 }).catch(() => {});
+    await p.click("#separacaoBuscaPedido"); await p.fill("#separacaoBuscaPedido", String(E.numero)); await p.waitForTimeout(1500);   // como a equipe faz: pesquisa o número
     await p.waitForSelector(`[data-pedido-id="${E.pedidoId}"], .separacao-card:has-text("Pedido ${E.numero}")`, { timeout: 60000 }).catch(() => nota("triagem: pedido " + E.numero + " não apareceu na fila"));
     await foto(p, "02a-fila");
     await p.locator(`[data-pedido-id="${E.pedidoId}"]`).first().click().catch(async () => p.locator(`text=Pedido ${E.numero}`).first().click());
@@ -138,12 +159,13 @@ const PASSOS = {
     if (D.modo === "um-clique") {
       await p.waitForSelector("#separacaoUmCliqueModal:not(.hidden)", { timeout: 30000 });
       await foto(p, "02c-um-clique"); await p.click("#btnConfirmarUmCliqueSeparacao");
-      for (let i = 0; i < 25; i++) { await p.waitForTimeout(800); const ok = p.locator(".el-alert-confirm .el-alert__actions button").last(); if (await ok.isVisible().catch(() => false)) await ok.click().catch(() => {}); if (q(`select status from separacoes_pedidos where id='${E.pedidoId}'`)[0].status === "separado") break; }
-      const r = q(`select status, modo_separacao from separacoes_pedidos where id='${E.pedidoId}'`)[0];
+      for (let i = 0; i < 120; i++) { await p.waitForTimeout(1000); const ok = p.locator(".el-alert-confirm .el-alert__actions button").last(); if (await ok.isVisible().catch(() => false)) await ok.click().catch(() => {}); if ((await ped(E.pedidoId, "status")).status === "separado") break; }
+      const r = await ped(E.pedidoId, "status, modo_separacao");
       await foto(p, "02d-final"); assert.equal(r.status, "separado", "triagem 1 clique: " + JSON.stringify(r));
       console.log("ok 2 - triagem 1 clique finalizada"); await fim(); return;
     }
     await p.waitForSelector("#separacaoManualModal:not(.hidden) [data-manual-qty]", { timeout: 30000 });
+    await p.evaluate(() => { window.__alertas = []; const o = window.alerta; window.alerta = (...a) => { window.__alertas.push(new Date().toISOString().slice(11, 19) + " " + a.slice(0, 2).join(" · ")); return o?.(...a); }; });
     const campos = p.locator("#separacaoManualModal [data-manual-qty]:not(:disabled)");
     const nCampos = await campos.count();
     if (!nCampos) throw Error("triagem: nenhuma linha editável. Aviso: " + (await p.locator("#separacaoManualModal").innerText()).replace(/\s+/g, " ").slice(0, 200));
@@ -152,6 +174,9 @@ const PASSOS = {
       await c.click(); await c.fill(String(max)); await c.press("Enter"); await p.waitForTimeout(900);
       const v = await campos.nth(i).inputValue(); if (v !== String(max)) nota("triagem: linha " + (i + 1) + " ficou com " + v + " depois de digitar " + max);
     }
+    // linha que perdeu a quantidade: registra os avisos da tela e digita de novo
+    await p.waitForTimeout(1500);
+    for (let i = 0; i < nCampos; i++) { const c = campos.nth(i); const max = await c.getAttribute("max"); if ((await c.inputValue()) !== String(max)) { nota("triagem: linha " + (i + 1) + " com " + (await c.inputValue()) + " de " + max + "; avisos: " + (await p.evaluate(() => (window.__alertas || []).join(" / "))).slice(0, 300)); await c.click(); await c.fill(String(max)); await c.press("Tab"); await p.waitForTimeout(1500); } }
     // material de proteção: 1 por linha que pede (0 também é aceito)
     const capas = p.locator("#separacaoManualModal input[data-capas-campo]:visible:not(:disabled)");
     for (let i = 0; i < await capas.count(); i++) { await capas.nth(i).fill("1"); await capas.nth(i).dispatchEvent("change"); }
@@ -162,7 +187,7 @@ const PASSOS = {
       await p.waitForTimeout(600);
       const ok = p.locator("dialog[open] [type=submit], .el-alert-confirm .el-alert__actions button").last();
       if (await ok.isVisible().catch(() => false)) await ok.click().catch(() => {});
-      const r = q(`select status from separacoes_pedidos where id='${E.pedidoId}'`)[0];
+      const r = await ped(E.pedidoId, "status");
       if (r.status === "separado") break;
     }
     const r = q(`select status, modo_separacao from separacoes_pedidos where id='${E.pedidoId}'`)[0];
@@ -175,7 +200,7 @@ const PASSOS = {
   // 3. Expedição (Thiago) vê o pedido travado pelo Financeiro; Financeiro (Patrícia) registra a entrada no caixa físico
   async 3() {
     const E = est();
-    { const { p, fim } = await abrirComo("thiago@acervodemo.com.br", "Modulos/Logistica/Expedicao/expedicao.html");
+    { const { p, fim } = await abrirComo("thiago@acervodemo.com.br", "Modulos/Logistica/Expedicao/expedicao.html"); await p.waitForSelector(".separacao-order-card",{timeout:60000}).catch(()=>{}); await p.click("#expBusca").catch(()=>{}); await p.fill("#expBusca", String(E.numero)).catch(()=>{}); await p.waitForTimeout(1500);
       await p.waitForTimeout(9000); await foto(p, "03a-expedicao-travada");
       const card = p.locator(`.separacao-order-card[data-pedido-id="${E.pedidoId}"], .separacao-order-card[data-id="${E.pedidoId}"]`).first().or(p.locator(".separacao-order-card").filter({ hasText: new RegExp("\\b" + E.numero + "\\b") }).first());
       const txt = (await card.innerText().catch(() => "")).replace(/\s+/g, " ");
@@ -224,8 +249,7 @@ const PASSOS = {
       }
       const conf = p.locator("dialog.cf-confirmacao[open] [type=submit], .el-alert-confirm .el-alert__actions button").last();
       if (await conf.isVisible().catch(() => false)) { await conf.click(); continue; }
-      const r = q(`select operacao->'carregamento'->>'concluido_em' c from separacoes_pedidos where id='${E.pedidoId}'`)[0];
-      if (r.c) break;
+      const r = await ped(E.pedidoId, "operacao"); if (r.operacao?.carregamento?.concluido_em) break;
     }
     await p.waitForTimeout(1500); await foto(p, "04d-carregado");
     const r = q(`select status_operacional, operacao->'carregamento' c from separacoes_pedidos where id='${E.pedidoId}'`)[0];
@@ -237,7 +261,7 @@ const PASSOS = {
   // 5. Montagem (Bruno, responsável): App do Montador pela conta do sistema, foto da equipe, conferência da entrega, encerrar
   async 5() {
     const E = est();
-    const et = q(`select id from operacao_etapas where pedido_id='${E.pedidoId}' and tipo='montagem'`)[0];
+    const et = q(`select id from operacao_etapas where pedido_id='${E.pedidoId}' and tipo='montagem' and servico_ref is null`)[0];
     const resp = responsavel(et.id) || { email: "bruno@acervodemo.com.br", nome: "Bruno Lacerda" };
     const n = await K.navegadorDe(resp.email, resp.nome);
     await n.ctx.grantPermissions(["geolocation"]); await n.ctx.setGeolocation({ latitude: -22.3989, longitude: -43.1301, accuracy: 15 });
@@ -252,7 +276,8 @@ const PASSOS = {
       // tenta pelo endereço direto
       await p.goto(p.url().split("?")[0] + "?app=1&etapa=" + et.id);
       await p.waitForTimeout(4000);
-    } else await cartao.click();
+    } else if ((D.servicos || []).length) { await p.goto(p.url().split("?")[0] + "?app=1&etapa=" + et.id); await p.waitForTimeout(4000); }
+    else await cartao.click();
     await p.locator("#telaEtapa.ativa").waitFor({ timeout: 30000 });
     await p.waitForTimeout(1500); await foto(p, "05b-etapa");
     await p.click('[data-etapa-aba="equipe"]').catch(() => {}); await p.click('[data-eq-aba="equipe"]').catch(() => {});
@@ -293,7 +318,7 @@ const PASSOS = {
   // 7. Desmontagem (Rodrigo, responsável): foto da equipe, lista conferida, contagem (falta 1 Cadeira Argus), concluir
   async 7() {
     const E = est();
-    const et = q(`select id from operacao_etapas where pedido_id='${E.pedidoId}' and tipo='desmontagem'`)[0];
+    const et = q(`select id from operacao_etapas where pedido_id='${E.pedidoId}' and tipo='desmontagem' and servico_ref is null`)[0];
     const resp = responsavel(et.id) || { email: "rodrigo@acervodemo.com.br", nome: "Rodrigo Teixeira" };
     const n = await K.navegadorDe(resp.email, resp.nome);
     await n.ctx.grantPermissions(["geolocation"]); await n.ctx.setGeolocation({ latitude: -22.3989, longitude: -43.1301, accuracy: 15 });
@@ -304,7 +329,7 @@ const PASSOS = {
     await p.waitForTimeout(2500); await foto(p, "07a-app-inicio");
     const cartao = p.locator("#telaInicio .etapa").filter({ hasText: E.numero }).first();
     if (!(await cartao.count())) nota("desmontagem: o pedido não aparece no início do app do Rodrigo: " + (await p.locator("#telaInicio").innerText()).replace(/\s+/g, " ").slice(0, 300));
-    await cartao.click();
+    if ((D.servicos || []).length) { await p.goto(p.url().split("?")[0] + "?app=1&etapa=" + et.id); await p.waitForTimeout(4000); } else await cartao.click();
     await p.waitForTimeout(1500);
     const confirma = p.locator("#folha button:has-text('Abrir'), #folha button:has-text('Continuar'), .el-alert-confirm .el-alert__actions button").last();
     if (await confirma.isVisible().catch(() => false)) { nota("desmontagem: aviso ao abrir etapa de outro dia (" + (await p.locator("#folha, .el-alert").first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 160) + ")"); await confirma.click(); }
@@ -482,8 +507,7 @@ async function conferirVolta(email, etapa, pref) {
   await p.waitForTimeout(800); await foto(p, pref + "b-preenchido");
   let segunda = 0;
   for (let i = 0; i < 40; i++) {
-    const r = q(`select operacao->'${etapa}'->>'concluido_em' c from separacoes_pedidos where id='${E.pedidoId}'`)[0];
-    if (r.c) break;
+    const r = await ped(E.pedidoId, "operacao"); if (r.operacao?.[etapa]?.concluido_em) break;
     const seg = p.locator("dialog[open] button:has-text('Começar a segunda contagem')");
     if (await seg.isVisible().catch(() => false)) { segunda++; await foto(p, pref + "c-segunda"); await seg.click(); await p.waitForTimeout(1000); await preencher(); continue; }
     const conf = p.locator("dialog[open] [type=submit], dialog[open] [data-ok], .el-alert-confirm .el-alert__actions button").last();
@@ -544,8 +568,8 @@ async function confirmarEtapa(etapa, pref) {
   await p.click("#ecForm [type=submit]");
   for (let i = 0; i < 20; i++) {
     await p.waitForTimeout(800);
-    const ok = q(`select count(*) n from logistica_confirmacoes where pedido_id='${E.pedidoId}' and etapa='${etapa}'`)[0];
-    if (Number(ok.n)) break;
+    const { count } = await C.admin.from("logistica_confirmacoes").select("id", { count: "exact", head: true }).eq("pedido_id", E.pedidoId).eq("etapa", etapa);
+    if (count) break;
     const conf = p.locator(".el-alert-confirm .el-alert__actions button, dialog[open] [type=submit]").last();
     if (await conf.isVisible().catch(() => false)) await conf.click();
   }
