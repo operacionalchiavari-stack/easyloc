@@ -164,7 +164,8 @@
         tb.querySelectorAll("tbody tr").forEach((tr) => {
           const c = tr.children[0]; if (c) c.innerHTML = `<span class="ap-n">${c.textContent.trim()}</span>`;
           const acao = tr.children[1]?.querySelector("strong");
-          if (acao && acao === tr.children[1].firstElementChild) { acao.classList.add("ap-acao"); if (acao.nextSibling?.nodeName === "BR") acao.nextSibling.remove(); }
+          const antes = acao ? [...tr.children[1].childNodes].slice(0, [...tr.children[1].childNodes].indexOf(acao)).map((n) => n.textContent).join("").trim() : "x";
+          if (acao && !antes) { acao.classList.add("ap-acao"); if (acao.nextSibling?.nodeName === "BR") acao.nextSibling.remove(); }
         });
       } else if (/^Mensagem|^O que aparece|^Problema/.test(hs[0] || "")) tb.classList.add("ap-erros");
     });

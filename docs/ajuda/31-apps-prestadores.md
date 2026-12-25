@@ -1,5 +1,5 @@
 ---
-grupo: Aplicativos
+grupo: Aplicativo do celular
 rotulo: Apps dos prestadores (Free, Motorista, Freteiro)
 tela: Cronograma/free,Uber/motorista,Fretes/freteiro
 ---
