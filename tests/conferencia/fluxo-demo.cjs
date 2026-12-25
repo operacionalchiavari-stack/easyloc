@@ -151,7 +151,7 @@ const PASSOS = {
     await p.waitForSelector(`[data-pedido-id="${E.pedidoId}"], .separacao-card:has-text("Pedido ${E.numero}")`, { timeout: 60000 }).catch(() => nota("triagem: pedido " + E.numero + " não apareceu na fila"));
     await foto(p, "02a-fila");
     await p.locator(`[data-pedido-id="${E.pedidoId}"]`).first().click().catch(async () => p.locator(`text=Pedido ${E.numero}`).first().click());
-    await p.waitForSelector("#separacaoModoModal:not(.hidden), #separacaoManualModal:not(.hidden)", { timeout: 30000 });
+    await p.waitForSelector("#separacaoModoModal:not(.hidden), #separacaoManualModal:not(.hidden), #separacaoUmCliqueModal:not(.hidden)", { timeout: 30000 });
     await foto(p, "02b-modo");
     if (await p.locator("#separacaoModoModal:not(.hidden)").count()) await p.click(`[data-separacao-modo="${D.modo === "um-clique" ? "um-clique" : "manual"}"]`);
     const conf = p.locator("dialog[open] button:has-text('Sim'), .el-alert-confirm .el-alert__actions button").last();
@@ -202,7 +202,7 @@ const PASSOS = {
     const E = est();
     { const { p, fim } = await abrirComo("thiago@acervodemo.com.br", "Modulos/Logistica/Expedicao/expedicao.html"); await p.waitForSelector(".separacao-order-card",{timeout:60000}).catch(()=>{}); await p.click("#expBusca").catch(()=>{}); await p.fill("#expBusca", String(E.numero)).catch(()=>{}); await p.waitForTimeout(1500);
       await p.waitForTimeout(9000); await foto(p, "03a-expedicao-travada");
-      const card = p.locator(`.separacao-order-card[data-pedido-id="${E.pedidoId}"], .separacao-order-card[data-id="${E.pedidoId}"]`).first().or(p.locator(".separacao-order-card").filter({ hasText: new RegExp("\\b" + E.numero + "\\b") }).first());
+      const card = p.locator(`.separacao-order-card[data-pedido-id="${E.pedidoId}"], .separacao-order-card[data-pedido="${E.pedidoId}"]`).first().or(p.locator(".separacao-order-card").filter({ hasText: new RegExp("\\b" + E.numero + "\\b") }).first());
       const txt = (await card.innerText().catch(() => "")).replace(/\s+/g, " ");
       const travado = await card.evaluate((c) => c.classList.contains("is-bloqueado-fin") || !!c.querySelector(".exp-aviso-fin, [data-motivo]")).catch(() => false);
       if (!travado) nota("expedição: o cartão do pedido não aparece travado pelo Financeiro (" + txt.slice(0, 120) + ")");
@@ -269,10 +269,10 @@ const PASSOS = {
     await p.setViewportSize({ width: 412, height: 900 });
     await p.locator("#telaInicio.ativa").waitFor({ timeout: 60000 });
     await p.waitForTimeout(2500); await foto(p, "05a-app-inicio");
-    const cartao = p.locator("#telaInicio .etapa").filter({ hasText: E.numero }).first();
+    const cartao = p.locator(`#telaInicio .etapa[onclick*="${et.id}"]`).first();
     if (!(await cartao.count())) {
       const txt = (await p.locator("#telaInicio").innerText()).replace(/\s+/g, " ").slice(0, 400);
-      nota("app do montador: a montagem do pedido " + E.numero + " (25/12) não aparece no início. Tela: " + txt);
+      if ((new Date(E.entrega) - Date.now()) / 864e5 < 6) nota("app do montador: a montagem do pedido " + E.numero + " não aparece no início. Tela: " + txt);  // o app mostra só os próximos 7 dias
       // tenta pelo endereço direto
       await p.goto(p.url().split("?")[0] + "?app=1&etapa=" + et.id);
       await p.waitForTimeout(4000);
@@ -327,9 +327,9 @@ const PASSOS = {
     p.on("dialog", (d) => d.accept());
     await p.locator("#telaInicio.ativa").waitFor({ timeout: 60000 });
     await p.waitForTimeout(2500); await foto(p, "07a-app-inicio");
-    const cartao = p.locator("#telaInicio .etapa").filter({ hasText: E.numero }).first();
-    if (!(await cartao.count())) nota("desmontagem: o pedido não aparece no início do app do Rodrigo: " + (await p.locator("#telaInicio").innerText()).replace(/\s+/g, " ").slice(0, 300));
-    if ((D.servicos || []).length) { await p.goto(p.url().split("?")[0] + "?app=1&etapa=" + et.id); await p.waitForTimeout(4000); } else await cartao.click();
+    const cartao = p.locator(`#telaInicio .etapa[onclick*="${et.id}"]`).first();
+    if (!(await cartao.count()) && (new Date(E.coleta) - Date.now()) / 864e5 < 6) nota("desmontagem: o pedido não aparece no início do app do Rodrigo: " + (await p.locator("#telaInicio").innerText()).replace(/\s+/g, " ").slice(0, 300));
+    if ((D.servicos || []).length || !(await cartao.count())) { await p.goto(p.url().split("?")[0] + "?app=1&etapa=" + et.id); await p.waitForTimeout(4000); } else await cartao.click();
     await p.waitForTimeout(1500);
     const confirma = p.locator("#folha button:has-text('Abrir'), #folha button:has-text('Continuar'), .el-alert-confirm .el-alert__actions button").last();
     if (await confirma.isVisible().catch(() => false)) { nota("desmontagem: aviso ao abrir etapa de outro dia (" + (await p.locator("#folha, .el-alert").first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 160) + ")"); await confirma.click(); }
@@ -492,13 +492,21 @@ async function conferirVolta(email, etapa, pref) {
   p.on("crash", () => nota(etapa + ": a página travou (crash) — passo " + pref));
   await p.waitForTimeout(1500); await foto(p, pref + "a-" + etapa);
   const carregado = {}; for (const it of (q(`select operacao->'carregamento'->'itens' i from separacoes_pedidos where id='${E.pedidoId}'`)[0]?.i || [])) carregado[it.chave] = { n: Number(it.conferido) || 0, nome: it.item };
+  const faltasUsadas = {}, decisoes = {};
   const preencher = async () => {
     const linhas = p.locator(".cf-qtd-input");
     for (let i = 0; i < await linhas.count(); i++) {
       const inp = linhas.nth(i); if (await inp.isDisabled() || await inp.getAttribute("readonly") !== null) continue;
       const nome = await inp.getAttribute("aria-label"), ch = await inp.getAttribute("data-chave");
       const base = carregado[ch]; if (!base) nota(etapa + ": linha sem registro no carregamento (" + nome + ")");
-      const v = Math.max(0, (base?.n ?? 0) - faltaDe(base?.nome || nome)); await inp.fill(String(v)); await inp.press("Enter");
+      // pedido em mais de um caminhão: cada caminhão tem a sua quantidade (coluna do caminhão, "N unidade(s)")
+      const linhaTxt = await inp.evaluate((e) => (e.closest("tr, .cf-qtd-linha, [data-chave]")?.innerText || "").replace(/\s+/g, " "));
+      const mCam = linhaTxt.match(/(\d+) unidade\(s\)(?! por)/);
+      const nomeF = base?.nome || nome; const jaFaltou = faltasUsadas[nomeF] || 0;
+      const total = mCam ? Number(mCam[1]) : (base?.n ?? 0);
+      const chaveDec = ch + "|" + ((linhaTxt.match(/\b[A-Z]{3}\d[A-Z0-9]\d{2}\b/) || [""])[0]);   // mesma linha e caminhão: mesma conta (2ª contagem)
+      if (!(chaveDec in decisoes)) { const tirar = Math.min(total, Math.max(0, faltaDe(nomeF) - jaFaltou)); faltasUsadas[nomeF] = jaFaltou + tirar; decisoes[chaveDec] = Math.max(0, total - tirar); }
+      const v = decisoes[chaveDec]; await inp.fill(String(v)); await inp.press("Enter");
     }
     const capas = p.locator("input[data-capas-campo]:visible:not(:disabled)");
     for (let i = 0; i < await capas.count(); i++) { if (!(await capas.nth(i).inputValue())) { await capas.nth(i).fill("1"); await capas.nth(i).dispatchEvent("change"); } }
@@ -518,6 +526,11 @@ async function conferirVolta(email, etapa, pref) {
     if (await esc.isVisible().catch(() => false)) {
       if (!(await esc.locator("input[type=radio]:checked").count())) await esc.locator("label.cf-escolha-item:has(input:not(:disabled))").first().click();
       await esc.locator("[data-ok]").click(); await p.waitForTimeout(1500); continue;
+    }
+    const prox = p.locator("button:has-text('Concluir 2º caminhão'), button:has-text('Concluir 3º caminhão')").first();
+    if (await prox.isVisible().catch(() => false)) {
+      if (!(await prox.isEnabled().catch(() => false))) { await preencher(); await p.waitForTimeout(800); }
+      if (await prox.isEnabled().catch(() => false)) { await foto(p, pref + "c3-proximo-caminhao"); await prox.click(); await p.waitForTimeout(1500); continue; }
     }
     const btn = p.locator("#cfQtdConfirmar");
     if (i % 3 === 0 && await btn.isVisible().catch(() => false) && await btn.isEnabled().catch(() => false)) await btn.click();

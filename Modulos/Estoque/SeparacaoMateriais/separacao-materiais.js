@@ -955,7 +955,7 @@
         const alvo = els.separacaoManualItens.querySelector('[data-manual-qty][data-separacao-item-id="' + CSS.escape(idFoco) + '"]');
         if (alvo && !alvo.disabled) {
           alvo.focus({ preventScroll: true });
-          if (ativo && ativo.id === idFoco && ativo.valor !== alvo.value) { alvo.value = ativo.valor; const emEdicao = itemPorId(idFoco); if (emEdicao) pintarLinhaManual(emEdicao, Number(ativo.valor) || 0); try { alvo.setSelectionRange(ativo.inicio, ativo.fim); } catch (_) {} }
+          if (ativo && ativo.id === idFoco && ativo.valor !== alvo.value) { alvo.value = ativo.valor; alvo.dataset.restaurado = "1"; const emEdicao = itemPorId(idFoco); if (emEdicao) pintarLinhaManual(emEdicao, Number(ativo.valor) || 0); try { alvo.setSelectionRange(ativo.inicio, ativo.fim); } catch (_) {} }
           else alvo.select();
           if (!ativo && state.focoManual) alvo.closest(".item-card")?.scrollIntoView({ block: "center", behavior: "smooth" });
         }
@@ -2079,9 +2079,12 @@
     const btn = document.getElementById("btnConfirmarUmCliqueSeparacao");
     if (btn?.disabled) return;
     const textoBtn = btn?.innerHTML;
-    const itens = itensDoPedido(pedido.id, true).filter((item) => itemSeparado(item) < itemTotal(item));
-    if (btn) btn.disabled = true;
+    if (btn) { btn.disabled = true; btn.textContent = "Carregando os itens…"; }
     try {
+      // 25/12/2026: a fila busca os itens em blocos; Sim logo ao abrir marcava nada (itens ainda não carregados).
+      await garantirItens([pedido.id]);
+      await state.capas?.pronto?.catch?.(() => {});
+      const itens = itensDoPedido(pedido.id, true).filter((item) => itemSeparado(item) < itemTotal(item));
       let feitas = 0;
       for (const item of itens) {
         if (btn) btn.textContent = `Separando ${feitas + 1} de ${itens.length}…`;
@@ -2238,6 +2241,21 @@
       if (!input) return;
       const item = itemPorId(input.dataset.separacaoItemId);
       if (!item) return;
+      definirQuantidadeManual(item, input.value).catch((error) => {
+        console.error("Erro na separação manual:", error);
+        avisar(motivoSeparacao(error), "Separação manual", "erro");
+      });
+    });
+
+    // 25/12/2026: valor copiado para o campo novo quando a lista é redesenhada no meio da digitação não dispara "change"
+    // (o navegador só dispara para o que a pessoa digitou): grava ao sair do campo.
+    els.separacaoManualItens?.addEventListener("input", (event) => { const i = event.target.closest("[data-manual-qty]"); if (i) delete i.dataset.restaurado; });
+    els.separacaoManualItens?.addEventListener("focusout", (event) => {
+      const input = event.target.closest("[data-manual-qty][data-restaurado]");
+      if (!input) return;
+      delete input.dataset.restaurado;
+      const item = itemPorId(input.dataset.separacaoItemId);
+      if (!item || input.value === "" || Number(input.value) === itemSeparadoTela(item)) return;
       definirQuantidadeManual(item, input.value).catch((error) => {
         console.error("Erro na separação manual:", error);
         avisar(motivoSeparacao(error), "Separação manual", "erro");
