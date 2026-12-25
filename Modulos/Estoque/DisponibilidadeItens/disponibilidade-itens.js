@@ -429,9 +429,14 @@
       const doBanco = livrePorPeriodo.get(chavePeriodo(periodo))?.get(item.id);
       if (doBanco != null && Number.isFinite(doBanco)) disponivel = doBanco;
       const manutencao = total - semManutencao;
-      const reservado = Math.max(0, semManutencao - disponivel);
+      // 26/12/2026: peça com contagem geral pendente fica com disponível 0, mas isso não é reserva: o Reservado mostra só o
+      // que os pedidos seguram (antes aparecia "Reservado 300" num item com 139 alugados).
+      const emContagem = [...fatores.keys()].some((id) => bloqueadosContagem.has(id));
+      const reservado = emContagem
+        ? componentes.reduce((m, c) => Math.max(m, kit ? Math.ceil(c.reservado / (c.porKit || 1)) : c.reservado), 0)
+        : Math.max(0, semManutencao - disponivel);
       const status = disponivel <= 0 ? "indisponivel" : disponivel <= Math.max(1, total * 0.2) ? "atencao" : "disponivel";
-      return { total, reservado, manutencao, disponivel, status, kit, limitante, componentes, reservas };
+      return { total, reservado, manutencao, disponivel, status, kit, limitante, componentes, reservas, emContagem };
     } catch (error) {
       return { total: 0, reservado: 0, manutencao: 0, disponivel: 0, status: "indisponivel", kit,
         erro: error.message, componentes: [], reservas: [] };
@@ -696,7 +701,7 @@
       const nomeLinha = partesNome && partesNome[1] ? partesNome[1] : itemName;
       const medidasLinha = partesNome && partesNome[1] ? partesNome[2] : "";
       const nota = row.erro || "";
-      const celDisponivel = `<td class="dispon-quantity-cell dispon-fixa dispon-fixa-3" data-det="disponivel"><strong class="dispon-quantity dispon-quantity-available ${row.disponivel <= 0 ? 'dispon-quantity-empty' : ''}">${number(row.disponivel)}</strong></td>`;
+      const celDisponivel = `<td class="dispon-quantity-cell dispon-fixa dispon-fixa-3" data-det="disponivel"><strong class="dispon-quantity dispon-quantity-available ${row.disponivel <= 0 ? 'dispon-quantity-empty' : ''}">${number(row.disponivel)}</strong>${row.emContagem ? '<small class="dispon-em-contagem">Em contagem no estoque</small>' : ""}</td>`;
       return `
         <tr class="dispon-row" data-item-id="${escapeHtml(item.id)}" data-status="${escapeHtml(row.status || "")}" title="${escapeHtml(statusLabel(row.status))}">
           <td class="dispon-fixa dispon-fixa-1">

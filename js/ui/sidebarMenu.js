@@ -94,8 +94,8 @@
             rotulo: "Disponibilidade de Itens",
             legado: {
               html: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.html?v=20261209-sem-simulacao",
-              js: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.js?v=20261224-acentos",
-              css: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.css?v=20261209-sem-simulacao",
+              js: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.js?v=20261226-contagem",
+              css: "Modulos/Estoque/DisponibilidadeItens/disponibilidade-itens.css?v=20261226-contagem",
             },
           },
         ],
