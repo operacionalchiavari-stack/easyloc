@@ -270,7 +270,7 @@
     $('funcStatus').value = employee?.ativo === false ? 'Inativo' : 'Ativo';
     $('funcAcesso').value = employee ? String(employee.acesso_sistema !== false) : 'false';
     $('funcWarehousePin').required = mode === 'create' || employee?.tem_pin === false;
-    $('funcSenha').placeholder = mode === 'create' ? 'Mínimo de 8 caracteres' : 'Em branco para manter a senha';
+    $('funcSenha').placeholder = mode === 'create' ? 'Mínimo de 8 caracteres, com letras e números' : 'Em branco para manter a senha';
     $('funcWarehousePin').placeholder = mode === 'create' ? '4 dígitos' : 'Em branco para manter';
     $('funcEmail').readOnly = false;
     $('funcEmail').title = 'E-mail usado na conta de acesso';

@@ -91,8 +91,10 @@
     const calc=new Map();pend.forEach(g=>{const divs=abertas.filter(d=>d.item_id===g.item_id);calc.set(g.item_id,{divs,...sugestoes(g,divs)});});
     const ordem=[...abertas].filter(d=>porItem.has(d.item_id)).sort((a,b)=>String(a.pedido?.numero).localeCompare(String(b.pedido?.numero),'pt-BR',{numeric:true})||String(a.item_id).localeCompare(String(b.item_id)));
     const grupos=new Map();ordem.forEach(d=>{const k=String(d.pedido?.id||d.pedido?.numero||'-');if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(d);});
-    const visto=new Set();let html='';
-    grupos.forEach(todas=>{const p=todas[0].pedido||{};
+    // 26/12/2026: cada pedido num card próprio (pedido do usuário). As colunas têm a mesma largura em todos (colgroup).
+    const visto=new Set(),cards=[];let html='';
+    const fechar=()=>{if(html)cards.push(html);html='';};
+    grupos.forEach(todas=>{fechar();const p=todas[0].pedido||{};
      // a mesma peça que faltou no descarregamento e na triagem da volta do mesmo pedido fica numa linha só
      const porIt=new Map();todas.forEach(d=>{if(!porIt.has(d.item_id))porIt.set(d.item_id,[]);porIt.get(d.item_id).push(d);});
      const lista=[...porIt.values()],span=lista.length;
@@ -103,9 +105,13 @@
        (primeiro?'<td class="dv-c-contagem">'+contagemHtml(g,c.divs,c.D,c.perdaSobrando)+'</td><td class="dv-c-confirmar">'+confirmarHtml(g,c.divs,c.res)+'</td>'
         :'<td class="dv-c-contagem" colspan="2"><small class="dv-espera">Este item também está num pedido acima: conte e confirme lá (vale para os '+c.divs.length+' pedidos).</small></td>')+'</tr>';});
     });
+    fechar();
     pend.filter(g=>!calc.get(g.item_id).divs.length).forEach(g=>{const c=calc.get(g.item_id);
      html+='<tr class="dv-ped-ini"><td class="dv-c-pedido">—</td><td class="dv-c-deco"><small class="dv-espera">Sem pedido</small></td><td class="dv-c-item">'+itemCel(g,g.item||{})+'</td><td class="dv-c-houve" colspan="2"><small class="dv-espera">Sem divergência aberta</small></td><td class="dv-c-contagem">'+contagemHtml(g,[],c.D,c.perdaSobrando)+'</td><td class="dv-c-confirmar"></td></tr>';});
-    return '<div class="ac-card dv-card-tabela"><div class="dv-rolar"><table class="dv-tabela dv-por-pedido"><thead><tr><th>Pedido</th><th>Decorador</th><th>Item</th><th>O que houve</th><th class="dv-th-hist" title="Histórico das contagens">Histórico</th><th>Contagem geral</th><th>Confirmar</th></tr></thead><tbody>'+html+'</tbody></table></div></div>';
+    fechar();
+    const cols='<colgroup><col class="dv-col-ped"><col class="dv-col-deco"><col class="dv-col-item"><col class="dv-col-houve"><col class="dv-col-hist"><col class="dv-col-cont"><col class="dv-col-conf"></colgroup>';
+    const cab='<thead><tr><th>Pedido</th><th>Decorador</th><th>Item</th><th>O que houve</th><th class="dv-th-hist" title="Histórico das contagens">Histórico</th><th>Contagem geral</th><th>Confirmar</th></tr></thead>';
+    return '<div class="dv-cards-pedidos">'+cards.map((h,i)=>'<div class="ac-card dv-card-tabela dv-card-pedido"><div class="dv-rolar"><table class="dv-tabela dv-por-pedido'+(i?' dv-sem-cab':'')+'">'+cols+cab+'<tbody>'+h+'</tbody></table></div></div>').join('')+'</div>';
    };
    // (16/11/2026) abas Em aberto | Resolvidas (no lugar do bloco antigo de resolvidas, que era só texto)
    const verResolvidas=!!host.__dvResolvidas;

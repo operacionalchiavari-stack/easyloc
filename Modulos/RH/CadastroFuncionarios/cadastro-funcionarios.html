@@ -65,7 +65,7 @@
           <label class="func-lider"><input type="checkbox" id="funcLider"> Pode ser responsável de etapa (líder)</label>
           <label>Acesso ao sistema<select id="funcAcesso" class="tw-field"><option value="false">Somente funcionário e PIN</option><option value="true">Funcionário com login no sistema</option></select></label>
           <label>Login *<input id="funcLogin" class="tw-field" required autocomplete="off"></label>
-          <label id="funcSenhaLabel">Senha *<input minlength="8" id="funcSenha" class="tw-field" type="password" autocomplete="new-password"></label>
+          <label id="funcSenhaLabel">Senha *<input minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="Mínimo de 8 caracteres, com letras e números" id="funcSenha" class="tw-field" type="password" autocomplete="new-password"></label>
           <label id="funcWarehousePinLabel">PIN individual (4 dígitos) *<input id="funcWarehousePin" class="tw-field" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="4 dígitos"></label>
           <label>Nível de acesso *<select id="funcNivel" class="tw-field" required></select></label>
           <label hidden>Status *<select id="funcStatus" class="tw-field" required><option>Ativo</option><option>Inativo</option></select></label>
@@ -95,4 +95,4 @@
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="../../../js/core/supabase.js"></script><script src="../../../js/core/alerta.js?v=20261027-modal"></script><script src="../../../js/core/context.js?v=20261224-contexto"></script><script src="../../../js/core/permissions.js?v=20261224-ajuda"></script><script src="../../../js/core/campoProtegido.js?v=20261023-cofre"></script>
   <script src="../../../js/core/google.config.js"></script><script src="../../../js/core/google.js"></script>
-  <script src="../../../js/ui/vozReuniao.js?v=20261111-reunioes"></script><script src="funcionarios-resumo.js?v=20261122-tabela-rh"></script><script src="cadastro-funcionarios.js?v=20261211-permissoes-modulo"></script></body></html>
+  <script src="../../../js/ui/vozReuniao.js?v=20261111-reunioes"></script><script src="funcionarios-resumo.js?v=20261122-tabela-rh"></script><script src="cadastro-funcionarios.js?v=20261226-9"></script></body></html>

@@ -629,3 +629,11 @@ html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th:nth-child(7){width:au
 html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido td.dv-c-item,html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido td.dv-c-pedido,html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido td.dv-c-deco{background:#fff}
 .dv-houve+.dv-houve{margin-top:8px;padding-top:6px;border-top:1px dashed #e3e7ec}
 html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido .dv-tipo{margin-top:0}
+/* 26/12/2026: um card por pedido */
+.dv-cards-pedidos{display:flex;flex-direction:column;gap:14px}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-cards-pedidos .dv-card-pedido{margin:0}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido.dv-sem-cab thead{display:none}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido th{width:auto!important}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido tr.dv-ped-ini>td{border-top:0}
+.dv-por-pedido .dv-col-ped{width:8%}.dv-por-pedido .dv-col-deco{width:13%}.dv-por-pedido .dv-col-item{width:23%}.dv-por-pedido .dv-col-houve{width:13%}.dv-por-pedido .dv-col-hist{width:96px}.dv-por-pedido .dv-col-cont{width:20%}
+html:root:is(#dv#dv#dv#dv#dv#dv#dv,html) .dv-por-pedido tbody tr:last-child>td{border-bottom:0}

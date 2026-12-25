@@ -1392,6 +1392,8 @@ html:root:is(#cx-n#cx-n#cx-n#cx-n,html) body #listaPedidos .cx-tabela-geral :is(
 </div>
 
 <script>
+function escCx(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
 let respostas = {};
 let pedidos = [];
 let lote = [];
@@ -2205,8 +2207,8 @@ function renderLote(){
         <tbody>
           ${lote.map((p,i) => `
             <tr>
-              <td>${p.numero || "-"}</td>
-              <td>${p.cliente}</td>
+              <td>${escCx(p.numero || "-")}</td>
+              <td>${escCx(p.cliente)}</td>
 <td>
   <div style="display:flex; gap:6px; justify-content:center;">
     <span class="score">${p.score}%</span>

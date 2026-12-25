@@ -14111,3 +14111,14 @@ view); leitura de `itens` aberta a todo funcionário ativo; permissão `estoque.
 as divergências da Gestão do acervo. Desmontagem não exige mais sacolas e lista assinada da montagem. A Coleta vem
 preenchida com a contagem do app (desmontagem). `Scripts/versionar.cjs <versao> <arquivos>` sobe o `?v=` de todas as
 referências dos arquivos alterados.
+
+## Revisão de segurança de 26/12/2026 (detalhes em docs/seguranca-2026-12.md)
+Migrations `20261226000200_seguranca_revisao_dezembro.sql` e `…000300_seguranca_texto_sem_html.sql` (aplicadas e registradas).
+- **Visitante sem login (anon) só executa as funções privilegiadas das páginas públicas** (site, link do pedido, Brindes, parceiro, apps do Free/Uber/Freteiro, Android, projetos do decorador por token) e as usadas nas regras de acesso; 101 funções internas fecharam também para quem está logado. **Função nova nasce fechada para o visitante**: se uma página pública precisa dela, `grant execute on function ... to anon` na migration.
+- Visitante não tem permissão de gravar em nenhuma tabela (nem nas futuras).
+- **Textos que vêm de fora** (clientes do site, projetos do decorador, respostas do link de endereço, apps, parceiro, Helena): o gatilho `zz_texto_seguro` troca `<`/`>` por `‹`/`›` ao gravar. Tabela nova que recebe texto de fora: incluir o gatilho.
+- Arquivos: buckets públicos só listam a pasta da própria empresa (política `arquivos_publicos_listar_empresa`); bucket novo não ganha SELECT para o bucket inteiro.
+- `catalogo_login`: 5 senhas erradas por e-mail a cada 15 min (`seguranca_tentativas`); cadastros públicos de freteiro/motorista: 20 por hora.
+- Login: senha mínima de 8 caracteres com letras e números; senhas vazadas bloqueadas; endereço dos e-mails = https://sistema-chiavari.vercel.app.
+- Cópias das planilhas do Google foram para o schema `arquivo_google` (fora da API).
+- **Pendente do usuário**: restringir no Google Cloud a chave do Maps usada pelos apps (`AIzaSyBR…`, em montador/freteiro/motorista/equipe-free), que hoje funciona de qualquer lugar.
