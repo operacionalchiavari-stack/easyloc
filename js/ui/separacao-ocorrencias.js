@@ -193,7 +193,7 @@
    if(!window.EasyLocAssistenteSolicitacao){
     recursosChat||=new Promise((ok,erro)=>{
      const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('styles/assistente-solicitacao.css?v=20261121-retratos',raizChat);document.head.append(css);
-     const script=document.createElement('script');script.src=new URL('js/ui/assistente-solicitacao.js?v=20261121-miguel',raizChat);script.onload=ok;script.onerror=()=>erro(Error('N?o foi poss?vel abrir o chat.'));document.head.append(script);
+     const script=document.createElement('script');script.src=new URL('js/ui/assistente-solicitacao.js?v=20261224-ajuda2',raizChat);script.onload=ok;script.onerror=()=>erro(Error('N?o foi poss?vel abrir o chat.'));document.head.append(script);
     });await recursosChat;
    }
    const {sb,empresa,pedido,item,ocorrencia}=opcoes,fila=opcoes.fila||'triagem';

@@ -92,3 +92,4 @@ html.ajuda-sem-zoom{zoom:1!important}
   body.imprimindo-apostila #ajudaImpressao{position:static!important;left:auto!important;display:block!important}
   body:not(.imprimindo-apostila) :is(.help-topo,.help-aside,.help-crumbs,.help-pager){display:none!important}
 }
+.help-article table.ap-steps td img{max-height:560px;width:auto;max-width:100%}
