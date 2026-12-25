@@ -131,6 +131,20 @@ de exemplo, roteiro de prints regerável, cruzamento item a item, revisão do PD
   Produção (erro ao carregar) quando o sistema demorava mais de 10 s para identificar a empresa (espera agora 30 s).
 - Publicado: versão 2026.12.24-4 (RH, Produção, Metas, apps e agentes).
 
+### Noite de 25/12: pedidos diferentes de ponta a ponta (`noite.cjs`)
+Cada cenário é um pedido com cliente, local, tipo, itens, ambientes, datas (um dia ou vários), forma de separar,
+contrato, serviços, desconto e faltas diferentes (`.tmp/noite/cenario-N.json`). Defeitos achados e corrigidos:
+- Triagem e Expedição não liam os Parâmetros da operação (regra de segurança só deixava a Logística ler): a Triagem
+  dizia "liberada só 2 dias antes" com o parâmetro em 60. Migration `20261225000300`.
+- Histórico de leituras da separação recusado para quem separa (pedia uma permissão que não existe). `20261225000600`.
+- Triagem: Salvar não esperava a última quantidade terminar de gravar ("Ainda faltam itens" com a tela completa).
+- Triagem: número digitado no momento em que a lista era redesenhada sumia (o navegador não considera o valor copiado
+  como digitação e nunca gravava). Agora grava ao sair do campo.
+- Triagem 1 clique: (1) com material de proteção no pedido nunca terminava (pedia a quantidade de capas, campo que
+  a janela do 1 clique não tem): agora preenche o esperado; (2) Sim logo ao abrir não marcava nada (itens ainda não
+  carregados); (3) a janela parecia parada enquanto gravava: botão travado com "Separando N de M…".
+- Posição final: textos sem acento; o card de descontos lia o pedido direto (só quem é do Comercial podia).
+
 ## Melhorias para depois (avisar o Jonatan)
 - App do Montador: salvar a conferência da entrega com menos que o previsto não pede confirmação (Triagem/desmontagem pedem).
 - Escala automática deixou a desmontagem sem responsável quando todos os líderes estavam ocupados: só aparece

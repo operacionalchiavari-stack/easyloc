@@ -18,7 +18,7 @@ function gerar(n) {
   const clientes = C.sql(`select nome_razao n from clientes_empresas where empresa_id='${EMP}' order by nome_razao`).map((x) => x.n);
   const locais = C.sql(`select nome_razao n from locais_empresas where empresa_id='${EMP}' order by nome_razao`).map((x) => x.n);
   // datas: cada cenário num dia diferente (2 a 90 dias à frente), para a escala não brigar
-  const diaEvento = 3 + ((n * 7) % 88), dias = r() < 0.25 ? 1 + Math.floor(r() * 3) : 0;
+  const diaEvento = 3 + ((n * 7) % 55), dias = r() < 0.25 ? 1 + Math.floor(r() * 3) : 0;
   const antes = r() < 0.7 ? 1 : 2, depois = r() < 0.7 ? 1 : 2;
   const ini = C.dia(diaEvento - antes), fim = C.dia(diaEvento + dias + depois);
   const livres = C.sql(`select l.item_id id, l.livre, i.tipo, coalesce(i.descricao_total,i.produto) nome, i.locar_somente_kit sk

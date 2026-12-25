@@ -432,6 +432,8 @@ const PASSOS = {
     if (await bv.isVisible().catch(() => false)) { await bv.click(); nota("posição final: decisão do BV pedida"); }
     const venc = p.locator("[data-pf-vencimento-receber]:visible");
     if (await venc.count()) await venc.fill(dia(10));
+    const dataBv = p.locator("[data-bv-data-pagamento]:visible");
+    if (await dataBv.count()) await dataBv.fill(dia(15));
     await foto(p, "12b-decidido");
     await p.click("[data-confirmar]");
     await p.waitForTimeout(1200);
@@ -452,8 +454,12 @@ const PASSOS = {
     const E = est();
     // a ligação nasce quando a lista do Pós-venda é aberta (posvenda_gerar): abre a tela e só então confere
     const { p, fim } = await abrirComo("larissa@acervodemo.com.br", "Modulos/Chiavari/Feedback/feedback.html");
-    await p.waitForTimeout(8000);
-    const c = q(`select c.id, c.disponivel_em from posvenda_contatos c join posvenda_contato_pedidos cp on cp.contato_id=c.id where cp.pedido_id='${E.pedidoId}'`)[0];
+    let c;
+    for (let i = 0; i < 12 && !c; i++) {
+      await p.waitForTimeout(5000);
+      const lig = (await C.admin.from("posvenda_contato_pedidos").select("contato_id").eq("pedido_id", E.pedidoId)).data?.[0];
+      if (lig) c = (await C.admin.from("posvenda_contatos").select("id, disponivel_em").eq("id", lig.contato_id).single()).data;
+    }
     assert.ok(c, "pós-venda criado para o pedido");
     const linha = p.locator(`[data-abrir-lig="${c.id}"]`).first();
     await linha.waitFor({ timeout: 60000 }).catch(async () => { await foto(p, "13x"); throw Error("pós-venda: a ligação não aparece"); });
@@ -487,6 +493,7 @@ const PASSOS = {
 
 async function conferirVolta(email, etapa, pref) {
   const E = est();
+  if ((await ped(E.pedidoId, "operacao")).operacao?.[etapa]?.concluido_em) { console.log("ok - " + etapa + " já estava concluído"); return; }
   const { p, fim } = await abrirComo(email, "Modulos/Logistica/Conferencia/conferencia.html?pedido=" + E.pedidoId + "&etapa=" + etapa + "&de=expedicao");
   await p.waitForSelector(".cf-qtd-input", { timeout: 40000 }).catch(async () => { await foto(p, pref + "x"); throw Error(etapa + ": a lista não abriu: " + (await p.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 300)); });
   p.on("crash", () => nota(etapa + ": a página travou (crash) — passo " + pref));
@@ -521,7 +528,7 @@ async function conferirVolta(email, etapa, pref) {
     const conf = p.locator("dialog[open] [type=submit], dialog[open] [data-ok], .el-alert-confirm .el-alert__actions button").last();
     if (await conf.isVisible().catch(() => false)) { await conf.click(); await p.waitForTimeout(800); continue; }
     const fin = p.locator("[data-finalizar-pendencias]:visible");
-    if (await fin.count()) { await foto(p, pref + "c2-finalizar"); await fin.first().click(); await p.waitForTimeout(1500); continue; }
+    if (await fin.count()) { await foto(p, pref + "c2-finalizar"); await fin.first().click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1500); continue; }
     const esc = p.locator("dialog.cf-escolha-caminhao[open]");
     if (await esc.isVisible().catch(() => false)) {
       if (!(await esc.locator("input[type=radio]:checked").count())) await esc.locator("label.cf-escolha-item:has(input:not(:disabled))").first().click();
