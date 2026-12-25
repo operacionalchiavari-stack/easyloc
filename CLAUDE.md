@@ -14120,5 +14120,5 @@ Migrations `20261226000200_seguranca_revisao_dezembro.sql` e `…000300_seguranc
 - Arquivos: buckets públicos só listam a pasta da própria empresa (política `arquivos_publicos_listar_empresa`); bucket novo não ganha SELECT para o bucket inteiro.
 - `catalogo_login`: 5 senhas erradas por e-mail a cada 15 min (`seguranca_tentativas`); cadastros públicos de freteiro/motorista: 20 por hora.
 - Login: senha mínima de 8 caracteres com letras e números; senhas vazadas bloqueadas; endereço dos e-mails = https://sistema-chiavari.vercel.app.
-- Cópias das planilhas do Google foram para o schema `arquivo_google` (fora da API).
+- Cópias das planilhas do Google (tabelas `gs_*`, vazias) apagadas de vez em 26/12 (migration `20261226000400`).
 - **Pendente do usuário**: restringir no Google Cloud a chave do Maps usada pelos apps (`AIzaSyBR…`, em montador/freteiro/motorista/equipe-free), que hoje funciona de qualquer lugar.

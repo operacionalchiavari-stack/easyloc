@@ -48,7 +48,7 @@ porta aberta pra um hacker". Plano feito antes de mexer em qualquer coisa; cada 
 | 6c | `mont_login` (CPF + PIN, sem limite) | Sem uso pelas telas | Fechada |
 | 6d | Cadastro público dos apps (freteiro, motorista) | Sem limite | 20 cadastros por hora |
 | 7 | `search_path` | 73 funções sem | Fixado em todas |
-| 8 | Schemas expostos | Cópias das planilhas do Google ainda na API | Movidas para `arquivo_google` (fora da API) |
+| 8 | Schemas expostos | Cópias das planilhas do Google ainda na API | Apagadas (estavam vazias e sem uso) |
 | 9 | Avisos do Supabase | Itens acima + senhas vazadas | Resolvidos; ficam `pg_net`/`vector` no schema public (o pg_net não pode ser movido) |
 | 10–11 | Arquivos | Qualquer pessoa listava todos os arquivos de `operacao-fotos`, `caminhoes-fotos`, `locais-midia`, `rh-fotos`, `insumos`; qualquer conta logada listava `empresas-logos` de todas as empresas | Listar só a pasta da própria empresa; os links das fotos continuam funcionando |
 | 12 | Edge Functions sem token | 20 funções; todas conferem login, token do app, código do link ou segredo | — |
