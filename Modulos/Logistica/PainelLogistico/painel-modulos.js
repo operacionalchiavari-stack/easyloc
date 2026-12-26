@@ -38,6 +38,23 @@
   campoBusca?.addEventListener('input', () => { textoBusca[atual] = campoBusca.value; clearTimeout(esperaBusca); esperaBusca = setTimeout(aplicarBusca, 180); });
   campoBusca?.addEventListener('keydown', e => { if (e.key === 'Escape' && campoBusca.value) { e.preventDefault(); campoBusca.value = ''; campoBusca.dispatchEvent(new Event('input')); } });
   // Cronograma: a mesma tela do menu, num quadro do tamanho do resto da janela.
+  // Semana compartilhada entre Cronograma e Visão da rua (terça a segunda, igual ao cronograma).
+  window.PainelSemana = (() => {
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const br = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    const terca = base => { const d = new Date(base); d.setHours(0, 0, 0, 0); const dia = d.getDay(); d.setDate(d.getDate() - (dia === 2 ? 0 : dia > 2 ? dia - 2 : dia + 5)); return d; };
+    const atual = terca(new Date()), estado = {inicio: new Date(atual)};
+    const fim = () => { const d = new Date(estado.inicio); d.setDate(d.getDate() + 6); return d; };
+    const rotulo = () => 'Semana: ' + br(estado.inicio).slice(0, 5) + ' a ' + br(fim());
+    function pintar() { const r = document.querySelector('#plCronoSemana [data-crono-semana-rotulo]'); if (r) r.textContent = rotulo(); }
+    document.getElementById('plCronoSemana')?.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-crono-semana]'); if (!b) return;
+      const dias = Number(b.dataset.cronoSemana) || 0; estado.inicio.setDate(estado.inicio.getDate() + dias); pintar();
+      try { document.querySelector('.pl-cronograma-quadro')?.contentWindow?.mudarSemana?.(dias); } catch (_) {}
+      window.PainelRua?.definirSemana?.(iso(estado.inicio), iso(fim()));
+    });
+    return { inicio: () => iso(estado.inicio), fim: () => iso(fim()), pintar, diferencaInicial: () => Math.round((estado.inicio - atual) / 86400000) };
+  })();
   function abrirCronograma() {
     const caixa = document.getElementById('plModuloCronograma');
     if (caixa.querySelector('iframe')) return;
@@ -52,8 +69,8 @@
     // Semana e "ver como tabela" ficam na linha das abas e mandam no cronograma de dentro.
     const barra = document.getElementById('plCronoSemana');
     const rotulo = barra.querySelector('[data-crono-semana-rotulo]');
-    barra.addEventListener('click', ev => { const w = quadro.contentWindow; if (!w) return; const b = ev.target.closest('[data-crono-semana],[data-crono-tabela]'); if (!b) return; if (b.dataset.cronoTabela !== undefined) w.document.getElementById('btnVisualizacaoCronograma')?.click(); else w.mudarSemana?.(Number(b.dataset.cronoSemana)); });
-    const lerSemana = () => { try { const d = quadro.contentDocument; const t = d.getElementById('weekLabel')?.textContent.trim(); if (t) rotulo.textContent = t; const tb = d.getElementById('btnVisualizacaoCronograma'); if (tb) { const on = tb.getAttribute('aria-pressed') === 'true'; const bt = barra.querySelector('[data-crono-tabela]'); bt.classList.toggle('is-ativo', on); bt.title = bt.ariaLabel = tb.title || bt.title; } } catch (_) {} };
+    barra.addEventListener('click', ev => { const w = quadro.contentWindow; if (!w) return; const b = ev.target.closest('[data-crono-tabela]'); if (b) w.document.getElementById('btnVisualizacaoCronograma')?.click(); });
+    const lerSemana = () => { try { const d = quadro.contentDocument; const tb = d.getElementById('btnVisualizacaoCronograma'); if (tb) { const on = tb.getAttribute('aria-pressed') === 'true'; const bt = barra.querySelector('[data-crono-tabela]'); bt.classList.toggle('is-ativo', on); bt.title = bt.ariaLabel = tb.title || bt.title; } } catch (_) {} };
     // Linha dos dias fica no painel (presa sob as abas, sem tremer): espelha as colunas do cronograma de dentro.
     const cab = document.createElement('div');
     cab.className = 'pl-crono-cab'; cab.setAttribute('aria-hidden', 'true');
@@ -61,7 +78,7 @@
     let assinaturaCab = '';
     const fixar = () => { try { const d = quadro.contentDocument; const tabela = d?.getElementById('cronogramaGrade'); if (!tabela) return; const ths = [...(tabela.tHead?.rows[0]?.cells || [])]; const linha = [...tabela.tBodies[0]?.rows || []].find(r => r.cells.length === ths.length); const base = tabela.getBoundingClientRect().left; const cols = ths.map((th, k) => { const ref = (linha?.cells[k] || th).getBoundingClientRect(); return {w: ref.width, t: (th.querySelector('.th-dia') || th).textContent.trim(), p: th.classList.contains('crono-pedido-col') || k === 0}; }); const topoAbas = document.getElementById('plTopoUnificado'); cab.style.top = (topoAbas?.offsetHeight || 0) + 'px'; cab.style.paddingLeft = base + 'px'; cab.style.width = (base + tabela.getBoundingClientRect().width) + 'px'; const ass = JSON.stringify(cols.map(c => [Math.round(c.w), c.t])); if (ass === assinaturaCab) return; assinaturaCab = ass; cab.innerHTML = cols.map(c => '<span class="' + (c.p ? 'is-pedido' : '') + '" style="width:' + c.w + 'px">' + c.t.replace(/[&<>]/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[x])) + '</span>').join(''); } catch (_) {} };
     addEventListener('resize', fixar);
-    quadro.addEventListener('load', () => { lerSemana(); try { new MutationObserver(lerSemana).observe(quadro.contentDocument.querySelector('.topbar') || quadro.contentDocument.body, {subtree: true, childList: true, characterData: true, attributes: true}); } catch (_) {} ajustar(); try { new ResizeObserver(ajustar).observe(quadro.contentDocument.body); } catch (_) {} setInterval(ajustar, 1500); });
+    quadro.addEventListener('load', () => { const dif = window.PainelSemana.diferencaInicial(); if (dif) quadro.contentWindow.mudarSemana?.(dif); lerSemana(); try { new MutationObserver(lerSemana).observe(quadro.contentDocument.querySelector('.topbar') || quadro.contentDocument.body, {subtree: true, childList: true, characterData: true, attributes: true}); } catch (_) {} ajustar(); try { new ResizeObserver(ajustar).observe(quadro.contentDocument.body); } catch (_) {} setInterval(ajustar, 1500); });
   }
   async function selecionar(nome) {
     if (!permitidos.has(nome)) return;
@@ -78,7 +95,9 @@
     });
     document.getElementById('plModuloCronograma').hidden = nome !== 'cronograma';
     document.getElementById('plModuloRua').hidden = nome !== 'rua';
-    document.getElementById('plCronoSemana').hidden = nome !== 'cronograma';
+    document.getElementById('plCronoSemana').hidden = nome !== 'cronograma' && nome !== 'rua';
+    document.querySelector('#plCronoSemana [data-crono-tabela]').hidden = nome !== 'cronograma';
+    if (nome === 'rua' || nome === 'cronograma') window.PainelSemana.pintar();
     document.getElementById('plModuloEquipe').hidden = nome !== 'equipe';
     document.getElementById('plModuloEntregas').hidden = !operacao;
     document.getElementById('plModuloFretes').hidden = nome !== 'fretes';

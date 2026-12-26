@@ -14,9 +14,14 @@
   async function empresa() { return (await window.aguardarContexto?.())?.empresa_id || sessionStorage.getItem('empresa_id'); }
 
   async function carregarPedidos() {
-    const emp = await empresa(), hoje = hojeISO();
+    const emp = await empresa(), sem = window.PainelSemana, ini = sem?.inicio?.() || hojeISO(), fim = sem?.fim?.() || hojeISO();
+    // Só os pedidos que estão no cronograma desta semana (alguma etapa entre terça e segunda).
+    const et = await sb().from('operacao_etapas').select('pedido_id').eq('empresa_id', emp).gte('data', ini).lte('data', fim).limit(2000);
+    if (et.error) throw Error(et.error.message);
+    const ids = [...new Set((et.data || []).map(e => e.pedido_id).filter(Boolean))];
+    if (!ids.length) { S.pedidos = []; return; }
     const r = await sb().from('separacoes_pedidos').select('id,numero_pedido,cliente_id,cliente_nome,local_id,local_nome,data_entrega,data_coleta,data_evento,status,status_comercial,observacoes')
-      .eq('empresa_id', emp).in('status_comercial', ['aprovado', 'finalizado', 'enviado']).gte('data_coleta', hoje).order('data_entrega', {ascending: true}).limit(300);
+      .eq('empresa_id', emp).in('id', ids).in('status_comercial', ['aprovado', 'finalizado', 'enviado']).order('data_entrega', {ascending: true});
     if (r.error) throw Error(r.error.message);
     const peds = (r.data || []).filter(p => p.status !== 'cancelado' && !p.observacoes?.teste_cronograma);
     const locIds = [...new Set(peds.map(p => p.local_id).filter(Boolean))], cliIds = [...new Set(peds.map(p => p.cliente_id).filter(Boolean))];
@@ -49,7 +54,7 @@
   }
   function pintarLista() {
     const lista = host().querySelector('[data-rua-lista]'), f = filtrados();
-    lista.innerHTML = f.length ? f.map(linhaPedido).join('') : '<p class="prua-vazio">' + (S.busca ? 'Nada encontrado nesta pesquisa.' : 'Nenhum pedido reservado com entrega ou coleta de hoje em diante.') + '</p>';
+    lista.innerHTML = f.length ? f.map(linhaPedido).join('') : '<p class="prua-vazio">' + (S.busca ? 'Nada encontrado nesta pesquisa.' : 'Nenhum pedido no cronograma desta semana.') + '</p>';
   }
 
   // Google Maps (mesmo carregador do sistema).
@@ -240,6 +245,12 @@
       await carregarPedidos(); pintarLista();
       if (!S.sel && S.pedidos.length) await escolher(S.pedidos[0].id);
     },
-    buscar(t) { S.busca = t || ''; if (S.iniciado) pintarLista(); }
+    buscar(t) { S.busca = t || ''; if (S.iniciado) pintarLista(); },
+    async definirSemana() {
+      if (!S.iniciado) return;
+      host().querySelector('[data-rua-lista]').innerHTML = '<p class="prua-vazio">Carregando pedidos…</p>';
+      await carregarPedidos(); pintarLista();
+      if (!S.sel || !S.pedidos.some(p => p.id === S.sel.id)) { S.sel = null; if (S.pedidos.length) await escolher(S.pedidos[0].id); else { host().querySelector('[data-rua-titulo]').innerHTML = ''; S.fotos = []; pintarFotos(); await mostrarLocal(); } }
+    }
   };
 })();

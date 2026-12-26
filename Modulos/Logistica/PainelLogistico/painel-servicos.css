@@ -77,3 +77,6 @@ html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana .pl-c
 html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana .pl-crono-semana-tabela.is-ativo{background:#eaf0fa;border-color:#123f86;color:#123f86}
 html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana svg{width:17px;height:17px}
 @media(min-width:761px){html:root:is(#pab#pab#pab#pab,html) body .pl-page #plTopoUnificado #plModuloAbas{margin-left:calc(16px - clamp(16px,2.4vw,36px) - clamp(16px,1.6vw,28px))!important}}
+/* Visão da rua: semana e pesquisa lado a lado na linha das abas */
+html:root:is(#pab#pab#pab#pab,html) body .pl-page #plTopoUnificado:has(#plCronoSemana:not([hidden])):has(.pl-busca-topo:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto auto!important}
+html:root:is(#pab#pab#pab#pab,html) body .pl-page #plTopoUnificado:has(#plCronoSemana:not([hidden])) .pl-busca-topo:not([hidden]){grid-column:4!important;grid-row:1!important;width:clamp(150px,10vw,220px)!important}
