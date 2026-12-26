@@ -76,3 +76,4 @@ html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana butto
 html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana .pl-crono-semana-tabela{margin-left:8px;border-radius:10px}
 html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana .pl-crono-semana-tabela.is-ativo{background:#eaf0fa;border-color:#123f86;color:#123f86}
 html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana svg{width:17px;height:17px}
+@media(min-width:761px){html:root:is(#pab#pab#pab#pab,html) body .pl-page #plTopoUnificado #plModuloAbas{margin-left:calc(16px - clamp(16px,2.4vw,36px) - clamp(16px,1.6vw,28px))!important}}
