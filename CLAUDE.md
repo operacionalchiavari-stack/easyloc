@@ -14132,3 +14132,4 @@ A forma de separar continua travada, mas o botão **"Trocar forma de separar"** 
 - Setores da separação: a lista vem do cadastro `estoque_setores` (+ setores gravados nos itens + "Sem setor"); sem cadastro, a lista antiga (migration `20261226000700`). O app da Triagem já filtrava pelos setores da pessoa.
 - App da Expedição: quadro "Materiais para a montagem" no carregamento (`pedido_materiais_montagem`).
 - Triagem: cartão de Retorno no desenho do de Ida (selo "Às cegas", "N peças lidas" na linha de informações); fotos dos itens na conferência e na separação sempre inteiras (`object-fit:contain`).
+- Painel Logístico › Equipes: o pedido fica **sempre aberto à direita** (não existe mais a tabela sozinha): ao abrir, o primeiro pedido de hoje em diante; clicar noutro número troca; sem "×" e sem Esc. Sai ao trocar de aba e volta no último pedido ao voltar para Equipes (`PainelPedido.garantir`, chamado no fim de `desenhar()` em painel-logistico.js).

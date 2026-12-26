@@ -117,7 +117,7 @@
     if($('plPreencher')){$('plPreencher').dataset.automaticadesativada=String(dados.regras.automatica===false);$('plPreencher').hidden=dados.regras.automatica===false||$('plTabEquipe').getAttribute('aria-selected')!=='true';$('plPreencher').disabled=dados.regras.automatica===false||!doDia.some(e=>!e.passada&&podeEditar(e));}
     if(dados.rh_erro)mostrarErro(dados.rh_erro);
     window.PainelCronogramaEquipe.render({etapas:planejamento,abrirPedido:e=>window.PainelPedido?.abrir(e,informacoesSupervisor(e)),hoje:dados.hoje,ultimoDia:somar(dados.inicio,totalDias-1),pessoa:pessoaInfo,impedimento:impedimentoRH,caminhao:caminhaoInfo,mais:carregarMais,opcoes:opcoesEscolha,podeEditar,podeLiberar:e=>e.passada&&!e.somente_consulta&&window.EasyLocPermissions?.hasPermission?.('logistica.planejamento.editar')!==false});
-    estadoSalvamento();pintarFotosServicos(planejamento).catch(()=>{});window.PainelUber?.definirPeriodo?.(dados.inicio,somar(dados.inicio,totalDias-1));
+    window.PainelPedido?.garantir?.(planejamento,informacoesSupervisor);estadoSalvamento();pintarFotosServicos(planejamento).catch(()=>{});window.PainelUber?.definirPeriodo?.(dados.inicio,somar(dados.inicio,totalDias-1));
   }
 
   const fotosDecoradores = new Map();

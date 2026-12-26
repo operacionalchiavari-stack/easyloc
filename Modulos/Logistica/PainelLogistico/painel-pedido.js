@@ -5,16 +5,20 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const FOLHA = 794; // largura do documento (A4) em px; encolhe por zoom para caber na lateral
   const guardados = new Map();
-  let caixa, marca, atual = null, origem = null, vez = 0;
+  let caixa, marca, atual = null, origem = null, vez = 0, ultimo = null;
+  const naEquipe = () => document.getElementById('plTabEquipe')?.getAttribute('aria-selected') === 'true';
 
   function montar() {
     caixa = document.createElement('aside');
     caixa.id = 'plPedidoLateral'; caixa.hidden = true; caixa.tabIndex = -1; caixa.setAttribute('aria-label', 'Pedido de entrega');
     marca = document.createElement('style');
     document.body.append(caixa); document.head.append(marca);
-    caixa.addEventListener('click', e => { if (e.target.closest('[data-fechar-pedido]')) fechar(true); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && atual && !document.querySelector('dialog[open]')) fechar(true); });
-    document.getElementById('plModuloAbas')?.addEventListener('click', e => { if (e.target.closest('[data-modulo]')) fechar(); });
+    // 26/12/2026: na aba Equipes o pedido fica sempre aberto ao lado (sem fechar); sai só ao trocar de aba e volta ao voltar.
+    document.getElementById('plModuloAbas')?.addEventListener('click', e => {
+      const aba = e.target.closest('[data-modulo]'); if (!aba) return;
+      fechar();
+      if (aba.id === 'plTabEquipe' && ultimo) setTimeout(() => { if (naEquipe()) abrir(ultimo.e, ultimo.informacoes); }, 60);
+    });
     new ResizeObserver(encaixar).observe(caixa);
     addEventListener('resize', posicionar); addEventListener('scroll', posicionar, { passive: true });
   }
@@ -44,13 +48,14 @@
   }
   async function abrir(e, informacoes) {
     if (!caixa) montar();
-    if (atual === e.id) return fechar(true);
+    ultimo = { e, informacoes };
+    if (atual === e.id && !caixa.hidden) return;
     const minha = ++vez; atual = origem = e.id;
     const numero = esc(String(e.pedido || '').replace(/^#/, ''));
-    caixa.innerHTML = '<button type="button" data-fechar-pedido aria-label="Fechar o pedido ' + numero + '">×</button><div class="plp-corpo"><div class="plp-folha"><p class="plp-aviso" role="status">Carregando o pedido…</p></div></div>';
+    caixa.innerHTML = '<div class="plp-corpo" aria-label="Pedido ' + numero + '"><div class="plp-folha"><p class="plp-aviso" role="status">Carregando o pedido…</p></div></div>';
     caixa.hidden = false; document.body.classList.add('pl-com-pedido');
     marca.textContent = 'html body .pl-page #cronogramaTabela table tr[data-etapa-id="' + CSS.escape(e.id) + '"] .crono-tabela-pedido-tag{box-shadow:0 0 0 3px #b91c1c!important}';
-    posicionar(); caixa.focus({ preventScroll: true });
+    posicionar();
     document.querySelector('tr[data-etapa-id="' + CSS.escape(e.id) + '"]')?.scrollIntoView({ block: 'nearest' });
     const folha = caixa.querySelector('.plp-folha');
     try {
@@ -61,5 +66,14 @@
       window.PedidoConferencia.agruparKits(doc); encaixar();
     } catch (erro) { if (minha === vez) folha.innerHTML = '<p class="plp-aviso">Não foi possível abrir o pedido: ' + esc(erro.message) + '</p>'; }
   }
-  window.PainelPedido = { abrir, fechar };
+  // Garante um pedido aberto: mantém o atual se ainda estiver na lista; senão abre o primeiro.
+  function garantir(etapas, informacoesDe) {
+    if (!naEquipe() || !etapas?.length) return;
+    const ainda = atual && etapas.find(x => x.id === atual);
+    if (ainda && !caixa?.hidden) { ultimo = { e: ainda, informacoes: informacoesDe(ainda) }; return; }
+    const hoje = new Date().toISOString().slice(0, 10);
+    const alvo = etapas.find(x => x.pedidoSistemaId && x.data >= hoje) || etapas.find(x => x.pedidoSistemaId) || etapas[0];
+    abrir(alvo, informacoesDe(alvo));
+  }
+  window.PainelPedido = { abrir, fechar, garantir };
 })();
