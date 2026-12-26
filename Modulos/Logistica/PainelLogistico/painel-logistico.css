@@ -484,3 +484,7 @@ html:root #plModuloEntregas#plModuloEntregas{padding-top:6px!important}
 html:root #plModuloEntregas#plModuloEntregas #ecPedidos{padding-top:0}
 html:root #plModuloEntregas#plModuloEntregas .ec-layout{margin-top:0}
 .pl-info-midia{margin-top:12px;padding-top:12px;border-top:1px solid #eef1f4}
+/* Título fora da linha das abas; aba Cronograma (26/12/2026) */
+html:root:is(#plh#plh#plh#plh,html) body .pl-page .pl-topo h1.pl-titulo-oculto{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+.pl-modulo-cronograma{margin-top:8px}
+.pl-cronograma-quadro{display:block;width:100%;border:0;background:#fff;border-radius:12px}

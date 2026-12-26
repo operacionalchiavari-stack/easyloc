@@ -36,12 +36,24 @@
   }
   campoBusca?.addEventListener('input', () => { textoBusca[atual] = campoBusca.value; clearTimeout(esperaBusca); esperaBusca = setTimeout(aplicarBusca, 180); });
   campoBusca?.addEventListener('keydown', e => { if (e.key === 'Escape' && campoBusca.value) { e.preventDefault(); campoBusca.value = ''; campoBusca.dispatchEvent(new Event('input')); } });
+  // Cronograma: a mesma tela do menu, num quadro do tamanho do resto da janela.
+  function abrirCronograma() {
+    const caixa = document.getElementById('plModuloCronograma');
+    if (caixa.querySelector('iframe')) return;
+    const quadro = document.createElement('iframe');
+    quadro.className = 'pl-cronograma-quadro';
+    quadro.title = 'Cronograma';
+    quadro.src = '../../Chiavari/Cronograma/cronograma.html?embutido=1';
+    caixa.appendChild(quadro);
+    const ajustar = () => { const topo = caixa.getBoundingClientRect().top; const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; quadro.style.height = Math.max(420, (innerHeight / zoom) - topo - 12) + 'px'; };
+    ajustar(); addEventListener('resize', ajustar);
+  }
   async function selecionar(nome) {
     if (!permitidos.has(nome)) return;
     const operacao = nome === 'entrega' || nome === 'coleta';
     if (operacao && !window.EntregasColetas.podeSelecionarOperacao(nome)) return;
     atual = nome;
-    if (campoBusca) { clearTimeout(esperaBusca); campoBusca.value = textoBusca[nome] || ''; campoBusca.parentElement.hidden = nome === 'parametros' || nome === 'luisa'; }
+    if (campoBusca) { clearTimeout(esperaBusca); campoBusca.value = textoBusca[nome] || ''; campoBusca.parentElement.hidden = nome === 'parametros' || nome === 'luisa' || nome === 'cronograma'; }
     if (['equipe','entrega','coleta'].includes(nome)) window.PainelLogisticoDias.definirModulo(nome);
     document.getElementById('plAbasDias').hidden = true;
     abas.forEach(aba => {
@@ -49,6 +61,7 @@
       aba.setAttribute('aria-selected', String(selecionada));
       aba.tabIndex = selecionada ? 0 : -1;
     });
+    document.getElementById('plModuloCronograma').hidden = nome !== 'cronograma';
     document.getElementById('plModuloEquipe').hidden = nome !== 'equipe';
     document.getElementById('plModuloEntregas').hidden = !operacao;
     document.getElementById('plModuloFretes').hidden = nome !== 'fretes';
@@ -69,7 +82,8 @@
     if (iniciados.has(grupo)) { if(['fretes','free','uber'].includes(nome)) await window.PainelAnunciados.abrir(nome==='fretes'?'frete':nome); else if(nome==='divergencias') await window.PainelServicos.abrir(nome);return; }
     iniciados.add(grupo);
     try {
-      if (nome === 'parametros') {
+      if (nome === 'cronograma') abrirCronograma();
+      else if (nome === 'parametros') {
         const ctx=await window.aguardarContexto();
         await window.carregarParametrosEscala(document.getElementById('plModuloParametros'),ctx.empresa_id,{mostrarAutomatica:false,mostrarUber:true,navegacaoPorCategorias:true});
       }
@@ -88,7 +102,7 @@
   async function iniciar() {
     const permissoes = window.EasyLocPermissions;
     if (permissoes) await permissoes.load();
-    const chaves = {equipe: 'logistica.planejamento.visualizar', entrega: 'logistica.expedicao.visualizar', coleta: 'logistica.expedicao.visualizar', fretes: 'logistica.planejamento.visualizar', free: 'logistica.planejamento.visualizar', uber: 'logistica.planejamento.visualizar', divergencias: 'logistica.planejamento.visualizar', luisa: 'logistica.planejamento.visualizar', parametros: 'logistica.planejamento.visualizar'};
+    const chaves = {cronograma: 'logistica.cronograma.visualizar', equipe: 'logistica.planejamento.visualizar', entrega: 'logistica.expedicao.visualizar', coleta: 'logistica.expedicao.visualizar', fretes: 'logistica.planejamento.visualizar', free: 'logistica.planejamento.visualizar', uber: 'logistica.planejamento.visualizar', divergencias: 'logistica.planejamento.visualizar', luisa: 'logistica.planejamento.visualizar', parametros: 'logistica.planejamento.visualizar'};
     abas.forEach(aba => {
       const nome = aba.dataset.modulo;
       // A escala (Equipes) também abre só para consulta a quem vê o cronograma; alterar continua exigindo o planejamento.
@@ -112,7 +126,7 @@
     let solicitada = params.get('aba');
     if (solicitada === 'freteiros') solicitada = 'fretes';
     if (solicitada === 'entregas') solicitada = params.get('etapa') === 'coleta' ? 'coleta' : 'entrega';
-    await selecionar(permitidos.has(solicitada) ? solicitada : [...permitidos][0]);
+    await selecionar(permitidos.has(solicitada) ? solicitada : (permitidos.has('equipe') ? 'equipe' : [...permitidos][0]));
     if (permitidos.has('divergencias')) window.PainelServicos.contarDivergencias();
     if (permitidos.has('equipe') && !iniciados.has('equipe')) {
       iniciados.add('equipe');
