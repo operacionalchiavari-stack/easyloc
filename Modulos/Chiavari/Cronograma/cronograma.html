@@ -8314,6 +8314,10 @@ function cronoFotoDecorador(nome, url){
 /* Aberto como aba do Painel Logístico: sem título, sem margens, mesmo fundo do painel (26/12/2026) */
 html.crono-embutido,html.crono-embutido body{background:#f3f5f6!important}
 html.crono-embutido body{padding:0 0 8px!important;margin:0!important}
+/* Cabeçalho dos dias preso no topo enquanto o painel rola (a página que rola é a de fora) */
+html.crono-embutido body #cronogramaGrade thead th{transform:translateY(var(--crono-fixo,0px));z-index:9!important}
+html.crono-embutido body #cronogramaGrade thead th.crono-pedido-col,html.crono-embutido body #cronogramaGrade thead th:first-child{z-index:10!important}
+html.crono-embutido body #cronogramaGrade .th-contagem{display:none!important}
 html.crono-embutido body .app{padding:0!important;margin:0!important;max-width:none!important}
 html.crono-embutido body .topbar{padding:0 0 8px!important;margin:0!important;min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
 html.crono-embutido body .topbar{display:none!important}
