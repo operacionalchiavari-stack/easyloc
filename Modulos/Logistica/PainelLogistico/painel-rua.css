@@ -46,3 +46,11 @@ html:root:is(#pru#pru#pru#pru,html) body .prua-sem-fotos{grid-column:1/-1}
 html:root:is(#pru#pru#pru#pru,html) body .prua-ped .prua-txt{text-align:left!important;align-items:flex-start!important}
 /* Enquanto a foto é tirada, nada do Google por cima da imagem */
 .prua-vista.is-capturando .gm-style-cc,.prua-vista.is-capturando .gmnoprint,.prua-vista.is-capturando a[href*="google"],.prua-vista.is-capturando img[alt="Google"],.prua-vista.is-capturando .gm-iv-address,.prua-vista.is-capturando .gm-style>div>div>a{opacity:0!important;visibility:hidden!important}
+/* Ocupa a altura toda da tela: a vista cresce até o fim, a lista rola por dentro (26/12/2026) */
+@media(min-width:901px){
+html:root:is(#prh#prh#prh,html) body .prua{height:var(--prua-altura,calc(100vh - 96px));align-items:stretch}
+html:root:is(#prh#prh#prh,html) body .prua-lista{position:static;max-height:none;height:100%}
+html:root:is(#prh#prh#prh,html) body .prua-direita{display:flex;flex-direction:column;height:100%;box-sizing:border-box}
+html:root:is(#prh#prh#prh,html) body .prua-vista{flex:1 1 auto;height:auto;min-height:280px}
+html:root:is(#prh#prh#prh,html) body .prua-fotos{max-height:190px;overflow:auto;flex:none}
+}

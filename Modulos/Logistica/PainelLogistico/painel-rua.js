@@ -226,9 +226,16 @@
     });
   }
 
+  // A tela tem zoom: a altura que sobra até o fim da janela é medida, não calculada pelo CSS.
+  function ajustarAltura() {
+    const g = host().querySelector('.prua'); if (!g || host().hidden) return;
+    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, topo = g.getBoundingClientRect().top;
+    g.style.setProperty('--prua-altura', Math.max(420, Math.floor((innerHeight - topo) / zoom - 50)) + 'px');
+  }
   window.PainelRua = {
     async abrir() {
-      if (!S.iniciado) { S.iniciado = true; montar(); }
+      if (!S.iniciado) { S.iniciado = true; montar(); addEventListener('resize', ajustarAltura); }
+      requestAnimationFrame(ajustarAltura);
       host().querySelector('[data-rua-lista]').innerHTML = '<p class="prua-vazio">Carregando pedidos…</p>';
       await carregarPedidos(); pintarLista();
       if (!S.sel && S.pedidos.length) await escolher(S.pedidos[0].id);
