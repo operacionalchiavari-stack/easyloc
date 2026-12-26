@@ -448,3 +448,4 @@ html:root:is(#ecobs#ecobs#ecobs,html) body .ec-barra-imprimir button:is(:hover,:
 
 /* 25/12/2026: numero do pedido no card vermelho, sem "#", como na aba Equipes. */
 html:root:is(#ecn#ecn#ecn,html) #ecPedidos .ec-pedido .ec-pedido-numero{font:700 16px/1.3 Inter,system-ui,sans-serif!important;color:#b91c1c!important;background:#fdecec!important;border:1px solid #f4c7c3!important;border-radius:8px;padding:4px 12px!important}
+.ec-fotos-rua{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.ec-fotos-rua a{display:block;width:150px;border-radius:8px;overflow:hidden;border:1px solid #e3d9b8}.ec-fotos-rua img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}@media print{.ec-fotos-rua a{width:42mm}}

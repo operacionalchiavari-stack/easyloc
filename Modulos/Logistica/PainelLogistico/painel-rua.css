@@ -1,0 +1,46 @@
+/* Painel Logístico › Visão da rua (26/12/2026) */
+.pl-modulo-rua{margin-top:12px}
+.prua{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:16px;align-items:start}
+.prua-lista{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 150px);overflow:auto;padding:2px 4px 8px 2px;position:sticky;top:76px}
+.prua-ped{display:grid;grid-template-columns:auto 38px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid #e3e7ec;border-radius:12px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:#1f2020;box-shadow:0 0 8px rgba(15,23,42,.06);min-height:0;text-transform:none;letter-spacing:0}
+.prua-ped:hover{border-color:#b9c7dc}
+.prua-ped.is-sel{border-color:#123f86;background:#f2f6fc;box-shadow:0 0 0 2px rgba(18,63,134,.15)}
+.prua-num{font:700 13px/1.2 Inter,system-ui,sans-serif;color:#b91c1c;background:#fdecec;border:1px solid #f4c7c3;border-radius:7px;padding:3px 8px}
+.prua-foto{width:38px;height:38px;border-radius:50%;overflow:hidden;background:#e3e7ec;display:grid;place-items:center;font:600 12px/1 Inter,system-ui,sans-serif;color:#4f4f4f}
+.prua-foto img{width:100%;height:100%;object-fit:cover}
+.prua-txt{min-width:0;display:flex;flex-direction:column;gap:2px}
+.prua-txt strong{font:600 13px/1.25 Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prua-txt small{font:400 11.5px/1.3 Inter,system-ui,sans-serif;color:#6b6b6b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prua-qtd{font:600 11px/1 Inter,system-ui,sans-serif;color:#123f86;background:#eaf0fa;border-radius:999px;padding:4px 7px;white-space:nowrap}
+.prua-vazio{color:#6b6b6b;font-size:13px;padding:12px}
+.prua-direita{background:#fff;border:1px solid #e3e7ec;border-radius:14px;padding:12px 14px 16px;box-shadow:0 0 8px rgba(15,23,42,.08);min-width:0}
+.prua-topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prua-titulo{flex:1;min-width:220px;font:400 14px/1.3 Inter,system-ui,sans-serif;color:#1f2020}
+.prua-titulo b{font-weight:700}
+.prua-titulo small{display:block;color:#6b6b6b;font-size:12px;margin-top:2px}
+.prua-acoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prua-acoes button{min-height:0;height:36px;padding:0 14px;border:1px solid #dfe4ea;border-radius:10px;background:#fff;color:#1f2020;font:600 12.5px/1 Inter,system-ui,sans-serif;cursor:pointer;text-transform:none;letter-spacing:0;box-shadow:none}
+.prua-acoes button.is-ativo{background:#eaf0fa;border-color:#123f86;color:#123f86}
+.prua-acoes .prua-foto-btn{background:#123f86;border-color:#123f86;color:#fff}
+.prua-acoes .prua-foto-btn:disabled{opacity:.6;cursor:wait}
+.prua-etapa{display:flex;align-items:center;gap:6px;font:500 12px/1 Inter,system-ui,sans-serif;color:#4f4f4f}
+.prua-etapa select{height:36px;min-height:0;padding:0 8px;border:1px solid #dfe4ea;border-radius:10px;background:#fff;font:500 12.5px/1 Inter,system-ui,sans-serif}
+.prua-aviso{display:block;color:#8a5a00;font:500 12px/1.3 Inter,system-ui,sans-serif;min-height:16px;margin:6px 0 4px}
+.prua-vista{height:clamp(380px,58vh,640px);border-radius:12px;overflow:hidden;background:#e9edf2;position:relative}
+.prua-canvas{position:absolute;inset:0}
+.prua-sem{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#6b6b6b;font-size:13px;text-align:center;padding:16px}
+.prua-fotos-titulo{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#1f2020;margin:14px 0 8px;text-transform:none;letter-spacing:0}
+.prua-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.prua-foto-item{margin:0;border:1px solid #e3e7ec;border-radius:10px;overflow:hidden;background:#fff}
+.prua-foto-item img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.prua-foto-item figcaption{display:flex;align-items:center;gap:6px;padding:6px}
+.prua-foto-item select{flex:1;min-width:0;height:30px;min-height:0;font:500 12px/1 Inter,system-ui,sans-serif;border:1px solid #dfe4ea;border-radius:8px;padding:0 6px}
+.prua-foto-item button{width:30px;height:30px;min-height:0;padding:0;border:1px solid #f4c7c3;border-radius:8px;background:#fff;color:#b91c1c;cursor:pointer;box-shadow:none}
+.prua-sem-fotos{color:#6b6b6b;font-size:12.5px;margin:0}
+@media(max-width:900px){.prua{grid-template-columns:1fr}.prua-lista{position:static;max-height:280px}}
+/* O tema força altura e caixa alta nos botões e rótulos: aqui volta ao desenho da aba */
+html:root:is(#pru#pru#pru#pru,html) body .prua-ped{height:auto!important;min-height:64px!important;padding:10px 12px!important;display:grid!important;line-height:1.3!important;white-space:normal!important}
+html:root:is(#pru#pru#pru#pru,html) body .prua-etapa{text-transform:none!important;letter-spacing:0!important;font-size:12px!important}
+html:root:is(#pru#pru#pru#pru,html) body .prua-fotos-titulo{font:600 13px/1.2 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+html:root:is(#pru#pru#pru#pru,html) body .prua-sem-fotos{grid-column:1/-1}
+html:root:is(#pru#pru#pru#pru,html) body .prua-ped .prua-txt{text-align:left!important;align-items:flex-start!important}

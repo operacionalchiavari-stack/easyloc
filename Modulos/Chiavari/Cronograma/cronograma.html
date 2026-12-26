@@ -7,8 +7,7 @@
 <script src="../../../js/core/companyTheme.js?v=20261108-zoom-padrao"></script>
 <script src="../../../js/core/moduleTheme.js?v=20261114-autofill-email"></script>
   <script src="../gas-cliente.js?v=20261120-sem-servidor" data-projeto="cronograma" data-sem-motor></script>
-  <script src="../../../js/ui/rua-google.js?v=20261226-53"></script>
-  <script src="../operacao-sem-motor.js?v=20261226-52"></script>
+  <script src="../operacao-sem-motor.js?v=20261226-54"></script>
   <script src="https://unpkg.com/lucide@1.66.0"></script>
   <meta charset="UTF-8" />
 <meta
@@ -8303,17 +8302,6 @@ html body .board .col-evento .evento-box > .evento-cliente{display:flex !importa
 html body .board .col-evento .evento-box > .pedido-tag.pedido-tag{display:inline-block !important;padding:5px 9px !important;border:1px solid #deceba !important;border-radius:7px !important;background:#f4efe8 !important;color:#c4302b !important;font-size:12px !important;font-weight:600 !important;line-height:1.2 !important;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <script>
-// Endereço do local abre o Google Maps na visão da rua (Street View) no ponto mais perto; sem coordenadas, a busca pelo endereço.
-function cronoLinkRua(pedido){
-  var e = function(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
-  var texto = String(pedido.local || "").trim();
-  if (!texto) return "<span>-</span>";
-  var lat = parseFloat(String(pedido.localLat || "").replace(",", ".")), lng = parseFloat(String(pedido.localLng || "").replace(",", "."));
-  var url = isFinite(lat) && isFinite(lng) && (lat || lng)
-    ? "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + lat + "," + lng
-    : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(texto);
-  return '<a class="crono-link-rua" href="' + e(url) + '" target="_blank" rel="noopener" title="Ver a rua (Google)" onclick="event.stopPropagation();if(window.EasyLocRua&&this.dataset.lat){event.preventDefault();EasyLocRua.abrir({lat:this.dataset.lat,lng:this.dataset.lng,titulo:this.dataset.titulo,endereco:this.dataset.endereco});}"' + (isFinite(lat) && isFinite(lng) && (lat || lng) ? ' data-lat="' + lat + '" data-lng="' + lng + '" data-titulo="' + e((pedido.cliente ? pedido.cliente + ' · ' : '') + 'Pedido ' + (pedido.pedido || '')) + '" data-endereco="' + e(texto) + '"' : '') + '><span>' + e(texto) + '</span></a>';
-}
 function cronoFotoDecorador(nome, url){
   var n = String(nome || "").trim(), ini = n ? n.split(/\s+/).slice(0,2).map(function(p){return p[0];}).join("").toUpperCase() : "?";
   var e = function(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -8352,8 +8340,6 @@ html.crono-embutido body #cronogramaGrade#cronogramaGrade#cronogramaGrade :is(th
 html.crono-embutido body #cronogramaGrade#cronogramaGrade#cronogramaGrade :is(th,td).crono-pedido-col{width:190px!important;min-width:190px!important;max-width:190px!important}
 html.crono-embutido body #cronogramaGrade#cronogramaGrade#cronogramaGrade col{width:auto!important;min-width:0!important;max-width:none!important}
 html.crono-embutido body .board-wrap{margin:0!important;border-radius:10px!important}
-html body .crono-link-rua{color:inherit!important;text-decoration:none!important}
-html body .crono-link-rua:hover span{text-decoration:underline!important;color:#123f86!important}
 </style>
 </head>
 <body>
@@ -11254,7 +11240,7 @@ html += `
         ${
           obterAlertaMotoristaPedido(pedido)
             ? ""
-            : `<span class="evento-meta-linha">${cronoLinkRua(pedido)}</span>`
+            : `<span class="evento-meta-linha"><span>${escapeHtml(pedido.local || "-")}</span></span>`
         }
 
       </div>

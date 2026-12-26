@@ -51,6 +51,7 @@
     localEndereco=[endereco,numero&&!endereco.includes(numero)?numero:''].filter(Boolean).join(', ');
    }
   }
+  try{const fr=await sb.from('pedido_fotos_acesso').select('url,etapa').eq('pedido_id',principal.id).order('criado_em');localAcesso.fotosRua=(fr.data||[]).filter(f=>f.etapa==='ambas'||f.etapa===etapa).map(f=>f.url);}catch(_){}
   const model={nome:principal.cliente_nome,local:principal.local_nome,localEndereco,data:principal.data_evento,dataFim:principal.data_evento_fim,numero:principal.numero_pedido,evento:{data_entrega:principal.data_entrega,hora_entrega:obs.horario_entrega,data_coleta:principal.data_coleta,hora_coleta:obs.horario_coleta},empresa:empresaDados.data?.[0]||null,decorador:{nome:principal.cliente_nome,logo_url:decoradorDados.data?.[0]?.catalogo_logo_url||''},ambientes:[],plantas:[]},usados=new Set();
   for(const {pedido,projeto} of projetos){
    const parcial=api.dadosApresentacao(projeto,findItem);
@@ -99,17 +100,17 @@
  }
  // Cartão amarelo entre as datas e os itens: a observação da etapa aberta (entrega ou coleta) e o que se sabe do local.
  // O que não tiver nada não aparece; sem nada, não há cartão. Usado em Entregas e Coletas, na lista impressa e no pedido ao lado da escala.
- function cartaoObservacoes({etapa='entrega',observacoes=[],particularidades='',acesso=[],midia=null}){
+ function cartaoObservacoes({etapa='entrega',observacoes=[],particularidades='',acesso=[],midia=null,fotosRua=[]}){
   const bloco=(titulo,conteudo)=>'<div><h3>'+esc(titulo)+'</h3>'+conteudo+'</div>',lista=observacoes.filter(o=>String(o.texto||'').trim());
   const textos=lista.map(o=>'<p>'+(lista.length>1&&o.numero?'<b>Pedido '+esc(o.numero)+':</b> ':'')+esc(String(o.texto).trim())+'</p>').join('');
   const fotos=window.EasyLocLocalMidia&&!window.EasyLocLocalMidia.vazio(midia)?'<div>'+window.EasyLocLocalMidia.html(midia,{titulo:'Fotos do acesso'})+'</div>':'';
-  const conteudo=(textos?bloco('Observações de '+etapa,textos):'')+(String(particularidades||'').trim()?bloco('Particularidades do local','<p>'+esc(String(particularidades).trim())+'</p>'):'')+(acesso.length?bloco('Acesso ao local','<p>'+acesso.map(([k,v])=>'<span>'+esc(k)+': <b>'+esc(v)+'</b></span>').join('')+'</p>'):'')+fotos;
+  const conteudo=(textos?bloco('Observações de '+etapa,textos):'')+(String(particularidades||'').trim()?bloco('Particularidades do local','<p>'+esc(String(particularidades).trim())+'</p>'):'')+(acesso.length?bloco('Acesso ao local','<p>'+acesso.map(([k,v])=>'<span>'+esc(k)+': <b>'+esc(v)+'</b></span>').join('')+'</p>'):'')+fotos+(fotosRua.length?bloco('Fotos da rua','<div class="ec-fotos-rua">'+fotosRua.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Foto da rua" loading="lazy"></a>').join('')+'</div>'):'');
   return conteudo?'<section class="ec-obs">'+conteudo+'</section>':'';
  }
  function porObservacoes(raizDoc,html){
   const topo=raizDoc?.querySelector('.cpj-order-event');if(topo)topo.insertAdjacentHTML('afterend',html);
  }
- const cartaoDoModelo=(model,entrega)=>cartaoObservacoes({etapa:entrega?'entrega':'coleta',observacoes:model.observacoesOperacao||[],particularidades:model.localAcesso?.particularidades,midia:model.localAcesso?.midia});
+ const cartaoDoModelo=(model,entrega)=>cartaoObservacoes({etapa:entrega?'entrega':'coleta',observacoes:model.observacoesOperacao||[],particularidades:model.localAcesso?.particularidades,midia:model.localAcesso?.midia,fotosRua:model.localAcesso?.fotosRua||[]});
  function previaLayouts(model,atual,entrega=true){
   const itens=model.ambientes.flatMap(a=>a.itens||[]),foto=itens.find(i=>i.photo)?.photo;
   const miniLista=Array.from({length:4},(_,i)=>'<span class="ec-previa-linha"><span class="ec-previa-mini-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':'')+'</span><span class="ec-previa-texto"><i></i><i></i></span><span class="ec-previa-celula"></span><span class="ec-previa-celula"></span><span class="ec-previa-celula"></span></span>').join('');
@@ -283,7 +284,7 @@
   agruparKits(copia);soltarKits(copia);
   copia.querySelectorAll('img').forEach(img=>img.loading='eager');
   const horizontal=deitado||copia.classList.contains('is-horizontal');
-  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><link rel="stylesheet" href="'+new URL('Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261219-imprimir',raiz)+'"><link rel="stylesheet" href="'+new URL('Modulos/Logistica/EntregasColetas/entregas-coletas.css?v=20261225-pedidos',raiz)+'"><style>'+apresentacao.estilosImpressaoPedido(horizontal)+'@media print{.ec-documento-tabela{display:table!important;width:100%!important}.ec-documento-tabela tbody{display:table-row-group!important}.ec-documento-tabela tr{display:table-row!important}.ec-documento-tabela td,.ec-documento-tabela th{display:table-cell!important}.ec-documento-tabela td::before{display:none!important}.ec-documento-tabela .cpj-order-colhead{display:table-row!important}.ec-documento-pedido.is-horizontal .cpj-order-amb.has-foto .cpj-order-amb-corpo{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(150px,1fr)!important}}</style></head><body>'+copia.outerHTML+'</body></html>';
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><link rel="stylesheet" href="'+new URL('Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261219-imprimir',raiz)+'"><link rel="stylesheet" href="'+new URL('Modulos/Logistica/EntregasColetas/entregas-coletas.css?v=20261226-54',raiz)+'"><style>'+apresentacao.estilosImpressaoPedido(horizontal)+'@media print{.ec-documento-tabela{display:table!important;width:100%!important}.ec-documento-tabela tbody{display:table-row-group!important}.ec-documento-tabela tr{display:table-row!important}.ec-documento-tabela td,.ec-documento-tabela th{display:table-cell!important}.ec-documento-tabela td::before{display:none!important}.ec-documento-tabela .cpj-order-colhead{display:table-row!important}.ec-documento-pedido.is-horizontal .cpj-order-amb.has-foto .cpj-order-amb-corpo{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(150px,1fr)!important}}</style></head><body>'+copia.outerHTML+'</body></html>';
 
  }
  function escolherImpressao(host,imprimir){

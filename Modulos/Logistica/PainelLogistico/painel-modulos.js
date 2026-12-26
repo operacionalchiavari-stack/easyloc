@@ -28,6 +28,7 @@
   function aplicarBusca() {
     if (!campoBusca) return;
     if (atual === 'equipe') window.PainelCronogramaEquipe?.buscar(campoBusca.value);
+    else if (atual === 'rua') window.PainelRua?.buscar(campoBusca.value);
     else if (atual === 'entrega' || atual === 'coleta') window.EntregasColetas.buscar();
     else {
       const interno = document.getElementById(areaBusca[atual] || '')?.querySelector('[data-busca]');
@@ -76,6 +77,7 @@
       aba.tabIndex = selecionada ? 0 : -1;
     });
     document.getElementById('plModuloCronograma').hidden = nome !== 'cronograma';
+    document.getElementById('plModuloRua').hidden = nome !== 'rua';
     document.getElementById('plCronoSemana').hidden = nome !== 'cronograma';
     document.getElementById('plModuloEquipe').hidden = nome !== 'equipe';
     document.getElementById('plModuloEntregas').hidden = !operacao;
@@ -94,10 +96,11 @@
     if (nome !== 'equipe') url.searchParams.delete('dia');
     history.replaceState(null, '', url);
     const grupo = operacao ? 'operacoes' : nome;
-    if (iniciados.has(grupo)) { if(['fretes','free','uber'].includes(nome)) await window.PainelAnunciados.abrir(nome==='fretes'?'frete':nome); else if(nome==='divergencias') await window.PainelServicos.abrir(nome);return; }
+    if (iniciados.has(grupo)) { if(nome==='rua') await window.PainelRua.abrir(); else if(['fretes','free','uber'].includes(nome)) await window.PainelAnunciados.abrir(nome==='fretes'?'frete':nome); else if(nome==='divergencias') await window.PainelServicos.abrir(nome);return; }
     iniciados.add(grupo);
     try {
       if (nome === 'cronograma') abrirCronograma();
+      else if (nome === 'rua') await window.PainelRua.abrir();
       else if (nome === 'parametros') {
         const ctx=await window.aguardarContexto();
         await window.carregarParametrosEscala(document.getElementById('plModuloParametros'),ctx.empresa_id,{mostrarAutomatica:false,mostrarUber:true,navegacaoPorCategorias:true});
@@ -117,7 +120,7 @@
   async function iniciar() {
     const permissoes = window.EasyLocPermissions;
     if (permissoes) await permissoes.load();
-    const chaves = {cronograma: 'logistica.cronograma.visualizar', equipe: 'logistica.planejamento.visualizar', entrega: 'logistica.expedicao.visualizar', coleta: 'logistica.expedicao.visualizar', fretes: 'logistica.planejamento.visualizar', free: 'logistica.planejamento.visualizar', uber: 'logistica.planejamento.visualizar', divergencias: 'logistica.planejamento.visualizar', luisa: 'logistica.planejamento.visualizar', parametros: 'logistica.planejamento.visualizar'};
+    const chaves = {cronograma: 'logistica.cronograma.visualizar', rua: 'logistica.planejamento.visualizar', equipe: 'logistica.planejamento.visualizar', entrega: 'logistica.expedicao.visualizar', coleta: 'logistica.expedicao.visualizar', fretes: 'logistica.planejamento.visualizar', free: 'logistica.planejamento.visualizar', uber: 'logistica.planejamento.visualizar', divergencias: 'logistica.planejamento.visualizar', luisa: 'logistica.planejamento.visualizar', parametros: 'logistica.planejamento.visualizar'};
     abas.forEach(aba => {
       const nome = aba.dataset.modulo;
       // A escala (Equipes) também abre só para consulta a quem vê o cronograma; alterar continua exigindo o planejamento.
