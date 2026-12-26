@@ -104,8 +104,24 @@
   const bloco=(titulo,conteudo)=>'<div><h3>'+esc(titulo)+'</h3>'+conteudo+'</div>',lista=observacoes.filter(o=>String(o.texto||'').trim());
   const textos=lista.map(o=>'<p>'+(lista.length>1&&o.numero?'<b>Pedido '+esc(o.numero)+':</b> ':'')+esc(String(o.texto).trim())+'</p>').join('');
   const fotos=window.EasyLocLocalMidia&&!window.EasyLocLocalMidia.vazio(midia)?'<div>'+window.EasyLocLocalMidia.html(midia,{titulo:'Fotos do acesso'})+'</div>':'';
-  const conteudo=(textos?bloco('Observações de '+etapa,textos):'')+(String(particularidades||'').trim()?bloco('Particularidades do local','<p>'+esc(String(particularidades).trim())+'</p>'):'')+(acesso.length?bloco('Acesso ao local','<p>'+acesso.map(([k,v])=>'<span>'+esc(k)+': <b>'+esc(v)+'</b></span>').join('')+'</p>'):'')+fotos+(fotosRua.length?bloco('Fotos da rua','<div class="ec-fotos-rua">'+fotosRua.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Foto da rua" loading="lazy"></a>').join('')+'</div>'):'');
-  return conteudo?'<section class="ec-obs">'+conteudo+'</section>':'';
+  const conteudo=(textos?bloco('Observações de '+etapa,textos):'')+(String(particularidades||'').trim()?bloco('Particularidades do local','<p>'+esc(String(particularidades).trim())+'</p>'):'')+(acesso.length?bloco('Acesso ao local','<p>'+acesso.map(([k,v])=>'<span>'+esc(k)+': <b>'+esc(v)+'</b></span>').join('')+'</p>'):'')+fotos;
+  const rua=fotosRuaHtml(fotosRua);
+  return conteudo||rua?'<section class="ec-obs'+(rua?' ec-obs-com-rua':'')+'"><div class="ec-obs-textos">'+conteudo+'</div>'+rua+'</section>':'';
+ }
+ // Foto da rua (Acesso ao local) na mesma linha das observações, à direita, sem aumentar o cartão.
+ function fotosRuaHtml(urls){
+  if(!urls||!urls.length)return '';
+  return '<a class="ec-obs-rua" href="'+esc(urls[0])+'" target="_blank" rel="noopener" title="Foto da rua'+(urls.length>1?' (mais '+(urls.length-1)+')':'')+'"><img src="'+esc(urls[0])+'" alt="Foto da rua" loading="lazy">'+(urls.length>1?'<span>+'+(urls.length-1)+'</span>':'')+'</a>';
+ }
+ // Para telas que montam o cartão sem as fotos (pedido ao lado da escala): busca e coloca depois.
+ async function colocarFotosRua(sb,raizDoc,pedidoId,etapa){
+  if(!raizDoc||!pedidoId)return;
+  const r=await sb.from('pedido_fotos_acesso').select('url,etapa').eq('pedido_id',pedidoId).order('criado_em');
+  const urls=(r.data||[]).filter(f=>f.etapa==='ambas'||f.etapa===etapa).map(f=>f.url);if(!urls.length)return;
+  let card=raizDoc.querySelector('.ec-obs');
+  if(!card){porObservacoes(raizDoc,'<section class="ec-obs"><div class="ec-obs-textos"></div></section>');card=raizDoc.querySelector('.ec-obs');if(!card)return;}
+  if(!card.querySelector('.ec-obs-textos')){const t=document.createElement('div');t.className='ec-obs-textos';while(card.firstChild)t.appendChild(card.firstChild);card.appendChild(t);}
+  card.querySelector('.ec-obs-rua')?.remove();card.classList.add('ec-obs-com-rua');card.insertAdjacentHTML('beforeend',fotosRuaHtml(urls));
  }
  function porObservacoes(raizDoc,html){
   const topo=raizDoc?.querySelector('.cpj-order-event');if(topo)topo.insertAdjacentHTML('afterend',html);
@@ -284,7 +300,7 @@
   agruparKits(copia);soltarKits(copia);
   copia.querySelectorAll('img').forEach(img=>img.loading='eager');
   const horizontal=deitado||copia.classList.contains('is-horizontal');
-  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><link rel="stylesheet" href="'+new URL('Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261219-imprimir',raiz)+'"><link rel="stylesheet" href="'+new URL('Modulos/Logistica/EntregasColetas/entregas-coletas.css?v=20261226-54',raiz)+'"><style>'+apresentacao.estilosImpressaoPedido(horizontal)+'@media print{.ec-documento-tabela{display:table!important;width:100%!important}.ec-documento-tabela tbody{display:table-row-group!important}.ec-documento-tabela tr{display:table-row!important}.ec-documento-tabela td,.ec-documento-tabela th{display:table-cell!important}.ec-documento-tabela td::before{display:none!important}.ec-documento-tabela .cpj-order-colhead{display:table-row!important}.ec-documento-pedido.is-horizontal .cpj-order-amb.has-foto .cpj-order-amb-corpo{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(150px,1fr)!important}}</style></head><body>'+copia.outerHTML+'</body></html>';
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><link rel="stylesheet" href="'+new URL('Modulos/Comercial/Catalogo/catalogo-projetos.css?v=20261219-imprimir',raiz)+'"><link rel="stylesheet" href="'+new URL('Modulos/Logistica/EntregasColetas/entregas-coletas.css?v=20261226-72',raiz)+'"><style>'+apresentacao.estilosImpressaoPedido(horizontal)+'@media print{.ec-documento-tabela{display:table!important;width:100%!important}.ec-documento-tabela tbody{display:table-row-group!important}.ec-documento-tabela tr{display:table-row!important}.ec-documento-tabela td,.ec-documento-tabela th{display:table-cell!important}.ec-documento-tabela td::before{display:none!important}.ec-documento-tabela .cpj-order-colhead{display:table-row!important}.ec-documento-pedido.is-horizontal .cpj-order-amb.has-foto .cpj-order-amb-corpo{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(150px,1fr)!important}}</style></head><body>'+copia.outerHTML+'</body></html>';
 
  }
  function escolherImpressao(host,imprimir){
@@ -293,5 +309,5 @@
   const seletor=host.closest('form')?.previousElementSibling;
   if(seletor?.classList.contains('ec-documento-layout')){seletor.hidden=false;if(!seletor.open)seletor.showModal();}
  }
- window.PedidoConferencia={preparar,carregar,montar,impressao,escolherImpressao,cartaoObservacoes,agruparKits};
+ window.PedidoConferencia={preparar,carregar,montar,impressao,escolherImpressao,cartaoObservacoes,agruparKits,colocarFotosRua};
 })();

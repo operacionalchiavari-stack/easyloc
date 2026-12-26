@@ -64,6 +64,8 @@
       folha.innerHTML = '<div class="plp-documento">' + html + '</div>';
       const doc = folha.firstChild, topo = doc.querySelector('.cpj-order-event'); if (topo) topo.insertAdjacentHTML('afterend', informacoes); else doc.insertAdjacentHTML('afterbegin', informacoes);
       window.PedidoConferencia.agruparKits(doc); encaixar();
+      const volta = e.tipo === 'desmontagem' || e.tipo === 'descarregamento';
+      window.PedidoConferencia.colocarFotosRua?.(window.supabaseClient, doc, e.pedidoSistemaId, volta ? 'coleta' : 'entrega').then(() => { if (minha === vez) encaixar(); }).catch(() => {});
     } catch (erro) { if (minha === vez) folha.innerHTML = '<p class="plp-aviso">Não foi possível abrir o pedido: ' + esc(erro.message) + '</p>'; }
   }
   // Garante um pedido aberto: mantém o atual se ainda estiver na lista; senão abre o primeiro.
