@@ -1,4 +1,4 @@
-// Painel Logístico › Visão da rua (26/12/2026).
+// Painel Logístico › Acesso ao local (era Visão da rua) (26/12/2026).
 // À esquerda, os pedidos reservados com entrega ou coleta de hoje em diante; à direita, a visão da rua do local
 // (Google Street View na própria tela, sem janela) ou o satélite, e "Tirar foto", que guarda a vista na hora
 // como foto do pedido (tabela pedido_fotos_acesso). As fotos aparecem nos pedidos de Entrega e de Coleta.
@@ -159,7 +159,7 @@
   }
   async function tirarFoto(botao) {
     if (!S.sel) return;
-    if (!S.pano && !S.mapa) { window.alerta?.('Espere a vista carregar para tirar a foto.', 'Visão da rua', 'aviso'); return; }
+    if (!S.pano && !S.mapa) { window.alerta?.('Espere a vista carregar para tirar a foto.', 'Acesso ao local', 'aviso'); return; }
     botao.disabled = true; const texto = botao.textContent; botao.textContent = 'Tirando a foto…';
     try {
       let blob = await capturarStatic();
@@ -174,9 +174,9 @@
       const ins = await sb().from('pedido_fotos_acesso').insert({empresa_id: emp, pedido_id: S.sel.id, url, path, etapa, heading: pov?.heading ?? null, pitch: pov?.pitch ?? null, lat: pos?.lat?.() ?? null, lng: pos?.lng?.() ?? null}).select().single();
       if (ins.error) { await sb().storage.from('locais-midia').remove([path]); throw Error(ins.error.message); }
       S.fotos.unshift(ins.data); S.sel.fotos = (S.sel.fotos || 0) + 1; pintarFotos(); pintarLista();
-      window.alerta?.('Foto guardada no pedido ' + (S.sel.numero_pedido || '') + '.', 'Visão da rua', 'sucesso');
+      window.alerta?.('Foto guardada no pedido ' + (S.sel.numero_pedido || '') + '.', 'Acesso ao local', 'sucesso');
     } catch (e) {
-      if (e?.name !== 'NotAllowedError') window.alerta?.(e.message || 'Não foi possível tirar a foto.', 'Visão da rua', 'erro');
+      if (e?.name !== 'NotAllowedError') window.alerta?.(e.message || 'Não foi possível tirar a foto.', 'Acesso ao local', 'erro');
     } finally { botao.disabled = false; botao.textContent = texto; }
   }
   const NOME_ETAPA = {ambas: 'Entrega e coleta', entrega: 'Só entrega', coleta: 'Só coleta'};
@@ -202,7 +202,8 @@
 
   function montar() {
     host().innerHTML = '<div class="prua">'
-      + '<aside class="prua-lista" data-rua-lista></aside>'
+      + '<div class="prua-esq"><div class="prua-semana"><button type="button" data-crono-semana="-7" aria-label="Semana anterior" title="Semana anterior">‹</button><span data-crono-semana-rotulo></span><button type="button" data-crono-semana="7" aria-label="Próxima semana" title="Próxima semana">›</button></div>'
+      + '<aside class="prua-lista" data-rua-lista></aside></div>'
       + '<section class="prua-direita"><header class="prua-topo"><div class="prua-titulo" data-rua-titulo></div>'
       + '<div class="prua-acoes"><button type="button" data-rua-modo="rua" class="is-ativo">Visão da rua</button><button type="button" data-rua-modo="mapa">Satélite</button>'
       + '<label class="prua-etapa">Vale para <select data-rua-etapa><option value="ambas">Entrega e coleta</option><option value="entrega">Só entrega</option><option value="coleta">Só coleta</option></select></label>'
@@ -219,7 +220,7 @@
         const f = S.fotos.find(x => x.id === apagar.dataset.ruaFotoApagar); if (!f) return;
         if (window.confirmarGlobal && !(await window.confirmarGlobal('Apagar esta foto do pedido?'))) return;
         const r = await sb().from('pedido_fotos_acesso').delete().eq('id', f.id);
-        if (r.error) { window.alerta?.(r.error.message, 'Visão da rua', 'erro'); return; }
+        if (r.error) { window.alerta?.(r.error.message, 'Acesso ao local', 'erro'); return; }
         if (f.path) sb().storage.from('locais-midia').remove([f.path]);
         S.fotos = S.fotos.filter(x => x.id !== f.id); S.sel.fotos = Math.max(0, (S.sel.fotos || 1) - 1); pintarFotos(); pintarLista();
       })();
@@ -227,7 +228,7 @@
     host().addEventListener('change', async ev => {
       const s = ev.target.closest('[data-rua-foto-etapa]'); if (!s) return;
       const r = await sb().from('pedido_fotos_acesso').update({etapa: s.value}).eq('id', s.dataset.ruaFotoEtapa);
-      if (r.error) window.alerta?.(r.error.message, 'Visão da rua', 'erro'); else { const f = S.fotos.find(x => x.id === s.dataset.ruaFotoEtapa); if (f) f.etapa = s.value; }
+      if (r.error) window.alerta?.(r.error.message, 'Acesso ao local', 'erro'); else { const f = S.fotos.find(x => x.id === s.dataset.ruaFotoEtapa); if (f) f.etapa = s.value; }
     });
   }
 
@@ -240,6 +241,7 @@
   window.PainelRua = {
     async abrir() {
       if (!S.iniciado) { S.iniciado = true; montar(); addEventListener('resize', ajustarAltura); }
+      window.PainelSemana?.pintar?.();
       requestAnimationFrame(ajustarAltura);
       host().querySelector('[data-rua-lista]').innerHTML = '<p class="prua-vazio">Carregando pedidos…</p>';
       await carregarPedidos(); pintarLista();

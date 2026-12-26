@@ -46,8 +46,8 @@
     const atual = terca(new Date()), estado = {inicio: new Date(atual)};
     const fim = () => { const d = new Date(estado.inicio); d.setDate(d.getDate() + 6); return d; };
     const rotulo = () => 'Semana: ' + br(estado.inicio).slice(0, 5) + ' a ' + br(fim());
-    function pintar() { const r = document.querySelector('#plCronoSemana [data-crono-semana-rotulo]'); if (r) r.textContent = rotulo(); }
-    document.getElementById('plCronoSemana')?.addEventListener('click', ev => {
+    function pintar() { document.querySelectorAll('[data-crono-semana-rotulo]').forEach(r => { r.textContent = rotulo(); }); }
+    document.addEventListener('click', ev => {
       const b = ev.target.closest('[data-crono-semana]'); if (!b) return;
       const dias = Number(b.dataset.cronoSemana) || 0; estado.inicio.setDate(estado.inicio.getDate() + dias); pintar();
       try { document.querySelector('.pl-cronograma-quadro')?.contentWindow?.mudarSemana?.(dias); } catch (_) {}
@@ -95,7 +95,7 @@
     });
     document.getElementById('plModuloCronograma').hidden = nome !== 'cronograma';
     document.getElementById('plModuloRua').hidden = nome !== 'rua';
-    document.getElementById('plCronoSemana').hidden = nome !== 'cronograma' && nome !== 'rua';
+    document.getElementById('plCronoSemana').hidden = nome !== 'cronograma';
     document.querySelector('#plCronoSemana [data-crono-tabela]').hidden = nome !== 'cronograma';
     if (nome === 'rua' || nome === 'cronograma') window.PainelSemana.pintar();
     document.getElementById('plModuloEquipe').hidden = nome !== 'equipe';

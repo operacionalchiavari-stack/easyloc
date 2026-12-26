@@ -54,3 +54,10 @@ html:root:is(#prh#prh#prh,html) body .prua-direita{display:flex;flex-direction:c
 html:root:is(#prh#prh#prh,html) body .prua-vista{flex:1 1 auto;height:auto;min-height:280px}
 html:root:is(#prh#prh#prh,html) body .prua-fotos{max-height:190px;overflow:auto;flex:none}
 }
+/* Semana do cronograma por cima da lista de pedidos */
+.prua-esq{display:flex;flex-direction:column;gap:8px;min-height:0}
+.prua-semana{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:#fff;border:1px solid #e3e7ec;border-radius:12px;box-shadow:0 0 8px rgba(15,23,42,.06)}
+.prua-semana span{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#1f2020;text-align:center;flex:1}
+html:root:is(#prs#prs#prs#prs,html) body .prua-semana button{width:32px;height:32px;min-height:0;padding:0;border:1px solid #dfe4ea;border-radius:50%;background:#fff;color:#1f2020;font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:none;display:inline-flex;align-items:center;justify-content:center}
+html:root:is(#prs#prs#prs#prs,html) body .prua-semana button:hover{border-color:#123f86;color:#123f86}
+@media(min-width:901px){html:root:is(#prh#prh#prh,html) body .prua-esq{height:100%}html:root:is(#prh#prh#prh,html) body .prua-esq .prua-lista{flex:1;height:auto;min-height:0}}
