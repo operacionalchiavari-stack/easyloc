@@ -8309,6 +8309,15 @@ function cronoFotoDecorador(nome, url){
   return '<span class="crono-decorador-foto" title="' + e(n) + '"><span aria-hidden="true">' + e(ini) + '</span>' + foto + '</span>';
 }
 </script>
+<script>if(/[?&]embutido=1/.test(location.search))document.documentElement.classList.add('crono-embutido');</script>
+<style id="crono-embutido">
+/* Aberto como aba do Painel Logístico: sem título, sem margens, mesmo fundo do painel (26/12/2026) */
+html.crono-embutido,html.crono-embutido body{background:#f3f5f6!important}
+html.crono-embutido body .app{padding:0!important;margin:0!important;max-width:none!important}
+html.crono-embutido body .topbar{padding:0 0 8px!important;margin:0!important;min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
+html.crono-embutido body .topbar .title-wrap{display:none!important}
+html.crono-embutido body .topbar::after,html.crono-embutido body .topbar::before{display:none!important}
+</style>
 </head>
 <body>
 
