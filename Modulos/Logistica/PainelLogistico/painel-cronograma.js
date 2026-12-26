@@ -22,7 +22,7 @@
   return '<span class="crono-tabela-pessoa">'+(acao?gatilho(acao.e,acao.papel,nome,avatar,true):avatar)+'<span>'+esc(nome)+'</span></span>';
  }
  const iconeVaga='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="9"/><path d="M8 44v-7a16 16 0 0 1 32 0v7"/></svg>';
- function vaga(rotulo,acao=null){const avatar='<span class="pl-vaga-avatar">'+iconeVaga+'</span>';return '<span class="pl-inline-vaga">'+(acao?gatilho(acao.e,acao.papel,'',avatar,true):avatar)+'<span>'+esc(rotulo||'Vaga aberta')+'</span></span>';}
+ function vaga(rotulo,acao=null){const avatar='<span class="pl-vaga-avatar">'+iconeVaga+'</span>';return '<span class="pl-inline-vaga">'+(acao?gatilho(acao.e,acao.papel,'',avatar,true):avatar)+'<span class="pl-sr">'+esc(rotulo||'Vaga aberta')+'</span></span>';}
  function gatilho(e,papel,nome,conteudo,foto=false){
   const rotulo=nome?'Trocar '+nome:papel==='cam'?'Escolher caminhão':papel==='resp'?'Escolher responsável':'Preencher vaga da equipe';
   return '<button type="button" class="pl-inline-escolher'+(foto?' pl-inline-foto':'')+'" data-abrir-escolha="'+papel+'" data-substituir="'+esc(nome||'')+'" aria-haspopup="dialog" aria-expanded="'+String(edicao?.id===e.id&&edicao.papel===papel&&edicao.substituir===(nome||''))+'" aria-label="'+esc(rotulo)+'" title="'+esc(rotulo)+'">'+conteudo+(foto?"":'')+'</button>';

@@ -377,7 +377,7 @@ html:root:is(#plc#plc#plc,html) .pl-page table.pl-crono-tabela .pl-crono-obs:foc
 .pl-crono-obs-texto{margin:0;font-size:13px;line-height:1.4;white-space:pre-wrap;color:#1f2020;text-align:left}
 .pl-crono-obs-vazio{color:#9aa3ad}
 /* Colunas compactas: sobra espaço para a Observação (26/12/2026) */
-html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(1){width:96px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(1){width:118px!important}
 html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(2){width:116px!important}
 html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(3){width:186px!important}
 html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(4){width:116px!important}
@@ -421,3 +421,7 @@ html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tab
 /* Montagem / Desmontagem entre o número do pedido e o horário (26/12/2026) */
 html:root:is(#plt#plt#plt#plt#plt#plt,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo{display:block;text-align:center;font:600 11px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px;color:#1d4ed8!important}
 html:root:is(#plt#plt#plt#plt#plt#plt,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo.is-desmontagem{color:#c2410c!important}
+/* Coluna do pedido sem fundo; tipo da etapa em card (26/12/2026) */
+html:root:is(#plu#plu#plu#plu#plu#plu#plu,html) body .pl-page #cronogramaTabela table tbody>tr.crono-tabela-linha>td[data-col="Data"]{background:#fff!important}
+html:root:is(#plu#plu#plu#plu#plu#plu#plu,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo{display:block;width:fit-content;margin:0 auto 5px;padding:3px 7px;border-radius:6px;font:700 10px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.03em;color:#1d4ed8!important;background:#e3ecfd;border:1px solid #bcd0f7}
+html:root:is(#plu#plu#plu#plu#plu#plu#plu,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo.is-desmontagem{color:#6d28d9!important;background:#efe7fd;border-color:#d4c2f6}
