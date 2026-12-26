@@ -219,7 +219,7 @@
     // Sem consulta em intervalo (dez/2026): relê quando uma corrida ou vaga muda no banco.
     window.EasyLocAoVivo?.vigiar({ nome: "painel-uber", empresa: S.emp, tabelas: ["uber_vagas", "uber_corridas"], aoMudar: () => carregar() });
   }
-  window.PainelUber = { recarregar: carregar,
+  window.PainelUber = { recarregar: carregar, pedir: (etapaId) => abrirDialogo(etapaId),
     resumo(id){const vagas=S.vagas.filter(v=>v.etapa_id===id),quantidade=vagas.reduce((s,v)=>s+Number(v.quantidade||0),0),confirmadas=vagas.reduce((s,v)=>s+Number(v.confirmadas||0),0);return {quantidade,confirmadas,texto:quantidade?confirmadas+' / '+quantidade+' carro(s)':'\u2014'};},
     definirPeriodo(de,ate){const mudou=!S.inicio||de<S.inicio||!S.fim||ate>S.fim;S.inicio=S.inicio&&S.inicio<de?S.inicio:de;S.fim=S.fim&&S.fim>ate?S.fim:ate;if(mudou)carregar().catch(()=>{});}
   };

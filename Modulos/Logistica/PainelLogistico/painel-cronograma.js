@@ -35,12 +35,12 @@
  }
  function equipeHtml(e){
   const nomes=e.equipe||[],faltam=Math.max(0,(Number(e.sugerido)||1)-1-nomes.length);
-  return '<div class="pl-inline-equipe">'+nomes.map(n=>'<div class="pl-inline-membro" title="'+esc(n)+'">'+membro(e,n,'equipe')+'</div>').join('')+Array.from({length:faltam},()=>'<div class="pl-inline-membro" title="Vaga aberta">'+membro(e,'','equipe')+'</div>').join('')+(ctx.podeEditar(e)&&!faltam?gatilho(e,'equipe','','<span class="pl-inline-adicionar">+ Pessoa</span>'):'')+'</div>';
+  return '<div class="pl-inline-equipe">'+nomes.map(n=>'<div class="pl-inline-membro" title="'+esc(n)+'">'+membro(e,n,'equipe')+'</div>').join('')+Array.from({length:faltam},()=>'<div class="pl-inline-membro" title="Vaga aberta">'+membro(e,'','equipe')+'</div>').join('')+(ctx.podeEditar(e)&&!faltam?gatilho(e,'equipe','','<span class="pl-inline-mais" aria-hidden="true">+</span>'):'')+'</div>';
  }
  function caminhoesHtml(e){
   const editavel=ctx.podeEditar(e);
-  const lista=(e.caminhoes||[]).map(c=>{const cam=ctx.caminhao(c),foto=cam?.foto_url,avatar='<span class="crono-tabela-avatar"><span aria-hidden="true">'+esc(iniciais(c))+'</span>'+(/^https?:\/\//i.test(foto||'')?'<img src="'+esc(foto)+'" alt="" loading="lazy">':'')+'</span>';return '<span class="pl-crono-cam">'+(editavel?gatilho(e,'cam',c,avatar,true):avatar)+'<span>'+esc(c)+'</span></span>';}).join('');
-  return lista||editavel?'<div class="pl-inline-caminhoes">'+lista+(editavel?gatilho(e,'cam','','<span class="pl-inline-adicionar">+ Caminhão</span>'):'')+'</div>':'—';
+  const lista=(e.caminhoes||[]).map(c=>{const cam=ctx.caminhao(c),foto=cam?.foto_url,avatar='<span class="crono-tabela-avatar"><span aria-hidden="true">'+esc(iniciais(c))+'</span>'+(/^https?:\/\//i.test(foto||'')?'<img src="'+esc(foto)+'" alt="" loading="lazy">':'')+'</span>';return '<span class="pl-crono-cam" title="Caminhão '+esc(c)+(cam?.placa?' · '+esc(cam.placa):'')+'">'+(editavel?gatilho(e,'cam',c,avatar,true):avatar)+'<span class="pl-sr">Caminhão '+esc(c)+'</span></span>';}).join('');
+  return lista||editavel?'<div class="pl-inline-caminhoes">'+lista+(editavel?gatilho(e,'cam','','<span class="pl-inline-mais" aria-hidden="true">+</span>'):'')+'</div>':'—';
  }
  const categoriasEscolha=[['responsaveis','Responsáveis'],['interna','Equipe interna'],['free','Free']];
  function filtrarEscolha(){
@@ -86,7 +86,7 @@
   const {error}=await window.supabaseClient.from('operacao_etapas').update({observacao:texto}).eq('id',id);
   if(error){if(estado)estado.textContent='Não salvou: '+error.message;return;}
   e.observacao=texto;if(e.detalhes)e.detalhes.observacao_etapa=texto;if(estado){estado.textContent='Salvo';setTimeout(()=>{if(estado.textContent==='Salvo')estado.textContent='';},2000);}}
- function resumoUber(id){const r=window.PainelUber?.resumo?.(id);return r?.quantidade?esc(r.confirmadas)+' / '+esc(r.quantidade):'—';}
+ function resumoUber(id){const r=window.PainelUber?.resumo?.(id);return r?.quantidade?esc(r.confirmadas)+' / '+esc(r.quantidade):'';}
  function preparar(){
   const host=document.getElementById('plDias');root=document.createElement('section');root.id='plCronogramaEquipe';root.setAttribute('aria-label','Montagens e desmontagens em cronograma');
   root.innerHTML='<button type="button" class="pl-crono-passados" data-crono-passados aria-pressed="false">Ver dias que passaram</button><button type="button" class="pl-crono-mais" data-crono-anteriores hidden>Carregar dias anteriores</button><section id="cronogramaTabela"><div class="crono-tabela-scroll"><table class="crono-tabela pl-crono-tabela"><thead><tr>'+['Pedido','Responsável','Equipe','Caminhão','Uber','Observação'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead></table></div></section><button type="button" class="pl-crono-mais" data-crono-proximos>Carregar próximas datas</button>';
@@ -105,6 +105,9 @@
    const pessoa=ctx.pessoa(botao.dataset.substituir);
    edicao={id:e.id,papel:botao.dataset.abrirEscolha,substituir:botao.dataset.substituir||'',categoria:pessoa?.lider?'responsaveis':pessoa?.free?'free':'interna',busca:''};desenharEscolha();
   });
+  // Uber: sem pedido ainda, o "+" abre direto a janela "Pedir Uber"; com pedido, abre a lista para gerenciar.
+  root.addEventListener('click',ev=>{const sm=ev.target.closest('.pl-inline-uber>summary');if(!sm)return;const d=sm.parentElement,id=d.querySelector('[data-crono-uber]')?.dataset.cronoUber,e=ctx.etapas.find(x=>x.id===id);
+   if(!e||!ctx.podeEditar(e)||!window.PainelUber?.pedir)return;if(Number(window.PainelUber.resumo?.(id)?.quantidade||0)>0)return;ev.preventDefault();window.PainelUber.pedir(id);});
   root.addEventListener('focusout',ev=>{const c=ev.target.closest?.('[data-obs-etapa]');if(c)salvarObs(c);});
   root.addEventListener('click',ev=>{const b=ev.target.closest('[data-abrir-pedido]');if(!b)return;const e=ctx.etapas.find(x=>x.id===b.dataset.abrirPedido);if(e)ctx.abrirPedido?.(e);});
   root.addEventListener('input',e=>{if(!edicao||!e.target.matches('[data-buscar-escolha]'))return;edicao.busca=e.target.value;filtrarEscolha();});
@@ -146,7 +149,7 @@
    const situacao=e.somente_consulta?'pre-reserva':e.tipo==='montagem'?'montagem':'desmontagem';
    return '<tr class="crono-tabela-linha" data-etapa-id="'+esc(e.id)+'" data-crono-situacao="'+situacao+'">'+
    '<td class="crono-tabela-data" data-col="Data" title="'+esc([e.tipo==='montagem'?'Montagem':'Desmontagem',...avisos].join(' · '))+'"><button type="button" class="crono-tabela-pedido-tag'+confirmacaoComercial(e).classe+'" data-abrir-pedido="'+esc(e.id)+'" title="'+esc(confirmacaoComercial(e).dica)+'" aria-label="Abrir o pedido de entrega '+esc(e.pedido||'')+(confirmacaoComercial(e).dica?'. '+esc(confirmacaoComercial(e).dica):'')+'">'+esc(String(e.pedido||'—').replace(/^#/,''))+'</button><span class="pl-sr">'+(e.tipo==='montagem'?'Montagem':'Desmontagem')+'</span><span class="pl-crono-hora">'+esc(e.hora||'—')+confirmacaoComercialHtml(e)+'</span>'+(e.somente_consulta?'<small class="pl-crono-consulta">Pré-reserva · consulta</small>':'')+(ctx.podeLiberar(e)?'<button type="button" class="pl-inline-adicionar" data-liberar-edicao="'+esc(e.id)+'">'+(ctx.podeEditar(e)?'Bloquear':'Liberar edição')+'</button>':'')+'</td>'+
-   '<td data-col="Responsável" title="'+esc(e.responsavel?'Responsável: '+e.responsavel:'Responsável em aberto')+'">'+membro(e,e.responsavel,'resp',0)+'</td><td data-col="Equipe">'+equipeHtml(e)+'</td><td data-col="Caminhão">'+caminhoesHtml(e)+'</td><td data-col="Uber"><details class="pl-inline-editar pl-inline-uber" data-inline-key="'+esc(e.id+'-uber')+'"><summary><span data-crono-uber="'+esc(e.id)+'">'+resumoUber(e.id)+'</span><span class="pl-inline-uber-acao">'+(ctx.podeEditar(e)?'Gerenciar':'Ver')+'</span></summary><div class="pl-etapa pl-painel'+(!ctx.podeEditar(e)?' is-passada':'')+'" data-id="'+esc(e.id)+'"></div></details></td>'+obsHtml(e)+'</tr>';
+   '<td data-col="Responsável" title="'+esc(e.responsavel?'Responsável: '+e.responsavel:'Responsável em aberto')+'">'+membro(e,e.responsavel,'resp',0)+'</td><td data-col="Equipe">'+equipeHtml(e)+'</td><td data-col="Caminhão">'+caminhoesHtml(e)+'</td><td data-col="Uber"><details class="pl-inline-editar pl-inline-uber" data-inline-key="'+esc(e.id+'-uber')+'"><summary aria-label="'+(ctx.podeEditar(e)?'Pedir ou ver Uber':'Ver Uber')+'" title="'+(ctx.podeEditar(e)?'Pedir ou ver Uber':'Ver Uber')+'"><span class="pl-uber-conta" data-crono-uber="'+esc(e.id)+'">'+resumoUber(e.id)+'</span><span class="pl-inline-mais pl-uber-mais" aria-hidden="true">'+(ctx.podeEditar(e)?'+':'›')+'</span></summary><div class="pl-etapa pl-painel'+(!ctx.podeEditar(e)?' is-passada':'')+'" data-id="'+esc(e.id)+'"></div></details></td>'+obsHtml(e)+'</tr>';
   }).join('')+'</tbody>').join('')||'<tbody><tr><td colspan="6" class="crono-tabela-vazia">'+(termosBusca.length?'Nada encontrado nesta pesquisa.':'Nenhuma montagem ou desmontagem neste período.')+'</td></tr></tbody>');
   desenharEscolha();
   root.querySelectorAll("details[data-inline-key]").forEach(el=>{el.open=abertos.includes(el.dataset.inlineKey);});

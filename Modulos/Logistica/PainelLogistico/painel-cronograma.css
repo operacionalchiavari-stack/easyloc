@@ -378,9 +378,9 @@ html:root:is(#plc#plc#plc,html) .pl-page table.pl-crono-tabela .pl-crono-obs:foc
 .pl-crono-obs-vazio{color:#9aa3ad}
 /* Colunas compactas: sobra espaço para a Observação (26/12/2026) */
 html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(1){width:96px!important}
-html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(2){width:112px!important;white-space:nowrap}
-html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(3){width:196px!important}
-html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(4){width:120px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(2){width:116px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(3){width:186px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(4){width:116px!important}
 html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(5){width:92px!important}
 html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(6){width:auto!important}
 html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela :is(td,th){padding:12px 8px}
@@ -391,3 +391,30 @@ html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela td[data-col="
 /* Confirmação do Comercial na cor do card do pedido (26/12/2026): amarelo esperando, verde confirmado */
 html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .crono-tabela-pedido-tag.is-conf-espera{color:#8a5a00!important;background:#fdf3d0!important;border-color:#eed48a!important}
 html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .crono-tabela-pedido-tag.is-conf-ok{color:#1f7a44!important;background:#e3f4e8!important;border-color:#a9d8b8!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela tr.pl-crono-colunas td:nth-child(2){padding-left:6px!important;padding-right:6px!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela td[data-col="Equipe"] .pl-inline-equipe{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+/* Sem o quadro em volta das fotos (26/12/2026): só a foto redonda; ao passar o mouse, um anel */
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela button.pl-inline-escolher.pl-inline-foto{min-width:0!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:50%!important}
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela button.pl-inline-escolher.pl-inline-foto:is(:hover,:focus-visible,[aria-expanded="true"]){background:transparent!important;box-shadow:0 0 0 3px #9cc0ee!important}
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-crono-cam{gap:0;margin-bottom:6px}
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-crono-cam .crono-tabela-avatar{width:40px!important;height:40px!important;flex-basis:40px!important}
+/* "+" sozinho para acrescentar pessoa e caminhão (26/12/2026), do tamanho de uma foto */
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela button.pl-inline-escolher:has(.pl-inline-mais){display:inline-flex!important;align-items:center;justify-content:center;width:40px!important;height:40px!important;min-height:0!important;padding:0!important;gap:0!important;border:1px dashed #9aa3ad!important;border-radius:50%!important;background:#fff!important;color:#4f5b68!important}
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela button.pl-inline-escolher:has(.pl-inline-mais)::after{display:none!important}
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela button.pl-inline-escolher:has(.pl-inline-mais):hover{border-color:#6d9fdc!important;color:#2f6fbf!important;background:#eef5fd!important}
+.pl-inline-mais{font:400 22px/1 Inter,system-ui,sans-serif}
+html:root:is(#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-caminhoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela button.pl-inline-escolher:has(.pl-inline-mais){flex:0 0 40px!important;max-width:40px!important;min-width:40px!important;grid-column:auto!important;margin:0!important}
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-caminhoes{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-caminhoes .pl-crono-cam{margin:0!important}
+/* Uber: o mesmo "+" redondo do caminhão (26/12/2026); com pedido de Uber, a contagem fica ao lado */
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary{display:inline-flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;list-style:none;cursor:pointer}
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary::-webkit-details-marker{display:none}
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary::marker{content:""}
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-uber-mais{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;box-sizing:border-box;border:1px dashed #9aa3ad;border-radius:50%;background:#fff;color:#4f5b68}
+html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary:hover .pl-uber-mais,html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber[open]>summary .pl-uber-mais{border-color:#6d9fdc;color:#2f6fbf;background:#eef5fd}
+.pl-uber-conta{font:600 13px Inter,system-ui,sans-serif;color:#1f2020}
+.pl-uber-conta:empty,.pl-uber-conta.is-vazio{display:none}
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary{background-image:none!important;padding-right:0!important}
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary::after,html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary::before{display:none!important;content:none!important}
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-uber-mais{color:#4f5b68!important;font-weight:400!important}
