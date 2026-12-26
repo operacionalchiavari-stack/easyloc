@@ -412,7 +412,7 @@
         var info = (p && mI[p.id]) || {}, al = p && mA[p.id];
         grupos[chave] = { pedido: p ? String(p.numero_pedido || "") : "", chave: chave, pedidoSistemaId: p ? p.id : "", cliente: p ? p.cliente_nome || "" : "",
           clienteFoto: p ? (fotoId[p.cliente_id] || fotoNome[String(p.cliente_nome || "").trim().toLowerCase()] || "") : "",
-          local: p ? localTexto(p, mL[p.local_id]) : "", dataEvento: p && p.data_evento ? br(p.data_evento) : "",
+          local: p ? localTexto(p, mL[p.local_id]) : "", localLat: p && mL[p.local_id] && mL[p.local_id].latitude != null ? mL[p.local_id].latitude : "", localLng: p && mL[p.local_id] && mL[p.local_id].longitude != null ? mL[p.local_id].longitude : "", dataEvento: p && p.data_evento ? br(p.data_evento) : "",
           alertaMotorista: al ? { problema: al.problema, observacao: al.observacao, enviadoPor: al.enviado_por, status: al.status, abertoEm: dataHoraTexto(al.criado_em), resolucao: al.resolucao || "", resolvidoEm: dataHoraTexto(al.resolvido_em) } : null,
           infoLogistica: { baldeacao: info.baldeacao || "", escada: info.escada || "", caminhaoPerto: info.caminhao_perto || "", horarioLimite: info.horario_limite || "", lona: info.lona || "" },
           etapas: [] };
