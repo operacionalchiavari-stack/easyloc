@@ -256,6 +256,12 @@
   }
 
   // 25/12/2026: antes de concluir, avisa os materiais de proteção cuja contagem não bate com o esperado.
+  // Etapa fora do dia (27/12/2026): pergunta e pede o motivo antes de concluir em dia diferente do cronograma
+  async function foraDoDia() {
+    const tipo = { carregamento: "carregamento", descarregamento: "descarregamento", retorno: "triagem_volta" }[etapa];
+    if (!tipo || !window.EasyLocForaDoDia || s.pedido?.operacao?.[etapa]?.concluido_em) return true;
+    return window.EasyLocForaDoDia.conferir(s.sb, s.pedido.id, tipo, "Concluir " + (cfg.rotulo || "etapa").toLowerCase());
+  }
   async function confirmarCapas(){
     if(!s.capas||cega)return true;
     const dif=(s.capas.rows||[]).filter(r=>r.usa_capa&&!r.concluida&&r.esperado!=null&&((r.quantidade??0)!==r.esperado||r.danificadas>0));
@@ -291,6 +297,7 @@
       $("cfEntrada")?.focus();
       return;
     }
+    if (!(await foraDoDia())) return;
     if (!(await confirmarCapas())) return;
     if (!(await escolherCaminhoes())) return;
     let pendencia = null;
@@ -953,6 +960,7 @@
       const observacoes = {};
       caixa.querySelectorAll(".cf-qtd-obs").forEach((inp) => { if (inp.value.trim()) observacoes[inp.dataset.chave] = inp.value.trim(); });
       const faltas = cega ? [] : inputs.filter((inp) => Number(inp.value) < lista[Number(inp.dataset.i)].esperado);
+      if (!(await foraDoDia())) return;
       if (!(await confirmarCapas())) return;
       if (!(await escolherCaminhoes())) return;
       const itensFalta = faltas.map(inp=>{const p=lista[Number(inp.dataset.i)];return {item_id:p.item_id,nome:p.nome,faltam:p.esperado-Number(inp.value)};});

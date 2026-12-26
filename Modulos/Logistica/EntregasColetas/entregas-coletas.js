@@ -249,6 +249,7 @@
       }
       if(precisa&&!tem){mensagem('Adicione uma foto dos itens que voltam ou estão danificados: '+p.nome);$('ecForm').querySelector('[data-evidencia="'+i+'"]')?.focus();return;}
     }
+    if(!s.base.atual&&!s.offline&&window.EasyLocForaDoDia&&!(await window.EasyLocForaDoDia.conferir(s.sb,s.id,entrega?'montagem':'desmontagem','Confirmar '+(entrega?'entrega':'coleta'))))return;
     s.salvando=true;const btn=$('ecForm').querySelector('[type=submit]');btn.disabled=true;
     const responsavel=s.nome,observacao=$('ecForm').elements.geral?.value.trim()??s.base.atual?.observacao??'';
     $('ecForm').querySelector('fieldset').disabled=true;

@@ -287,7 +287,7 @@
   /* =====================================================================
      CRONOGRAMA
      ===================================================================== */
-  var SEL_ETAPA = "id,pedido_id,nome,tipo,data,hora,observacao,origem,servico_ref,pessoas:operacao_etapa_pessoas(nome,papel,ordem,funcionario_id,free_id),cams:operacao_etapa_caminhoes(caminhao_id,caminhoes(codigo))";
+  var SEL_ETAPA = "id,pedido_id,nome,tipo,data,hora,observacao,origem,servico_ref,data_sugerida,realizada_em,realizada_por,fora_dia_motivo,pessoas:operacao_etapa_pessoas(nome,papel,ordem,funcionario_id,free_id),cams:operacao_etapa_caminhoes(caminhao_id,caminhoes(codigo))";
   function responsavelDe(e) { var r = (e.pessoas || []).filter(function (p) { return p.papel === "responsavel"; })[0]; return r ? r.nome : ""; }
   function equipeDe(e) { return (e.pessoas || []).filter(function (p) { return p.papel === "equipe"; }).sort(function (a, b) { return a.ordem - b.ordem; }).map(function (p) { return p.nome; }); }
   function caminhoesDe(e) { return (e.cams || []).map(function (c) { return c.caminhoes && c.caminhoes.codigo; }).filter(Boolean); }
@@ -423,7 +423,8 @@
         equipe: equipeDe(e).join("|"), equipeQtd: "", observacao: e.observacao || "", lona: grupos[chave].infoLogistica.lona,
         carregamento: null, montagem: e.tipo === "montagem" ? resumoMontagem(r, r.uniformizacao) : null,
         progressoDesmontagem: e.tipo === "desmontagem" ? { equipe: !!r.equipe, lista: !!r.lista_conferida, concluida: !!r.desmontagem_concluida } : null,
-        freeVaga: mV[e.id] || null, trocas: mT[e.id] || [] });
+        freeVaga: mV[e.id] || null, trocas: mT[e.id] || [],
+        realizadaEm: e.realizada_em || "", realizadaPor: e.realizada_por || "", dataPlanejada: e.data_sugerida || "", motivoForaDia: e.fora_dia_motivo || "" });
     });
     var lst = Object.values(grupos).filter(function (g) { return g.etapas.some(function (e) { return e.dataEtapa >= inicio && e.dataEtapa <= fim; }); });
     lst.forEach(function (g) {
@@ -577,6 +578,8 @@
   function confirmacaoDataComercial(e, pedido, confirmacao, indisponivel) {
     if (!e.pedido_id || ["montagem", "desmontagem"].indexOf(e.tipo) < 0) { return null; }
     if (indisponivel) { return { status: "indisponivel" }; }
+    // etapa já feita (27/12/2026): não pede mais confirmação; mostra quando foi feita
+    if (e.realizada_em) { return { status: "realizada", em: e.realizada_em, por: e.realizada_por || "", planejada: e.data_sugerida || "", dia: e.data, motivo: e.fora_dia_motivo || "" }; }
     if (!confirmacao) { return { status: "pendente" }; }
     var dia = function(v) { return String(v || "").slice(0, 10); };
     var valida = dia(confirmacao.data_entrega) === dia(pedido.data_entrega)
@@ -671,7 +674,7 @@
           }
         }
         return { id: e.id, pedido: e.pedido ? String(e.pedido.numero_pedido || "") : "", cliente: e.pedido ? e.pedido.cliente_nome || "" : "", local: e.pedido ? e.pedido.local_nome || "" : "",
-          etapa: e.nome, tipo: tipoRegra(e.tipo), servico: semCaminhao, montagem_extra: (semCaminhao && tipoRegra(e.tipo) === "montagem") || ((detalhesPorId[e.pedido_id] || {}).observacoes?.projeto_comercial?.dados?.servicos || []).some(function(s){return s.etapa === "montagem";}), data: e.data, hora: hhmm(e.hora), responsavel: resp, equipe: eq, caminhoes: cs, pedidoSistemaId: e.pedido_id || "",
+          etapa: e.nome, tipo: tipoRegra(e.tipo), servico: semCaminhao, montagem_extra: (semCaminhao && tipoRegra(e.tipo) === "montagem") || ((detalhesPorId[e.pedido_id] || {}).observacoes?.projeto_comercial?.dados?.servicos || []).some(function(s){return s.etapa === "montagem";}), data: e.data, hora: hhmm(e.hora), realizada_em: e.realizada_em || "", data_planejada: e.data_sugerida || "", responsavel: resp, equipe: eq, caminhoes: cs, pedidoSistemaId: e.pedido_id || "",
           supervisor: (function(){
             var p=detalhesPorId[e.pedido_id]||e.pedido||{}, obs=p.observacoes||{}, l=locaisPorId[p.local_id]||{}, info=acessosPorId[e.pedido_id]||{};
             return {local:p.local_nome||'',endereco:[l.endereco,l.numero_endereco].filter(Boolean).join(', '),referencia:l.ponto_referencia||'',particularidades:l.particularidades||'',midia:l.midia_acesso||null,data_evento:p.data_evento||'',data_entrega:p.data_entrega||'',data_coleta:p.data_coleta||'',horario_entrega:obs.horario_entrega||'',horario_coleta:obs.horario_coleta||'',observacoes_entrega:obs.observacoes_entrega||'',observacoes_coleta:obs.observacoes_coleta||'',observacao_etapa:e.observacao||'',acesso:info};

@@ -301,6 +301,7 @@
   }
   if(carga&&faltam){sinal('erro',{titulo:'Ainda faltam '+faltam+' volume(s)',texto:'Carregue tudo para concluir aqui. Para carregar com pendência (motivo e nova data), conclua na Expedição do computador.'});return;}
   if(!carga&&faltam&&s.modo==='qr'&&!s.recontou){s.recontou=true;sinal('aviso',{titulo:'Procure de novo',texto:(s.cega?'A contagem não bateu.':faltam+' volume(s) ainda não foram lidos.')+' Procure no caminhão e leia; depois toque em Concluir de novo.'});return;}
+  if(window.EasyLocForaDoDia&&!(await window.EasyLocForaDoDia.conferir(window.supabaseClient||s.sb,s.pedido.id,carga?'carregamento':'descarregamento',carga?'Concluir carregamento':'Concluir descarregamento')))return;
   pararCamera();
   try{await s.capas?.salvar(true);}catch(e){const c=$('taCapas');if(c){c.open=true;c.scrollIntoView({block:'center',behavior:'smooth'});}sinal('aviso',{titulo:'Material de proteção',texto:e.message});return;}
   if(carga){if(!await escolherCaminhoes())return;}

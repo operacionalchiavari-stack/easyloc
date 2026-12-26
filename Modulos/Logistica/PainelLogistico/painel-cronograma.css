@@ -425,3 +425,8 @@ html:root:is(#plt#plt#plt#plt#plt#plt,html) body .pl-page #cronogramaTabela tabl
 html:root:is(#plu#plu#plu#plu#plu#plu#plu,html) body .pl-page #cronogramaTabela table tbody>tr.crono-tabela-linha>td[data-col="Data"]{background:#fff!important}
 html:root:is(#plu#plu#plu#plu#plu#plu#plu,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo{display:block;width:fit-content;margin:0 auto 5px;padding:3px 7px;border-radius:6px;font:700 10px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.03em;color:#1d4ed8!important;background:#e3ecfd;border:1px solid #bcd0f7}
 html:root:is(#plu#plu#plu#plu#plu#plu#plu,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo.is-desmontagem{color:#6d28d9!important;background:#efe7fd;border-color:#d4c2f6}
+/* Etapa já feita (27/12/2026): verde; feita em outro dia: laranja, com "Feita 25/12 · marcada 28/12" */
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .crono-tabela-pedido-tag.is-conf-fora{color:#9a3412!important;background:#ffedd5!important;border-color:#fdba74!important}
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela .pl-crono-feita{display:block;margin-top:3px;font:600 10.5px/1.25 Inter,system-ui,sans-serif;color:#1f7a44;white-space:normal}
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela .pl-crono-feita.is-fora{color:#c2410c}
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela .pl-crono-feita{text-align:center;max-width:104px;margin:4px auto 0}

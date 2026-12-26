@@ -9,12 +9,23 @@
  function confirmacaoComercial(e){
   const c=e.confirmacao_comercial;if(!c)return {classe:'',dica:''};
   const textos={confirmado:'Confirmado pelo Comercial',pendente:'Aguardando confirmação do Comercial',alterado:'Datas mudaram: aguardando nova confirmação do Comercial',indisponivel:'Confirmação indisponível'};
+  if(c.status==='realizada'){
+   const br=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'';
+   const fora=c.planejada&&String(c.planejada).slice(0,10)!==String(c.dia||'').slice(0,10);
+   const dica=['Feita em '+br(c.dia)+(fora?' (estava marcada para '+br(c.planejada)+')':''),c.motivo?'Motivo: '+c.motivo:'',c.por?'Registrado por '+c.por:''].filter(Boolean).join(' · ');
+   return {classe:fora?' is-conf-fora':' is-conf-ok',dica};
+  }
   if(!textos[c.status])return {classe:'',dica:''};
   const quando=c.em?new Date(c.em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'';
   const dica=[textos[c.status],c.por?'Registrado por '+c.por:'',quando].filter(Boolean).join(' · ');
   return {classe:c.status==='confirmado'?' is-conf-ok':(c.status==='pendente'||c.status==='alterado')?' is-conf-espera':'',dica};
  }
- function confirmacaoComercialHtml(){return '';}
+ function confirmacaoComercialHtml(e){
+  const c=e&&e.confirmacao_comercial;if(!c||c.status!=='realizada')return '';
+  const br=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'';
+  const fora=c.planejada&&String(c.planejada).slice(0,10)!==String(c.dia||'').slice(0,10);
+  return '<small class="pl-crono-feita'+(fora?' is-fora':'')+'">'+(fora?'Feita '+br(c.dia)+' · marcada '+br(c.planejada):'✓ Feita')+'</small>';
+ }
  const iniciais=v=>String(v||'?').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
  function pessoa(nome,foto,cliente=false,acao=null){
   if(!nome)return '—';
@@ -148,7 +159,7 @@
    const avisos=[...(e.avisos||[]),...(e.conflitos||[])];
    const situacao=e.somente_consulta?'pre-reserva':e.tipo==='montagem'?'montagem':'desmontagem';
    return '<tr class="crono-tabela-linha" data-etapa-id="'+esc(e.id)+'" data-crono-situacao="'+situacao+'">'+
-   '<td class="crono-tabela-data" data-col="Data" title="'+esc([e.tipo==='montagem'?'Montagem':'Desmontagem',...avisos].join(' · '))+'"><button type="button" class="crono-tabela-pedido-tag'+confirmacaoComercial(e).classe+'" data-abrir-pedido="'+esc(e.id)+'" title="'+esc(confirmacaoComercial(e).dica)+'" aria-label="Abrir o pedido de entrega '+esc(e.pedido||'')+(confirmacaoComercial(e).dica?'. '+esc(confirmacaoComercial(e).dica):'')+'">'+esc(String(e.pedido||'—').replace(/^#/,''))+'</button><span class="pl-crono-tipo is-'+(e.tipo==='montagem'?'montagem':'desmontagem')+'">'+(e.tipo==='montagem'?'Montagem':'Desmontagem')+'</span><span class="pl-crono-hora">'+esc(e.hora||'—')+confirmacaoComercialHtml(e)+'</span>'+(e.somente_consulta?'<small class="pl-crono-consulta">Pré-reserva · consulta</small>':'')+(ctx.podeLiberar(e)?'<button type="button" class="pl-inline-adicionar" data-liberar-edicao="'+esc(e.id)+'">'+(ctx.podeEditar(e)?'Bloquear':'Liberar edição')+'</button>':'')+'</td>'+
+   '<td class="crono-tabela-data" data-col="Data" title="'+esc([e.tipo==='montagem'?'Montagem':'Desmontagem',...avisos].join(' · '))+'"><button type="button" class="crono-tabela-pedido-tag'+confirmacaoComercial(e).classe+'" data-abrir-pedido="'+esc(e.id)+'" title="'+esc(confirmacaoComercial(e).dica)+'" aria-label="Abrir o pedido de entrega '+esc(e.pedido||'')+(confirmacaoComercial(e).dica?'. '+esc(confirmacaoComercial(e).dica):'')+'">'+esc(String(e.pedido||'—').replace(/^#/,''))+'</button><span class="pl-crono-tipo is-'+(e.tipo==='montagem'?'montagem':'desmontagem')+'">'+(e.tipo==='montagem'?'Montagem':'Desmontagem')+'</span><span class="pl-crono-hora">'+esc(e.hora||'—')+'</span>'+confirmacaoComercialHtml(e)+(e.somente_consulta?'<small class="pl-crono-consulta">Pré-reserva · consulta</small>':'')+(ctx.podeLiberar(e)?'<button type="button" class="pl-inline-adicionar" data-liberar-edicao="'+esc(e.id)+'">'+(ctx.podeEditar(e)?'Bloquear':'Liberar edição')+'</button>':'')+'</td>'+
    '<td data-col="Responsável" title="'+esc(e.responsavel?'Responsável: '+e.responsavel:'Responsável em aberto')+'">'+membro(e,e.responsavel,'resp',0)+'</td><td data-col="Equipe">'+equipeHtml(e)+'</td><td data-col="Caminhão">'+caminhoesHtml(e)+'</td><td data-col="Uber"><details class="pl-inline-editar pl-inline-uber" data-inline-key="'+esc(e.id+'-uber')+'"><summary aria-label="'+(ctx.podeEditar(e)?'Pedir ou ver Uber':'Ver Uber')+'" title="'+(ctx.podeEditar(e)?'Pedir ou ver Uber':'Ver Uber')+'"><span class="pl-uber-conta" data-crono-uber="'+esc(e.id)+'">'+resumoUber(e.id)+'</span><span class="pl-inline-mais pl-uber-mais" aria-hidden="true">'+(ctx.podeEditar(e)?'+':'›')+'</span></summary><div class="pl-etapa pl-painel'+(!ctx.podeEditar(e)?' is-passada':'')+'" data-id="'+esc(e.id)+'"></div></details></td>'+obsHtml(e)+'</tr>';
   }).join('')+'</tbody>').join('')||'<tbody><tr><td colspan="6" class="crono-tabela-vazia">'+(termosBusca.length?'Nada encontrado nesta pesquisa.':'Nenhuma montagem ou desmontagem neste período.')+'</td></tr></tbody>');
   desenharEscolha();

@@ -1058,6 +1058,7 @@ function infoCadastro(rotulo, valor, icone){
       if(error) throw error;
       state.confirmar.dias = Number(data?.dias) || 10;
       state.confirmar.mapa = new Map((data?.confirmados || []).map((c) => [String(c.pedido_id), c]));
+      state.confirmar.emOperacao = new Set((data?.em_operacao || []).map(String)); // já entrou na operação: não pede mais
     }catch(e){ console.warn("Confirmar datas:", e.message || e); }
   }
   const diaISO = (v) => v ? String(v).slice(0, 10) : "";
@@ -1073,6 +1074,7 @@ function infoCadastro(rotulo, valor, icone){
   }
   function precisaConfirmar(p){
     if(p.origemCatalogo || p.encerrado || !STATUS_CONFIRMAR.includes(p.status)) return false;
+    if(state.confirmar.emOperacao?.has(String(p.id))) return false;
     const d = diasAteEntrega(p);
     return d != null && d >= 0 && d <= state.confirmar.dias && !confirmacaoValida(p);
   }
