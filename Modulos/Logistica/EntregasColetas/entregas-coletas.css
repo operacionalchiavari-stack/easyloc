@@ -462,3 +462,7 @@ html:root:is(#ecn#ecn#ecn,html) #ecPedidos .ec-pedido .ec-pedido-numero{font:700
 html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs .ec-obs-textos{display:grid;gap:14px;align-content:start}
 html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-documento-pedido .ec-obs .ec-obs-textos{gap:6px}
 html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs.ec-obs-com-rua{grid-template-columns:minmax(0,1fr) 170px}
+/* Foto do Acesso ao local sempre do mesmo tamanho (170 x 96), centralizada na altura do cartão */
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs.ec-obs-com-rua{align-items:center}
+html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs-rua{width:170px;height:96px;min-height:0;align-self:center}
+@media print{html:root:is(#ecobs#ecobs#ecobs#ecobs#ecobs,html) body .ec-obs-rua{width:45mm;height:25mm}}
