@@ -67,3 +67,12 @@ html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plModuloAbas button{f
 html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-busca-topo{grid-column:3;grid-row:1;width:clamp(170px,13vw,320px)}
 html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado #plAcoesDireita{position:absolute;right:0;top:100%;margin-top:4px!important}
 }
+/* Semana do Cronograma na linha das abas (26/12/2026) */
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana{grid-column:3!important;grid-row:1!important;align-self:center;justify-self:end;display:flex;align-items:center;gap:6px;margin:0}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana[hidden]{display:none}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana span{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#1f2020;padding:0 4px;white-space:nowrap}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana button{width:34px;height:34px;min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid #dfe4ea;border-radius:50%;background:#fff;color:#1f2020;font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:none;text-transform:none;letter-spacing:0}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana button:hover{border-color:#123f86;color:#123f86}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana .pl-crono-semana-tabela{margin-left:8px;border-radius:10px}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana .pl-crono-semana-tabela.is-ativo{background:#eaf0fa;border-color:#123f86;color:#123f86}
+html:root:is(#plc#plc#plc,html) .pl-page #plTopoUnificado .pl-crono-semana svg{width:17px;height:17px}

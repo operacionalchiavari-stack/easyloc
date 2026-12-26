@@ -48,7 +48,12 @@
     // O quadro tem a altura do conteúdo: só a página do painel rola (sem barra dentro da outra).
     quadro.style.height = '600px';
     const ajustar = () => { try { const d = quadro.contentDocument; if (!d?.body) return; const fim = [...d.querySelectorAll('.topbar,.board-wrap,#cronogramaTabela,.crono-tabela-scroll')].filter(el => el.offsetParent !== null || el.getClientRects().length).reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0); const h = Math.ceil(fim + 16); if (h && Math.abs(h - quadro.offsetHeight) > 2) quadro.style.height = h + 'px'; } catch (_) {} };
-    quadro.addEventListener('load', () => { ajustar(); try { new ResizeObserver(ajustar).observe(quadro.contentDocument.body); } catch (_) {} setInterval(ajustar, 1500); });
+    // Semana e "ver como tabela" ficam na linha das abas e mandam no cronograma de dentro.
+    const barra = document.getElementById('plCronoSemana');
+    const rotulo = barra.querySelector('[data-crono-semana-rotulo]');
+    barra.addEventListener('click', ev => { const w = quadro.contentWindow; if (!w) return; const b = ev.target.closest('[data-crono-semana],[data-crono-tabela]'); if (!b) return; if (b.dataset.cronoTabela !== undefined) w.document.getElementById('btnVisualizacaoCronograma')?.click(); else w.mudarSemana?.(Number(b.dataset.cronoSemana)); });
+    const lerSemana = () => { try { const d = quadro.contentDocument; const t = d.getElementById('weekLabel')?.textContent.trim(); if (t) rotulo.textContent = t; const tb = d.getElementById('btnVisualizacaoCronograma'); if (tb) { const on = tb.getAttribute('aria-pressed') === 'true'; const bt = barra.querySelector('[data-crono-tabela]'); bt.classList.toggle('is-ativo', on); bt.title = bt.ariaLabel = tb.title || bt.title; } } catch (_) {} };
+    quadro.addEventListener('load', () => { lerSemana(); try { new MutationObserver(lerSemana).observe(quadro.contentDocument.querySelector('.topbar') || quadro.contentDocument.body, {subtree: true, childList: true, characterData: true, attributes: true}); } catch (_) {} ajustar(); try { new ResizeObserver(ajustar).observe(quadro.contentDocument.body); } catch (_) {} setInterval(ajustar, 1500); });
   }
   async function selecionar(nome) {
     if (!permitidos.has(nome)) return;
@@ -64,6 +69,7 @@
       aba.tabIndex = selecionada ? 0 : -1;
     });
     document.getElementById('plModuloCronograma').hidden = nome !== 'cronograma';
+    document.getElementById('plCronoSemana').hidden = nome !== 'cronograma';
     document.getElementById('plModuloEquipe').hidden = nome !== 'equipe';
     document.getElementById('plModuloEntregas').hidden = !operacao;
     document.getElementById('plModuloFretes').hidden = nome !== 'fretes';
