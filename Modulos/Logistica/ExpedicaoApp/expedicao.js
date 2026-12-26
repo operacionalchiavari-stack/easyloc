@@ -154,6 +154,7 @@
    for(let i=0;i<unicos.length;i+=200){const r=await sb.from('itens').select('id,produto,descricao_total,foto_url').in('id',unicos.slice(i,i+200));(r.data||[]).forEach(c=>{s.nomes.set(String(c.id),c.descricao_total||c.produto||'Item');s.fotoItem.set(String(c.id),c.foto_url||'');});}
    s.capas=window.CapasOperacao?window.CapasOperacao.criar({sb,pedido:id,etapa,cega:s.cega}):null;if(s.capas)await s.capas.pronto.catch(()=>{});
    s.concluido=s.pedido.operacao?.[etapa]?.concluido_em?s.pedido.operacao[etapa]:null;
+   s.matAlmox=[];if(etapa==='carregamento'){try{const r=await sb.rpc('pedido_materiais_montagem',{p_pedido:id});s.matAlmox=Array.isArray(r.data)?r.data:[];}catch(_){}}
    renderDetalhe();tela('taDetalhe');window.scrollTo(0,0);
   }catch(e){mensagem(e.message);sinal('erro',{titulo:'Não dá para abrir este pedido',texto:e.message});}finally{s.ocupado=false;}
  }
@@ -167,7 +168,7 @@
    (s.concluido?'<div class="concluido"><h2>✓ '+ROTULO[etapa]+' concluído</h2><p>'+esc((s.concluido.por?'Por '+s.concluido.por+' · ':'')+(s.concluido.concluido_em?new Date(s.concluido.concluido_em).toLocaleString('pt-BR'):''))+'</p></div>':'')+
    (editavel&&s.modo==='qr'?'<section class="cartao leitor leitor-compacto"><div class="camera-quadro" id="taCameraQuadro" hidden title="Toque para ampliar"><video id="taVideo" playsinline muted aria-label="Câmera do leitor QR"></video><svg class="camera-marcador" id="taQrMarcador" aria-hidden="true" preserveAspectRatio="xMidYMid slice" hidden><polygon id="taQrContorno"/></svg><div class="camera-codigo" id="taQrCodigo" role="status">Aponte para o QR Code</div></div><form class="leitor-form" id="taFormCodigo"><input id="taCodigo" autocomplete="off" placeholder="Ou passe / digite o código" aria-label="Código do volume" maxlength="200"><button class="botao" type="submit" aria-label="Conferir código">↵</button></form><p class="ultima-leitura" id="taUltima" role="status"></p></section>':'')+
    (editavel&&s.modo==='quantidade'?'<div class="aviso-bloco ex-aviso-qtd">Este pedido foi separado sem etiquetas: a conferência é por quantidade. Conte e informe quanto foi '+(descarga?'descarregado':'carregado')+'.</div>':'')+
-   '<div class="materiais-cab"><h2>Volumes</h2><span id="taRodada">'+(s.modo==='qr'?'QR Code':s.primeira?'2ª contagem':'Quantidade')+'</span></div><div class="materiais" id="taMateriais"></div>'+renderProtecao()+
+   '<div class="materiais-cab"><h2>Volumes</h2><span id="taRodada">'+(s.modo==='qr'?'QR Code':s.primeira?'2ª contagem':'Quantidade')+'</span></div><div class="materiais" id="taMateriais"></div>'+renderProtecao()+renderMatAlmox()+
    (editavel?'<footer class="rodape-detalhe"><button type="button" class="botao" id="taFinalizar">'+(s.primeira?'Confirmar segunda contagem':'Concluir '+ROTULO[etapa].toLowerCase())+'</button></footer>':'');
   renderMateriais();progresso();
   if(editavel&&s.modo==='qr'){
@@ -182,6 +183,10 @@
   const contorno=ok&&qr.pontos?.length===4&&qr.largura>0&&qr.altura>0;svg.toggleAttribute('hidden',!contorno);
   if(contorno){svg.setAttribute('viewBox','0 0 '+qr.largura+' '+qr.altura);$('taQrContorno').setAttribute('points',qr.pontos.map(p=>p.x+','+p.y).join(' '));}
  }
+ // 26/12/2026: materiais do Almoxarifado para a montagem (o mesmo quadro do computador), só leitura.
+ function renderMatAlmox(){const m=s.matAlmox||[];if(!m.length)return '';const n=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  return '<section class="cartao ex-mat"><h2>Materiais para a montagem <small>do Almoxarifado</small></h2><p class="dica">Leve junto com os móveis. Os marcados com <b>Volta</b> precisam retornar ao galpão.</p>'+m.map(x=>{const falta=Number(x.necessario)-Number(x.separado);
+   return '<div class="ex-mat-linha"><span class="ex-mat-foto">'+(x.foto_url?'<img src="'+esc(x.foto_url)+'" alt="">':esc((x.nome||'?').slice(0,1)))+'</span><span class="ex-mat-nome"><strong>'+esc(x.nome)+'</strong><small>'+esc(x.codigo||'')+(x.volta?' · <b>Volta</b>':' · É gasto')+'</small></span><span class="ex-mat-qtd">'+n(x.necessario)+' '+esc(x.unidade||'')+'<small class="'+(falta>0?'falta':'ok')+'">'+(falta>0?(Number(x.separado)>0?'Separado '+n(x.separado):'Aguardando o Almoxarifado'):'Separado')+'</small></span></div>';}).join('')+'</section>';}
  function renderProtecao(){const rows=(s.capas?.rows||[]).filter(r=>r.usa_capa);if(!rows.length)return '';const editar=!s.concluido;return '<details class="cartao protecao" id="taCapas"><summary>Material de proteção <span>'+rows.length+' modelo(s)</span></summary><p class="dica">Conte todas as capas deste modelo, inclusive as das sacolas. Use zero quando não houver.</p>'+rows.map(r=>'<div class="protecao-modelo"><h3>'+esc(r.nome)+'</h3>'+s.capas.celula({item_id:r.item_id,pedido_id:r.pedido_id},editar)+'</div>').join('')+'</details>';}
  const fotoHtml=id=>'<span class="material-foto">▧'+(imagens(s.fotoItem.get(String(id)))?'<img src="'+esc(s.fotoItem.get(String(id)))+'" alt="" loading="lazy">':'')+'</span>';
  function renderMateriais(){

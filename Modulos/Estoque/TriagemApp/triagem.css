@@ -75,3 +75,9 @@ body.ta-app.ta-na-fila .titulo-fila{display:none}
 /* Enviar peça danificada achada no depósito (22/11/2026) */
 .ta-enviar-manutencao{display:block;width:100%;margin:4px 0 10px;padding:12px 14px;border:1px solid #f0c9c6;border-radius:12px;background:#fdf3f2;color:#b3261e;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
 .ta-enviar-manutencao:active{background:#fbe3e1}
+.ex-mat{margin-top:14px}.ex-mat h2{font-size:15px}.ex-mat h2 small{font-weight:500;color:var(--muted);font-size:11px}.ex-mat .dica{margin:4px 0 10px}
+.ex-mat-linha{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.ex-mat-foto{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:10px;overflow:hidden;background:#fff;border:1px solid var(--line);color:#9a9488;font-weight:700}
+.ex-mat-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ex-mat-nome{flex:1;min-width:0;display:grid;gap:2px}.ex-mat-nome strong{font-size:13px;overflow-wrap:anywhere}.ex-mat-nome small{font-size:11px;color:var(--muted)}
+.ex-mat-qtd{display:grid;justify-items:end;font-weight:700;font-size:14px;white-space:nowrap}.ex-mat-qtd small{font-size:10px;font-weight:600}.ex-mat-qtd small.falta{color:#b42318}.ex-mat-qtd small.ok{color:var(--green)}

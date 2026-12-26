@@ -736,50 +736,50 @@
   function materiaisImpressao() {
     if (!s.materiais?.length) return "";
     const n = (v) => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-    return "<h2 style='font:600 15px Georgia,serif;margin:20px 0 6px'>Materiais para a montagem (Almoxarifado)</h2><table><thead><tr><th>Material</th><th class='q'>Quantidade</th><th>Volta?</th><th class='ok'>OK</th></tr></thead><tbody>" +
-      s.materiais.map((m) => "<tr><td>" + esc(m.nome) + " <small>" + esc(m.codigo || "") + "</small></td><td class='q'>" + n(m.necessario) + " " + esc(m.unidade || "") + "</td><td>" + (m.volta ? "Sim, volta" : "É gasto") + "</td><td class='ok'><span class='caixa' style='width:22px'></span></td></tr>").join("") + "</tbody></table>";
+    return "<section class='rp-secao'><h3>Materiais para a montagem · Almoxarifado</h3><table class='rp-tabela'><thead><tr><th class='rp-c-foto'></th><th>Material</th><th class='rp-num'>Quantidade</th><th class='rp-c-volta'>Volta?</th><th class='rp-ok'>OK</th></tr></thead><tbody>" +
+      s.materiais.map((m) => "<tr class='rp-fim-kit'><td class='rp-foto'>" + (m.foto_url ? "<img src='" + esc(m.foto_url) + "' alt=''>" : "<span></span>") + "</td><td><strong>" + esc(m.nome) + "</strong><small>" + esc(m.codigo || "") + "</small></td><td class='rp-num'>" + n(m.necessario) + " " + esc(m.unidade || "") + "</td><td>" + (m.volta ? "Sim, volta" : "É gasto") + "</td><td class='rp-ok'><span class='rp-caixa rp-pq'></span></td></tr>").join("") + "</tbody></table></section>";
   }
 
-  function imprimirLista(lista, foto, feitos) {
+  /* 26/12/2026: lista impressa no mesmo desenho da lista do decorador e das listas de entrega/coleta
+     (js/logistica/relatorio-papel.js): cabeçalho com a logo da empresa, decorador, local e datas; itens agrupados pelo kit. */
+  async function imprimirLista(lista, foto, feitos) {
     const verbo = { carregamento: "Carregado", descarregamento: "Descarregado", retorno: "Voltou" }[etapa];
     const mostrarEsperado = !cega || !!feitos;
-    const data = (etapaVolta ? s.pedido.data_coleta : s.pedido.data_entrega) || s.pedido.data_evento;
-    // 26/12/2026: no papel também agrupado por kit (foto do kit na 1ª linha do grupo, sem o nome)
     const linhaKit = (p) => p.kit_nome ? String(p.pedido_id || "") + "|" + String(p.linha || String(p.chave || "").split("|")[0]) : "";
     { const ordem = new Map(); lista.forEach((p) => { const k = linhaKit(p) || "~" + p.chave; if (!ordem.has(k)) ordem.set(k, []); ordem.get(k).push(p); }); lista = [...ordem.values()].flat(); }
     const comKits = lista.some((p) => p.kit_nome);
-    const celKit = (p, i) => {
-      if (!comKits) return "";
-      const k = linhaKit(p), novo = k && (i === 0 || linhaKit(lista[i - 1]) !== k), cont = k && !novo;
-      if (!k) return "<td class='kit'></td>";
-      if (cont) return "<td class='kit cont'></td>";
-      const info = s.kitsInfo?.get(String(p.linha || String(p.chave || "").split("|")[0])) || {};
-      return "<td class='kit ini'>" + (info.foto ? "<img src='" + esc(info.foto) + "' alt=''>" : "") + (info.qtd ? "<b>" + esc(Number(info.qtd)) + (Number(info.qtd) === 1 ? " kit" : " kits") + "</b>" : "") + "</td>";
-    };
+    const partirNome = (n) => { const m = String(n || "").match(/^(.*?)\s*(\(L\).*)$/); return m ? [m[1], m[2]] : [String(n || ""), ""]; };
+    const fotoCel = (p) => { const f = foto(p); return /<img/.test(f) ? f : "<span></span>"; };
     const linhas = lista.map((p, i) => {
-      const r = feitos?.get(p.chave);
-      return "<tr" + (linhaKit(p) && i > 0 && linhaKit(lista[i - 1]) === linhaKit(p) ? " class='mesmo-kit'" : "") + ">" + celKit(p, i) + "<td class='n'>" + (i + 1) + "</td><td class='f'>" + foto(p) + "</td><td>" + esc(p.nome) + (p.kit_nome && !comKits ? "<br><small>Parte do kit: " + esc(String(p.kit_nome).replace(/s+/g, " ").trim()) + (Number(p.por_kit) ? " (" + esc(p.por_kit) + " por kit)" : "") + "</small>" : "") + "</td>" +
-        (mostrarEsperado ? "<td class='q'>" + esc(r ? r.esperado : p.esperado) + "</td>" : "") +
-        "<td class='q'>" + (r ? esc(r.conferido) : "<span class='caixa'></span>") + "</td><td class='q cp-print'>"+(s.capas?.linha(p)?.usa_capa?(feitos?esc(s.capas.linha(p).quantidade??'Sem registro'):"<span class='caixa'></span>"):'—')+"</td><td class='ok'><span class='caixa pq'></span></td><td class='obs-c'>" + esc(r?.obs || "") + "</td></tr>";
+      const r = feitos?.get(p.chave), k = linhaKit(p);
+      const novo = k && (i === 0 || linhaKit(lista[i - 1]) !== k), fim = !k || i === lista.length - 1 || linhaKit(lista[i + 1]) !== k;
+      let kitTd = "";
+      if (comKits) {
+        if (novo) { const info = s.kitsInfo?.get(String(p.linha || String(p.chave || "").split("|")[0])) || {}; kitTd = "<td class='rp-kit'>" + (info.foto ? "<img src='" + esc(info.foto) + "' alt=''>" : "") + (info.qtd ? "<b>" + esc(Number(info.qtd)) + (Number(info.qtd) === 1 ? " kit" : " kits") + "</b>" : "") + "</td>"; }
+        else kitTd = "<td class='rp-kit'></td>";
+      }
+      const [nome, medidas] = partirNome(p.nome);
+      const capa = s.capas?.linha(p);
+      return "<tr class='" + (fim ? "rp-fim-kit" : "") + "'>" + kitTd + "<td class='rp-foto'>" + fotoCel(p) + "</td><td><strong>" + esc(nome) + "</strong>" + (medidas ? "<small>" + esc(medidas) + "</small>" : "") +
+        (p.pedido_numero && s.pedido?.extras?.length ? "<small>Pedido " + esc(p.pedido_numero) + "</small>" : "") + "</td>" +
+        (mostrarEsperado ? "<td class='rp-num'>" + esc(r ? r.esperado : p.esperado) + "</td>" : "") +
+        "<td class='rp-num'>" + (r ? esc(r.conferido) : "<span class='rp-caixa'></span>") + "</td>" +
+        "<td class='rp-num'>" + (capa?.usa_capa ? (feitos ? esc(capa.quantidade ?? "—") : "<span class='rp-caixa'></span>") : "—") + "</td>" +
+        "<td class='rp-ok'><span class='rp-caixa rp-pq'></span></td><td class='rp-obs'>" + esc(r?.obs || "") + "</td></tr>";
     }).join("");
-    const html = "<!doctype html><html><head><meta charset='utf-8'><title>Lista - Pedido " + esc(s.pedido.numero_pedido || "") + "</title><style>" +
-      "@page{size:A4;margin:12mm}body{font:12px Inter,Arial,sans-serif;color:#1f2020;margin:0}h1{font:600 20px Georgia,serif;margin:0 0 4px;letter-spacing:.04em}" +
-      ".meta{color:#4f4f4f;margin:0 0 14px}table{width:100%;border-collapse:collapse}th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;text-align:left;color:#6b6b6b;border-bottom:1.5px solid #1f2020;padding:6px 6px}" +
-      "td{border-bottom:1px solid #d9dde3;padding:6px;vertical-align:middle}tr{break-inside:avoid}td.n{width:22px;color:#6b6b6b}td.f{width:46px}td.f img,td.f span{width:40px;height:40px;object-fit:cover;border-radius:6px;display:block;background:#f1f3f5}" +
-      "td.q,th.q{width:80px;text-align:center;font-size:14px;font-weight:600}td.ok,th.ok{width:40px;text-align:center}td.obs-c{width:30%;border-bottom:1px solid #9aa3ad}.caixa{display:inline-block;width:56px;height:26px;border:1.5px solid #1f2020;border-radius:4px}.caixa.pq{width:20px;height:20px}" +
-      "td.kit,th.kit{width:70px;text-align:center}td.kit img{width:58px;height:58px;object-fit:cover;border-radius:6px;display:block;margin:0 auto 2px}td.kit b{font-size:10px;color:#4f4f4f}td.kit{border-bottom:0}tr.mesmo-kit td{border-top:0}" +
-      ".obs{margin-top:18px;border:1px solid #d9dde3;border-radius:6px;height:60px;padding:6px;color:#6b6b6b}.ass{display:flex;gap:24px;margin-top:34px}.ass div{flex:1;border-top:1px solid #1f2020;padding-top:4px;color:#4f4f4f;font-size:11px}" +
-      "</style></head><body><h1>Lista de " + esc(cfg.rotulo.toLowerCase()) + " · Pedido " + esc(s.pedido.numero_pedido || "-") + "</h1><p class='meta'>" +
-      esc([s.pedido.cliente_nome, s.pedido.local_nome, data ? new Date(data + "T12:00:00").toLocaleDateString("pt-BR") : ""].filter(Boolean).join(" · ")) + "</p>" +
-      "<table><thead><tr>" + (comKits ? "<th class='kit'>Kit</th>" : "") + "<th></th><th></th><th>Item</th>" + (mostrarEsperado ? "<th class='q'>" + (etapa === "carregamento" ? "Pedido" : "Esperado") + "</th>" : "") +
-      "<th class='q'>" + verbo + "</th><th class='q'>Capas</th><th class='ok'>OK</th><th>Observação</th></tr></thead><tbody>" + linhas + "</tbody></table>" + (etapa === "carregamento" ? materiaisImpressao() : "") +
-      "<div class='obs'>Observações</div><div class='ass'><div>Conferido por</div><div>Motorista / responsável</div><div>Data e hora</div></div></body></html>";
-    const quadro = document.createElement("iframe");
-    quadro.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-    document.body.appendChild(quadro);
-    const doc = quadro.contentDocument; doc.open(); doc.write(html); doc.close();
-    window.__ultimaListaImpressa = html; // para os testes
-    setTimeout(() => { quadro.contentWindow.focus(); quadro.contentWindow.print(); setTimeout(() => quadro.remove(), 60000); }, 400);
+    const pecas = lista.reduce((n, p) => n + Number(p.esperado || 0), 0);
+    const titulo = { carregamento: "Lista de carregamento", descarregamento: "Lista de descarregamento", retorno: "Lista da triagem da volta" }[etapa] || "Lista de " + cfg.rotulo.toLowerCase();
+    const corpo =
+      "<div class='rp-resumo'><span>Itens <b>" + lista.length + "</b></span>" + (mostrarEsperado ? "<span>Peças <b>" + esc(pecas) + "</b></span>" : "<span><b>Conferência às cegas</b> · conte e anote o que chegou</span>") +
+        (feitos ? "<span>Conferido</span>" : "") + "</div>" +
+      "<table class='rp-tabela'><thead><tr>" + (comKits ? "<th class='rp-c-kit'>Kit</th>" : "") + "<th class='rp-c-foto'></th><th>Item</th>" + (mostrarEsperado ? "<th class='rp-num'>" + (etapa === "carregamento" ? "Pedido" : "Esperado") + "</th>" : "") +
+      "<th class='rp-num'>" + verbo + "</th><th class='rp-num'>Capas</th><th class='rp-ok'>OK</th><th class='rp-c-obs'>Observação</th></tr></thead><tbody>" + linhas + "</tbody></table>" +
+      (etapa === "carregamento" ? materiaisImpressao() : "") +
+      "<div class='rp-obs'>Observações</div><div class='rp-assin'><div>Conferido por</div><div>" + (etapa === "carregamento" ? "Motorista / responsável" : "Responsável") + "</div><div>Data e hora</div></div>";
+    if (!window.RelatorioPapel) { mostrarAviso("A lista não carregou. Atualize a página."); return; }
+    try {
+      window.__ultimaListaImpressa = await window.RelatorioPapel.imprimir({ sb: s.sb, empresa: s.empresa, pedidoId: s.pedido.id, titulo, corpo });
+    } catch (e) { mostrarAviso("Não foi possível montar a lista: " + e.message); }
   }
 
   /* Pedido separado sem etiquetas de envio ("1 clique"): sem bipe, conferência por QUANTIDADE. A lista de peças
