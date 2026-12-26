@@ -418,3 +418,6 @@ html:root:is(#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela 
 html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary{background-image:none!important;padding-right:0!important}
 html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary::after,html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-uber>summary::before{display:none!important;content:none!important}
 html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-uber-mais{color:#4f5b68!important;font-weight:400!important}
+/* Montagem / Desmontagem entre o número do pedido e o horário (26/12/2026) */
+html:root:is(#plt#plt#plt#plt#plt#plt,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo{display:block;text-align:center;font:600 11px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px;color:#1d4ed8!important}
+html:root:is(#plt#plt#plt#plt#plt#plt,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .pl-crono-tipo.is-desmontagem{color:#c2410c!important}
