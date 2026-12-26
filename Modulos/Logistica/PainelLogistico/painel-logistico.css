@@ -490,3 +490,6 @@ html:root:is(#plh#plh#plh#plh,html) body .pl-page .pl-topo h1.pl-titulo-oculto{p
 .pl-cronograma-quadro{display:block;width:100%;border:0;background:#fff;border-radius:12px}
 html:root body .pl-page .pl-modulo-cronograma{margin-top:4px}
 html:root body .pl-page .pl-cronograma-quadro{border-radius:0;background:transparent}
+/* Cronograma usa quase toda a largura da tela (26/12/2026) */
+html:root body .pl-page .pl-modulo-cronograma{margin-left:calc(6px - clamp(16px,2.4vw,36px));margin-right:calc(6px - clamp(16px,2.4vw,36px))}
+html:root body .pl-page section#plModuloCronograma.pl-modulo-cronograma{width:calc(100% + 2 * clamp(16px,2.4vw,36px) - 12px)!important;max-width:none!important;box-sizing:border-box}

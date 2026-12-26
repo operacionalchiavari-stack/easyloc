@@ -43,6 +43,8 @@
   return promise;
  }
  async function proxima(){
+  // Aberto como aba do Painel Logístico: só a semana escolhida (terça a segunda), sem emendar a próxima.
+  if(document.documentElement.classList.contains('crono-embutido'))return;
   const wrap=document.querySelector('.board-wrap');if(!wrap||estado.carregando||!estado.inicio||!window.matchMedia('(min-width:900px)').matches)return;
   if(wrap.scrollWidth-wrap.clientWidth-wrap.scrollLeft>Math.max(800,wrap.clientWidth))return;
   estado.carregando=true;wrap.setAttribute('aria-busy','true');const inicio=estado.inicio,versao=estado.versao,semana=somar(inicio,estado.semanas*7);

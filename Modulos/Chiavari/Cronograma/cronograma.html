@@ -8292,7 +8292,7 @@ html:root body .topbar .semana-nav .week-badge{padding:0 10px!important;font-siz
 @media(max-width:600px){html:root body .topbar .semana-nav .week-badge{font-size:12px!important;padding:0 4px!important}}
 </style>
 <link rel="stylesheet" href="cronograma-detalhes.css?v=20261114-fotos-maiores">
-<script src="cronograma-sequencia.js?v=20261027-contagem-circular"></script>
+<script src="cronograma-sequencia.js?v=20261226-44"></script>
 <style id="crono-foto-decorador">
 .crono-decorador-foto{position:relative;display:inline-grid;place-items:center;flex:0 0 auto;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e3e7ec;color:#4f4f4f;font:600 13px/1 Inter,system-ui,sans-serif;vertical-align:middle}
 .crono-decorador-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -8313,12 +8313,19 @@ function cronoFotoDecorador(nome, url){
 <style id="crono-embutido">
 /* Aberto como aba do Painel Logístico: sem título, sem margens, mesmo fundo do painel (26/12/2026) */
 html.crono-embutido,html.crono-embutido body{background:#f3f5f6!important}
+html.crono-embutido body{padding:0 0 8px!important;margin:0!important}
 html.crono-embutido body .app{padding:0!important;margin:0!important;max-width:none!important}
 html.crono-embutido body .topbar{padding:0 0 8px!important;margin:0!important;min-height:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
 html.crono-embutido body .topbar{display:none!important}
 html.crono-embutido body .topbar::after,html.crono-embutido body .topbar::before{display:none!important}
 html.crono-embutido,html.crono-embutido body{overflow:hidden!important;height:auto!important;min-height:0!important}
 html.crono-embutido body .board-wrap{max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important}
+/* 7 dias (terça a segunda) cabem na largura toda, sem rolar para o lado */
+html.crono-embutido body #cronogramaGrade#cronogramaGrade#cronogramaGrade{width:100%!important;min-width:0!important;max-width:none!important;table-layout:fixed!important}
+html.crono-embutido body #cronogramaGrade#cronogramaGrade#cronogramaGrade :is(th,td){width:auto!important;min-width:0!important;max-width:none!important}
+html.crono-embutido body #cronogramaGrade#cronogramaGrade#cronogramaGrade :is(th,td).crono-pedido-col{width:190px!important;min-width:190px!important;max-width:190px!important}
+html.crono-embutido body #cronogramaGrade#cronogramaGrade#cronogramaGrade col{width:auto!important;min-width:0!important;max-width:none!important}
+html.crono-embutido body .board-wrap{margin:0!important;border-radius:10px!important}
 </style>
 </head>
 <body>
