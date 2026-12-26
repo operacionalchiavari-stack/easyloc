@@ -368,3 +368,26 @@ html:root:is(#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inli
 html:root:is(#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-caminhoes>.pl-crono-cam{flex-direction:row;align-items:center;margin:0}
 html:root:is(#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-caminhoes>button.pl-inline-escolher{grid-column:1/-1;justify-self:start;white-space:nowrap}
 @media(min-width:761px) and (max-width:1250px){html:root:is(#plc#plc#plc#plc,html) body .pl-page table.pl-crono-tabela .pl-inline-caminhoes{grid-template-columns:1fr}}
+
+/* 26/12/2026: sem a coluna Cliente (está no pedido ao lado) e com a coluna Observação depois do Uber */
+html:root:is(#plc#plc#plc,html) .pl-page table.pl-crono-tabela td[data-col="Observação"]{vertical-align:middle;min-width:170px}
+html:root:is(#plc#plc#plc,html) .pl-page table.pl-crono-tabela .pl-crono-obs{display:block;width:100%;min-height:64px;resize:vertical;box-sizing:border-box;padding:8px 10px;border:1px solid #d9dfe7;border-radius:10px;background:#fff;font:400 13px/1.4 Inter,system-ui,sans-serif;color:#1f2020}
+html:root:is(#plc#plc#plc,html) .pl-page table.pl-crono-tabela .pl-crono-obs:focus{outline:2px solid #9cc0ee;border-color:#6d9fdc}
+.pl-crono-obs-estado{display:block;min-height:14px;margin-top:3px;font-size:11px;color:#6b7280}
+.pl-crono-obs-texto{margin:0;font-size:13px;line-height:1.4;white-space:pre-wrap;color:#1f2020;text-align:left}
+.pl-crono-obs-vazio{color:#9aa3ad}
+/* Colunas compactas: sobra espaço para a Observação (26/12/2026) */
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(1){width:96px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(2){width:112px!important;white-space:nowrap}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(3){width:196px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(4){width:120px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(5){width:92px!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela th:nth-child(6){width:auto!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela :is(td,th){padding:12px 8px}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela td[data-col="Responsável"]{text-align:center}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela td[data-col="Responsável"] .crono-tabela-pessoa{justify-content:center;width:auto!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela td[data-col="Responsável"] .crono-tabela-pessoa>span:last-child{display:none!important}
+html:root:is(#plc#plc#plc#plc,html) .pl-page table.pl-crono-tabela td[data-col="Observação"]{min-width:0}
+/* Confirmação do Comercial na cor do card do pedido (26/12/2026): amarelo esperando, verde confirmado */
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .crono-tabela-pedido-tag.is-conf-espera{color:#8a5a00!important;background:#fdf3d0!important;border-color:#eed48a!important}
+html:root:is(#plc#plc#plc#plc#plc#plc#plc,html) body .pl-page #cronogramaTabela table td[data-col="Data"] .crono-tabela-pedido-tag.is-conf-ok{color:#1f7a44!important;background:#e3f4e8!important;border-color:#a9d8b8!important}
