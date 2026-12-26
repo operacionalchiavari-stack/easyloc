@@ -493,3 +493,9 @@ html:root body .pl-page .pl-cronograma-quadro{border-radius:0;background:transpa
 /* Cronograma usa quase toda a largura da tela (26/12/2026) */
 html:root body .pl-page .pl-modulo-cronograma{margin-left:calc(6px - clamp(16px,2.4vw,36px));margin-right:calc(6px - clamp(16px,2.4vw,36px))}
 html:root body .pl-page section#plModuloCronograma.pl-modulo-cronograma{width:calc(100% + 2 * clamp(16px,2.4vw,36px) - 12px)!important;max-width:none!important;box-sizing:border-box}
+/* Linha dos dias do Cronograma presa sob as abas; abas cobrem a largura toda (26/12/2026) */
+html:root body .pl-page #plTopoUnificado::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:#f3f5f6;z-index:-1}
+html:root body .pl-page .pl-crono-cab{position:sticky;z-index:15;display:flex;box-sizing:border-box;margin:0;background:#f3f5f6}
+html:root body .pl-page .pl-crono-cab span{flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:46px;background:#fff;border-bottom:1px solid #e3e7ec;font:600 11.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1f2020;white-space:nowrap;overflow:hidden}
+html:root body .pl-page .pl-crono-cab span.is-pedido{background:#eceef0;color:#727982;font-weight:500;border-right:1px solid #d2d6db;border-top-left-radius:10px}
+html:root body .pl-page .pl-crono-cab span:last-child{border-top-right-radius:10px}
