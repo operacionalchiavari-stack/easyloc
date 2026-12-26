@@ -107,24 +107,50 @@
     } else return null;
     try { const r = await fetch(url); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) return null; return await r.blob(); } catch (_) { return null; }
   }
+  // Corta faixas lisas (branco da página, preto da gravação) que sobrarem nas bordas.
+  function aparar(cv) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, d = g.getImageData(0, 0, W, H).data;
+    const lisa = (i0, passo, n) => { const base = d[i0] + d[i0 + 1] + d[i0 + 2]; let fora = 0; for (let k = 0; k < n; k++) { const i = i0 + k * passo; if (Math.abs(d[i] + d[i + 1] + d[i + 2] - base) > 36) fora++; } return fora < n * 0.06; };
+    const linha = y => lisa(y * W * 4, 4, W), coluna = x => lisa(x * 4, W * 4, H);
+    let t = 0, b = H - 1, l = 0, r = W - 1;
+    while (t < H * .2 && linha(t)) t++; while (b > H * .8 && linha(b)) b--; while (l < W * .2 && coluna(l)) l++; while (r > W * .8 && coluna(r)) r--;
+    if (!t && b === H - 1 && !l && r === W - 1) return cv;
+    const out = document.createElement('canvas'); out.width = r - l + 1; out.height = b - t + 1;
+    out.getContext('2d').drawImage(cv, l, t, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  }
+  // Sem a API de imagens do Google liberada: grava a própria tela (o navegador pergunta antes; escolha esta aba).
+  // Tira os botões, o endereço e as marcas do Google da vista enquanto a foto é tirada (volta logo depois).
+  function limparVista(sim) {
+    const area = host().querySelector('[data-rua-vista]');
+    area.classList.toggle('is-capturando', sim);
+    try {
+      if (S.pano) S.pano.setOptions(sim ? {disableDefaultUI: true, addressControl: false, linksControl: false, panControl: false, zoomControl: false, fullscreenControl: false, showRoadLabels: false, motionTrackingControl: false, clickToGo: false}
+        : {disableDefaultUI: false, addressControl: true, linksControl: true, panControl: true, zoomControl: true, fullscreenControl: true, showRoadLabels: true, motionTrackingControl: false, clickToGo: true});
+      if (S.mapa) S.mapa.setOptions({disableDefaultUI: sim});
+    } catch (_) {}
+  }
   // Sem a API de imagens do Google liberada: grava a própria tela (o navegador pergunta antes; escolha esta aba).
   async function capturarTela() {
     const area = host().querySelector('[data-rua-vista]');
     if (!navigator.mediaDevices?.getDisplayMedia) throw Error('Este navegador não permite tirar a foto da tela.');
     const fluxo = await navigator.mediaDevices.getDisplayMedia({video: {displaySurface: 'browser'}, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include'});
+    limparVista(true);
     try {
       const video = document.createElement('video'); video.srcObject = fluxo; video.muted = true; await video.play();
-      await new Promise(ok => setTimeout(ok, 350));
-      const r = area.getBoundingClientRect(), vw = video.videoWidth, vh = video.videoHeight;
-      // A gravação vem do tamanho da aba; o painel pode estar dentro do sistema (o quadro começa mais para baixo).
-      let ox = 0, oy = 0, escala = vw / (window.top.innerWidth || innerWidth);
-      try { let w = window; while (w !== window.top) { const fr = w.frameElement.getBoundingClientRect(); ox += fr.left; oy += fr.top; w = w.parent; } } catch (_) {}
-      const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-      const x = (ox + r.left * (zoom === 1 ? 1 : 1)) * escala, y = (oy + r.top) * escala, w = r.width * escala, h = r.height * escala;
+      await new Promise(ok => setTimeout(ok, 700));
+      const vw = video.videoWidth, vh = video.videoHeight;
+      // A gravação é a aba inteira, encaixada no vídeo (pode sobrar faixa preta dos lados ou em cima e embaixo).
+      const tw = window.top.innerWidth || innerWidth, th = window.top.innerHeight || innerHeight;
+      const esc = Math.min(vw / tw, vh / th), mx = (vw - tw * esc) / 2, my = (vh - th * esc) / 2;
+      let ox = 0, oy = 0;
+      try { let w = window; while (w !== window.top) { const fr = w.frameElement.getBoundingClientRect(); ox += fr.left + (w.frameElement.clientLeft || 0); oy += fr.top + (w.frameElement.clientTop || 0); w = w.parent; } } catch (_) {}
+      const r = area.getBoundingClientRect(), corte = 2;
+      const x = mx + (ox + r.left + corte) * esc, y = my + (oy + r.top + corte) * esc, w = (r.width - corte * 2) * esc, h = (r.height - corte * 2) * esc;
       const cv = document.createElement('canvas'); cv.width = Math.round(w); cv.height = Math.round(h);
       cv.getContext('2d').drawImage(video, x, y, w, h, 0, 0, cv.width, cv.height);
-      return await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
-    } finally { fluxo.getTracks().forEach(t => t.stop()); }
+      return await new Promise(ok => aparar(cv).toBlob(ok, 'image/jpeg', 0.9));
+    } finally { fluxo.getTracks().forEach(t => t.stop()); limparVista(false); }
   }
   async function tirarFoto(botao) {
     if (!S.sel) return;
