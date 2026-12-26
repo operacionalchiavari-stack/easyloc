@@ -45,8 +45,10 @@
     quadro.title = 'Cronograma';
     quadro.src = '../../Chiavari/Cronograma/cronograma.html?embutido=1';
     caixa.appendChild(quadro);
-    const ajustar = () => { const topo = caixa.getBoundingClientRect().top; const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; quadro.style.height = Math.max(420, (innerHeight / zoom) - topo - 12) + 'px'; };
-    ajustar(); addEventListener('resize', ajustar);
+    // O quadro tem a altura do conteúdo: só a página do painel rola (sem barra dentro da outra).
+    quadro.style.height = '600px';
+    const ajustar = () => { try { const d = quadro.contentDocument; if (!d?.body) return; const fim = [...d.querySelectorAll('.topbar,.board-wrap,#cronogramaTabela,.crono-tabela-scroll')].filter(el => el.offsetParent !== null || el.getClientRects().length).reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0); const h = Math.ceil(fim + 16); if (h && Math.abs(h - quadro.offsetHeight) > 2) quadro.style.height = h + 'px'; } catch (_) {} };
+    quadro.addEventListener('load', () => { ajustar(); try { new ResizeObserver(ajustar).observe(quadro.contentDocument.body); } catch (_) {} setInterval(ajustar, 1500); });
   }
   async function selecionar(nome) {
     if (!permitidos.has(nome)) return;
